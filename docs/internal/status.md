@@ -79,6 +79,12 @@ Last updated: 2026-11-27.
 
 Things that are not obvious from a single file, and that are easy to break.
 
+- **Golden record forms** (`GoldenRecordFormsTest`, copies in `tests/Fixtures/golden-forms`):
+  the HTML comes from libxml's `saveHTML()`, whose quoting changed in libxml 2.14 (an attribute
+  value holding `"` between single quotes before, between double quotes with `&quot;` after).
+  The test writes every value the later way, so the copies match on both machines; regenerate
+  them with `GOLDEN_UPDATE=1` and review the diff.
+
 - **Metadata cache** (`Metadata/Infrastructure/Cache/CachedMetadataRegistry.php`): the snapshot
   key (`metadata_snapshot.vN`) and the forms key (`metadata_forms.vN`) are versioned. Bump the
   version whenever the shape of a cached DTO changes, and bump the key that holds that DTO: a
@@ -388,7 +394,8 @@ Smaller ones, left as they are by the user's choice (2026-11-12; they may pick t
   [translations-plan.md](translations-plan.md): phase 0 (gridview 1.11.2) and phase 1 (the CSV
   import, the record's errors) done on 2026-11-26, phases 2 (the workflow definitions), 3 (the
   package format's problems, format 2.7.0) and 4 (what a workflow reports as it runs; migration
-  `Version20261127100000`, run `make db`) on 2026-11-27.
+  `Version20261127100000`, run `make db`) on 2026-11-27, then the errors of the grid column
+  renderers' options (`metadata.grid_view.*`) the same day. The plan is done.
 - Remaining roadmap ideas (phase 9+): audit/timeline, REST API, YAML export/import of metadata
   (now part of the template plan), roles/users admin UI, field-level permissions.
 - **Multi-tenancy**: done, see [multi-tenancy-plan.md](multi-tenancy-plan.md) and the guide
