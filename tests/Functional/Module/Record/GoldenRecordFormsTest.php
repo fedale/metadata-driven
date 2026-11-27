@@ -142,6 +142,13 @@ final class GoldenRecordFormsTest extends WebTestCase
         $html = $crawler->filter('form[name="record"]')->outerHtml();
         $html = (string) preg_replace('/[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}/i', '{uuid}', $html);
         $html = (string) preg_replace('/(name="record\[_token\]"[^>]*value=")[^"]*"/', '$1{token}"', $html);
+        // libxml before 2.14 writes a value holding a double quote between single quotes, later
+        // versions between double quotes with &quot;: write every value the later way.
+        $html = (string) preg_replace_callback(
+            "/=('([^']*)')/",
+            static fn (array $match): string => '="'.str_replace('"', '&quot;', $match[2]).'"',
+            $html,
+        );
         $html = (string) preg_replace('/>\s*</', ">\n<", $html);
 
         return trim($html)."\n";

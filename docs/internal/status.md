@@ -79,6 +79,12 @@ Last updated: 2026-11-27.
 
 Things that are not obvious from a single file, and that are easy to break.
 
+- **Golden record forms** (`GoldenRecordFormsTest`, copies in `tests/Fixtures/golden-forms`):
+  the HTML comes from libxml's `saveHTML()`, whose quoting changed in libxml 2.14 (an attribute
+  value holding `"` between single quotes before, between double quotes with `&quot;` after).
+  The test writes every value the later way, so the copies match on both machines; regenerate
+  them with `GOLDEN_UPDATE=1` and review the diff.
+
 - **Metadata cache** (`Metadata/Infrastructure/Cache/CachedMetadataRegistry.php`): the snapshot
   key (`metadata_snapshot.vN`) and the forms key (`metadata_forms.vN`) are versioned. Bump the
   version whenever the shape of a cached DTO changes, and bump the key that holds that DTO: a
