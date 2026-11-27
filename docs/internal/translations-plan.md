@@ -1,7 +1,8 @@
 # Plan: the texts still in English
 
-Status: **accepted** (2026-11-26); phase 0 done (gridview 1.11.2), phase 1 done (branch
-`translate_import`). Picks up i18n.md, "Not yet": the error messages still in
+Status: **done** (accepted 2026-11-26): phases 0 (gridview 1.11.2) and 1 (branch
+`translate_import`) on 2026-11-26, phases 2, 3 and 4 and the grid renderers' options on
+2026-11-27, all merged into `main`. Picks up i18n.md, "Not yet": the error messages still in
 English in every language. The rest of that list (the options of a service field of type
 choice, exporting and importing the translations) is out of scope.
 
