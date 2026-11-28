@@ -1,4 +1,6 @@
 # The application's own validation messages, in English (Symfony's are in its own catalogue).
+account_photo:
+    wrong_type: 'Send a JPEG, PNG or WebP picture.'
 password_reset:
     mismatch: 'The two passwords differ.'
 record:

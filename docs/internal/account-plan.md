@@ -1,7 +1,13 @@
 # Plan: a profile photo, two-factor authentication, deleting your account
 
 Status: **approved** on 2026-11-28: the user took the eight recommended options ("Decided" below),
-and wants 2FA turned on and off from the account page. Phase 0 next.
+and wants 2FA turned on and off from the account page. Phase 0 (the photo) done on branch
+`account_photo` on 2026-11-28: `AccountPhotos` (User Application, `Photo/`) and
+`FlysystemAccountPhotos` (Imagine, autorotated, `THUMBNAIL_OUTBOUND`) on a storage of its own,
+`account_photos` (`ACCOUNT_PHOTOS_DIR`), not the File module's (whose thumbnails and GC are the
+workspaces'); the version on `core.app_user_profile.photo` (migration `Version20261128180000`),
+carried by `SecurityUser` for the top bar; `account/_avatar.html.twig` for the photo or the
+initials.
 
 Three additions to the account page (`/account`), asked by the user on 2026-11-28:
 
@@ -48,9 +54,13 @@ Symfony has no 2FA of its own; `scheb/2fa-bundle` is the de facto bundle (Symfon
 PHP 8.4), with its packages for TOTP (`scheb/2fa-totp`), backup codes (`scheb/2fa-backup-code`)
 and trusted devices (`scheb/2fa-trusted-device`), installed with Composer and their Flex recipes.
 
-- **Turning it on** (account page, "Two-factor authentication"): a QR code for an authenticator app
-  (Google Authenticator, 1Password, Aegis…) and its key in text, then a first code to confirm, which
-  turns it on; then **10 backup codes**, shown once (download or copy), each usable once.
+- **Turning it on** (account page, "Two-factor authentication", a button that starts it): a QR code
+  for an authenticator app (Google Authenticator, 1Password, Aegis…) and its key in text, then a
+  first code to confirm, which turns it on; then **10 backup codes**, shown once (download or
+  copy), each usable once. The layout the user pointed to (Twenty CRM, 2026-11-28): a short
+  paragraph on authenticator apps, the QR code in a card, "Can't scan? Copy the setup key" under
+  it, then "Verify the code from the app" with six one-digit boxes, `xxx-xxx`, a paste filling
+  them all.
 - **Signing in** with 2FA on: the password, then a page asking for the code (or a backup code). The
   sign-in is complete, and its session registered, only once the code is right. Throttled like the
   password.

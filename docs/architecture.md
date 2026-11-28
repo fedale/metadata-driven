@@ -100,7 +100,9 @@ selects one: empty, except in the tests, which have neither.
 The bytes of stored files are in neither schema: they are in the `record_files` storage of
 `league/flysystem-bundle` (`config/packages/flysystem.yaml`), on the local disk, and in memory in
 the tests. The directory is the `RECORD_FILES_DIR` environment variable, `var/storage/files` of
-the project when it's not set.
+the project when it's not set. The profile photos of the accounts, global like them, are in a
+storage of their own, `account_photos` (`ACCOUNT_PHOTOS_DIR`, `var/storage/photos` by default):
+`<user id>/<version>-<large|small>.webp`. Back both up.
 
 Each workspace has a directory of its own there, named after its id (`StorageKeys`):
 `<workspace id>/<aa>/<SHA-256>` for the contents, `<workspace id>/thumbnails/<size>/<SHA-256>.<format>`

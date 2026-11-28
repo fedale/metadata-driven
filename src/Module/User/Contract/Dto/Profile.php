@@ -20,6 +20,9 @@ final readonly class Profile
         public bool $notifyByEmail = false,
         /** The colour theme, one of THEMES; null: the system's. */
         public ?string $theme = null,
+        public ?string $userId = null,
+        /** The version of the photo, which its URL names; null: none. */
+        public ?string $photo = null,
     ) {
     }
 }

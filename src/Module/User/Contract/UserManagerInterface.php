@@ -76,6 +76,20 @@ interface UserManagerInterface
     public function profile(string $email): Profile;
 
     /**
+     * The profile photo: the image at $path, cropped to a square; it replaces the one before.
+     *
+     * @throws UserException unknown user, not an image that can be read
+     */
+    public function changePhoto(string $email, string $path): void;
+
+    /**
+     * No profile photo any more: the initials instead.
+     *
+     * @throws UserException unknown user
+     */
+    public function removePhoto(string $email): void;
+
+    /**
      * Whether the account's notifications come by email too, in every workspace (accounts are
      * global), not only to the bell.
      */

@@ -4,6 +4,8 @@ declare(strict_types=1);
 
 namespace App\Module\User\UI\Controller;
 
+use App\Module\User\Application\Photo\AccountPhotos;
+use App\Module\User\Application\Photo\PhotoSize;
 use App\Module\User\Application\Session\DeviceLabel;
 use App\Module\User\Application\Session\SessionRecord;
 use App\Module\User\Application\Session\SignedInSession;
@@ -17,6 +19,7 @@ use Symfony\Bundle\SecurityBundle\Security;
 use Symfony\Component\DependencyInjection\Attribute\Autowire;
 use Symfony\Component\Form\Extension\Core\Type\CheckboxType;
 use Symfony\Component\Form\Extension\Core\Type\ChoiceType;
+use Symfony\Component\Form\Extension\Core\Type\FileType;
 use Symfony\Component\Form\Extension\Core\Type\FormType;
 use Symfony\Component\Form\Extension\Core\Type\PasswordType;
 use Symfony\Component\Form\Extension\Core\Type\RepeatedType;
@@ -25,6 +28,7 @@ use Symfony\Component\Form\FormError;
 use Symfony\Component\Form\FormFactoryInterface;
 use Symfony\Component\Form\FormInterface;
 use Symfony\Component\HttpFoundation\Cookie;
+use Symfony\Component\HttpFoundation\File\UploadedFile;
 use Symfony\Component\HttpFoundation\Request;
 use Symfony\Component\HttpFoundation\Response;
 use Symfony\Component\Routing\Attribute\Route;
@@ -32,10 +36,12 @@ use Symfony\Component\Security\Core\User\UserInterface;
 use Symfony\Component\Security\Core\User\UserProviderInterface;
 use Symfony\Component\Security\Http\Attribute\IsCsrfTokenValid;
 use Symfony\Component\Security\Http\Attribute\IsGranted;
+use Symfony\Component\Validator\Constraints\Image;
+use Symfony\Component\Validator\Constraints\NotNull;
 use Symfony\Contracts\Translation\TranslatorInterface;
 
 /**
- * The signed-in user's own account: their name, their password, the language and the colour
+ * The signed-in user's own account: their name, their photo, their password, the language and the colour
  * theme of the application, and their sessions, any of which but this one they can sign out.
  * Accounts are global: the same page in every workspace, and on the console.
  */
@@ -56,6 +62,7 @@ final class AccountController extends AbstractController
         private readonly UserProviderInterface $userProvider,
         private readonly UserSessions $sessions,
         private readonly Workspaces $workspaces,
+        private readonly AccountPhotos $photos,
     ) {
     }
 
@@ -76,6 +83,30 @@ final class AccountController extends AbstractController
             $this->addFlash('success', $this->translator->trans('account.renamed'));
 
             return $this->signedInAgain($email);
+        }
+
+        $photo = $this->forms->createNamedBuilder('photo', FormType::class)
+            ->add('file', FileType::class, [
+                'label' => 'account.photo.file',
+                'help' => 'account.photo.help',
+                'attr' => ['accept' => 'image/jpeg,image/png,image/webp'],
+                'constraints' => [
+                    new NotNull(),
+                    new Image(maxSize: '5M', mimeTypes: ['image/jpeg', 'image/png', 'image/webp'], mimeTypesMessage: 'account_photo.wrong_type'),
+                ],
+            ])
+            ->getForm()
+            ->handleRequest($request);
+        if ($photo->isSubmitted() && $photo->isValid()) {
+            $file = $photo->get('file')->getData();
+            try {
+                $this->users->changePhoto($email, $file instanceof UploadedFile ? $file->getPathname() : '');
+                $this->addFlash('success', $this->translator->trans('account.photo.saved'));
+
+                return $this->redirectToRoute('app_account', [], Response::HTTP_SEE_OTHER);
+            } catch (UserException $e) {
+                $photo->get('file')->addError(new FormError($e->getMessage()));
+            }
         }
 
         $notifications = $this->forms->createNamedBuilder('notifications', FormType::class, ['by_email' => $profile->notifyByEmail])
@@ -131,12 +162,42 @@ final class AccountController extends AbstractController
 
         return $this->render('account/show.html.twig', [
             'email' => $profile->email,
+            'profile' => $profile,
             'name_form' => $name->createView(),
+            'photo_form' => $photo->createView(),
             'notifications_form' => $notifications->createView(),
             'appearance_form' => $appearance->createView(),
             'password_form' => $password->createView(),
             'sessions' => $this->sessionRows(),
-        ], new Response(status: ($name->isSubmitted() || $notifications->isSubmitted() || $appearance->isSubmitted() || $password->isSubmitted()) ? Response::HTTP_UNPROCESSABLE_ENTITY : Response::HTTP_OK));
+        ], new Response(status: ($name->isSubmitted() || $photo->isSubmitted() || $notifications->isSubmitted() || $appearance->isSubmitted() || $password->isSubmitted()) ? Response::HTTP_UNPROCESSABLE_ENTITY : Response::HTTP_OK));
+    }
+
+    #[Route('/account/photo/remove', name: 'app_account_photo_remove', methods: ['POST'])]
+    #[IsGranted('IS_AUTHENTICATED')]
+    #[IsCsrfTokenValid('submit', tokenKey: '_token')]
+    public function removePhoto(): Response
+    {
+        $this->users->removePhoto($this->getUser()?->getUserIdentifier() ?? '');
+        $this->addFlash('success', $this->translator->trans('account.photo.removed'));
+
+        return $this->redirectToRoute('app_account', [], Response::HTTP_SEE_OTHER);
+    }
+
+    /**
+     * A profile photo, for any signed-in user (the members' list shows the others'). Its version is
+     * in the URL and changes with the photo: the browser keeps it for good.
+     */
+    #[Route('/account/photo/{user}/{version}/{size}', name: 'app_account_photo', requirements: ['user' => '[0-9a-f-]{36}', 'version' => '[0-9a-f]{16}', 'size' => 'large|small'], methods: ['GET'])]
+    #[IsGranted('IS_AUTHENTICATED')]
+    public function photo(string $user, string $version, string $size): Response
+    {
+        $bytes = $this->photos->read($user, $version, PhotoSize::from($size)) ?? throw $this->createNotFoundException('No such photo.');
+        $response = new Response($bytes, Response::HTTP_OK, ['Content-Type' => 'image/webp']);
+        $response->setPrivate();
+        $response->setMaxAge(31536000);
+        $response->setImmutable();
+
+        return $response;
     }
 
     /**

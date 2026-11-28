@@ -24,7 +24,7 @@ A user is two records, one-to-one:
 | `core.app_user` | The login identity: email (unique, stored lowercase), password hash, active flag, last login |
 | `core.user_session` | One row per browser signed in, in any workspace or on the console ([Sessions](#sessions)) |
 | `core.rememberme_token` | One row per "keep me signed in" cookie ([below](#keep-me-signed-in)) |
-| `core.app_user_profile` | The person: first and last name (the name shown in the top bar), the language of the application (see [Languages](i18n.md#languages-of-the-users)), the theme (light, dark, or null for the system's) |
+| `core.app_user_profile` | The person: first and last name (the name shown in the top bar), the language of the application (see [Languages](i18n.md#languages-of-the-users)), the theme (light, dark, or null for the system's), the version of the photo |
 
 Passwords are hashed with Symfony's `auto` hasher and rehashed on sign-in when the algorithm or
 its cost changes; at least 12 characters. An unknown and a deactivated user get the same error.
@@ -164,6 +164,11 @@ the top bar:
 
 - **Name**: first and last name, the name shown everywhere (accounts are global: every workspace
   sees the change).
+- **Photo**: a JPEG, PNG or WebP picture, 5 MB at most, cropped to a centred square (and turned
+  upright, as a phone's photo says); shown in the top bar, on the members page and here. **Remove
+  the photo** goes back to the initials of the name. Kept as two WebP squares (256 and 64 pixels),
+  not the original, in the `account_photos` storage; served to the signed-in only, at an address
+  that changes with the photo.
 - **Notifications**: **Also by email** sends every [notification](notifications.md) of every
   workspace to your email too, not only to the bell (off by default).
 - **Appearance**: the theme, **System** (the light or dark setting of the device, the default),

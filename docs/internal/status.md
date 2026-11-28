@@ -352,7 +352,8 @@ Things that are not obvious from a single file, and that are easy to break.
 - **The account page: a profile photo, two-factor authentication, deleting your account** (asked
   2026-11-28, with mock-ups of the danger zone and of the dialog): proposed in
   [account-plan.md](account-plan.md), approved on 2026-11-28 with the eight recommended options;
-  phase 0 (the photo) on branch `account_photo`.
+  phase 0 (the photo, migration `Version20261128180000`: run `make db`, `make db-test`) done on
+  branch `account_photo`, waiting for the user's review.
 - **SESSION_DSN's TLS** (a security review's finding, 2026-11-28): the sessions' PDO connection
   takes the libpq settings of Doctrine's (`sslmode`, the certificates…); merged into `main`.
 
