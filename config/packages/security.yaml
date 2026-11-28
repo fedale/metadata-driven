@@ -45,6 +45,11 @@ security:
             remember_me:
                 secret: '%kernel.secret%'
                 lifetime: '%app.security.remember_me_lifetime%'
+                # Persistent tokens, one row per cookie in core.rememberme_token: signing a session
+                # out can delete its cookie, and a stolen cookie used after its owner shows
+                # (CookieTheftException). The signature properties below are bound to the token.
+                token_provider:
+                    doctrine: true
                 # A cookie signs in to the workspace it was made in only (SecurityUser::getWorkspaceId()),
                 # and stops working when the password changes, or, with one session per account
                 # (SECURITY_SINGLE_SESSION), when the account signs in elsewhere (getSessionStamp()).

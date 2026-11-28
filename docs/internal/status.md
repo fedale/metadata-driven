@@ -214,6 +214,11 @@ Things that are not obvious from a single file, and that are easy to break.
   `MessageTranslator` (`|message` in Twig) on `text()`, the console keeps `getMessage()`.
 - **Security forms**: the stateless CSRF token input needs `data-controller="csrf-protection"` to
   work in a real browser.
+- **"Keep me signed in"** (since 2026-11-28): persistent tokens, `core.rememberme_token`, the table of
+  Symfony's `DoctrineTokenProvider`, which the Doctrine schema listener adds to the mapped schema
+  unqualified: the migration creates it in `core`, which the comparison takes for the same table.
+  Its queries name it without a schema (the search_path). The signature properties are bound to
+  the token (Symfony 8.1), and a cookie that fails is deleted.
 - **One session per account** (`SECURITY_SINGLE_SESSION`, docs/access.md): `core.app_user`'s
   `session_stamp`, renewed by every interactive sign-in (`StartSessionOnLogin`), is compared by
   `SecurityUser::isEqualTo()` and is a remember-me signature property; off, it never changes, so
@@ -318,24 +323,27 @@ revision bumped by triggers, see `architecture.md`).
   browser on 2026-11-25 (form, grid, time and country filters, edit, Italian, dark theme): the
   colour swatch and the example of the `preferred` setting fixed then, merged the same day.
 
-## Open
-
-### In progress
-
 - **One session per account** (asked 2026-11-28): with `SECURITY_SINGLE_SESSION=1` signing in
   signs the account out everywhere else (other devices, browsers, workspaces, the console), after
   a dialog when another session may still be in use. The user chose (2026-11-28) one session in
   every workspace and on the console together, the dialog only when another session may be in
   use, the code in the app (no bundle: the ones on Packagist are stale, or limit the number of
-  sessions without a confirmation). On branch `single_session`, migration `Version20261128100000`
-  (run `make db`, `make db-test`). The security review's findings (a confirmation left behind
-  after Cancel, session fixation) fixed on the same branch.
+  sessions without a confirmation). Merged into `main` on 2026-11-28 (branch `single_session`, migration
+  `Version20261128100000`: run `make db`, `make db-test`), with the security review's findings
+  fixed (a confirmation left behind after Cancel, session fixation).
+
+## Open
+
+### In progress
+
 - **A registry of the sessions** (asked 2026-11-28): every account lists its sessions on its
   account page and signs out the ones it chooses; the storage PostgreSQL or Redis, persistent
   remember-me tokens, the IP truncated; one session per account rebuilt on it. Proposed in
   [session-registry-plan.md](session-registry-plan.md), approved on 2026-11-28 with the
   recommended options (records kept 30 days, the device label from regular expressions, no message
-  to a session signed out); phase 0 next, after `single_session` is merged. Where PHP
+  to a session signed out). `single_session` merged into `main` on 2026-11-28. Phase 0 (persistent
+  remember-me tokens, migration `Version20261128120000`: run `make db`, `make db-test`) done on
+  branch `remember_me_tokens`, waiting for the user's review. Where PHP
   keeps the sessions (`SESSION_DSN`) is a separate item, not planned yet.
 
 ### Proposed next (2026-11-27, the user has not chosen yet)

@@ -22,10 +22,23 @@ A user is two records, one-to-one:
 | Table | Holds |
 |---|---|
 | `core.app_user` | The login identity: email (unique, stored lowercase), password hash, active flag, last login, the stamp of the current session and until when it may be in use ([One session per account](#one-session-per-account)) |
+| `core.rememberme_token` | One row per "keep me signed in" cookie ([below](#keep-me-signed-in)) |
 | `core.app_user_profile` | The person: first and last name (the name shown in the top bar), the language of the application (see [Languages](i18n.md#languages-of-the-users)), the theme (light, dark, or null for the system's) |
 
 Passwords are hashed with Symfony's `auto` hasher and rehashed on sign-in when the algorithm or
 its cost changes; at least 12 characters. An unknown and a deactivated user get the same error.
+
+### "Keep me signed in"
+
+The switch of the sign-in form keeps you signed in for two weeks on that browser, even after it
+closes. Each such cookie is a row of `core.rememberme_token` (Symfony's persistent tokens), renewed
+at most once a minute as it is used:
+
+- Signing out deletes it.
+- Changing the password, signing in elsewhere with [one session per account](#one-session-per-account),
+  or presenting it to another workspace makes it fail, and a cookie that fails is deleted.
+- A copy of the cookie used after the original was renewed (or the other way round) is taken for a
+  stolen one: it fails and is deleted, and the account signs in again with its password.
 
 ### Users and workspaces
 
@@ -36,7 +49,8 @@ they work in. A **membership** (`core.workspace_membership`) lets a user sign in
 - A session belongs to the workspace it was opened in: you sign in to each workspace on its own, even
   when you're a member of several. The user is loaded again on every request, so a session whose
   membership was removed, or one replayed on another workspace's host, is signed out at its next
-  request. A "keep me signed in" cookie, likewise, signs you in to its own workspace only.
+  request. A "keep me signed in" cookie, likewise, signs you in to its own workspace only: presented
+  to another, it has leaked, and stops working everywhere.
 - Roles and permissions are per workspace: each workspace has its RBAC tables. Being an admin in one
   workspace gives nothing in another. Run `rbac:*` with `--workspace=<slug>` for a workspace other than the
   default one.
