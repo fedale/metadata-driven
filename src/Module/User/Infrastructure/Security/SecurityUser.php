@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 namespace App\Module\User\Infrastructure\Security;
 
+use App\Module\User\Application\Session\SignedInSession;
 use App\Module\User\Domain\Model\User;
 use Symfony\Component\Security\Core\User\EquatableInterface;
 use Symfony\Component\Security\Core\User\PasswordAuthenticatedUserInterface;
@@ -17,7 +18,7 @@ use Symfony\Component\Security\Core\User\UserInterface;
  * compared on every request with the user loaded again for the request's workspace
  * (isEqualTo()). It binds a remember-me cookie too, as a signature property (security.yaml).
  */
-final class SecurityUser implements UserInterface, PasswordAuthenticatedUserInterface, EquatableInterface
+final class SecurityUser implements UserInterface, PasswordAuthenticatedUserInterface, EquatableInterface, SignedInSession
 {
     public const string BASE_ROLE = 'ROLE_USER';
 

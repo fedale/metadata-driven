@@ -21,6 +21,31 @@ final class UserSessions
     ) {
     }
 
+    /**
+     * @return list<SessionRecord> the account's sessions that may be in use, the latest seen first
+     */
+    public function of(string $userId): array
+    {
+        return $this->registry->activeFor($userId, $this->policy->now());
+    }
+
+    /**
+     * Signs out one of the account's own sessions, from its list: never another account's, nor
+     * the current one (that is signing out).
+     *
+     * @return bool whether $id was such a session
+     */
+    public function revokeOwn(string $userId, string $id, ?string $currentId): bool
+    {
+        $session = $this->registry->find($id);
+        if (null === $session || $session->userId !== $userId || $id === $currentId) {
+            return false;
+        }
+        $this->revoke($id);
+
+        return true;
+    }
+
     public function revoke(string $id): void
     {
         $this->deleteTokens($this->registry->revoke($id, $this->policy->now()));

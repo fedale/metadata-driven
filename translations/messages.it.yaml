@@ -80,6 +80,25 @@ account:
     passwords_differ: 'Le due nuove password sono diverse.'
     change_password: Cambia la password
     password_changed: 'Password cambiata: le altre sessioni sono state chiuse.'
+    sessions:
+        title: Le tue sessioni
+        intro: "Dove il tuo account è connesso ora, in ogni workspace e nella console. Puoi disconnettere tutte tranne questa, che si chiude con Esci."
+        device: Dispositivo
+        device_label: '%browser% su %system%'
+        unknown_browser: 'Browser sconosciuto'
+        unknown_system: 'sistema sconosciuto'
+        where: Dove
+        console: 'Console di sistema'
+        ip: Indirizzo
+        started: Accesso
+        last_seen: Ultima attività
+        actions: Azioni
+        this_session: Questa sessione
+        sign_out: Disconnetti
+        signed_out: 'La sessione è stata disconnessa.'
+        sign_out_others: 'Disconnetti tutte le altre sessioni'
+        sign_out_others_confirm: "Disconnettere tutte le altre sessioni del tuo account?"
+        others_signed_out: 'Le altre sessioni sono state disconnesse.'
 invitation:
     title: Entra in questo spazio di lavoro
     intro: 'Sei stato invitato come %email%. Se hai un account, inserisci la sua password; altrimenti scegli una password e il tuo nome.'

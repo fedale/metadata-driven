@@ -4,9 +4,14 @@ declare(strict_types=1);
 
 namespace App\Module\User\UI\Controller;
 
+use App\Module\User\Application\Session\DeviceLabel;
+use App\Module\User\Application\Session\SessionRecord;
+use App\Module\User\Application\Session\SignedInSession;
+use App\Module\User\Application\Session\UserSessions;
 use App\Module\User\Contract\Dto\Profile;
 use App\Module\User\Contract\Exception\UserException;
 use App\Module\User\Contract\UserManagerInterface;
+use App\Shared\Workspace\Workspaces;
 use Symfony\Bundle\FrameworkBundle\Controller\AbstractController;
 use Symfony\Bundle\SecurityBundle\Security;
 use Symfony\Component\DependencyInjection\Attribute\Autowire;
@@ -31,7 +36,8 @@ use Symfony\Contracts\Translation\TranslatorInterface;
 
 /**
  * The signed-in user's own account: their name, their password, the language and the colour
- * theme of the application. Accounts are global: the same page in every workspace, and on the console.
+ * theme of the application, and their sessions, any of which but this one they can sign out.
+ * Accounts are global: the same page in every workspace, and on the console.
  */
 final class AccountController extends AbstractController
 {
@@ -48,6 +54,8 @@ final class AccountController extends AbstractController
         private readonly Security $security,
         #[Autowire(service: 'security.user.provider.concrete.app_users')]
         private readonly UserProviderInterface $userProvider,
+        private readonly UserSessions $sessions,
+        private readonly Workspaces $workspaces,
     ) {
     }
 
@@ -127,7 +135,39 @@ final class AccountController extends AbstractController
             'notifications_form' => $notifications->createView(),
             'appearance_form' => $appearance->createView(),
             'password_form' => $password->createView(),
+            'sessions' => $this->sessionRows(),
         ], new Response(status: ($name->isSubmitted() || $notifications->isSubmitted() || $appearance->isSubmitted() || $password->isSubmitted()) ? Response::HTTP_UNPROCESSABLE_ENTITY : Response::HTTP_OK));
+    }
+
+    /**
+     * Signs out one of the account's other sessions: at its next request, with its "keep me signed
+     * in" cookie. Another account's session, or this one, is not found.
+     */
+    #[Route('/account/sessions/{id}/revoke', name: 'app_account_session_revoke', requirements: ['id' => '[0-9a-f]{32}'], methods: ['POST'])]
+    #[IsGranted('IS_AUTHENTICATED')]
+    #[IsCsrfTokenValid('submit', tokenKey: '_token')]
+    public function revokeSession(string $id): Response
+    {
+        $user = $this->signedInSession();
+        if (!$this->sessions->revokeOwn($user->getId(), $id, $user->getSessionId())) {
+            throw $this->createNotFoundException('No such session of yours.');
+        }
+        $this->addFlash('success', $this->translator->trans('account.sessions.signed_out'));
+
+        return $this->redirectToRoute('app_account', ['_fragment' => 'sessions'], Response::HTTP_SEE_OTHER);
+    }
+
+    #[Route('/account/sessions/revoke-others', name: 'app_account_sessions_revoke_others', methods: ['POST'])]
+    #[IsGranted('IS_AUTHENTICATED')]
+    #[IsCsrfTokenValid('submit', tokenKey: '_token')]
+    public function revokeOtherSessions(): Response
+    {
+        $user = $this->signedInSession();
+        // Without an id of its own (no record yet), this session has nothing to keep: it goes on all the same.
+        $this->sessions->revokeAll($user->getId(), $user->getSessionId() ?? '');
+        $this->addFlash('success', $this->translator->trans('account.sessions.others_signed_out'));
+
+        return $this->redirectToRoute('app_account', ['_fragment' => 'sessions'], Response::HTTP_SEE_OTHER);
     }
 
     /**
@@ -166,6 +206,47 @@ final class AccountController extends AbstractController
         }
 
         return self::withThemeCookie(new Response(status: Response::HTTP_NO_CONTENT), '' === $theme ? null : $theme);
+    }
+
+    /**
+     * The account's sessions in use, as the page lists them: this one first.
+     *
+     * @return list<array{id: string, current: bool, browser: ?string, system: ?string, ip: ?string, console: bool, where: ?string, started: \DateTimeImmutable, last_seen: \DateTimeImmutable}>
+     */
+    private function sessionRows(): array
+    {
+        $user = $this->signedInSession();
+        $names = [];
+        $rows = array_map(function (SessionRecord $session) use ($user, &$names): array {
+            $where = null;
+            if (null !== $session->workspaceId) {
+                $names[$session->workspaceId] ??= $this->workspaces->byId($session->workspaceId)?->name;
+                $where = $names[$session->workspaceId];
+            }
+
+            return [
+                'id' => $session->id,
+                'current' => $session->id === $user->getSessionId(),
+                'browser' => DeviceLabel::browser($session->userAgent),
+                'system' => DeviceLabel::system($session->userAgent),
+                'ip' => $session->ip,
+                'console' => null === $session->workspaceId,
+                // The workspace's name; null on the console, or for a workspace deleted since.
+                'where' => $where,
+                'started' => $session->createdAt,
+                'last_seen' => $session->lastSeenAt,
+            ];
+        }, $this->sessions->of($user->getId()));
+        usort($rows, static fn (array $a, array $b): int => $b['current'] <=> $a['current']);
+
+        return $rows;
+    }
+
+    private function signedInSession(): SignedInSession
+    {
+        $user = $this->getUser();
+
+        return $user instanceof SignedInSession ? $user : throw $this->createAccessDeniedException();
     }
 
     /**
