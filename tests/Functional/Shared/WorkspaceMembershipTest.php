@@ -126,10 +126,31 @@ final class WorkspaceMembershipTest extends WebTestCase
         $this->client->request('GET', '/');
         self::assertResponseRedirects('/login', 302);
 
-        // On its own host, it still signs her in.
+        // Its token is gone with it (a persistent token, deleted when its cookie fails): a cookie
+        // found on another host has leaked, and no longer signs in on its own either.
         $jar->clear();
         $jar->set(new Cookie('REMEMBERME', $rememberMe->getValue(), null, '/', 'globex.localhost'));
         $this->client->setServerParameter('HTTP_HOST', 'globex.localhost');
+        $this->client->request('GET', '/');
+        self::assertResponseRedirects('/login', 302);
+    }
+
+    public function testARememberMeCookieSignsInToItsOwnWorkspace(): void
+    {
+        $container = self::getContainer();
+        $globex = self::createWorkspace($container, 'globex', 'Globex');
+        self::createUser('anna@example.com');
+        $container->get(UserManagerInterface::class)->addToWorkspace('anna@example.com', $globex->id);
+
+        $this->client->setServerParameter('HTTP_HOST', 'globex.localhost');
+        $this->client->request('GET', '/login');
+        $this->client->submitForm('Sign in', ['email' => 'anna@example.com', 'password' => self::PASSWORD, '_remember_me' => true]);
+        $rememberMe = $this->client->getCookieJar()->get('REMEMBERME', '/', 'globex.localhost');
+        self::assertInstanceOf(Cookie::class, $rememberMe);
+
+        // Only the remember-me cookie, on its own host: it signs her in.
+        $this->client->getCookieJar()->clear();
+        $this->client->getCookieJar()->set(new Cookie('REMEMBERME', $rememberMe->getValue(), null, '/', 'globex.localhost'));
         $this->client->request('GET', '/');
         self::assertResponseIsSuccessful();
     }

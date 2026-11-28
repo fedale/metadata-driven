@@ -1,7 +1,13 @@
 # Plan: a registry of the sessions, and signing out the ones you choose
 
 Status: **approved** on 2026-11-28 (the user took the three recommended options of "Still to
-decide"); phase 0 not started yet.
+decide"). Phase 0 (persistent remember-me tokens) done on branch `remember_me_tokens` on
+2026-11-28: the configuration (`token_provider.doctrine`), `core.rememberme_token` (migration
+`Version20261128120000`), the tests. Symfony 8.1's persistent handler binds the signature
+properties to the token too, so the workspace, the password and the single session still end a
+cookie; a cookie that fails is deleted, so one replayed on another workspace's host now stops
+working on its own too (`WorkspaceMembershipTest`). Rows of cookies that expired unused stay until
+phase 1's `user:sessions:gc` deletes them.
 
 Every account gets a list of its sessions on its account page (`/account`): the device and
 browser, a truncated IP, the workspace or the console, the last activity. Any of them but the
