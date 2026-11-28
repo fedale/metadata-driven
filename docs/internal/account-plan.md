@@ -24,6 +24,19 @@ stored, so there is nothing to list; **Forget the trusted devices** forgets them
 `main` on 2026-11-28. A security review's findings then fixed on branch `two_factor_hardening`:
 turning 2FA on asks for the password (as turning it off does), and signs the account's other
 sessions out with their cookies (one signed in with a stolen password would otherwise go on).
+Merged into `main` on 2026-11-28.
+
+Phase 2 (deleting the account) done on branch `account_delete`, in the worktree
+`../metadata-driven-account-delete` (the account menu was being built in the main checkout), on
+2026-11-28: `AccountDeletion` (User Application, `Deletion/`) and two events of the User Contract,
+`AccountDeletionRequested` (a module refuses: `AccountDeletionGuard` in Admin Application, the only
+super admin of a workspace) and `AccountDeleting` (each module deletes what it keeps: the RBAC
+assignments in every workspace, Admin; the notifications, Notification's `ForgetDeletedAccount`);
+the danger zone and its dialog (`account-delete` Stimulus controller), `/account/delete` without
+JavaScript, the email `account_deleted`, `user:delete --force`. Found on the way: switching
+workspaces clears the entity manager, so the account is loaded again before it is removed. No page
+shows a record's `created_by` yet, so there is no "Deleted user" to show. The plan is complete with
+it.
 
 Three additions to the account page (`/account`), asked by the user on 2026-11-28:
 

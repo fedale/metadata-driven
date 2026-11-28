@@ -122,6 +122,17 @@ account:
         copy_codes: 'Copia i codici'
         download_codes: 'Scaricali'
         done: 'Li ho conservati'
+    delete:
+        zone: Zona pericolosa
+        zone_intro: "Elimina il tuo account e tutto ciò che ne è conservato."
+        button: "Elimina l'account"
+        title: "Eliminazione dell'account"
+        warning: "Questa azione non si può annullare: il tuo account, il profilo, la foto, le sessioni e i ruoli in ogni workspace vengono eliminati per sempre. I record che hai creato restano. Scrivi la tua email per confermare."
+        type_email: 'La tua email'
+        password: 'La tua password'
+        cancel: Annulla
+        confirm: "Elimina l'account"
+        done: "Il tuo account è stato eliminato. Ti arriverà un'email di conferma."
     sessions:
         title: Le tue sessioni
         intro: "Dove il tuo account è connesso ora, in ogni workspace e nella console. Puoi disconnettere tutte tranne questa, che si chiude con Esci."

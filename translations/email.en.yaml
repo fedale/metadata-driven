@@ -24,3 +24,7 @@ notification:
     account: 'change it there'
 workflow_email:
     subject: '%subject%'
+account_deleted:
+    subject: 'Your account was deleted'
+    body: 'Your account was deleted: its profile, photo, sessions and roles in every workspace are gone, and you can no longer sign in with this address. The records you created stay in their workspaces.'
+    not_you: 'If you did not ask for it, answer this email.'

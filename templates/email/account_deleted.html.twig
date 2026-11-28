@@ -1,0 +1,6 @@
+{% extends 'email/base.html.twig' %}
+
+{% block content %}
+    <p style="margin: 0 0 16px;">{{ 'account_deleted.body'|trans({}, 'email') }}</p>
+    <p style="margin: 0; font-size: 13px; color: #52606d;">{{ 'account_deleted.not_you'|trans({}, 'email') }}</p>
+{% endblock %}

@@ -143,4 +143,15 @@
             </form>
         {% endif %}
     </section>
+
+    <section class="md-admin__section md-danger-zone" id="danger-zone"
+             data-controller="account-delete" data-account-delete-email-value="{{ email }}">
+        <h2>{{ 'account.delete.zone'|trans }}</h2>
+        <p class="gv-muted">{{ 'account.delete.zone_intro'|trans }}</p>
+        {# Without JavaScript, the link opens the same form on a page of its own. #}
+        <a href="{{ path('app_account_delete') }}" class="gv-btn gv-btn-danger" data-action="account-delete#open">{{ 'account.delete.button'|trans }}</a>
+        <dialog class="md-dialog md-dialog--danger" data-account-delete-target="dialog" aria-labelledby="delete-account-title">
+            {{ include('account/_delete_form.html.twig', {error: null}) }}
+        </dialog>
+    </section>
 {% endblock %}

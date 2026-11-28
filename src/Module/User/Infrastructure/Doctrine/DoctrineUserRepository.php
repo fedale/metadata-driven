@@ -24,6 +24,15 @@ final class DoctrineUserRepository implements UserRepository
         $this->entityManager->flush();
     }
 
+    public function delete(User $user): void
+    {
+        if (null !== $user->getProfile()) {
+            $this->entityManager->remove($user->getProfile());
+        }
+        $this->entityManager->remove($user);
+        $this->entityManager->flush();
+    }
+
     public function systemAdmins(): array
     {
         return $this->entityManager->getRepository(User::class)->findBy(['isSystemAdmin' => true], ['email' => 'ASC']);

@@ -123,6 +123,17 @@ account:
         copy_codes: 'Copy the codes'
         download_codes: 'Download them'
         done: 'I kept them'
+    delete:
+        zone: Danger zone
+        zone_intro: 'Delete your account and everything kept of it.'
+        button: 'Delete account'
+        title: Account deletion
+        warning: 'This action cannot be undone: your account, its profile, photo, sessions and roles in every workspace are deleted for good. The records you created stay. Type your email to confirm.'
+        type_email: 'Your email'
+        password: 'Your password'
+        cancel: Cancel
+        confirm: 'Delete account'
+        done: 'Your account is deleted. An email confirms it.'
     sessions:
         title: Your sessions
         intro: 'Where your account is signed in now, in every workspace and on the console. Sign out any of them but this one; this one signs out with Sign out.'

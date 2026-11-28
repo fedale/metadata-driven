@@ -1,0 +1,11 @@
+{% extends 'base.html.twig' %}
+
+{% block title %}{{ 'account.delete.title'|trans }} · {{ 'account.title'|trans }}{% endblock %}
+
+{% block body %}
+    <div class="md-login">
+        <div class="md-login__card" data-controller="account-delete" data-account-delete-email-value="{{ email }}">
+            {{ include('account/_delete_form.html.twig') }}
+        </div>
+    </div>
+{% endblock %}

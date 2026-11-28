@@ -53,6 +53,7 @@ symfony console <command> --help        # the same reference, from the command i
 | `system:admin` | List, grant or revoke the system admins who may enter the system console — see [Workspaces](workspaces.md#the-system-console) |
 | `system:package:repo` | List, add or remove the package indexes offered to every workspace — see [Packages](packages.md#publishing-and-downloading) |
 | `user:create` | Create a user who can sign in, a member of the command's workspace — see [Users and permissions](access.md#usercreate) |
+| [`user:delete`](#userdelete) | Delete an account for good, in every workspace |
 | [`user:2fa:disable`](#user2fadisable) | Turn an account's two-factor authentication off (a lost phone and backup codes) |
 | [`user:2fa:key`](#user2fakey) | Print a new key for `SECURITY_TOTP_KEY` |
 | [`session:gc`](#sessiongc) | Delete the expired PHP sessions kept in the database (`SESSION_DSN=postgres`) |
@@ -898,6 +899,20 @@ Run it on a schedule, for every workspace:
 ```
 50 3 * * * cd /srv/app && php bin/console workspace:run --all -- notifications:gc --no-interaction
 ```
+
+## `user:delete`
+
+Delete an account for good, as its owner can from the account page (see [Deleting your
+account](access.md#deleting-your-account)), without its password. Refused for the only super admin of
+a workspace and the only system admin. An email tells the address.
+
+```
+user:delete <email> [--force]
+```
+
+| Option | Meaning |
+|---|---|
+| `--force` | Delete it; without, the command only says what it would delete |
 
 ## `user:2fa:disable`
 

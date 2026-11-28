@@ -1,0 +1,25 @@
+{#
+  The account's deletion: its email typed again, enabling the button (account-delete controller;
+  the server checks it all the same), and its password. email, error.
+#}
+<form method="post" action="{{ path('app_account_delete') }}" class="md-form md-delete-account">
+    <h2 class="md-dialog__title" id="delete-account-title">{{ 'account.delete.title'|trans }}</h2>
+    <p>{{ 'account.delete.warning'|trans }}</p>
+    {% if error %}
+        <p class="md-flash md-flash--error" role="alert">{{ error }}</p>
+    {% endif %}
+    <input type="hidden" name="_token" value="{{ csrf_token('submit') }}" data-controller="csrf-protection">
+    <div class="gv-form-row">
+        <label for="delete-email" class="gv-form-label required">{{ 'account.delete.type_email'|trans }}</label>
+        <input type="email" id="delete-email" name="email" class="gv-form-control" placeholder="{{ email }}" autocomplete="off" required
+               data-account-delete-target="email" data-action="input->account-delete#check">
+    </div>
+    <div class="gv-form-row">
+        <label for="delete-password" class="gv-form-label required">{{ 'account.delete.password'|trans }}</label>
+        <input type="password" id="delete-password" name="password" class="gv-form-control" autocomplete="current-password" required>
+    </div>
+    <div class="md-delete-account__actions">
+        <a href="{{ path('app_account') }}" class="gv-btn" data-action="account-delete#close">{{ 'account.delete.cancel'|trans }}</a>
+        <button type="submit" class="gv-btn gv-btn-danger" data-account-delete-target="submit">{{ 'account.delete.confirm'|trans }}</button>
+    </div>
+</form>

@@ -52,6 +52,11 @@ final class DbalInvitationRepository implements InvitationRepository
         $this->connection->executeStatement('DELETE FROM core.workspace_invitation WHERE workspace_id = ? AND email = ? AND accepted_at IS NULL', [$workspaceId, $email]);
     }
 
+    public function removeAllTo(string $email): void
+    {
+        $this->connection->executeStatement('DELETE FROM core.workspace_invitation WHERE email = ?', [mb_strtolower($email)]);
+    }
+
     public function pending(string $workspaceId, \DateTimeImmutable $now, int $maxFailures): array
     {
         $rows = $this->connection->fetchAllAssociative(

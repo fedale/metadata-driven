@@ -68,9 +68,32 @@ without it the page says it is not available.
 - **Make new backup codes** (the old ones stop working) and **Turn it off** ask for the password.
 - **A lost phone and lost backup codes**: a system admin runs `user:2fa:disable <email>`
   ([Console](console.md#user2fadisable)); the password alone then signs in.
-- The app's key is kept in `core.app_user`, encrypted with `SECURITY_TOTP_KEY` (sodium). Changing
-  that key makes the keys stored before unreadable: those accounts cannot sign in until
-  `user:2fa:disable`.
+- The app's key is kept in `core.app_user`, encrypted with `SECURITY_TOTP_KEY` (sodium). Without
+  that key, or with another one, the keys stored before cannot be read: those accounts' sign-in
+  fails, after the password, with "Two-factor authentication cannot be checked on this
+  installation", until the key is back or a system admin runs `user:2fa:disable`.
+
+### Deleting your account
+
+At the bottom of the account page, **Danger zone** → **Delete account** opens a dialog: "This action
+cannot be undone". Its **Delete account** button stays disabled until the account's email is typed
+(any case); the password is asked too (a session left open on a shared computer is not enough).
+Without JavaScript, the same form is a page of its own, `/account/delete`.
+
+- **Refused** while the account is the only super admin of a workspace (give the role to someone
+  else first, from the roles page or `rbac:assign`), or the only system admin (`system:admin grant`
+  someone else). The dialog's page says which.
+- **Deleted, at once and for good**: the account and its profile and photo, its memberships, its
+  roles and permissions in every workspace, its sessions and "keep me signed in" cookies, its
+  two-factor authentication and backup codes, its notifications, its password resets, the
+  invitations to its email. The session is signed out, on the login page; an email tells the
+  address, in the account's language.
+- **Kept**: the records it created (their `created_by` keeps its id, which no page shows yet), and
+  its email as text where the workspace's history holds it (the workflows it made, the imports it
+  ran, the invitations it sent).
+- The same address may sign up, or be invited, again: it starts with nothing of the account before.
+- A system admin deletes an account from the command line, without its password and with the same
+  refusals: `user:delete <email> --force` ([Console](console.md#userdelete)).
 
 ### Sessions
 

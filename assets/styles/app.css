@@ -347,6 +347,14 @@ a:hover { color: var(--gv-color-link-hover); }
 .md-two-factor-setup__secret { word-break: break-all; }
 .md-backup-codes { display: grid; grid-template-columns: repeat(2, max-content); gap: .5rem 2rem; padding: 0; list-style: none; font-size: 1.1rem; }
 
+/* The account page's danger zone, and the dialog deleting the account (account-delete). */
+.md-danger-zone { padding: 1rem; border: 1px solid var(--gv-color-border); border-radius: var(--gv-radius); }
+.md-danger-zone h2 { margin-top: 0; }
+.md-delete-account { display: grid; gap: .75rem; }
+.md-delete-account__actions { display: grid; gap: .5rem; }
+.md-delete-account__actions .gv-btn { justify-content: center; text-align: center; }
+.md-delete-account__actions .gv-btn:disabled { opacity: .5; cursor: not-allowed; }
+
 /* The account's sessions (account/show.html.twig): this one highlighted, its badge instead of a button. */
 .md-sessions__current td { background: var(--gv-color-bg-subtle); }
 .md-sessions form { margin: 0; }

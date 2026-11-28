@@ -98,6 +98,15 @@ final class SecurityUser implements UserInterface, PasswordAuthenticatedUserInte
         return $this->totpEnabled;
     }
 
+    /**
+     * 2FA is on, but its key could not be decrypted (SECURITY_TOTP_KEY missing or changed): the
+     * code cannot be checked, so the sign-in must not go on (RefuseUnreadableTwoFactor).
+     */
+    public function hasUnreadableTotpKey(): bool
+    {
+        return $this->totpEnabled && (null === $this->totpSecret || '' === $this->totpSecret);
+    }
+
     public function getTotpAuthenticationUsername(): string
     {
         return $this->email;

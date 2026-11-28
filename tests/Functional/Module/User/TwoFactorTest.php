@@ -290,6 +290,28 @@ final class TwoFactorTest extends WebTestCase
         }
     }
 
+    public function testAKeyItCannotReadRefusesTheSignInWithAMessage(): void
+    {
+        $this->enable();
+        // Another key than the one 2FA was turned on with.
+        $_ENV['SECURITY_TOTP_KEY'] = $_SERVER['SECURITY_TOTP_KEY'] = base64_encode(str_repeat('o', 32));
+        try {
+            $this->signInWithPassword();
+            self::assertResponseRedirects('/login', 302);
+            $this->client->followRedirect();
+            self::assertSelectorTextContains('.md-flash--error', 'Two-factor authentication cannot be checked');
+            self::assertFalse($this->isSignedIn());
+
+            // A wrong password says only that.
+            $this->client->request('GET', '/login');
+            $this->client->submitForm('Sign in', ['email' => $this->email, 'password' => 'not the password at all']);
+            $this->client->followRedirect();
+            self::assertSelectorTextNotContains('.md-flash--error', 'Two-factor');
+        } finally {
+            $_ENV['SECURITY_TOTP_KEY'] = $_SERVER['SECURITY_TOTP_KEY'] = 'dGVzdC10b3RwLWtleS10ZXN0LXRvdHAta2V5LTMyYiE=';
+        }
+    }
+
     public function testASystemAdminTurnsItOffFromTheCommandLine(): void
     {
         $this->enable();

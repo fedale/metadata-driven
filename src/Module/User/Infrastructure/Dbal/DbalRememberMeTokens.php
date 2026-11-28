@@ -23,6 +23,11 @@ final class DbalRememberMeTokens implements RememberMeTokens
         $this->connection->executeStatement('DELETE FROM core.rememberme_token WHERE series = ?', [$series]);
     }
 
+    public function deleteFor(string $email): void
+    {
+        $this->connection->executeStatement('DELETE FROM core.rememberme_token WHERE username = ?', [$email]);
+    }
+
     public function deleteUnusedSince(\DateTimeImmutable $before): int
     {
         return (int) $this->connection->executeStatement(

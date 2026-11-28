@@ -59,6 +59,19 @@ final class InvalidUser extends UserException
         return new self('Turning two-factor authentication on took too long: start again.');
     }
 
+    public static function deletionEmailMismatch(): self
+    {
+        return new self('Type the email of your account exactly, to confirm.');
+    }
+
+    /**
+     * @param list<string> $reasons
+     */
+    public static function cannotDelete(array $reasons): self
+    {
+        return new self('The account cannot be deleted. '.implode(' ', $reasons));
+    }
+
     public static function wrongPassword(): self
     {
         return new self('This is not the password of the account.');
