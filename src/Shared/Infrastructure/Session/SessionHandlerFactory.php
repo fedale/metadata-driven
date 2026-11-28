@@ -51,19 +51,27 @@ final class SessionHandlerFactory
     }
 
     /**
+     * The libpq settings of the Doctrine connection that go into a PDO DSN: those its pdo_pgsql
+     * driver passes (Doctrine\DBAL\Driver\PDO\PgSQL\Driver). The TLS ones above all: without them a
+     * database asking for sslmode=verify-full would be reached with libpq's default, which does not
+     * verify the server.
+     */
+    private const array DSN_PARAMS = ['host', 'port', 'dbname', 'sslmode', 'sslrootcert', 'sslcert', 'sslkey', 'sslcrl', 'application_name', 'gssencmode'];
+
+    /**
      * The PDO DSN, user and password of the application's database, from the Doctrine connection's
-     * parameters.
+     * parameters, the same as Doctrine's own connection.
      *
      * @return array{string, ?string, ?string}
      */
     public function postgresConnection(): array
     {
         $params = $this->connection->getParams();
-        $text = static fn (string $name): ?string => isset($params[$name]) && (\is_string($params[$name]) || \is_int($params[$name])) ? (string) $params[$name] : null;
+        $text = static fn (string $name): ?string => isset($params[$name]) && (\is_string($params[$name]) || \is_int($params[$name])) && '' !== (string) $params[$name] ? (string) $params[$name] : null;
         $parts = [];
-        foreach (['host' => 'host', 'port' => 'port', 'dbname' => 'dbname'] as $param => $key) {
+        foreach (self::DSN_PARAMS as $param) {
             if (null !== $value = $text($param)) {
-                $parts[] = $key.'='.$value;
+                $parts[] = $param.'='.$value;
             }
         }
 
