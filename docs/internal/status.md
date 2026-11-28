@@ -328,7 +328,15 @@ revision bumped by triggers, see `architecture.md`).
   every workspace and on the console together, the dialog only when another session may be in
   use, the code in the app (no bundle: the ones on Packagist are stale, or limit the number of
   sessions without a confirmation). On branch `single_session`, migration `Version20261128100000`
-  (run `make db`, `make db-test`); waiting for the user's review.
+  (run `make db`, `make db-test`). The security review's findings (a confirmation left behind
+  after Cancel, session fixation) fixed on the same branch.
+- **A registry of the sessions** (asked 2026-11-28): every account lists its sessions on its
+  account page and signs out the ones it chooses; the storage PostgreSQL or Redis, persistent
+  remember-me tokens, the IP truncated; one session per account rebuilt on it. Proposed in
+  [session-registry-plan.md](session-registry-plan.md), approved on 2026-11-28 with the
+  recommended options (records kept 30 days, the device label from regular expressions, no message
+  to a session signed out); phase 0 next, after `single_session` is merged. Where PHP
+  keeps the sessions (`SESSION_DSN`) is a separate item, not planned yet.
 
 ### Proposed next (2026-11-27, the user has not chosen yet)
 
