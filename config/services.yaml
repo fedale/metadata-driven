@@ -82,6 +82,10 @@ parameters:
     # or the DSN of a Redis server (redis://localhost:6379), its keys under the prefix.
     env(SECURITY_SESSION_REGISTRY): 'postgres'
     app.session.redis_prefix: 'md:'
+    # Where PHP keeps the sessions themselves (docs/getting-started.md, "Sessions"): file:// (PHP's
+    # own directory), postgres (core.session), or a Redis DSN, its keys under the prefix.
+    env(SESSION_DSN): 'file://'
+    app.session.php_prefix: 'md:sess:'
 
 services:
     # default configuration for services in *this* file
@@ -123,6 +127,12 @@ services:
     Fedale\PackageFormat\PackageChecker: ~
     Fedale\PackageFormat\FieldTypes\FieldTypeCatalog: ~
     Fedale\PackageFormat\Versions\ItemStates: ~
+
+    # The handler of the PHP sessions (framework.yaml), in the storage SESSION_DSN names.
+    app.session.handler:
+        class: SessionHandlerInterface
+        factory: ['@App\Shared\Infrastructure\Session\SessionHandlerFactory', 'create']
+        arguments: ['%env(SESSION_DSN)%']
 
     # The sessions' registry, in the storage SECURITY_SESSION_REGISTRY names: chosen at runtime, so a
     # factory (SessionRegistryFactory), not an alias.

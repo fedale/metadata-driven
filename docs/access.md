@@ -63,7 +63,9 @@ me signed in" cookie if any, and where it came from: the IP **truncated** (an IP
   or the DSN of a Redis server (`redis://localhost:6379`, `rediss://…` with TLS; one server, not a
   cluster), its keys under `md:` (`app.session.redis_prefix`). In Redis a session also expires on
   its own 30 days after it ended. Switching from one to the other starts empty: every session
-  open is signed out at its next request. The "keep me signed in" tokens stay in PostgreSQL.
+  open is signed out at its next request. The "keep me signed in" tokens stay in PostgreSQL. Where PHP
+  keeps the sessions themselves is another setting, `SESSION_DSN` ([Getting
+  started](getting-started.md#sessions)).
 - The account page lists the sessions in use and signs out the ones you choose
   ([Your sessions](#my-account--account)).
 - `user:sessions:gc` deletes the rows revoked or past their lifetime more than 30 days ago

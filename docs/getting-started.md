@@ -43,10 +43,22 @@ record and DKIM keys for the server or provider that sends: without them, most m
 application's emails in spam. Links in an email name the workspace's host, with the scheme and
 port of the request that sent it, or of `DEFAULT_URI` from a command or the worker.
 
-The sessions of the accounts (see [Sessions](access.md#sessions)) are kept in PostgreSQL; to keep
-them in Redis, set `SECURITY_SESSION_REGISTRY` to its DSN in `.env.local`
-(`redis://localhost:6379`, the Compose service). `SECURITY_SINGLE_SESSION=1` gives every account
-[one session at a time](access.md#one-session-per-account).
+### Sessions
+
+Two settings, in `.env.local`, say where the sessions are kept:
+
+| Variable | Meaning |
+|---|---|
+| `SESSION_DSN` | Where PHP keeps the sessions themselves: `file://` (the default) in PHP's own directory (`session.save_path`), or `file:///a/directory`; `postgres` in the application's database (`core.session`, on a connection of its own); a Redis DSN (`redis://localhost:6379`, the Compose service), its keys under `md:sess:`; any other DSN Symfony reads (`pgsql://…` for another database, `memcached://…`) |
+| `SECURITY_SESSION_REGISTRY` | Where the [list of the sessions](access.md#sessions) of the accounts is kept: `postgres` (the default) or a Redis DSN |
+
+With more than one web server, keep both in the database or in Redis: the files of one server are
+not the other's. Changing `SESSION_DSN` signs everyone out once, the sessions being elsewhere. With
+`SESSION_DSN=postgres`, run [`session:gc`](console.md#sessiongc) every day: Debian and Ubuntu
+turn PHP's own clean-up off and clean only their session directory; Redis forgets an expired
+session by itself.
+
+`SECURITY_SINGLE_SESSION=1` gives every account [one session at a time](access.md#one-session-per-account).
 
 Create your account, as super admin (see [Users and permissions](access.md)):
 

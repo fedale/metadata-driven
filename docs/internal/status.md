@@ -235,6 +235,12 @@ Things that are not obvious from a single file, and that are easy to break.
   The registry's storage is chosen at runtime (`SECURITY_SESSION_REGISTRY`: `postgres` or a Redis
   DSN) by `SessionRegistryFactory`, the interface's service defined in services.yaml; a new storage
   passes `SessionRegistryTestCase`.
+- **PHP sessions** (`SESSION_DSN`): `framework.session.handler_id` is `app.session.handler`, made
+  by `Shared/Infrastructure/Session/SessionHandlerFactory` at runtime. `postgres` opens a PDO
+  connection of its own from the Doctrine connection's parameters (the tests' database in the
+  tests, `dbname_suffix`): `PdoSessionHandler` holds a transaction for the request, which must not
+  be the application's. The tests keep their sessions in the mock storage whatever the setting;
+  `SessionHandlerFactoryTest` makes the handlers itself.
 - **Many-to-many relations**, complete (pushed 2026-11-05), plan in
   [many-to-many-plan.md](many-to-many-plan.md): the `many_to_many` field type with a read-only
   inverse; phase 1 (storage: the type, metadata rules, link tables `data.l_<object>__<field>`),
@@ -338,9 +344,11 @@ Things that are not obvious from a single file, and that are easy to break.
   (the registry in PostgreSQL, migration `Version20261128140000`) merged into `main` on
   2026-11-28. Phase 2 (the registry in Redis, `SECURITY_SESSION_REGISTRY`; its tests need the
   Compose Redis, `make up`) merged into `main` on 2026-11-28. Phase 3 ("Your sessions" on
-  `/account`) done on branch `account_sessions`, waiting for the user's review: the plan is
-  complete with it. Where PHP
-  keeps the sessions (`SESSION_DSN`) is a separate item, not planned yet.
+  `/account`) merged into `main` on 2026-11-28: the plan is complete.
+- **Where PHP keeps the sessions** (asked 2026-11-28, `SESSION_DSN`): `file://` by default (PHP's
+  own directory, as before: nobody signed out), `postgres` (`core.session`, migration
+  `Version20261128160000`: run `make db`, `make db-test`), a Redis DSN, or any DSN Symfony reads;
+  `session:gc` for the database's. Done on branch `session_dsn`, waiting for the user's review.
 
 ### Proposed next (2026-11-27, the user has not chosen yet)
 
