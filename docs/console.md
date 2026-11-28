@@ -53,6 +53,7 @@ symfony console <command> --help        # the same reference, from the command i
 | `system:admin` | List, grant or revoke the system admins who may enter the system console — see [Workspaces](workspaces.md#the-system-console) |
 | `system:package:repo` | List, add or remove the package indexes offered to every workspace — see [Packages](packages.md#publishing-and-downloading) |
 | `user:create` | Create a user who can sign in, a member of the command's workspace — see [Users and permissions](access.md#usercreate) |
+| [`session:gc`](#sessiongc) | Delete the expired PHP sessions kept in the database (`SESSION_DSN=postgres`) |
 | [`user:sessions:gc`](#usersessionsgc) | Delete the sessions ended longer ago than the days they are kept, and the expired "keep me signed in" tokens |
 | `workspace:member:add`, `workspace:member:remove`, `workspace:member:list` | Let a user sign in to a workspace, or no longer; list a workspace's members — see [Users and workspaces](access.md#users-and-workspaces) |
 | `access:sync` | Create the permissions of every object, the admin permission and the super admin role — see [Users and permissions](access.md#permissions) |
@@ -894,6 +895,22 @@ Run it on a schedule, for every workspace:
 
 ```
 50 3 * * * cd /srv/app && php bin/console workspace:run --all -- notifications:gc --no-interaction
+```
+
+## `session:gc`
+
+Delete the expired PHP sessions kept in the database, with `SESSION_DSN=postgres` (see
+[Getting started](getting-started.md#sessions)). Kept in files or in Redis, they are not its: it
+says so, and deletes nothing.
+
+```
+session:gc
+```
+
+Run it on a schedule, with the sessions in the database:
+
+```
+50 * * * * cd /srv/app && php bin/console session:gc --no-interaction
 ```
 
 ## `user:sessions:gc`

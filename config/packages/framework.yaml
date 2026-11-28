@@ -3,7 +3,9 @@ framework:
     secret: '%env(APP_SECRET)%'
 
     # Note that the session will be started ONLY if you read or write from it.
-    session: true
+    # Where it is kept: SESSION_DSN (services.yaml), through SessionHandlerFactory.
+    session:
+        handler_id: app.session.handler
 
     #esi: true
     #fragments: true
