@@ -81,6 +81,25 @@ account:
     passwords_differ: 'The two new passwords differ.'
     change_password: Change the password
     password_changed: 'Password changed: your other sessions have ended.'
+    sessions:
+        title: Your sessions
+        intro: 'Where your account is signed in now, in every workspace and on the console. Sign out any of them but this one; this one signs out with Sign out.'
+        device: Device
+        device_label: '%browser% on %system%'
+        unknown_browser: 'Unknown browser'
+        unknown_system: 'unknown system'
+        where: Where
+        console: 'System console'
+        ip: Address
+        started: Signed in
+        last_seen: Last active
+        actions: Actions
+        this_session: This session
+        sign_out: Sign out
+        signed_out: 'That session is signed out.'
+        sign_out_others: 'Sign out all other sessions'
+        sign_out_others_confirm: 'Sign out every other session of your account?'
+        others_signed_out: 'Your other sessions are signed out.'
 invitation:
     title: Join this workspace
     intro: 'You were invited, as %email%. If you have an account, enter its password; if not, choose a password, and your name.'

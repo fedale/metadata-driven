@@ -264,6 +264,20 @@ a:hover { color: var(--gv-color-link-hover); }
     white-space: nowrap;
 }
 
+/* The account's sessions (account/show.html.twig): this one highlighted, its badge instead of a button. */
+.md-sessions__current td { background: var(--gv-color-bg-subtle); }
+.md-sessions form { margin: 0; }
+.md-sessions__others { margin-top: 1rem; }
+.md-badge {
+    display: inline-block;
+    padding: .1rem .5rem;
+    font-size: .85em;
+    color: var(--gv-color-highlight-txt);
+    background: var(--gv-color-highlight-bg);
+    border-radius: var(--gv-radius);
+    white-space: nowrap;
+}
+
 /* ── Form sheets: a header with the actions, an index on the side, numbered cards ── */
 
 .md-sheet__header {

@@ -64,6 +64,8 @@ me signed in" cookie if any, and where it came from: the IP **truncated** (an IP
   cluster), its keys under `md:` (`app.session.redis_prefix`). In Redis a session also expires on
   its own 30 days after it ended. Switching from one to the other starts empty: every session
   open is signed out at its next request. The "keep me signed in" tokens stay in PostgreSQL.
+- The account page lists the sessions in use and signs out the ones you choose
+  ([Your sessions](#my-account--account)).
 - `user:sessions:gc` deletes the rows revoked or past their lifetime more than 30 days ago
   (`app.session.keep_days`), and the tokens of the cookies that have expired: run it every day
   ([Console](console.md#usersessionsgc)).
@@ -169,6 +171,13 @@ the top bar:
   current passwords a quarter of an hour, then it waits: a session left open is no way to guess
   it. Changing it ends every other session of the account, on other devices and in other workspaces,
   and its "keep me signed in" cookies; this one goes on.
+- **Your sessions**: where the account is signed in now, in every workspace and on the console,
+  this one first: the device ("Firefox on Linux", from the browser's user agent; "Unknown browser"
+  when it names none of the common ones), the workspace (or **System console**), the truncated
+  address, when it signed in and when it was last active. **Sign out** on any other row signs that
+  session out at its next request, with its "keep me signed in" cookie; **Sign out all other
+  sessions** does so for all of them. This session signs out with **Sign out** in the top bar. See
+  [Sessions](#sessions).
 
 ### A forgotten password — `/password/forgot`
 

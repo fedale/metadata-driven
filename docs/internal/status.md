@@ -336,9 +336,10 @@ Things that are not obvious from a single file, and that are easy to break.
   to a session signed out). `single_session` merged into `main` on 2026-11-28. Phase 0 (persistent
   remember-me tokens, migration `Version20261128120000`) merged into `main` on 2026-11-28. Phase 1
   (the registry in PostgreSQL, migration `Version20261128140000`) merged into `main` on
-  2026-11-28. Phase 2 (the registry in Redis, `SECURITY_SESSION_REGISTRY`) done on branch
-  `session_registry_redis`, waiting for the user's review; its tests need the Compose Redis
-  (`make up`). Where PHP
+  2026-11-28. Phase 2 (the registry in Redis, `SECURITY_SESSION_REGISTRY`; its tests need the
+  Compose Redis, `make up`) merged into `main` on 2026-11-28. Phase 3 ("Your sessions" on
+  `/account`) done on branch `account_sessions`, waiting for the user's review: the plan is
+  complete with it. Where PHP
   keeps the sessions (`SESSION_DSN`) is a separate item, not planned yet.
 
 ### Proposed next (2026-11-27, the user has not chosen yet)

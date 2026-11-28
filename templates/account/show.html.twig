@@ -42,4 +42,52 @@
             <button type="submit" class="gv-btn gv-btn-primary">{{ 'account.change_password'|trans }}</button>
         {{ form_end(password_form) }}
     </section>
+
+    <section class="md-admin__section" id="sessions">
+        <h2>{{ 'account.sessions.title'|trans }}</h2>
+        <p class="gv-muted">{{ 'account.sessions.intro'|trans }}</p>
+        <table class="md-table md-sessions">
+            <thead>
+                <tr>
+                    <th scope="col">{{ 'account.sessions.device'|trans }}</th>
+                    <th scope="col">{{ 'account.sessions.where'|trans }}</th>
+                    <th scope="col">{{ 'account.sessions.ip'|trans }}</th>
+                    <th scope="col">{{ 'account.sessions.started'|trans }}</th>
+                    <th scope="col">{{ 'account.sessions.last_seen'|trans }}</th>
+                    <th scope="col"><span class="md-visually-hidden">{{ 'account.sessions.actions'|trans }}</span></th>
+                </tr>
+            </thead>
+            <tbody>
+                {% for session in sessions %}
+                    <tr{% if session.current %} class="md-sessions__current"{% endif %}>
+                        <td>{{ 'account.sessions.device_label'|trans({
+                            '%browser%': session.browser ?? 'account.sessions.unknown_browser'|trans,
+                            '%system%': session.system ?? 'account.sessions.unknown_system'|trans,
+                        }) }}</td>
+                        <td>{{ session.console ? 'account.sessions.console'|trans : (session.where ?? '—') }}</td>
+                        <td>{{ session.ip ?? '—' }}</td>
+                        <td>{{ session.started|date('Y-m-d H:i') }}</td>
+                        <td>{{ session.last_seen|date('Y-m-d H:i') }}</td>
+                        <td>
+                            {% if session.current %}
+                                <span class="md-badge">{{ 'account.sessions.this_session'|trans }}</span>
+                            {% else %}
+                                <form method="post" action="{{ path('app_account_session_revoke', {id: session.id}) }}">
+                                    <input type="hidden" name="_token" value="{{ csrf_token('submit') }}" data-controller="csrf-protection">
+                                    <button type="submit" class="gv-btn gv-btn-sm">{{ 'account.sessions.sign_out'|trans }}</button>
+                                </form>
+                            {% endif %}
+                        </td>
+                    </tr>
+                {% endfor %}
+            </tbody>
+        </table>
+        {% if sessions|filter(s => not s.current) is not empty %}
+            <form method="post" action="{{ path('app_account_sessions_revoke_others') }}" class="md-sessions__others"
+                  data-turbo-confirm="{{ 'account.sessions.sign_out_others_confirm'|trans }}">
+                <input type="hidden" name="_token" value="{{ csrf_token('submit') }}" data-controller="csrf-protection">
+                <button type="submit" class="gv-btn">{{ 'account.sessions.sign_out_others'|trans }}</button>
+            </form>
+        {% endif %}
+    </section>
 {% endblock %}

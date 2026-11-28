@@ -1,7 +1,7 @@
 # Plan: a registry of the sessions, and signing out the ones you choose
 
-Status: **approved** on 2026-11-28 (the user took the three recommended options of "Still to
-decide"). Phase 0 (persistent remember-me tokens) done on branch `remember_me_tokens` on
+Status: **done** on 2026-11-28 (approved the same day, with the three recommended options of
+"Still to decide"). Phase 0 (persistent remember-me tokens) done on branch `remember_me_tokens` on
 2026-11-28: the configuration (`token_provider.doctrine`), `core.rememberme_token` (migration
 `Version20261128120000`), the tests. Symfony 8.1's persistent handler binds the signature
 properties to the token too, so the workspace, the password and the single session still end a
@@ -28,6 +28,14 @@ storage from `SECURITY_SESSION_REGISTRY` (the interface's service in services.ya
 since the choice is made at runtime). `SessionRegistryTestCase` runs against both, and
 `RedisUserSessionsTest` runs `UserSessionsTest` with the registry in Redis (keys under `md_test:` in
 the tests).
+Merged into `main` on 2026-11-28.
+
+Phase 3 (the page) done on branch `account_sessions` on 2026-11-28: "Your sessions" on
+`/account` (`AccountController`: the list, `POST /account/sessions/{id}/revoke`, `POST
+/account/sessions/revoke-others`, the `submit` CSRF token like the other buttons of the account);
+`DeviceLabel` (regular expressions, decided after the review); `SignedInSession`, the interface the
+security user implements so that the UI layer reads the session's id; English and Italian texts.
+The plan is complete with it.
 
 Every account gets a list of its sessions on its account page (`/account`): the device and
 browser, a truncated IP, the workspace or the console, the last activity. Any of them but the
