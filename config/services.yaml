@@ -86,6 +86,15 @@ parameters:
     # own directory), postgres (core.session), or a Redis DSN, its keys under the prefix.
     env(SESSION_DSN): 'file://'
     app.session.php_prefix: 'md:sess:'
+    # Two-factor authentication (docs/access.md): the key the TOTP keys are encrypted with, 32
+    # random bytes in base64 (user:2fa:key prints one); empty, 2FA cannot be turned on. And the
+    # seconds an app's clock may be off.
+    env(SECURITY_TOTP_KEY): ''
+    app.security.totp_key: '%env(SECURITY_TOTP_KEY)%'
+    app.security.totp_leeway: 10
+    # The trusted devices' signing key when SECURITY_TOTP_KEY is not set (scheb_2fa.yaml): long
+    # enough for the signer, never used to trust a device, 2FA being off.
+    app.security.trusted_device_fallback_key: 'no-two-factor-without-SECURITY_TOTP_KEY:%kernel.secret%'
 
 services:
     # default configuration for services in *this* file

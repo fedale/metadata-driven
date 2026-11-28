@@ -89,6 +89,38 @@ account:
     passwords_differ: 'The two new passwords differ.'
     change_password: Change the password
     password_changed: 'Password changed: your other sessions have ended.'
+    two_factor:
+        title: Two-factor authentication
+        intro: 'Ask for a code of an authenticator app on your phone too, after your password: someone who learns the password still cannot sign in.'
+        enable: 'Turn on two-factor authentication'
+        unavailable: 'Two-factor authentication is not available on this installation (SECURITY_TOTP_KEY is not set).'
+        on: 'On since %date%: every sign-in asks for a code of your app after the password.'
+        codes_left: '{0} No backup code left: make new ones.|{1} One backup code left.|]1,Inf[ %count% backup codes left.'
+        password: Your password
+        new_codes: 'Make new backup codes'
+        disable: 'Turn it off'
+        disable_confirm: 'Turn two-factor authentication off? Your password alone will sign you in.'
+        disabled: 'Two-factor authentication is off.'
+        devices_intro: 'The devices you trusted ("don''t ask again on this device") skip the code for 30 days.'
+        forget_devices: 'Forget the trusted devices'
+        devices_forgotten: 'The trusted devices are forgotten: they ask for a code again.'
+        app_title: Authenticator app
+        app_intro: 'Authenticator apps and browser extensions like 1Password, Aegis, Google or Microsoft Authenticator make the one-time codes asked for after your password. Scan this QR code with yours.'
+        qr_alt: 'QR code to scan with an authenticator app'
+        cant_scan: 'Can''t scan? Copy the setup key:'
+        copy_key: 'Copy the key'
+        copied: Copied
+        verify_title: 'Verify the code from the app'
+        verify_intro: 'Type or paste the code your app shows now.'
+        code: Code
+        turn_on: 'Turn on'
+        cancel: Cancel
+        enabled: 'Two-factor authentication is on.'
+        backup_title: Backup codes
+        backup_intro: 'Keep these %count% codes somewhere safe, apart from your phone: each signs you in once instead of a code of the app. They are shown only now.'
+        copy_codes: 'Copy the codes'
+        download_codes: 'Download them'
+        done: 'I kept them'
     sessions:
         title: Your sessions
         intro: 'Where your account is signed in now, in every workspace and on the console. Sign out any of them but this one; this one signs out with Sign out.'
@@ -108,6 +140,19 @@ account:
         sign_out_others: 'Sign out all other sessions'
         sign_out_others_confirm: 'Sign out every other session of your account?'
         others_signed_out: 'Your other sessions are signed out.'
+two_factor:
+    title: Two-factor authentication
+    intro: 'Enter the code your authenticator app shows for this account.'
+    code: Code
+    backup_help: 'No phone at hand?'
+    use_backup: 'Use a backup code'
+    trusted: 'Don''t ask again on this device for 30 days'
+    submit: Verify
+    cancel: Cancel
+    error:
+        invalid: 'This code is not right: try the one your app shows now.'
+        reused: 'This code was used already: wait for the next one.'
+        too_many: 'Too many codes tried: wait five minutes.'
 invitation:
     title: Join this workspace
     intro: 'You were invited, as %email%. If you have an account, enter its password; if not, choose a password, and your name.'

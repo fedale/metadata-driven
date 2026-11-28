@@ -1,0 +1,52 @@
+{% extends 'base.html.twig' %}
+
+{#
+  The second factor of a sign-in (scheb/2fa-bundle, scheb_2fa.yaml): the code of the account's
+  authenticator app, or one of its backup codes. Its variables are the bundle's.
+#}
+
+{% block title %}{{ 'two_factor.title'|trans }}{% endblock %}
+
+{% block header %}{{ include('theme/_toggle.html.twig', {floating: true}) }}{% endblock %}
+
+{% block body %}
+    <div class="md-login">
+        <div class="md-login__card">
+            <h1>{{ 'two_factor.title'|trans }}</h1>
+            <p class="gv-muted">{{ 'two_factor.intro'|trans }}</p>
+
+            {% if authenticationError %}
+                {% set known = {
+                    'code_invalid': 'two_factor.error.invalid',
+                    'code_reused': 'two_factor.error.reused',
+                    'two_factor.too_many': 'two_factor.error.too_many',
+                } %}
+                <p class="md-flash md-flash--error" role="alert">{{ known[authenticationError] is defined ? known[authenticationError]|trans : authenticationError|trans(authenticationErrorData, 'SchebTwoFactorBundle') }}</p>
+            {% endif %}
+
+            <form method="post" action="{{ checkPathUrl ? checkPathUrl : path(checkPathRoute) }}" class="md-form">
+                <div data-controller="otp-input">
+                    <label for="_auth_code" class="gv-form-label">{{ 'two_factor.code'|trans }}</label>
+                    <input type="text" id="_auth_code" name="{{ authCodeParameterName }}" class="gv-form-control md-otp__field" data-otp-input-target="field"
+                           autocomplete="one-time-code" autofocus required>
+                    <p class="gv-muted md-otp__help">{{ 'two_factor.backup_help'|trans }}
+                        <button type="button" class="gv-btn gv-btn-sm" data-action="otp-input#useText" data-otp-input-target="switch">{{ 'two_factor.use_backup'|trans }}</button>
+                    </p>
+                </div>
+                {% if displayTrustedOption %}
+                    <div class="gv-form-row gv-form-row--switch">
+                        <label for="_trusted" class="gv-form-label">{{ 'two_factor.trusted'|trans }}</label>
+                        <input type="checkbox" id="_trusted" name="{{ trustedParameterName }}" class="gv-switch" role="switch">
+                    </div>
+                {% endif %}
+                {% if isCsrfProtectionEnabled %}
+                    <input type="hidden" name="{{ csrfParameterName }}" value="{{ csrf_token(csrfTokenId) }}">
+                {% endif %}
+                <div class="md-login__actions">
+                    <button type="submit" class="gv-btn gv-btn-primary">{{ 'two_factor.submit'|trans }}</button>
+                    <a href="{{ logoutPath }}" class="md-login__forgot">{{ 'two_factor.cancel'|trans }}</a>
+                </div>
+            </form>
+        </div>
+    </div>
+{% endblock %}

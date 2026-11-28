@@ -60,6 +60,10 @@ session by itself.
 
 `SECURITY_SINGLE_SESSION=1` gives every account [one session at a time](access.md#one-session-per-account).
 
+[Two-factor authentication](access.md#two-factor-authentication) needs `SECURITY_TOTP_KEY`, which
+encrypts the accounts' keys: `symfony console user:2fa:key` prints one, to put in `.env.local` and
+keep. Without it, 2FA cannot be turned on.
+
 Create your account, as super admin (see [Users and permissions](access.md)):
 
 ```bash

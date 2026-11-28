@@ -53,6 +53,8 @@ symfony console <command> --help        # the same reference, from the command i
 | `system:admin` | List, grant or revoke the system admins who may enter the system console — see [Workspaces](workspaces.md#the-system-console) |
 | `system:package:repo` | List, add or remove the package indexes offered to every workspace — see [Packages](packages.md#publishing-and-downloading) |
 | `user:create` | Create a user who can sign in, a member of the command's workspace — see [Users and permissions](access.md#usercreate) |
+| [`user:2fa:disable`](#user2fadisable) | Turn an account's two-factor authentication off (a lost phone and backup codes) |
+| [`user:2fa:key`](#user2fakey) | Print a new key for `SECURITY_TOTP_KEY` |
 | [`session:gc`](#sessiongc) | Delete the expired PHP sessions kept in the database (`SESSION_DSN=postgres`) |
 | [`user:sessions:gc`](#usersessionsgc) | Delete the sessions ended longer ago than the days they are kept, and the expired "keep me signed in" tokens |
 | `workspace:member:add`, `workspace:member:remove`, `workspace:member:list` | Let a user sign in to a workspace, or no longer; list a workspace's members — see [Users and workspaces](access.md#users-and-workspaces) |
@@ -895,6 +897,27 @@ Run it on a schedule, for every workspace:
 
 ```
 50 3 * * * cd /srv/app && php bin/console workspace:run --all -- notifications:gc --no-interaction
+```
+
+## `user:2fa:disable`
+
+Turn an account's [two-factor authentication](access.md#two-factor-authentication) off without its
+password: for an account that lost its phone and its backup codes, once you know it is its owner
+asking. Its password alone then signs in, and it can turn 2FA on again from its account page.
+
+```
+user:2fa:disable <email>
+```
+
+## `user:2fa:key`
+
+Print a new key for `SECURITY_TOTP_KEY`, which encrypts the keys of
+[two-factor authentication](access.md#two-factor-authentication) and signs its trusted devices'
+cookies. Set it once, in `.env.local` or the vault, and keep it: another key makes every account's
+2FA unreadable.
+
+```
+user:2fa:key
 ```
 
 ## `session:gc`

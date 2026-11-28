@@ -6,6 +6,10 @@ namespace App\Module\User\Infrastructure\Security;
 
 use App\Module\User\Application\Session\SignedInSession;
 use App\Module\User\Domain\Model\User;
+use Scheb\TwoFactorBundle\Model\Totp\TotpConfiguration;
+use Scheb\TwoFactorBundle\Model\Totp\TotpConfigurationInterface;
+use Scheb\TwoFactorBundle\Model\Totp\TwoFactorInterface as TotpTwoFactorInterface;
+use Scheb\TwoFactorBundle\Model\TrustedDeviceInterface;
 use Symfony\Component\Security\Core\User\EquatableInterface;
 use Symfony\Component\Security\Core\User\PasswordAuthenticatedUserInterface;
 use Symfony\Component\Security\Core\User\UserInterface;
@@ -18,7 +22,7 @@ use Symfony\Component\Security\Core\User\UserInterface;
  * compared on every request with the user loaded again for the request's workspace
  * (isEqualTo()). It binds a remember-me cookie too, as a signature property (security.yaml).
  */
-final class SecurityUser implements UserInterface, PasswordAuthenticatedUserInterface, EquatableInterface, SignedInSession
+final class SecurityUser implements UserInterface, PasswordAuthenticatedUserInterface, EquatableInterface, SignedInSession, TotpTwoFactorInterface, TrustedDeviceInterface
 {
     public const string BASE_ROLE = 'ROLE_USER';
 
@@ -46,6 +50,17 @@ final class SecurityUser implements UserInterface, PasswordAuthenticatedUserInte
     private ?string $photo = null;
 
     /**
+     * Two-factor authentication: on or off, and the TOTP key, decrypted by the provider for the
+     * request. The key is never serialized into the session (__serialize()): the user reloaded on
+     * the next request has it again. Not promoted, like the others. Not compared.
+     */
+    private bool $totpEnabled = false;
+    private ?string $totpSecret = null;
+
+    /** The version of the trusted devices: raised, every trusted device asks for a code again. */
+    private int $trustedDeviceVersion = 0;
+
+    /**
      * @param list<string> $assignedRoles
      */
     public function __construct(
@@ -58,17 +73,73 @@ final class SecurityUser implements UserInterface, PasswordAuthenticatedUserInte
         ?string $workspaceId = null,
         private readonly ?string $theme = null,
         ?string $photo = null,
+        bool $totpEnabled = false,
+        #[\SensitiveParameter]
+        ?string $totpSecret = null,
+        int $trustedDeviceVersion = 0,
     ) {
         $this->workspaceId = $workspaceId;
         $this->photo = $photo;
+        $this->totpEnabled = $totpEnabled;
+        $this->totpSecret = $totpSecret;
+        $this->trustedDeviceVersion = $trustedDeviceVersion;
     }
 
     /**
      * @param list<string> $assignedRoles
      */
-    public static function fromUser(User $user, array $assignedRoles, ?string $workspaceId = null): self
+    public static function fromUser(User $user, array $assignedRoles, ?string $workspaceId = null, #[\SensitiveParameter] ?string $totpSecret = null): self
     {
-        return new self($user->getId()->toRfc4122(), $user->getEmail(), $user->getPasswordHash(), $user->getDisplayName(), $assignedRoles, $user->getLocale(), $workspaceId, $user->getTheme(), $user->getPhoto());
+        return new self($user->getId()->toRfc4122(), $user->getEmail(), $user->getPasswordHash(), $user->getDisplayName(), $assignedRoles, $user->getLocale(), $workspaceId, $user->getTheme(), $user->getPhoto(), $user->isTotpEnabled(), $totpSecret, $user->getTrustedDeviceVersion());
+    }
+
+    public function isTotpAuthenticationEnabled(): bool
+    {
+        return $this->totpEnabled;
+    }
+
+    public function getTotpAuthenticationUsername(): string
+    {
+        return $this->email;
+    }
+
+    /**
+     * An app's codes: 6 digits every 30 seconds, SHA-1. An empty key (SECURITY_TOTP_KEY lost or
+     * changed) fails the sign-in: user:2fa:disable turns it off.
+     */
+    public function getTotpAuthenticationConfiguration(): TotpConfigurationInterface
+    {
+        return new TotpConfiguration($this->totpSecret ?? '', TotpConfiguration::ALGORITHM_SHA1, 30, 6);
+    }
+
+    public function getTrustedTokenVersion(): int
+    {
+        return $this->trustedDeviceVersion;
+    }
+
+    /**
+     * Everything but the TOTP key, which no session store keeps.
+     *
+     * @return array<mixed>
+     */
+    public function __serialize(): array
+    {
+        $data = get_object_vars($this);
+        unset($data['totpSecret']);
+
+        return $data;
+    }
+
+    /**
+     * @param array<string, mixed> $data
+     */
+    public function __unserialize(array $data): void
+    {
+        foreach ($data as $property => $value) {
+            if (property_exists($this, $property) && 'totpSecret' !== $property) {
+                $this->{$property} = $value;
+            }
+        }
     }
 
     /**

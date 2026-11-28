@@ -218,6 +218,8 @@ final class UserManager implements UserManagerInterface
             throw InvalidUser::passwordTooShort(self::MIN_PASSWORD_LENGTH);
         }
         $user->changePasswordHash($hasher->hash($newPassword));
+        // A trusted device skips the code, not the password: a new password asks for both again.
+        $user->forgetTrustedDevices();
         $this->users->save($user);
         // Every session ends (the password hash differs, isEqualTo()), and leaves the list; the
         // one that changed it is signed in again by its controller, a session of its own.
@@ -260,6 +262,7 @@ final class UserManager implements UserManagerInterface
         // A new hash: every session and remember-me cookie of the account ends
         // (SecurityUser::isEqualTo(), the cookie's signature).
         $user->changePasswordHash($this->hashers->getPasswordHasher(PasswordAuthenticatedUserInterface::class)->hash($newPassword));
+        $user->forgetTrustedDevices();
         $this->users->save($user);
         $this->sessions->revokeAll($user->getId()->toRfc4122());
 

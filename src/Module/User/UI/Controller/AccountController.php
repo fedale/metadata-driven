@@ -10,6 +10,7 @@ use App\Module\User\Application\Session\DeviceLabel;
 use App\Module\User\Application\Session\SessionRecord;
 use App\Module\User\Application\Session\SignedInSession;
 use App\Module\User\Application\Session\UserSessions;
+use App\Module\User\Application\TwoFactor\TwoFactorManager;
 use App\Module\User\Contract\Dto\Profile;
 use App\Module\User\Contract\Exception\UserException;
 use App\Module\User\Contract\UserManagerInterface;
@@ -63,6 +64,7 @@ final class AccountController extends AbstractController
         private readonly UserSessions $sessions,
         private readonly Workspaces $workspaces,
         private readonly AccountPhotos $photos,
+        private readonly TwoFactorManager $twoFactor,
     ) {
     }
 
@@ -169,6 +171,7 @@ final class AccountController extends AbstractController
             'appearance_form' => $appearance->createView(),
             'password_form' => $password->createView(),
             'sessions' => $this->sessionRows(),
+            'two_factor' => $this->twoFactor->status($email),
         ], new Response(status: ($name->isSubmitted() || $photo->isSubmitted() || $notifications->isSubmitted() || $appearance->isSubmitted() || $password->isSubmitted()) ? Response::HTTP_UNPROCESSABLE_ENTITY : Response::HTTP_OK));
     }
 

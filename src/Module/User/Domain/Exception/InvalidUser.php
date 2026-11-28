@@ -44,6 +44,21 @@ final class InvalidUser extends UserException
         return new self('This image cannot be read: send a JPEG, PNG or WebP picture.');
     }
 
+    public static function twoFactorUnavailable(): self
+    {
+        return new self('Two-factor authentication is not available: SECURITY_TOTP_KEY is not set.');
+    }
+
+    public static function wrongTwoFactorCode(): self
+    {
+        return new self('This is not the code your app shows now: try the next one.');
+    }
+
+    public static function twoFactorSetupExpired(): self
+    {
+        return new self('Turning two-factor authentication on took too long: start again.');
+    }
+
     public static function wrongPassword(): self
     {
         return new self('This is not the password of the account.');
