@@ -24,6 +24,12 @@ interface InvitationRepository
     public function removePendingOf(string $workspaceId, string $email): void;
 
     /**
+     * Removes every invitation to the email, in every workspace, pending or not: its account is
+     * gone. Run in the system session (the invitations are every workspace's).
+     */
+    public function removeAllTo(string $email): void;
+
+    /**
      * @return list<Invitation> not accepted, not expired, not burned; the newest first
      */
     public function pending(string $workspaceId, \DateTimeImmutable $now, int $maxFailures): array;

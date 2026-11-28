@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 namespace App\Module\User\UI\Controller;
 
+use App\Module\User\Application\Deletion\AccountDeletion;
 use App\Module\User\Application\Photo\AccountPhotos;
 use App\Module\User\Application\Photo\PhotoSize;
 use App\Module\User\Application\Session\DeviceLabel;
@@ -65,6 +66,7 @@ final class AccountController extends AbstractController
         private readonly Workspaces $workspaces,
         private readonly AccountPhotos $photos,
         private readonly TwoFactorManager $twoFactor,
+        private readonly AccountDeletion $deletion,
     ) {
     }
 
@@ -173,6 +175,37 @@ final class AccountController extends AbstractController
             'sessions' => $this->sessionRows(),
             'two_factor' => $this->twoFactor->status($email),
         ], new Response(status: ($name->isSubmitted() || $photo->isSubmitted() || $notifications->isSubmitted() || $appearance->isSubmitted() || $password->isSubmitted()) ? Response::HTTP_UNPROCESSABLE_ENTITY : Response::HTTP_OK));
+    }
+
+    /**
+     * Deleting the account, for good: the email typed again and the password. The account page
+     * asks in a dialog; this page is the same form without JavaScript, and where a refusal shows.
+     * Once deleted, the session is signed out, on the login page.
+     */
+    #[Route('/account/delete', name: 'app_account_delete', methods: ['GET', 'POST'])]
+    #[IsGranted('IS_AUTHENTICATED')]
+    public function delete(Request $request): Response
+    {
+        $email = $this->getUser()?->getUserIdentifier() ?? '';
+        $error = null;
+        if ($request->isMethod('POST')) {
+            if (!$this->isCsrfTokenValid('submit', $request->getPayload()->getString('_token'))) {
+                throw $this->createAccessDeniedException('Invalid CSRF token.');
+            }
+            try {
+                $this->deletion->deleteOwn($email, $request->getPayload()->getString('email'), $request->getPayload()->getString('password'));
+            } catch (UserException $e) {
+                $error = $e->getMessage();
+            }
+            if (null === $error) {
+                $response = $this->security->logout(false) ?? $this->redirectToRoute('app_login');
+                $this->addFlash('success', $this->translator->trans('account.delete.done'));
+
+                return $response;
+            }
+        }
+
+        return $this->render('account/delete.html.twig', ['email' => $email, 'error' => $error], new Response(status: null === $error ? Response::HTTP_OK : Response::HTTP_UNPROCESSABLE_ENTITY));
     }
 
     #[Route('/account/photo/remove', name: 'app_account_photo_remove', methods: ['POST'])]

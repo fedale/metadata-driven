@@ -359,8 +359,11 @@ Things that are not obvious from a single file, and that are easy to break.
   2026-11-28, with mock-ups of the danger zone and of the dialog): proposed in
   [account-plan.md](account-plan.md), approved on 2026-11-28 with the eight recommended options;
   phase 0 (the photo, migration `Version20261128180000`) merged into `main` on 2026-11-28. Phase 1
-  (2FA, migration `Version20261128200000`: run `make db`, `make db-test`; `SECURITY_TOTP_KEY` in
-  `.env.local`, from `user:2fa:key`) done on branch `account_2fa`, waiting for the user's review.
+  (2FA, migration `Version20261128200000`; `SECURITY_TOTP_KEY` in `.env.local`, from
+  `user:2fa:key`) merged into `main` on 2026-11-28, with a security review's findings fixed
+  (`two_factor_hardening`). Phase 2 (deleting the account, no migration) done on branch
+  `account_delete` in the worktree `../metadata-driven-account-delete`, rebased on `main` and
+  ready to merge, waiting for the user's review: the plan is complete with it.
 - **The account menu of the top bar** (asked 2026-11-28, with a mock-up, "Header utente" v2a):
   the avatar opens a menu with the name and address, Profile and Settings (`/account`,
   `/account#notifications`), the language, the theme (light / dark / system) and Sign out; the
@@ -369,10 +372,12 @@ Things that are not obvious from a single file, and that are easy to break.
   `POST /account/locale` (not a `_locale` route parameter), colours from the `--gv-*` tokens
   (`account/_menu.html.twig`, `user-menu` and `theme-toggle#choose` controllers). Merged into
   `main` on 2026-11-28.
-- **`composer audit`** (2026-11-28): 32 advisories on 14 packages (Symfony 8.1, Twig, UX), among
-  them CVE-2026-133759 on `symfony/doctrine-bridge`'s remember-me token provider, which the
-  persistent "keep me signed in" tokens use. A `composer update` on a branch of its own, the
-  user's call.
+- **`composer audit`** clean again (2026-11-28): the user's `composer update` (Symfony 8.1.12-13,
+  Doctrine ORM 3.8, DBAL 4.6…), committed with the 2FA, fixed the 32 advisories, among them
+  CVE-2026-133759 on the remember-me token provider.
+- **The User module's errors are English only** (`InvalidUser` builds plain sentences, shown as
+  they are on the account page, 2FA and deletion included): moving them to `Message` keys, as the
+  rest of the application does, is an open item.
 - **SESSION_DSN's TLS** (a security review's finding, 2026-11-28): the sessions' PDO connection
   takes the libpq settings of Doctrine's (`sslmode`, the certificates…); merged into `main`.
 

@@ -24,3 +24,7 @@ notification:
     account: 'cambialo lì'
 workflow_email:
     subject: '%subject%'
+account_deleted:
+    subject: 'Il tuo account è stato eliminato'
+    body: "Il tuo account è stato eliminato: profilo, foto, sessioni e ruoli in ogni workspace non ci sono più, e con questo indirizzo non puoi più accedere. I record che hai creato restano nei loro workspace."
+    not_you: 'Se non sei stato tu a chiederlo, rispondi a questa email.'

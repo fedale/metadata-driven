@@ -36,4 +36,10 @@ interface NotificationStore
      * @return int how many were deleted
      */
     public function deleteOlderThan(\DateTimeImmutable $before): int;
+
+    /**
+     * Deletes every notification of the recipient, in the workspaces the session sees (all of them
+     * in the system session): their account is gone.
+     */
+    public function deleteFor(string $recipient): int;
 }

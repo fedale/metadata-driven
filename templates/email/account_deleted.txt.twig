@@ -1,0 +1,5 @@
+{% extends 'email/base.txt.twig' %}
+
+{% block content %}{{ 'account_deleted.body'|trans({}, 'email') }}
+
+{{ 'account_deleted.not_you'|trans({}, 'email') }}{% endblock %}

@@ -103,6 +103,13 @@ final class DbalNotificationStore implements NotificationStore
         );
     }
 
+    public function deleteFor(string $recipient): int
+    {
+        // No workspace in the condition: in the system session, every workspace's (row-level
+        // security lets it see them all).
+        return (int) $this->connection->executeStatement('DELETE FROM core.notification WHERE recipient = ?', [$recipient]);
+    }
+
     private static function int(mixed $value): int
     {
         return \is_int($value) || (\is_string($value) && is_numeric($value)) ? (int) $value : 0;
