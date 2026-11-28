@@ -2,7 +2,7 @@
 
 declare(strict_types=1);
 
-namespace App\Module\User\Application\SingleSession;
+namespace App\Module\User\Application\Session;
 
 use Symfony\Component\HttpFoundation\Session\SessionInterface;
 

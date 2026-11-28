@@ -53,6 +53,7 @@ symfony console <command> --help        # the same reference, from the command i
 | `system:admin` | List, grant or revoke the system admins who may enter the system console — see [Workspaces](workspaces.md#the-system-console) |
 | `system:package:repo` | List, add or remove the package indexes offered to every workspace — see [Packages](packages.md#publishing-and-downloading) |
 | `user:create` | Create a user who can sign in, a member of the command's workspace — see [Users and permissions](access.md#usercreate) |
+| [`user:sessions:gc`](#usersessionsgc) | Delete the sessions ended longer ago than the days they are kept, and the expired "keep me signed in" tokens |
 | `workspace:member:add`, `workspace:member:remove`, `workspace:member:list` | Let a user sign in to a workspace, or no longer; list a workspace's members — see [Users and workspaces](access.md#users-and-workspaces) |
 | `access:sync` | Create the permissions of every object, the admin permission and the super admin role — see [Users and permissions](access.md#permissions) |
 | `rbac:*` | Roles, permissions and assignments (`fedale/rbac-bundle`) — see [Users and permissions](access.md#roles) |
@@ -893,6 +894,26 @@ Run it on a schedule, for every workspace:
 
 ```
 50 3 * * * cd /srv/app && php bin/console workspace:run --all -- notifications:gc --no-interaction
+```
+
+## `user:sessions:gc`
+
+Delete the [sessions](access.md#sessions) revoked or past their lifetime more than
+`app.session.keep_days` ago (30 by default), and the "keep me signed in" tokens whose cookies have
+expired. For every workspace at once: the sessions are global, like the accounts.
+
+```
+user:sessions:gc [--days=DAYS]
+```
+
+| Option | Meaning |
+|---|---|
+| `--days` | Keep the sessions ended in the last days instead, one at least |
+
+Run it on a schedule:
+
+```
+55 3 * * * cd /srv/app && php bin/console user:sessions:gc --no-interaction
 ```
 
 ## `mail:test`

@@ -34,7 +34,7 @@ security:
             # One session per account (SECURITY_SINGLE_SESSION): the confirmation of a sign-in that signs
             # the other sessions out, POST /login/takeover.
             custom_authenticators:
-                - App\Module\User\Infrastructure\Security\SingleSession\SessionTakeoverAuthenticator
+                - App\Module\User\Infrastructure\Security\Session\SessionTakeoverAuthenticator
             logout:
                 path: app_logout
                 target: app_login
@@ -45,15 +45,15 @@ security:
             remember_me:
                 secret: '%kernel.secret%'
                 lifetime: '%app.security.remember_me_lifetime%'
-                # Persistent tokens, one row per cookie in core.rememberme_token: signing a session
-                # out can delete its cookie, and a stolen cookie used after its owner shows
-                # (CookieTheftException). The signature properties below are bound to the token.
+                # Persistent tokens, one row per cookie in core.rememberme_token, each linked to its
+                # session in the registry: revoking the session deletes its cookie (UserSessions),
+                # and a stolen cookie used after its owner shows (CookieTheftException). The
+                # signature properties below are bound to the token.
                 token_provider:
                     doctrine: true
                 # A cookie signs in to the workspace it was made in only (SecurityUser::getWorkspaceId()),
-                # and stops working when the password changes, or, with one session per account
-                # (SECURITY_SINGLE_SESSION), when the account signs in elsewhere (getSessionStamp()).
-                signature_properties: ['password', 'workspaceId', 'sessionStamp']
+                # and stops working when the password changes.
+                signature_properties: ['password', 'workspaceId']
 
     # Signing in is required everywhere; what a user may do is decided by the RBAC
     # permissions, checked by the controllers (App\Module\Access).

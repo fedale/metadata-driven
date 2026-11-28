@@ -219,30 +219,19 @@ Things that are not obvious from a single file, and that are easy to break.
   unqualified: the migration creates it in `core`, which the comparison takes for the same table.
   Its queries name it without a schema (the search_path). The signature properties are bound to
   the token (Symfony 8.1), and a cookie that fails is deleted.
-- **One session per account** (`SECURITY_SINGLE_SESSION`, docs/access.md): `core.app_user`'s
-  `session_stamp`, renewed by every interactive sign-in (`StartSessionOnLogin`), is compared by
-  `SecurityUser::isEqualTo()` and is a remember-me signature property; off, it never changes, so
-  nothing else does. `session_active_until` says whether another session may be in use: a typed
-  password then fails with `SessionTakeoverRequired` (after the credentials are checked) and
-  leaves a `PendingTakeover` in the session, confirmed by `SessionTakeoverAuthenticator`
-  (`POST /login/takeover`). The listeners' priorities matter: the stamp is renewed at -48 on
-  `LoginSuccessEvent`, after the remember-me badge is enabled (-32) and before its cookie is
-  signed (-64), on the very `SecurityUser` of the token (`renewSession()`). The policy, the pending
-  sign-in and the exception are in `User/Application/SingleSession` because the login controller
-  (UI) reads them; the listeners in `User/Infrastructure/Security/SingleSession`.
-
-## Done (all merged into main)
-
-Phases 0–8 of the original roadmap: skeleton and QA, metadata and field types, schema sync, record
-CRUD, grid, search (pg_trgm), relations, admin builder, users and permissions. Since then: form
-and grid views, more field types (password, url, tel, settings), composite forms, conditional
-fields, cascading relations, editing field settings from the admin, role changes signing the user
-out, translations, the form graphics from the mock, the service-field `ask: always|create` option,
-gridview-bundle fixes 1–8 (`../gridview-bundle/docs/internal/METADATA-DRIVEN-feedback.md`),
-rename/archive/restore/purge of objects and fields, **Save and new** on the new-record and
-new-composite pages, the metadata revision in the cache keys (2026-11-07: instance id and a
-revision bumped by triggers, see `architecture.md`).
-
+- **Sessions** (`User/Application/Session`, docs/access.md "Sessions"): every browser signed in is
+  a `SessionRecord` of `SessionRegistry` (`core.user_session`, `DbalSessionRegistry`); `SecurityUser`
+  carries its id, which `UserProvider::refreshUser()` keeps only while the record is not revoked,
+  so `isEqualTo()` signs a revoked session out. `RegisterSessionOnLogin` (-48 on
+  `LoginSuccessEvent`, after the remember-me badge, before the cookie at -64) starts or takes back
+  a record; `LinkRememberMeToken` (-96) links the cookie's series to it; revoking goes through
+  `UserSessions`, which deletes the series' tokens. **Symfony calls a remember-me sign-in
+  interactive too**: tell it apart by `RememberMeAuthenticator`, never by `isInteractive()`.
+  One session per account (`SECURITY_SINGLE_SESSION`): a typed password while `activeFor()` is not
+  empty fails with `SessionTakeoverRequired` (after the credentials are checked) and leaves a
+  `PendingTakeover` in the session, confirmed by `SessionTakeoverAuthenticator` (`POST
+  /login/takeover`); the sign-in then revokes the others. The policy, the pending sign-in and the
+  exception are in Application because the login controller (UI) reads them.
 - **Many-to-many relations**, complete (pushed 2026-11-05), plan in
   [many-to-many-plan.md](many-to-many-plan.md): the `many_to_many` field type with a read-only
   inverse; phase 1 (storage: the type, metadata rules, link tables `data.l_<object>__<field>`),
@@ -342,8 +331,9 @@ revision bumped by triggers, see `architecture.md`).
   [session-registry-plan.md](session-registry-plan.md), approved on 2026-11-28 with the
   recommended options (records kept 30 days, the device label from regular expressions, no message
   to a session signed out). `single_session` merged into `main` on 2026-11-28. Phase 0 (persistent
-  remember-me tokens, migration `Version20261128120000`: run `make db`, `make db-test`) done on
-  branch `remember_me_tokens`, waiting for the user's review. Where PHP
+  remember-me tokens, migration `Version20261128120000`) merged into `main` on 2026-11-28. Phase 1
+  (the registry in PostgreSQL, migration `Version20261128140000`: run `make db`, `make db-test`)
+  done on branch `session_registry`, waiting for the user's review. Where PHP
   keeps the sessions (`SESSION_DSN`) is a separate item, not planned yet.
 
 ### Proposed next (2026-11-27, the user has not chosen yet)

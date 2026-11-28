@@ -6,8 +6,19 @@ decide"). Phase 0 (persistent remember-me tokens) done on branch `remember_me_to
 `Version20261128120000`), the tests. Symfony 8.1's persistent handler binds the signature
 properties to the token too, so the workspace, the password and the single session still end a
 cookie; a cookie that fails is deleted, so one replayed on another workspace's host now stops
-working on its own too (`WorkspaceMembershipTest`). Rows of cookies that expired unused stay until
-phase 1's `user:sessions:gc` deletes them.
+working on its own too (`WorkspaceMembershipTest`); merged into `main` on 2026-11-28.
+
+Phase 1 (the registry in PostgreSQL) done on branch `session_registry` on 2026-11-28:
+`SessionRegistry` and `SessionRecord` (User Application, `Session/`, where the single session's
+classes moved too), `DbalSessionRegistry` on `core.user_session` (migration `Version20261128140000`,
+which drops the stamp of `core.app_user`), `UserSessions` (revoking deletes the cookies' tokens),
+the session id in `SecurityUser` checked by `UserProvider::refreshUser()`, `user:sessions:gc`. Found
+on the way: Symfony calls a remember-me sign-in interactive too (`RememberMeAuthenticator`), told
+apart by its class; a sign-in in a browser already signed in (the account page saving the name)
+keeps its session; the password changed or reset revokes every session, a membership removed the
+ones of its workspace; the sessions of before the registry get a record at their next request.
+`user:sessions:gc` is run from cron like the other `*:gc` commands, not by the scheduler (the
+application has no default schedule's worker).
 
 Every account gets a list of its sessions on its account page (`/account`): the device and
 browser, a truncated IP, the workspace or the console, the last activity. Any of them but the
@@ -92,7 +103,8 @@ token). The signed cookies of before stop working once, at the deploy.
 ### Clean-up
 
 Records expired or revoked more than **30 days** ago (decision 1 below) are deleted by
-`user:sessions:gc`, run every day by the scheduler. In Redis they expire on their own.
+`user:sessions:gc`, run every day from cron like the other `*:gc` commands. In Redis they expire on
+their own.
 
 ## Phases
 

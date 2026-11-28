@@ -2,10 +2,10 @@
 
 declare(strict_types=1);
 
-namespace App\Module\User\Infrastructure\Security\SingleSession;
+namespace App\Module\User\Infrastructure\Security\Session;
 
-use App\Module\User\Application\SingleSession\PendingTakeover;
-use App\Module\User\Application\SingleSession\SingleSessionPolicy;
+use App\Module\User\Application\Session\PendingTakeover;
+use App\Module\User\Application\Session\SessionPolicy;
 use Symfony\Component\HttpFoundation\RedirectResponse;
 use Symfony\Component\HttpFoundation\Request;
 use Symfony\Component\HttpFoundation\Response;
@@ -29,8 +29,8 @@ use Symfony\Component\Security\Http\Util\TargetPathTrait;
  * kept in this browser's session, whose password was right two minutes ago at most.
  *
  * The user is loaded again (UserProvider): a membership removed in between still fails. The CSRF
- * token and the throttling are the login form's. Interactive, like the form: the sign-in renews the
- * account's stamp (StartSessionOnLogin).
+ * token and the throttling are the login form's. Interactive, like the form: the sign-in revokes the
+ * account's other sessions (RegisterSessionOnLogin).
  */
 final class SessionTakeoverAuthenticator extends AbstractAuthenticator implements InteractiveAuthenticatorInterface
 {
@@ -39,7 +39,7 @@ final class SessionTakeoverAuthenticator extends AbstractAuthenticator implement
     public const string ROUTE = 'app_login_takeover';
 
     public function __construct(
-        private readonly SingleSessionPolicy $policy,
+        private readonly SessionPolicy $policy,
         private readonly UrlGeneratorInterface $urls,
     ) {
     }
@@ -51,7 +51,7 @@ final class SessionTakeoverAuthenticator extends AbstractAuthenticator implement
 
     public function authenticate(Request $request): Passport
     {
-        $pending = $this->policy->isEnabled() ? PendingTakeover::take($request->getSession(), $this->policy->now()) : null;
+        $pending = $this->policy->isSingleSession() ? PendingTakeover::take($request->getSession(), $this->policy->now()) : null;
         if (null === $pending) {
             throw new CustomUserMessageAuthenticationException('The confirmation expired: sign in again.');
         }

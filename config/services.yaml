@@ -76,6 +76,8 @@ parameters:
     app.security.single_session: '%env(bool:SECURITY_SINGLE_SESSION)%'
     # How long a "keep me signed in" cookie lasts, in seconds (security.yaml): two weeks.
     app.security.remember_me_lifetime: 1209600
+    # The days a session's record is kept once revoked or past its lifetime (user:sessions:gc).
+    app.session.keep_days: 30
 
 services:
     # default configuration for services in *this* file

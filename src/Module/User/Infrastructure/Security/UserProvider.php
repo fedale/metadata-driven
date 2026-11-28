@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 namespace App\Module\User\Infrastructure\Security;
 
+use App\Module\User\Application\Session\SessionRegistry;
 use App\Module\User\Domain\Repository\MembershipRepository;
 use App\Module\User\Domain\Repository\UserRepository;
 use App\Shared\Workspace\CurrentWorkspace;
@@ -30,6 +31,9 @@ use Symfony\Component\Security\Core\User\UserProviderInterface;
  * On the system console only its system admins are found, with ROLE_SYSTEM_ADMIN alone:
  * revoking the flag signs their console session out at its next request.
  *
+ * A session revoked in the registry (SessionRegistry) is reloaded without its id, so it is signed
+ * out at its next request too: one lookup by primary key.
+ *
  * @implements UserProviderInterface<SecurityUser>
  */
 final class UserProvider implements UserProviderInterface, PasswordUpgraderInterface
@@ -40,6 +44,7 @@ final class UserProvider implements UserProviderInterface, PasswordUpgraderInter
         private readonly CurrentWorkspace $workspace,
         private readonly AssignmentRolesProvider $roles,
         private readonly RequestStack $requests,
+        private readonly SessionRegistry $sessions,
     ) {
     }
 
@@ -83,7 +88,15 @@ final class UserProvider implements UserProviderInterface, PasswordUpgraderInter
             throw new UnsupportedUserException(\sprintf('Unsupported user class "%s".', $user::class));
         }
 
-        return $this->loadUserByIdentifier($user->getUserIdentifier());
+        $reloaded = $this->loadUserByIdentifier($user->getUserIdentifier());
+        $id = $user->getSessionId();
+        $session = null === $id ? null : $this->sessions->find($id);
+        // Revoked or gone (collected): no id, which isEqualTo() tells from the session's.
+        if (null !== $session && !$session->isRevoked() && $session->userId === $reloaded->getId()) {
+            $reloaded->attachSession($session->id, $session->lastSeenAt);
+        }
+
+        return $reloaded;
     }
 
     public function supportsClass(string $class): bool
