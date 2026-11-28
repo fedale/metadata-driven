@@ -1,6 +1,6 @@
 # Plan: a profile photo, two-factor authentication, deleting your account
 
-Status: **approved** on 2026-11-28: the user took the eight recommended options ("Decided" below),
+Status: **done** on 2026-11-28; approved the same day: the user took the eight recommended options ("Decided" below),
 and wants 2FA turned on and off from the account page. Phase 0 (the photo) done on branch
 `account_photo` on 2026-11-28: `AccountPhotos` (User Application, `Photo/`) and
 `FlysystemAccountPhotos` (Imagine, autorotated, `THUMBNAIL_OUTBOUND`) on a storage of its own,
@@ -35,8 +35,8 @@ assignments in every workspace, Admin; the notifications, Notification's `Forget
 the danger zone and its dialog (`account-delete` Stimulus controller), `/account/delete` without
 JavaScript, the email `account_deleted`, `user:delete --force`. Found on the way: switching
 workspaces clears the entity manager, so the account is loaded again before it is removed. No page
-shows a record's `created_by` yet, so there is no "Deleted user" to show. The plan is complete with
-it.
+shows a record's `created_by` yet, so there is no "Deleted user" to show. Merged into `main` on
+2026-11-28: the plan is complete.
 
 Three additions to the account page (`/account`), asked by the user on 2026-11-28:
 

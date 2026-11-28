@@ -361,9 +361,9 @@ Things that are not obvious from a single file, and that are easy to break.
   phase 0 (the photo, migration `Version20261128180000`) merged into `main` on 2026-11-28. Phase 1
   (2FA, migration `Version20261128200000`; `SECURITY_TOTP_KEY` in `.env.local`, from
   `user:2fa:key`) merged into `main` on 2026-11-28, with a security review's findings fixed
-  (`two_factor_hardening`). Phase 2 (deleting the account, no migration) done on branch
-  `account_delete` in the worktree `../metadata-driven-account-delete`, rebased on `main` and
-  ready to merge, waiting for the user's review: the plan is complete with it.
+  (`two_factor_hardening`). Phase 2 (deleting the account, no migration), built in the worktree
+  `../metadata-driven-account-delete` (removed), merged into `main` on 2026-11-28: the plan is
+  complete.
 - **The account menu of the top bar** (asked 2026-11-28, with a mock-up, "Header utente" v2a):
   the avatar opens a menu with the name and address, Profile and Settings (`/account`,
   `/account#notifications`), the language, the theme (light / dark / system) and Sign out; the
