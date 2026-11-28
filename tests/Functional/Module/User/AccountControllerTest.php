@@ -72,20 +72,47 @@ final class AccountControllerTest extends WebTestCase
         self::assertSelectorNotExists('html[data-gv-theme]');
     }
 
-    public function testTheToggleOfTheTopBarSavesTheThemeInTheProfile(): void
+    public function testTheAccountMenuOfTheTopBar(): void
+    {
+        self::signIn($this->client, 'anna@example.com');
+        $this->client->request('GET', '/');
+
+        // Closed until the avatar opens it (user-menu controller).
+        self::assertSelectorExists('.md-user-menu button.md-user-menu__toggle[aria-expanded="false"][aria-controls="md-user-menu-panel"]');
+        self::assertSelectorExists('#md-user-menu-panel[hidden]');
+        self::assertSelectorTextContains('.md-user-menu__email', 'anna@example.com');
+        self::assertSelectorExists('.md-user-menu a.md-user-menu__item[href="/account"]');
+        self::assertSelectorExists('.md-user-menu a.md-user-menu__item[href="/account#notifications"]');
+        self::assertSelectorExists('.md-user-menu a.md-user-menu__item--danger[href="/logout"]');
+        // The language and the theme: the current one pressed; the system's until one is forced.
+        self::assertSelectorTextSame('.md-user-menu .md-locale [aria-pressed="true"]', 'EN');
+        self::assertSelectorExists('.md-user-menu .md-theme-form button[name="theme"][value=""][aria-pressed="true"]');
+        // Signed in, the theme is chosen in the menu only.
+        self::assertSelectorNotExists('.md-topbar > .md-theme, .md-topbar > .md-theme-form');
+    }
+
+    public function testTheThemeChosenInTheAccountMenuIsSavedInTheProfile(): void
     {
         self::signIn($this->client, 'anna@example.com');
 
         $crawler = $this->client->request('GET', '/account');
-        $this->client->submit($crawler->filter('.md-topbar form.md-theme-form')->form(['theme' => 'light']));
+        $this->client->submit($crawler->filter('.md-user-menu .md-theme-form button[value="light"]')->form());
         self::assertResponseStatusCodeSame(204);
         self::assertResponseCookieValueSame('md_theme', 'light');
         self::assertSame('light', $this->users()->profile('anna@example.com')->theme);
 
+        $crawler = $this->client->request('GET', '/account');
+        self::assertSelectorExists('.md-user-menu .md-theme-form button[value="light"][aria-pressed="true"]');
+
+        // Back to the system's: no theme forced, the browser's copy removed.
+        $this->client->submit($crawler->filter('.md-user-menu .md-theme-form button[value=""]')->form());
+        self::assertResponseStatusCodeSame(204);
+        self::assertNull($this->users()->profile('anna@example.com')->theme);
+
         $token = (string) $crawler->filter('.md-theme-form input[name="_token"]')->attr('value');
         $this->client->request('POST', '/account/theme', ['theme' => 'sepia', '_token' => $token]);
         self::assertResponseStatusCodeSame(422);
-        self::assertSame('light', $this->users()->profile('anna@example.com')->theme);
+        self::assertNull($this->users()->profile('anna@example.com')->theme);
     }
 
     public function testChangesThePasswordKeepingThisSessionAndEndingTheOthers(): void

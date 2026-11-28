@@ -8,6 +8,8 @@ nav:
     language: Language
     workspaces: Workspaces
     account: My account
+    profile: Profile
+    settings: Settings
     sign_out: Sign out
     theme: Switch between the light and the dark theme
 console:
@@ -74,7 +76,7 @@ account:
     notifications_saved: 'Notifications choice saved.'
     appearance: Appearance
     theme: Theme
-    theme_help: 'The system one follows the light or dark setting of your device. The button in the top bar switches it too.'
+    theme_help: 'The system one follows the light or dark setting of your device. The menu under your avatar, in the top bar, changes it too.'
     theme_system: System
     theme_light: Light
     theme_dark: Dark

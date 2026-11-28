@@ -189,8 +189,10 @@ permission is needed. Both are kept in the profile (`core.app_user_profile`, col
 
 ### My account — `/account`
 
-Every signed-in user, in any workspace and on the console, reaches their account from their name in
-the top bar:
+Every signed-in user, in any workspace and on the console, reaches their account from the account
+menu, opened by their avatar at the right end of the top bar. The menu shows their name and address,
+**Profile** (this page) and **Settings** (this page, from **Notifications** down), the language
+(**EN / IT**), the theme (**Light / Dark / System**, saved at once) and **Sign out**. The page:
 
 - **Name**: first and last name, the name shown everywhere (accounts are global: every workspace
   sees the change).
@@ -213,7 +215,7 @@ the top bar:
   when it names none of the common ones), the workspace (or **System console**), the truncated
   address, when it signed in and when it was last active. **Sign out** on any other row signs that
   session out at its next request, with its "keep me signed in" cookie; **Sign out all other
-  sessions** does so for all of them. This session signs out with **Sign out** in the top bar. See
+  sessions** does so for all of them. This session signs out with **Sign out** in the account menu. See
   [Sessions](#sessions).
 
 ### A forgotten password — `/password/forgot`

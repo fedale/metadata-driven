@@ -361,6 +361,14 @@ Things that are not obvious from a single file, and that are easy to break.
   phase 0 (the photo, migration `Version20261128180000`) merged into `main` on 2026-11-28. Phase 1
   (2FA, migration `Version20261128200000`: run `make db`, `make db-test`; `SECURITY_TOTP_KEY` in
   `.env.local`, from `user:2fa:key`) done on branch `account_2fa`, waiting for the user's review.
+- **The account menu of the top bar** (asked 2026-11-28, with a mock-up, "Header utente" v2a):
+  the avatar opens a menu with the name and address, Profile and Settings (`/account`,
+  `/account#notifications`), the language, the theme (light / dark / system) and Sign out; the
+  bell is an icon with a dot. Built on what exists rather than the mock-up's code: the theme in
+  the profile and the `md_theme` cookie (not `localStorage`), the language through
+  `POST /account/locale` (not a `_locale` route parameter), colours from the `--gv-*` tokens
+  (`account/_menu.html.twig`, `user-menu` and `theme-toggle#choose` controllers). Done on branch
+  `account_menu`, waiting for the user's review.
 - **`composer audit`** (2026-11-28): 32 advisories on 14 packages (Symfony 8.1, Twig, UX), among
   them CVE-2026-133759 on `symfony/doctrine-bridge`'s remember-me token provider, which the
   persistent "keep me signed in" tokens use. A `composer update` on a branch of its own, the

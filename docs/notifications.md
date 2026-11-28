@@ -8,10 +8,10 @@ may later.
 
 ## The bell
 
-Every workspace's top bar has a bell, next to your name (the system console has none):
+Every workspace's top bar has a bell, next to your avatar (the system console has none):
 
-- its **count** is the number of your unread notifications in this workspace, asked again every
-  minute while the page is open;
+- a **dot** on it while you have unread notifications in this workspace, their count asked again
+  every minute while the page is open;
 - opening it shows your **latest ten**, the unread ones marked; following one marks it read and
   leads to its page (a record's, usually), or to the history when it has none;
 - **See them all** opens `/notifications`, the history, 25 a page, with **Mark all as read**.
