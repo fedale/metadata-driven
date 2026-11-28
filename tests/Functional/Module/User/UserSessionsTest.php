@@ -23,7 +23,7 @@ use Symfony\Component\Console\Tester\CommandTester;
  * The sessions' registry (docs/access.md, "Your sessions"): every browser signed in is a record,
  * and a revoked record signs its session and its "keep me signed in" cookie out.
  */
-final class UserSessionsTest extends WebTestCase
+class UserSessionsTest extends WebTestCase
 {
     use SignsIn;
 
@@ -153,7 +153,7 @@ final class UserSessionsTest extends WebTestCase
         self::assertSame(Command::INVALID, $command->execute(['--days' => '0']));
     }
 
-    private function signInWithPassword(bool $rememberMe = false): void
+    protected function signInWithPassword(bool $rememberMe = false): void
     {
         $this->client->request('GET', '/login');
         $this->client->submitForm('Sign in', ['email' => self::EMAIL, 'password' => self::PASSWORD, '_remember_me' => $rememberMe]);

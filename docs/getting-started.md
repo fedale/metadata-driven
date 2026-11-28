@@ -2,8 +2,8 @@
 
 ## Requirements
 
-- PHP 8.4+, with `pdo_pgsql`, `intl` and `redis` (the queue of the workflows; on Debian or
-  Ubuntu, `sudo apt install php8.4-redis`)
+- PHP 8.4+, with `pdo_pgsql`, `intl` and `redis` (the queue of the workflows, and the sessions'
+  registry if you keep it there; on Debian or Ubuntu, `sudo apt install php8.4-redis`)
 - Composer, the [Symfony CLI](https://symfony.com/download), Docker with Compose
 
 The bundles the app is built on (`fedale/gridview-bundle`, `fedale/setting-bundle`,
@@ -42,6 +42,11 @@ In production, set both in `.env.local` (or the vault), and give the sender's do
 record and DKIM keys for the server or provider that sends: without them, most mailboxes put the
 application's emails in spam. Links in an email name the workspace's host, with the scheme and
 port of the request that sent it, or of `DEFAULT_URI` from a command or the worker.
+
+The sessions of the accounts (see [Sessions](access.md#sessions)) are kept in PostgreSQL; to keep
+them in Redis, set `SECURITY_SESSION_REGISTRY` to its DSN in `.env.local`
+(`redis://localhost:6379`, the Compose service). `SECURITY_SINGLE_SESSION=1` gives every account
+[one session at a time](access.md#one-session-per-account).
 
 Create your account, as super admin (see [Users and permissions](access.md)):
 
