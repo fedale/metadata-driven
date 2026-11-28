@@ -121,6 +121,11 @@ login:
     remember_me: Keep me signed in
     submit: Sign in
     forgot: 'Forgot your password?'
+    takeover:
+        title: 'Sign out your other sessions?'
+        text: 'This account is signed in on another device or browser. Signing in here signs it out everywhere else.'
+        confirm: 'Sign in here'
+        cancel: Cancel
 home:
     title: Objects
     forms: Forms

@@ -4,7 +4,7 @@ Internal notes for whoever (human or agent) picks the work up, on any machine. R
 starting a task; update it in the same branch whenever a decision is taken, a feature lands or the
 work queue changes. The user-facing documentation is in [../README.md](../README.md).
 
-Last updated: 2026-11-27.
+Last updated: 2026-11-28.
 
 ## Setting up on a new machine
 
@@ -214,6 +214,17 @@ Things that are not obvious from a single file, and that are easy to break.
   `MessageTranslator` (`|message` in Twig) on `text()`, the console keeps `getMessage()`.
 - **Security forms**: the stateless CSRF token input needs `data-controller="csrf-protection"` to
   work in a real browser.
+- **One session per account** (`SECURITY_SINGLE_SESSION`, docs/access.md): `core.app_user`'s
+  `session_stamp`, renewed by every interactive sign-in (`StartSessionOnLogin`), is compared by
+  `SecurityUser::isEqualTo()` and is a remember-me signature property; off, it never changes, so
+  nothing else does. `session_active_until` says whether another session may be in use: a typed
+  password then fails with `SessionTakeoverRequired` (after the credentials are checked) and
+  leaves a `PendingTakeover` in the session, confirmed by `SessionTakeoverAuthenticator`
+  (`POST /login/takeover`). The listeners' priorities matter: the stamp is renewed at -48 on
+  `LoginSuccessEvent`, after the remember-me badge is enabled (-32) and before its cookie is
+  signed (-64), on the very `SecurityUser` of the token (`renewSession()`). The policy, the pending
+  sign-in and the exception are in `User/Application/SingleSession` because the login controller
+  (UI) reads them; the listeners in `User/Infrastructure/Security/SingleSession`.
 
 ## Done (all merged into main)
 
@@ -308,6 +319,24 @@ revision bumped by triggers, see `architecture.md`).
   colour swatch and the example of the `preferred` setting fixed then, merged the same day.
 
 ## Open
+
+### In progress
+
+- **One session per account** (asked 2026-11-28): with `SECURITY_SINGLE_SESSION=1` signing in
+  signs the account out everywhere else (other devices, browsers, workspaces, the console), after
+  a dialog when another session may still be in use. The user chose (2026-11-28) one session in
+  every workspace and on the console together, the dialog only when another session may be in
+  use, the code in the app (no bundle: the ones on Packagist are stale, or limit the number of
+  sessions without a confirmation). On branch `single_session`, migration `Version20261128100000`
+  (run `make db`, `make db-test`). The security review's findings (a confirmation left behind
+  after Cancel, session fixation) fixed on the same branch.
+- **A registry of the sessions** (asked 2026-11-28): every account lists its sessions on its
+  account page and signs out the ones it chooses; the storage PostgreSQL or Redis, persistent
+  remember-me tokens, the IP truncated; one session per account rebuilt on it. Proposed in
+  [session-registry-plan.md](session-registry-plan.md), approved on 2026-11-28 with the
+  recommended options (records kept 30 days, the device label from regular expressions, no message
+  to a session signed out); phase 0 next, after `single_session` is merged. Where PHP
+  keeps the sessions (`SESSION_DSN`) is a separate item, not planned yet.
 
 ### Proposed next (2026-11-27, the user has not chosen yet)
 

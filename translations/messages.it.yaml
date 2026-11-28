@@ -120,6 +120,11 @@ login:
     remember_me: Resta connesso
     submit: Accedi
     forgot: 'Password dimenticata?'
+    takeover:
+        title: 'Disconnettere le altre sessioni?'
+        text: "Questo account ha già una sessione aperta su un altro dispositivo o browser. Accedendo qui, tutte le altre sessioni verranno disconnesse."
+        confirm: 'Accedi qui'
+        cancel: Annulla
 home:
     title: Oggetti
     forms: Moduli

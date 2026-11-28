@@ -20,6 +20,8 @@
         </field>
         <field name="createdAt" type="datetime_immutable"/>
         <field name="lastLoginAt" type="datetime_immutable" nullable="true"/>
+        <field name="sessionStamp" length="64" nullable="true"/>
+        <field name="sessionActiveUntil" type="datetime_immutable" nullable="true"/>
 
         <one-to-one field="profile" target-entity="App\Module\User\Domain\Model\UserProfile" mapped-by="user"/>
     </entity>

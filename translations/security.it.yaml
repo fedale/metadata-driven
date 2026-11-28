@@ -1,0 +1,3 @@
+# Symfony's own security messages are translated by the component; these are the application's.
+'Signing in here signs you out of your other sessions.': 'Accedendo qui verranno disconnesse le altre sessioni.'
+'The confirmation expired: sign in again.': 'La conferma è scaduta: accedi di nuovo.'

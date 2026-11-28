@@ -15,6 +15,8 @@
         <ini name="error_reporting" value="-1" />
         <server name="APP_ENV" value="test" force="true" />
         <server name="SHELL_VERBOSITY" value="-1" />
+        <!-- One session per account stays off whatever a local .env says: SingleSessionTest turns it on. -->
+        <server name="SECURITY_SINGLE_SESSION" value="0" force="true" />
     </php>
 
     <testsuites>
