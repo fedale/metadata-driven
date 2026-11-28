@@ -348,7 +348,13 @@ Things that are not obvious from a single file, and that are easy to break.
 - **Where PHP keeps the sessions** (asked 2026-11-28, `SESSION_DSN`): `file://` by default (PHP's
   own directory, as before: nobody signed out), `postgres` (`core.session`, migration
   `Version20261128160000`: run `make db`, `make db-test`), a Redis DSN, or any DSN Symfony reads;
-  `session:gc` for the database's. Done on branch `session_dsn`, waiting for the user's review.
+  `session:gc` for the database's. Merged into `main` on 2026-11-28.
+- **The account page: a profile photo, two-factor authentication, deleting your account** (asked
+  2026-11-28, with mock-ups of the danger zone and of the dialog): proposed in
+  [account-plan.md](account-plan.md), approved on 2026-11-28 with the eight recommended options;
+  phase 0 (the photo) on branch `account_photo`.
+- **SESSION_DSN's TLS** (a security review's finding, 2026-11-28): the sessions' PDO connection
+  takes the libpq settings of Doctrine's (`sslmode`, the certificates…); merged into `main`.
 
 ### Proposed next (2026-11-27, the user has not chosen yet)
 
