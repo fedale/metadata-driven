@@ -9,6 +9,7 @@ use App\Module\User\Application\Session\SessionRecord;
 use App\Module\User\Application\Session\SessionRegistry;
 use App\Module\User\Application\Session\UserSessions;
 use App\Module\User\Infrastructure\Security\SecurityUser;
+use Scheb\TwoFactorBundle\Security\Authentication\Token\TwoFactorTokenInterface;
 use Symfony\Component\EventDispatcher\Attribute\AsEventListener;
 use Symfony\Component\HttpFoundation\Request;
 use Symfony\Component\Security\Http\Authenticator\Debug\TraceableAuthenticator;
@@ -44,7 +45,9 @@ final class RegisterSessionOnLogin
     public function __invoke(LoginSuccessEvent $event): void
     {
         $user = $event->getUser();
-        if (!$user instanceof SecurityUser) {
+        // The password is right, the second factor still to come (scheb/2fa-bundle): the sign-in is
+        // complete, and the session registered, on the code's own LoginSuccessEvent.
+        if (!$user instanceof SecurityUser || $event->getAuthenticatedToken() instanceof TwoFactorTokenInterface) {
             return;
         }
         $authenticator = $event->getAuthenticator();

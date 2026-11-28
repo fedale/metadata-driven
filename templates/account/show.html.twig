@@ -63,6 +63,39 @@
         {{ form_end(password_form) }}
     </section>
 
+    <section class="md-admin__section" id="two-factor">
+        <h2>{{ 'account.two_factor.title'|trans }}</h2>
+        {% if two_factor.enabled %}
+            <p>{{ 'account.two_factor.on'|trans({'%date%': two_factor.enabledAt|date('Y-m-d')}) }}</p>
+            <p class="gv-muted">{{ 'account.two_factor.codes_left'|trans({'%count%': two_factor.backupCodesLeft}) }}</p>
+            <div class="md-two-factor__actions">
+                <form method="post" action="{{ path('app_account_2fa_backup_codes') }}" class="md-form md-two-factor__password">
+                    <input type="hidden" name="_token" value="{{ csrf_token('submit') }}" data-controller="csrf-protection">
+                    <label class="gv-form-label" for="two-factor-codes-password">{{ 'account.two_factor.password'|trans }}</label>
+                    <input type="password" id="two-factor-codes-password" name="password" class="gv-form-control" autocomplete="current-password" required>
+                    <button type="submit" class="gv-btn">{{ 'account.two_factor.new_codes'|trans }}</button>
+                </form>
+                <form method="post" action="{{ path('app_account_2fa_disable') }}" class="md-form md-two-factor__password"
+                      data-turbo-confirm="{{ 'account.two_factor.disable_confirm'|trans }}">
+                    <input type="hidden" name="_token" value="{{ csrf_token('submit') }}" data-controller="csrf-protection">
+                    <label class="gv-form-label" for="two-factor-disable-password">{{ 'account.two_factor.password'|trans }}</label>
+                    <input type="password" id="two-factor-disable-password" name="password" class="gv-form-control" autocomplete="current-password" required>
+                    <button type="submit" class="gv-btn gv-btn-danger">{{ 'account.two_factor.disable'|trans }}</button>
+                </form>
+                <form method="post" action="{{ path('app_account_2fa_forget_devices') }}">
+                    <input type="hidden" name="_token" value="{{ csrf_token('submit') }}" data-controller="csrf-protection">
+                    <p class="gv-muted">{{ 'account.two_factor.devices_intro'|trans }}</p>
+                    <button type="submit" class="gv-btn">{{ 'account.two_factor.forget_devices'|trans }}</button>
+                </form>
+            </div>
+        {% elseif two_factor.available %}
+            <p class="gv-muted">{{ 'account.two_factor.intro'|trans }}</p>
+            <a href="{{ path('app_account_2fa_setup') }}" class="gv-btn gv-btn-primary">{{ 'account.two_factor.enable'|trans }}</a>
+        {% else %}
+            <p class="gv-muted">{{ 'account.two_factor.unavailable'|trans }}</p>
+        {% endif %}
+    </section>
+
     <section class="md-admin__section" id="sessions">
         <h2>{{ 'account.sessions.title'|trans }}</h2>
         <p class="gv-muted">{{ 'account.sessions.intro'|trans }}</p>

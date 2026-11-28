@@ -287,6 +287,25 @@ a:hover { color: var(--gv-color-link-hover); }
 .md-account__header h1 { margin: 0; }
 .md-account__photo-remove { margin-top: .75rem; }
 
+/* Two-factor authentication: the code in six boxes (otp-input), its setup, its backup codes. */
+.md-otp { display: flex; align-items: center; gap: .4rem; }
+.md-otp__box { width: 2.5rem; padding-inline: 0; text-align: center; font-size: 1.25rem; font-variant-numeric: tabular-nums; }
+.md-otp__dash { color: var(--gv-color-text-muted); }
+.md-otp__help { margin-top: .5rem; }
+.md-two-factor__actions { display: grid; gap: 1.25rem; max-width: 28rem; }
+.md-two-factor__password { display: grid; gap: .5rem; }
+.md-two-factor-setup__qr {
+    display: inline-block;
+    padding: 1rem;
+    background: #fff; /* a QR code reads on white, whatever the theme */
+    border: 1px solid var(--gv-color-border);
+    border-radius: var(--gv-radius);
+}
+.md-two-factor-setup__qr img { display: block; }
+.md-two-factor-setup__key { display: flex; flex-wrap: wrap; align-items: center; gap: .5rem; color: var(--gv-color-text-muted); }
+.md-two-factor-setup__secret { word-break: break-all; }
+.md-backup-codes { display: grid; grid-template-columns: repeat(2, max-content); gap: .5rem 2rem; padding: 0; list-style: none; font-size: 1.1rem; }
+
 /* The account's sessions (account/show.html.twig): this one highlighted, its badge instead of a button. */
 .md-sessions__current td { background: var(--gv-color-bg-subtle); }
 .md-sessions form { margin: 0; }

@@ -235,6 +235,12 @@ Things that are not obvious from a single file, and that are easy to break.
   The registry's storage is chosen at runtime (`SECURITY_SESSION_REGISTRY`: `postgres` or a Redis
   DSN) by `SessionRegistryFactory`, the interface's service defined in services.yaml; a new storage
   passes `SessionRegistryTestCase`.
+- **Two-factor authentication** (`scheb/2fa-bundle`, scheb_2fa.yaml): a sign-in with the password
+  only is a `TwoFactorTokenInterface` until the code: **every listener of `LoginSuccessEvent` or of
+  the requests that acts on a signed-in user must skip it** (`RegisterSessionOnLogin`,
+  `LinkRememberMeToken`, `TrackSessionActivity`, `RecordLastLogin` do), and acts on the code's own
+  `LoginSuccessEvent`. `SecurityUser` carries the TOTP key decrypted by `UserProvider` and drops it
+  in `__serialize()`. `TwoFactorCondition` spares a session signed in again by the code.
 - **PHP sessions** (`SESSION_DSN`): `framework.session.handler_id` is `app.session.handler`, made
   by `Shared/Infrastructure/Session/SessionHandlerFactory` at runtime. `postgres` opens a PDO
   connection of its own from the Doctrine connection's parameters (the tests' database in the
@@ -352,8 +358,13 @@ Things that are not obvious from a single file, and that are easy to break.
 - **The account page: a profile photo, two-factor authentication, deleting your account** (asked
   2026-11-28, with mock-ups of the danger zone and of the dialog): proposed in
   [account-plan.md](account-plan.md), approved on 2026-11-28 with the eight recommended options;
-  phase 0 (the photo, migration `Version20261128180000`: run `make db`, `make db-test`) done on
-  branch `account_photo`, waiting for the user's review.
+  phase 0 (the photo, migration `Version20261128180000`) merged into `main` on 2026-11-28. Phase 1
+  (2FA, migration `Version20261128200000`: run `make db`, `make db-test`; `SECURITY_TOTP_KEY` in
+  `.env.local`, from `user:2fa:key`) done on branch `account_2fa`, waiting for the user's review.
+- **`composer audit`** (2026-11-28): 32 advisories on 14 packages (Symfony 8.1, Twig, UX), among
+  them CVE-2026-133759 on `symfony/doctrine-bridge`'s remember-me token provider, which the
+  persistent "keep me signed in" tokens use. A `composer update` on a branch of its own, the
+  user's call.
 - **SESSION_DSN's TLS** (a security review's finding, 2026-11-28): the sessions' PDO connection
   takes the libpq settings of Doctrine's (`sslmode`, the certificates…); merged into `main`.
 

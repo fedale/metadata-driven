@@ -1,0 +1,24 @@
+{% extends 'base.html.twig' %}
+
+{% block title %}{{ 'account.two_factor.backup_title'|trans }} · {{ 'account.title'|trans }}{% endblock %}
+
+{% block body %}
+    <h1>{{ 'account.two_factor.backup_title'|trans }}</h1>
+    {% if first %}
+        <p class="md-flash md-flash--success" role="status">{{ 'account.two_factor.enabled'|trans }}</p>
+    {% endif %}
+    <p>{{ 'account.two_factor.backup_intro'|trans({'%count%': codes|length}) }}</p>
+
+    {% set text = codes|join("\n") %}
+    <ul class="md-backup-codes">
+        {% for code in codes %}
+            <li><code>{{ code }}</code></li>
+        {% endfor %}
+    </ul>
+    <p class="md-login__actions" data-controller="clipboard" data-clipboard-text-value="{{ text }}">
+        <button type="button" class="gv-btn" data-action="clipboard#copy" data-clipboard-target="button"
+                data-copied-label="{{ 'account.two_factor.copied'|trans }}">{{ 'account.two_factor.copy_codes'|trans }}</button>
+        <a class="gv-btn" download="backup-codes.txt" href="data:text/plain;charset=utf-8,{{ text|url_encode }}">{{ 'account.two_factor.download_codes'|trans }}</a>
+        <a class="gv-btn gv-btn-primary" href="{{ path('app_account', {_fragment: 'two-factor'}) }}">{{ 'account.two_factor.done'|trans }}</a>
+    </p>
+{% endblock %}

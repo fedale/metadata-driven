@@ -7,7 +7,20 @@ and wants 2FA turned on and off from the account page. Phase 0 (the photo) done 
 `account_photos` (`ACCOUNT_PHOTOS_DIR`), not the File module's (whose thumbnails and GC are the
 workspaces'); the version on `core.app_user_profile.photo` (migration `Version20261128180000`),
 carried by `SecurityUser` for the top bar; `account/_avatar.html.twig` for the photo or the
-initials.
+initials. Merged into `main` on 2026-11-28.
+
+Phase 1 (2FA) done on branch `account_2fa` on 2026-11-28: `scheb/2fa-bundle` 8.9 with its TOTP,
+backup-code and trusted-device packages, `endroid/qr-code` for the QR code (SVG); `TwoFactorManager`
+and `TotpKeyBox` (User Application, `TwoFactor/`), the key in `core.app_user.totp_secret`, the backup
+codes in `core.user_backup_code` (migration `Version20261128200000`); `TwoFactorController` on the
+account page, `security/2fa_form.html.twig` for the sign-in, the `otp-input` and `clipboard`
+Stimulus controllers. Found on the way: the session's registration, the last sign-in and the
+activity wait for the second factor (`TwoFactorTokenInterface`); `SecurityUser` keeps its TOTP key
+out of the session (`__serialize()`); a backup code is used as it is checked (one statement); the
+trusted devices' cookie is signed with `SECURITY_TOTP_KEY` (the tests' `APP_SECRET` is shorter than
+the 256 bits it needs); the codes are throttled (`two_factor_code`, reset by a right code). The
+trusted devices are not listed with the sessions as the plan said: their cookie is signed, not
+stored, so there is nothing to list; **Forget the trusted devices** forgets them all.
 
 Three additions to the account page (`/account`), asked by the user on 2026-11-28:
 

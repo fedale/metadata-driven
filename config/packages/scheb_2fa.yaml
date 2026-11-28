@@ -1,0 +1,38 @@
+# Two-factor authentication (docs/access.md, "Two-factor authentication"), turned on by each
+# account on its account page. See https://symfony.com/bundles/SchebTwoFactorBundle/8.x/configuration.html
+scheb_two_factor:
+    # The sign-ins that ask for the second factor: the form's and the confirmation of one session
+    # per account. Not a "keep me signed in" cookie's (RememberMeToken): its sign-in gave a code.
+    security_tokens:
+        - Symfony\Component\Security\Core\Authentication\Token\UsernamePasswordToken
+        - Symfony\Component\Security\Http\Authenticator\Token\PostAuthenticationToken
+    # Not for a session signed in already, signed in again by the code as the same account.
+    two_factor_condition: App\Module\User\Infrastructure\Security\TwoFactor\TwoFactorCondition
+    # A code is used once, even within its 30 seconds.
+    code_reuse_cache: cache.app
+    code_reuse_cache_duration: 90
+
+    totp:
+        enabled: true
+        issuer: '%app.mail.sender_name%'
+        leeway: '%app.security.totp_leeway%'
+        template: security/2fa_form.html.twig
+
+    backup_codes:
+        enabled: true
+        manager: App\Module\User\Infrastructure\Security\TwoFactor\BackupCodeManager
+
+    # "Don't ask again on this device for 30 days": a signed cookie, carrying the account's
+    # version of its trusted devices (forgotten from the account page, or with a new password).
+    trusted_device:
+        enabled: true
+        lifetime: 2592000
+        # The cookie's signing key: the TOTP keys' own (APP_SECRET may be shorter than the 256 bits
+        # it needs). The bundle makes its signer on every response, so it is never empty: without
+        # SECURITY_TOTP_KEY there is no 2FA, so no trusted device either, and the fallback
+        # (services.yaml) only keeps the pages up.
+        key: '%env(default:app.security.trusted_device_fallback_key:SECURITY_TOTP_KEY)%'
+        extend_lifetime: false
+        cookie_name: md_trusted_device
+        cookie_secure: auto
+        cookie_same_site: lax

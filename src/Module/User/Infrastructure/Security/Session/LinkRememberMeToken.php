@@ -6,6 +6,7 @@ namespace App\Module\User\Infrastructure\Security\Session;
 
 use App\Module\User\Application\Session\SessionRegistry;
 use App\Module\User\Infrastructure\Security\SecurityUser;
+use Scheb\TwoFactorBundle\Security\Authentication\Token\TwoFactorTokenInterface;
 use Symfony\Component\EventDispatcher\Attribute\AsEventListener;
 use Symfony\Component\HttpFoundation\Cookie;
 use Symfony\Component\Security\Http\Event\LoginSuccessEvent;
@@ -31,7 +32,7 @@ final class LinkRememberMeToken
     {
         $user = $event->getUser();
         $cookie = $event->getRequest()->attributes->get(ResponseListener::COOKIE_ATTR_NAME);
-        if (!$user instanceof SecurityUser || null === $user->getSessionId() || !$cookie instanceof Cookie || null === $cookie->getValue()) {
+        if (!$user instanceof SecurityUser || $event->getAuthenticatedToken() instanceof TwoFactorTokenInterface || null === $user->getSessionId() || !$cookie instanceof Cookie || null === $cookie->getValue()) {
             return;
         }
         try {

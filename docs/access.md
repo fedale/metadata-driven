@@ -22,6 +22,7 @@ A user is two records, one-to-one:
 | Table | Holds |
 |---|---|
 | `core.app_user` | The login identity: email (unique, stored lowercase), password hash, active flag, last login |
+| `core.user_backup_code` | The backup codes of [two-factor authentication](#two-factor-authentication), as SHA-256 hashes |
 | `core.user_session` | One row per browser signed in, in any workspace or on the console ([Sessions](#sessions)) |
 | `core.rememberme_token` | One row per "keep me signed in" cookie ([below](#keep-me-signed-in)) |
 | `core.app_user_profile` | The person: first and last name (the name shown in the top bar), the language of the application (see [Languages](i18n.md#languages-of-the-users)), the theme (light, dark, or null for the system's), the version of the photo |
@@ -41,6 +42,33 @@ at most once a minute as it is used:
   fails is deleted.
 - A copy of the cookie used after the original was renewed (or the other way round) is taken for a
   stolen one: it fails and is deleted, and the account signs in again with its password.
+
+### Two-factor authentication
+
+Each account may turn it on, on its account page (**Two-factor authentication**): after the password,
+every sign-in then asks for a code of an authenticator app (1Password, Aegis, Google or Microsoft
+Authenticator…). It needs `SECURITY_TOTP_KEY` (see [Getting started](getting-started.md#sessions)):
+without it the page says it is not available.
+
+- **Turning it on**: a QR code to scan with the app, or its setup key to copy, then the code the app
+  shows, in six boxes (pasting fills them). Then **10 backup codes**, shown once: copy or download
+  them, and keep them apart from the phone. Each signs in once instead of a code.
+- **Signing in**: the password, then the page of the code (or **Use a backup code**). The sign-in
+  is complete, its [session](#sessions) registered and its "keep me signed in" cookie made, only
+  once the code is right. Five codes every five minutes per account, then it waits; a code is used
+  once, even within its 30 seconds. **Cancel** signs out.
+- **Don't ask again on this device for 30 days**: a trusted device skips the code. **Forget the
+  trusted devices** on the account page, or a new password, asks on all of them again.
+- A "keep me signed in" cookie signs in without a code (it was given at the sign-in that made it);
+  so does the account page signing a session in again after it saved a name or a password.
+- With [one session per account](#one-session-per-account), the dialog comes after the password,
+  then the code; the other sessions are signed out once the code is right.
+- **Make new backup codes** (the old ones stop working) and **Turn it off** ask for the password.
+- **A lost phone and lost backup codes**: a system admin runs `user:2fa:disable <email>`
+  ([Console](console.md#user2fadisable)); the password alone then signs in.
+- The app's key is kept in `core.app_user`, encrypted with `SECURITY_TOTP_KEY` (sodium). Changing
+  that key makes the keys stored before unreadable: those accounts cannot sign in until
+  `user:2fa:disable`.
 
 ### Sessions
 

@@ -5,6 +5,8 @@ declare(strict_types=1);
 namespace App\Module\User\Infrastructure\Security;
 
 use App\Module\User\Application\Session\SessionRegistry;
+use App\Module\User\Application\TwoFactor\TotpKeyBox;
+use App\Module\User\Domain\Model\User;
 use App\Module\User\Domain\Repository\MembershipRepository;
 use App\Module\User\Domain\Repository\UserRepository;
 use App\Shared\Workspace\CurrentWorkspace;
@@ -45,6 +47,7 @@ final class UserProvider implements UserProviderInterface, PasswordUpgraderInter
         private readonly AssignmentRolesProvider $roles,
         private readonly RequestStack $requests,
         private readonly SessionRegistry $sessions,
+        private readonly TotpKeyBox $totpKeys,
     ) {
     }
 
@@ -62,7 +65,7 @@ final class UserProvider implements UserProviderInterface, PasswordUpgraderInter
                 throw $exception;
             }
 
-            return SecurityUser::fromUser($user, [SystemConsole::ROLE]);
+            return SecurityUser::fromUser($user, [SystemConsole::ROLE], totpSecret: $this->totpSecret($user));
         }
 
         // No workspace (a command in the system session): any active user, as before workspaces.
@@ -79,7 +82,19 @@ final class UserProvider implements UserProviderInterface, PasswordUpgraderInter
             $user,
             array_values($this->roles->getRolesFor($user->getEmail())),
             $this->workspace->isSelected() ? $this->workspace->id() : null,
+            $this->totpSecret($user),
         );
+    }
+
+    /**
+     * The account's TOTP key in clear, for the sign-in's second factor; null without 2FA, or when it
+     * cannot be read (TotpKeyBox).
+     */
+    private function totpSecret(User $user): ?string
+    {
+        $box = $user->getTotpSecret();
+
+        return null === $box ? null : $this->totpKeys->decrypt($box);
     }
 
     public function refreshUser(UserInterface $user): SecurityUser

@@ -35,6 +35,13 @@ security:
             # the other sessions out, POST /login/takeover.
             custom_authenticators:
                 - App\Module\User\Infrastructure\Security\Session\SessionTakeoverAuthenticator
+            # The second factor, for the accounts that turned it on (scheb_2fa.yaml): the code's page,
+            # and where it posts.
+            two_factor:
+                auth_form_path: 2fa_login
+                check_path: 2fa_login_check
+                enable_csrf: true
+                trusted_parameter_name: _trusted
             logout:
                 path: app_logout
                 target: app_login
@@ -59,6 +66,10 @@ security:
     # permissions, checked by the controllers (App\Module\Access).
     access_control:
         - { path: ^/login$, roles: PUBLIC_ACCESS }
+        # Signing out stays possible while the second factor is asked for.
+        - { path: ^/logout$, roles: PUBLIC_ACCESS }
+        # The second factor's page and where it posts: the password given, the code not yet.
+        - { path: ^/2fa, roles: IS_AUTHENTICATED_2FA_IN_PROGRESS }
         # The confirmation of a sign-in that signs the other sessions out (SessionTakeoverAuthenticator).
         - { path: ^/login/takeover$, roles: PUBLIC_ACCESS }
         # An invitation's link: its token is the credential (InvitationController).

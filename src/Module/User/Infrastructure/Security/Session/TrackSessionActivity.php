@@ -8,6 +8,7 @@ use App\Module\User\Application\Session\SessionPolicy;
 use App\Module\User\Application\Session\SessionRecord;
 use App\Module\User\Application\Session\SessionRegistry;
 use App\Module\User\Infrastructure\Security\SecurityUser;
+use Scheb\TwoFactorBundle\Security\Authentication\Token\TwoFactorTokenInterface;
 use Symfony\Component\EventDispatcher\Attribute\AsEventListener;
 use Symfony\Component\HttpKernel\Event\RequestEvent;
 use Symfony\Component\Security\Core\Authentication\Token\Storage\TokenStorageInterface;
@@ -40,8 +41,10 @@ final class TrackSessionActivity
         if (!$event->isMainRequest() || !$request->hasPreviousSession()) {
             return;
         }
-        $user = $this->tokens->getToken()?->getUser();
-        if (!$user instanceof SecurityUser) {
+        $token = $this->tokens->getToken();
+        $user = $token?->getUser();
+        // Waiting for its second factor, a sign-in is no session yet.
+        if (!$user instanceof SecurityUser || $token instanceof TwoFactorTokenInterface) {
             return;
         }
 

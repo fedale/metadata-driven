@@ -20,6 +20,13 @@
         </field>
         <field name="createdAt" type="datetime_immutable"/>
         <field name="lastLoginAt" type="datetime_immutable" nullable="true"/>
+        <field name="totpSecret" type="text" nullable="true"/>
+        <field name="totpEnabledAt" type="datetime_immutable" nullable="true"/>
+        <field name="trustedDeviceVersion" type="integer">
+            <options>
+                <option name="default">0</option>
+            </options>
+        </field>
 
         <one-to-one field="profile" target-entity="App\Module\User\Domain\Model\UserProfile" mapped-by="user"/>
     </entity>

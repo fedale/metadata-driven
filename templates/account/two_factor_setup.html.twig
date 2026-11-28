@@ -1,0 +1,41 @@
+{% extends 'base.html.twig' %}
+
+{% block title %}{{ 'account.two_factor.title'|trans }} · {{ 'account.title'|trans }}{% endblock %}
+
+{% block body %}
+    <h1>{{ 'account.two_factor.title'|trans }}</h1>
+
+    <section class="md-admin__section md-two-factor-setup">
+        <h2>{{ 'account.two_factor.app_title'|trans }}</h2>
+        <p class="gv-muted">{{ 'account.two_factor.app_intro'|trans }}</p>
+        <div class="md-two-factor-setup__qr">
+            <img src="{{ qr_code }}" alt="{{ 'account.two_factor.qr_alt'|trans }}" width="200" height="200">
+        </div>
+        <p class="md-two-factor-setup__key" data-controller="clipboard" data-clipboard-text-value="{{ secret|replace({' ': ''}) }}">
+            {{ 'account.two_factor.cant_scan'|trans }}
+            <button type="button" class="gv-btn gv-btn-sm" data-action="clipboard#copy"
+                    data-clipboard-target="button" data-copied-label="{{ 'account.two_factor.copied'|trans }}">{{ 'account.two_factor.copy_key'|trans }}</button>
+            <code class="md-two-factor-setup__secret">{{ secret }}</code>
+        </p>
+    </section>
+
+    <section class="md-admin__section">
+        <h2>{{ 'account.two_factor.verify_title'|trans }}</h2>
+        <p class="gv-muted">{{ 'account.two_factor.verify_intro'|trans }}</p>
+        {% if error %}
+            <p class="md-flash md-flash--error" role="alert">{{ error }}</p>
+        {% endif %}
+        <form method="post" action="{{ path('app_account_2fa_setup') }}" class="md-form">
+            <input type="hidden" name="_token" value="{{ csrf_token('submit') }}" data-controller="csrf-protection">
+            <div data-controller="otp-input">
+                <label for="two-factor-code" class="gv-form-label">{{ 'account.two_factor.code'|trans }}</label>
+                <input type="text" id="two-factor-code" name="code" class="gv-form-control md-otp__field" data-otp-input-target="field"
+                       inputmode="numeric" pattern="[0-9 ]*" autocomplete="one-time-code" maxlength="7" required autofocus>
+            </div>
+            <div class="md-login__actions">
+                <button type="submit" class="gv-btn gv-btn-primary">{{ 'account.two_factor.turn_on'|trans }}</button>
+                <a href="{{ path('app_account', {_fragment: 'two-factor'}) }}" class="gv-btn">{{ 'account.two_factor.cancel'|trans }}</a>
+            </div>
+        </form>
+    </section>
+{% endblock %}

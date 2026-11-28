@@ -88,6 +88,38 @@ account:
     passwords_differ: 'Le due nuove password sono diverse.'
     change_password: Cambia la password
     password_changed: 'Password cambiata: le altre sessioni sono state chiuse.'
+    two_factor:
+        title: Autenticazione a due fattori
+        intro: "Dopo la password, chiedi anche un codice di un'app di autenticazione sul telefono: chi scopre la password non riesce comunque ad accedere."
+        enable: "Attiva l'autenticazione a due fattori"
+        unavailable: "L'autenticazione a due fattori non è disponibile in questa installazione (SECURITY_TOTP_KEY non è impostata)."
+        on: "Attiva dal %date%: ogni accesso chiede un codice dell'app dopo la password."
+        codes_left: '{0} Nessun codice di backup rimasto: creane di nuovi.|{1} Un codice di backup rimasto.|]1,Inf[ %count% codici di backup rimasti.'
+        password: La tua password
+        new_codes: 'Crea nuovi codici di backup'
+        disable: 'Disattivala'
+        disable_confirm: "Disattivare l'autenticazione a due fattori? Basterà la password per accedere."
+        disabled: "L'autenticazione a due fattori è disattivata."
+        devices_intro: 'I dispositivi di cui ti fidi ("non chiedere più su questo dispositivo") saltano il codice per 30 giorni.'
+        forget_devices: 'Dimentica i dispositivi fidati'
+        devices_forgotten: 'I dispositivi fidati sono stati dimenticati: chiederanno di nuovo il codice.'
+        app_title: App di autenticazione
+        app_intro: "Le app e le estensioni del browser come 1Password, Aegis, Google o Microsoft Authenticator generano i codici monouso chiesti dopo la password. Inquadra questo QR code con la tua."
+        qr_alt: "QR code da inquadrare con un'app di autenticazione"
+        cant_scan: 'Non riesci a inquadrarlo? Copia la chiave:'
+        copy_key: 'Copia la chiave'
+        copied: Copiato
+        verify_title: "Verifica il codice dell'app"
+        verify_intro: "Scrivi o incolla il codice che l'app mostra ora."
+        code: Codice
+        turn_on: 'Attiva'
+        cancel: Annulla
+        enabled: "L'autenticazione a due fattori è attiva."
+        backup_title: Codici di backup
+        backup_intro: "Conserva questi %count% codici in un posto sicuro, lontano dal telefono: ognuno ti fa accedere una volta al posto di un codice dell'app. Sono mostrati solo ora."
+        copy_codes: 'Copia i codici'
+        download_codes: 'Scaricali'
+        done: 'Li ho conservati'
     sessions:
         title: Le tue sessioni
         intro: "Dove il tuo account è connesso ora, in ogni workspace e nella console. Puoi disconnettere tutte tranne questa, che si chiude con Esci."
@@ -107,6 +139,19 @@ account:
         sign_out_others: 'Disconnetti tutte le altre sessioni'
         sign_out_others_confirm: "Disconnettere tutte le altre sessioni del tuo account?"
         others_signed_out: 'Le altre sessioni sono state disconnesse.'
+two_factor:
+    title: Autenticazione a due fattori
+    intro: "Inserisci il codice che l'app di autenticazione mostra per questo account."
+    code: Codice
+    backup_help: 'Non hai il telefono a portata di mano?'
+    use_backup: 'Usa un codice di backup'
+    trusted: 'Non chiedere più su questo dispositivo per 30 giorni'
+    submit: Verifica
+    cancel: Annulla
+    error:
+        invalid: "Il codice non è corretto: prova quello che l'app mostra ora."
+        reused: 'Il codice è già stato usato: aspetta il prossimo.'
+        too_many: 'Troppi codici provati: aspetta cinque minuti.'
 invitation:
     title: Entra in questo spazio di lavoro
     intro: 'Sei stato invitato come %email%. Se hai un account, inserisci la sua password; altrimenti scegli una password e il tuo nome.'

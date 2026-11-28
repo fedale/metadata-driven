@@ -21,6 +21,13 @@ class User
     private \DateTimeImmutable $createdAt;
     private ?\DateTimeImmutable $lastLoginAt = null;
 
+    /** Two-factor authentication: the TOTP key, encrypted (never in clear here); null: off. */
+    private ?string $totpSecret = null;
+    private ?\DateTimeImmutable $totpEnabledAt = null;
+
+    /** Raised to forget every trusted device of the account (their cookies carry it). */
+    private int $trustedDeviceVersion = 0;
+
     /**
      * @param string $passwordHash already hashed: the domain never sees a plain password
      */
@@ -54,6 +61,50 @@ class User
     public function changePasswordHash(string $passwordHash): void
     {
         $this->passwordHash = $passwordHash;
+    }
+
+    /**
+     * Turns two-factor authentication on, with the key encrypted already.
+     */
+    public function enableTotp(string $encryptedSecret, \DateTimeImmutable $at): void
+    {
+        $this->totpSecret = $encryptedSecret;
+        $this->totpEnabledAt = $at;
+    }
+
+    /**
+     * Turns it off, its trusted devices forgotten.
+     */
+    public function disableTotp(): void
+    {
+        $this->totpSecret = null;
+        $this->totpEnabledAt = null;
+        $this->forgetTrustedDevices();
+    }
+
+    public function forgetTrustedDevices(): void
+    {
+        ++$this->trustedDeviceVersion;
+    }
+
+    public function isTotpEnabled(): bool
+    {
+        return null !== $this->totpSecret;
+    }
+
+    public function getTotpSecret(): ?string
+    {
+        return $this->totpSecret;
+    }
+
+    public function getTotpEnabledAt(): ?\DateTimeImmutable
+    {
+        return $this->totpEnabledAt;
+    }
+
+    public function getTrustedDeviceVersion(): int
+    {
+        return $this->trustedDeviceVersion;
     }
 
     public function recordLogin(\DateTimeImmutable $at): void
