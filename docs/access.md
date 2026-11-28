@@ -50,9 +50,11 @@ every sign-in then asks for a code of an authenticator app (1Password, Aegis, Go
 Authenticator…). It needs `SECURITY_TOTP_KEY` (see [Getting started](getting-started.md#sessions)):
 without it the page says it is not available.
 
-- **Turning it on**: a QR code to scan with the app, or its setup key to copy, then the code the app
-  shows, in six boxes (pasting fills them). Then **10 backup codes**, shown once: copy or download
-  them, and keep them apart from the phone. Each signs in once instead of a code.
+- **Turning it on**: a QR code to scan with the app, or its setup key to copy, then the password
+  and the code the app shows, in six boxes (pasting fills them). Then **10 backup codes**, shown
+  once: copy or download them, and keep them apart from the phone. Each signs in once instead of a
+  code. Every other session of the account is signed out, with its "keep me signed in" cookie:
+  only this one goes on.
 - **Signing in**: the password, then the page of the code (or **Use a backup code**). The sign-in
   is complete, its [session](#sessions) registered and its "keep me signed in" cookie made, only
   once the code is right. Five codes every five minutes per account, then it waits; a code is used
@@ -187,8 +189,10 @@ permission is needed. Both are kept in the profile (`core.app_user_profile`, col
 
 ### My account — `/account`
 
-Every signed-in user, in any workspace and on the console, reaches their account from their name in
-the top bar:
+Every signed-in user, in any workspace and on the console, reaches their account from the account
+menu, opened by their avatar at the right end of the top bar. The menu shows their name and address,
+**Profile** (this page) and **Settings** (this page, from **Notifications** down), the language
+(**EN / IT**), the theme (**Light / Dark / System**, saved at once) and **Sign out**. The page:
 
 - **Name**: first and last name, the name shown everywhere (accounts are global: every workspace
   sees the change).
@@ -211,7 +215,7 @@ the top bar:
   when it names none of the common ones), the workspace (or **System console**), the truncated
   address, when it signed in and when it was last active. **Sign out** on any other row signs that
   session out at its next request, with its "keep me signed in" cookie; **Sign out all other
-  sessions** does so for all of them. This session signs out with **Sign out** in the top bar. See
+  sessions** does so for all of them. This session signs out with **Sign out** in the account menu. See
   [Sessions](#sessions).
 
 ### A forgotten password — `/password/forgot`

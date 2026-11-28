@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 namespace App\Module\User\UI\Controller;
 
+use App\Module\User\Application\Session\SignedInSession;
 use App\Module\User\Application\TwoFactor\TwoFactorManager;
 use App\Module\User\Contract\Exception\UserException;
 use App\Module\User\Domain\Exception\InvalidUser;
@@ -64,7 +65,14 @@ final class TwoFactorController extends AbstractController
                 throw $this->createAccessDeniedException('Invalid CSRF token.');
             }
             try {
-                $codes = $this->twoFactor->enable($email, $secret, $request->getPayload()->getString('code'));
+                $user = $this->getUser();
+                $codes = $this->twoFactor->enable(
+                    $email,
+                    $request->getPayload()->getString('password'),
+                    $secret,
+                    $request->getPayload()->getString('code'),
+                    $user instanceof SignedInSession ? $user->getSessionId() : null,
+                );
                 $session->remove(self::PENDING);
 
                 return $this->render('account/two_factor_backup_codes.html.twig', ['codes' => $codes, 'first' => true]);

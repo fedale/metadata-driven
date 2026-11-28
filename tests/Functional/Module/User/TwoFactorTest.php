@@ -49,12 +49,12 @@ final class TwoFactorTest extends WebTestCase
         $secret = str_replace(' ', '', $this->client->getCrawler()->filter('.md-two-factor-setup__secret')->text());
 
         // A wrong code first: still off.
-        $this->client->submitForm('Turn on', ['code' => '000000' === $this->code($secret) ? '111111' : '000000']);
+        $this->client->submitForm('Turn on', ['password' => self::PASSWORD, 'code' => '000000' === $this->code($secret) ? '111111' : '000000']);
         self::assertResponseStatusCodeSame(422);
         self::assertSelectorTextContains('.md-flash--error', 'This is not the code your app shows now');
         self::assertSame($secret, str_replace(' ', '', $this->client->getCrawler()->filter('.md-two-factor-setup__secret')->text()), 'The same key.');
 
-        $this->client->submitForm('Turn on', ['code' => $this->code($secret)]);
+        $this->client->submitForm('Turn on', ['password' => self::PASSWORD, 'code' => $this->code($secret)]);
         self::assertResponseIsSuccessful();
         self::assertCount(10, $this->client->getCrawler()->filter('.md-backup-codes li'));
 
@@ -65,6 +65,40 @@ final class TwoFactorTest extends WebTestCase
         $stored = self::getContainer()->get(Connection::class)->fetchOne('SELECT totp_secret FROM core.app_user WHERE email = ?', [$this->email]);
         self::assertIsString($stored);
         self::assertStringNotContainsString($secret, $stored);
+    }
+
+    public function testTurningItOnAsksForThePasswordAndSignsTheOtherSessionsOut(): void
+    {
+        // Another browser signed in with the password alone, "keep me signed in" too.
+        $this->client->request('GET', '/login');
+        $this->client->submitForm('Sign in', ['email' => $this->email, 'password' => self::PASSWORD, '_remember_me' => true]);
+        $other = $this->client->getCookieJar()->all();
+
+        $this->client->getCookieJar()->clear();
+        $this->signInWithPassword();
+        $this->client->request('GET', '/account/2fa/setup');
+        $secret = str_replace(' ', '', $this->client->getCrawler()->filter('.md-two-factor-setup__secret')->text());
+        $this->client->submitForm('Turn on', ['password' => 'not the password', 'code' => $this->code($secret)]);
+        self::assertResponseStatusCodeSame(422);
+        self::assertSelectorTextContains('.md-flash--error', 'This is not the password of the account.');
+
+        $this->client->submitForm('Turn on', ['password' => self::PASSWORD, 'code' => $this->code($secret)]);
+        self::assertResponseIsSuccessful();
+        self::assertTrue($this->isSignedIn(), 'This session goes on.');
+
+        // The other one is signed out, and its cookie no longer signs it in.
+        $this->client->getCookieJar()->clear();
+        foreach ($other as $cookie) {
+            $this->client->getCookieJar()->set($cookie);
+        }
+        self::assertFalse($this->isSignedIn());
+        $this->client->getCookieJar()->clear();
+        foreach ($other as $cookie) {
+            if ('REMEMBERME' === $cookie->getName()) {
+                $this->client->getCookieJar()->set($cookie);
+            }
+        }
+        self::assertFalse($this->isSignedIn());
     }
 
     public function testASignInAsksForTheCodeAfterThePassword(): void
@@ -279,7 +313,7 @@ final class TwoFactorTest extends WebTestCase
     {
         $twoFactor = self::getContainer()->get(TwoFactorManager::class);
         $secret = $twoFactor->newSecret();
-        $codes = $twoFactor->enable($this->email, $secret, $this->code($secret));
+        $codes = $twoFactor->enable($this->email, self::PASSWORD, $secret, $this->code($secret));
 
         return $secret;
     }

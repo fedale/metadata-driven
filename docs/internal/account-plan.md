@@ -20,7 +20,10 @@ out of the session (`__serialize()`); a backup code is used as it is checked (on
 trusted devices' cookie is signed with `SECURITY_TOTP_KEY` (the tests' `APP_SECRET` is shorter than
 the 256 bits it needs); the codes are throttled (`two_factor_code`, reset by a right code). The
 trusted devices are not listed with the sessions as the plan said: their cookie is signed, not
-stored, so there is nothing to list; **Forget the trusted devices** forgets them all.
+stored, so there is nothing to list; **Forget the trusted devices** forgets them all. Merged into
+`main` on 2026-11-28. A security review's findings then fixed on branch `two_factor_hardening`:
+turning 2FA on asks for the password (as turning it off does), and signs the account's other
+sessions out with their cookies (one signed in with a stolen password would otherwise go on).
 
 Three additions to the account page (`/account`), asked by the user on 2026-11-28:
 
