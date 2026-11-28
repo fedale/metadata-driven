@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 namespace App\Module\User\Application;
 
+use App\Module\User\Application\Session\UserSessions;
 use App\Module\User\Contract\Dto\Invitation;
 use App\Module\User\Contract\Dto\Member;
 use App\Module\User\Contract\Dto\PasswordReset;
@@ -54,6 +55,7 @@ final class UserManager implements UserManagerInterface
         private readonly array $enabledLocales,
         private readonly EventDispatcherInterface $events,
         private readonly PasswordResetRepository $passwordResets,
+        private readonly UserSessions $sessions,
     ) {
     }
 
@@ -129,7 +131,12 @@ final class UserManager implements UserManagerInterface
 
     public function removeFromWorkspace(string $email, string $workspaceId): bool
     {
-        return $this->memberships->remove($workspaceId, $this->user($email)->getId());
+        $user = $this->user($email);
+        $removed = $this->memberships->remove($workspaceId, $user->getId());
+        // Their sessions there end at their next request anyway (UserProvider): out of their list now.
+        $this->sessions->revokeInWorkspace($user->getId()->toRfc4122(), $workspaceId);
+
+        return $removed;
     }
 
     public function membersOf(string $workspaceId): array
@@ -183,6 +190,9 @@ final class UserManager implements UserManagerInterface
         }
         $user->changePasswordHash($hasher->hash($newPassword));
         $this->users->save($user);
+        // Every session ends (the password hash differs, isEqualTo()), and leaves the list; the
+        // one that changed it is signed in again by its controller, a session of its own.
+        $this->sessions->revokeAll($user->getId()->toRfc4122());
     }
 
     public function requestPasswordReset(string $email): ?PasswordReset
@@ -222,6 +232,7 @@ final class UserManager implements UserManagerInterface
         // (SecurityUser::isEqualTo(), the cookie's signature).
         $user->changePasswordHash($this->hashers->getPasswordHasher(PasswordAuthenticatedUserInterface::class)->hash($newPassword));
         $this->users->save($user);
+        $this->sessions->revokeAll($user->getId()->toRfc4122());
 
         return $user->getEmail();
     }

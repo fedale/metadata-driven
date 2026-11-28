@@ -4,9 +4,9 @@ declare(strict_types=1);
 
 namespace App\Module\User\UI\Controller;
 
-use App\Module\User\Application\SingleSession\PendingTakeover;
-use App\Module\User\Application\SingleSession\SessionTakeoverRequired;
-use App\Module\User\Application\SingleSession\SingleSessionPolicy;
+use App\Module\User\Application\Session\PendingTakeover;
+use App\Module\User\Application\Session\SessionPolicy;
+use App\Module\User\Application\Session\SessionTakeoverRequired;
 use Symfony\Bundle\FrameworkBundle\Controller\AbstractController;
 use Symfony\Component\HttpFoundation\Request;
 use Symfony\Component\HttpFoundation\Response;
@@ -23,7 +23,7 @@ use Symfony\Component\Security\Http\Authentication\AuthenticationUtils;
 final class SecurityController extends AbstractController
 {
     #[Route('/login', name: 'app_login', methods: ['GET', 'POST'])]
-    public function login(Request $request, AuthenticationUtils $authentication, SingleSessionPolicy $singleSession): Response
+    public function login(Request $request, AuthenticationUtils $authentication, SessionPolicy $sessionPolicy): Response
     {
         if (null !== $this->getUser()) {
             return $this->redirectToRoute('app_home');
@@ -34,7 +34,7 @@ final class SecurityController extends AbstractController
         if ($request->hasPreviousSession()) {
             // Only the page that just asked may confirm: shown again (Cancel, a reload), it forgets.
             if ($error instanceof SessionTakeoverRequired) {
-                $takeover = PendingTakeover::peek($request->getSession(), $singleSession->now());
+                $takeover = PendingTakeover::peek($request->getSession(), $sessionPolicy->now());
             } else {
                 PendingTakeover::forget($request->getSession());
             }

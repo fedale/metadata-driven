@@ -28,14 +28,15 @@ final class SecurityUser implements UserInterface, PasswordAuthenticatedUserInte
     private ?string $workspaceId = null;
 
     /**
-     * One session per account (SECURITY_SINGLE_SESSION): the stamp of the session this user was signed
-     * in with, compared by isEqualTo(). Not promoted, like $workspaceId: a session of before has
-     * none, which equals a user whose stamp was never renewed.
+     * The session's record in the registry (SessionRegistry), compared by isEqualTo(): the
+     * provider reloads the user with it only while the record is not revoked. Null: a session of
+     * before the registry, registered at its next request (TrackSessionActivity). Not promoted,
+     * like $workspaceId.
      */
-    private ?string $sessionStamp = null;
+    private ?string $sessionId = null;
 
-    /** Until when the account's current session may be in use; null: none is. Not compared. */
-    private ?\DateTimeImmutable $sessionActiveUntil = null;
+    /** The record's last request, as the provider read it. Not compared. */
+    private ?\DateTimeImmutable $sessionLastSeenAt = null;
 
     /**
      * @param list<string> $assignedRoles
@@ -49,12 +50,8 @@ final class SecurityUser implements UserInterface, PasswordAuthenticatedUserInte
         private readonly ?string $locale = null,
         ?string $workspaceId = null,
         private readonly ?string $theme = null,
-        ?string $sessionStamp = null,
-        ?\DateTimeImmutable $sessionActiveUntil = null,
     ) {
         $this->workspaceId = $workspaceId;
-        $this->sessionStamp = $sessionStamp;
-        $this->sessionActiveUntil = $sessionActiveUntil;
     }
 
     /**
@@ -62,7 +59,7 @@ final class SecurityUser implements UserInterface, PasswordAuthenticatedUserInte
      */
     public static function fromUser(User $user, array $assignedRoles, ?string $workspaceId = null): self
     {
-        return new self($user->getId()->toRfc4122(), $user->getEmail(), $user->getPasswordHash(), $user->getDisplayName(), $assignedRoles, $user->getLocale(), $workspaceId, $user->getTheme(), $user->getSessionStamp(), $user->getSessionActiveUntil());
+        return new self($user->getId()->toRfc4122(), $user->getEmail(), $user->getPasswordHash(), $user->getDisplayName(), $assignedRoles, $user->getLocale(), $workspaceId, $user->getTheme());
     }
 
     /**
@@ -97,29 +94,25 @@ final class SecurityUser implements UserInterface, PasswordAuthenticatedUserInte
         return $this->workspaceId ?? '';
     }
 
-    /**
-     * The stamp of the session; empty when it was never renewed. A remember-me signature
-     * property: a cookie of an older session no longer signs in.
-     */
-    public function getSessionStamp(): string
+    public function getSessionId(): ?string
     {
-        return $this->sessionStamp ?? '';
+        return $this->sessionId;
     }
 
-    public function getSessionActiveUntil(): ?\DateTimeImmutable
+    public function getSessionLastSeenAt(): ?\DateTimeImmutable
     {
-        return $this->sessionActiveUntil;
+        return $this->sessionLastSeenAt;
     }
 
     /**
-     * The account's session was just renewed (StartSessionOnLogin): this object is the user of the
-     * new token and of the passport the remember-me cookie is signed from, so it takes the new stamp
-     * in place, before either is stored.
+     * Binds this user to a session's record: by the provider, reloading the user of a session not
+     * revoked; on sign-in (RegisterSessionOnLogin), on the very object of the new token, before the
+     * session stores it.
      */
-    public function renewSession(string $stamp, \DateTimeImmutable $activeUntil): void
+    public function attachSession(string $id, \DateTimeImmutable $lastSeenAt): void
     {
-        $this->sessionStamp = $stamp;
-        $this->sessionActiveUntil = $activeUntil;
+        $this->sessionId = $id;
+        $this->sessionLastSeenAt = $lastSeenAt;
     }
 
     public function getDisplayName(): string
@@ -154,13 +147,13 @@ final class SecurityUser implements UserInterface, PasswordAuthenticatedUserInte
      * Another workspace signs it out too: a session opened in one workspace, presented to another
      * (a cookie copied to its host, or shared by a cookie_domain), even by a member of both.
      *
-     * So does a sign-in anywhere else when there is one session per account (SECURITY_SINGLE_SESSION):
-     * it renewed the account's stamp. Without that setting the stamp never changes.
+     * So does a revoked session (signed out from the account page, by a password changed, by a
+     * sign-in elsewhere with one session per account): the provider reloads it without its id.
      */
     public function isEqualTo(UserInterface $user): bool
     {
         if (!$user instanceof self || $user->id !== $this->id || $user->passwordHash !== $this->passwordHash || $user->workspaceId !== $this->workspaceId
-            || $user->getSessionStamp() !== $this->getSessionStamp()) {
+            || $user->sessionId !== $this->sessionId) {
             return false;
         }
         $roles = $this->getRoles();

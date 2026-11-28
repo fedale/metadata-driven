@@ -2,11 +2,12 @@
 
 declare(strict_types=1);
 
-namespace App\Module\User\Infrastructure\Security\SingleSession;
+namespace App\Module\User\Infrastructure\Security\Session;
 
-use App\Module\User\Application\SingleSession\PendingTakeover;
-use App\Module\User\Application\SingleSession\SessionTakeoverRequired;
-use App\Module\User\Application\SingleSession\SingleSessionPolicy;
+use App\Module\User\Application\Session\PendingTakeover;
+use App\Module\User\Application\Session\SessionPolicy;
+use App\Module\User\Application\Session\SessionRegistry;
+use App\Module\User\Application\Session\SessionTakeoverRequired;
 use App\Module\User\Infrastructure\Security\SecurityUser;
 use Symfony\Component\EventDispatcher\Attribute\AsEventListener;
 use Symfony\Component\HttpFoundation\RequestStack;
@@ -26,7 +27,8 @@ use Symfony\Component\Security\Http\Event\CheckPassportEvent;
 final class RequireTakeoverConfirmation
 {
     public function __construct(
-        private readonly SingleSessionPolicy $policy,
+        private readonly SessionPolicy $policy,
+        private readonly SessionRegistry $registry,
         private readonly RequestStack $requests,
     ) {
     }
@@ -35,12 +37,12 @@ final class RequireTakeoverConfirmation
     {
         $passport = $event->getPassport();
         $request = $this->requests->getCurrentRequest();
-        if (!$this->policy->isEnabled() || null === $request || !$request->hasSession()
+        if (!$this->policy->isSingleSession() || null === $request || !$request->hasSession()
             || !$passport->hasBadge(PasswordCredentials::class) || !$passport->getBadge(PasswordCredentials::class)?->isResolved()) {
             return;
         }
         $user = $passport->getUser();
-        if (!$user instanceof SecurityUser || !$this->policy->isInUse($user->getSessionStamp(), $user->getSessionActiveUntil())) {
+        if (!$user instanceof SecurityUser || [] === $this->registry->activeFor($user->getId(), $this->policy->now())) {
             return;
         }
 

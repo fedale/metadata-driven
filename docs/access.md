@@ -21,7 +21,8 @@ A user is two records, one-to-one:
 
 | Table | Holds |
 |---|---|
-| `core.app_user` | The login identity: email (unique, stored lowercase), password hash, active flag, last login, the stamp of the current session and until when it may be in use ([One session per account](#one-session-per-account)) |
+| `core.app_user` | The login identity: email (unique, stored lowercase), password hash, active flag, last login |
+| `core.user_session` | One row per browser signed in, in any workspace or on the console ([Sessions](#sessions)) |
 | `core.rememberme_token` | One row per "keep me signed in" cookie ([below](#keep-me-signed-in)) |
 | `core.app_user_profile` | The person: first and last name (the name shown in the top bar), the language of the application (see [Languages](i18n.md#languages-of-the-users)), the theme (light, dark, or null for the system's) |
 
@@ -34,11 +35,33 @@ The switch of the sign-in form keeps you signed in for two weeks on that browser
 closes. Each such cookie is a row of `core.rememberme_token` (Symfony's persistent tokens), renewed
 at most once a minute as it is used:
 
-- Signing out deletes it.
-- Changing the password, signing in elsewhere with [one session per account](#one-session-per-account),
-  or presenting it to another workspace makes it fail, and a cookie that fails is deleted.
+- Signing out deletes it, and so does signing its session out from anywhere else
+  ([Sessions](#sessions)).
+- Changing the password, or presenting it to another workspace, makes it fail, and a cookie that
+  fails is deleted.
 - A copy of the cookie used after the original was renewed (or the other way round) is taken for a
   stolen one: it fails and is deleted, and the account signs in again with its password.
+
+### Sessions
+
+Every browser signed in is a **session**, a row of `core.user_session`: the account, the workspace
+(or the console), when it started, its last request, until when it may still be in use, its "keep
+me signed in" cookie if any, and where it came from: the IP **truncated** (an IPv4 address to its
+/24, an IPv6 one to its /48) and the browser's user agent.
+
+- A session **may still be in use** until its PHP session can expire, `session.gc_maxlifetime` (24
+  minutes by default) after its last request, or, with "keep me signed in", until that cookie does
+  (two weeks). Its last request is written once a minute at most.
+- A session is **revoked** when it signs out, when the password changes (every session of the
+  account), when the account is removed from the workspace (its sessions there), and with [one
+  session per account](#one-session-per-account) when the account signs in elsewhere. A revoked
+  session is signed out at its next request, and its "keep me signed in" cookie is deleted.
+- Signing in again in the same browser (the account page saves the name) keeps its session; so does
+  a "keep me signed in" cookie signing in once the PHP session has expired.
+- The sessions opened before the registry get a row at their next request.
+- `user:sessions:gc` deletes the rows revoked or past their lifetime more than 30 days ago
+  (`app.session.keep_days`), and the tokens of the cookies that have expired: run it every day
+  ([Console](console.md#usersessionsgc)).
 
 ### Users and workspaces
 
@@ -261,11 +284,11 @@ session at a time**, in every workspace and on the console together:
   in a dialog, **Sign out your other sessions?** **Sign in here** goes on (within two minutes, without
   typing the password again); **Cancel** leaves the other session as it was. A wrong password fails
   as usual, and never tells whether the account is signed in elsewhere.
-- A session "may still be in use" until its PHP session can expire, `session.gc_maxlifetime` (24
-  minutes by default) after its last request, or, signed in with "keep me signed in", until that
-  cookie does (two weeks). Signing out ends it at once: the next sign-in asks nothing.
+- Whether another session [may still be in use](#sessions) is the registry's: signing out ends a
+  session at once, and the next sign-in asks nothing.
 - The sign-ins of the application itself (an invitation accepted, a password changed) sign the
-  other sessions out without asking.
+  other sessions out without asking. A "keep me signed in" cookie signing its session in again
+  signs no one out.
 
 Two sign-ins at the same moment both succeed, and the later one wins at the next request.
 Turning the setting on signs no one out; the first sign-in after it does.
