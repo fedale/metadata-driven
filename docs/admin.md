@@ -84,7 +84,8 @@ Two tabs, one per kind of text (see [Languages](i18n.md#the-admin-pages)):
   side by side and the views and forms placing them; **New text** creates one. Emptying the
   default-language text removes the text, unless a token still places it.
 
-The language of the pages themselves is picked by each user in the top bar (**EN / IT**).
+The language of the pages themselves is picked by each user in the account menu, under their avatar in the
+top bar (**EN / IT**).
 
 ## Packages — `/admin/packages`
 

@@ -91,9 +91,10 @@ a:hover { color: var(--gv-color-link-hover); }
 .md-topbar__brand { font-weight: 600; text-decoration: none; color: var(--gv-color-text); }
 .md-topbar__nav { display: flex; gap: 1rem; }
 .md-topbar__nav a { text-decoration: none; }
-.md-topbar__user { margin-left: auto; display: flex; align-items: center; gap: 1rem; color: var(--gv-color-text-muted); }
+.md-topbar__user { margin-left: auto; display: flex; align-items: center; gap: .5rem; color: var(--gv-color-text-muted); }
 
-/* The light / dark toggle: last in the top bar, or in the corner of a page without it. The moon
+/* The light / dark toggle of the pages before signing in: last in the top bar, or in the corner of
+   a page without it (signed in, the theme is chosen in the account menu). The moon
    (go dark) shows in the light theme, the sun (go light) in the dark one: forced, or the system's. */
 .md-theme { display: inline-flex; align-items: center; justify-content: center; padding: .3rem; border: 1px solid var(--gv-color-border); border-radius: var(--gv-radius); background: transparent; color: var(--gv-color-text-muted); cursor: pointer; }
 .md-theme:hover { color: var(--gv-color-text); background: var(--gv-color-bg-hover); }
@@ -112,11 +113,50 @@ a:hover { color: var(--gv-color-link-hover); }
     :root:not([data-gv-theme="light"]) .md-theme__icon--moon { display: none; }
 }
 
-/* The language switcher of the top bar: one button per enabled language, the current one filled. */
-.md-locale { display: inline-flex; border: 1px solid var(--gv-color-border); border-radius: var(--gv-radius); overflow: hidden; }
-.md-locale__option { padding: .1rem .5rem; border: 0; background: transparent; color: var(--gv-color-text-muted); font: inherit; font-size: .8rem; cursor: pointer; }
-.md-locale__option + .md-locale__option { border-left: 1px solid var(--gv-color-border); }
-.md-locale__option--current { background: var(--gv-color-primary); color: var(--gv-color-bg); }
+/* The account menu (account/_menu.html.twig): the avatar opens a panel under it. */
+.md-user-menu { position: relative; display: flex; }
+.md-user-menu__toggle { display: flex; padding: 0; border: 0; background: transparent; cursor: pointer; }
+.md-user-menu .md-avatar { width: 2.25rem; height: 2.25rem; font-size: .8rem; border-radius: var(--gv-radius); }
+.md-user-menu__toggle .md-avatar { border: 1px solid var(--gv-color-border); }
+.md-user-menu .md-avatar--initials { color: var(--gv-accent-color); background: var(--gv-accent-bg); }
+.md-user-menu__toggle:hover .md-avatar,
+.md-user-menu__toggle[aria-expanded="true"] .md-avatar { border-color: var(--gv-color-primary); }
+.md-user-menu__panel {
+    position: absolute;
+    inset-block-start: calc(100% + .5rem);
+    inset-inline-end: 0;
+    z-index: 20;
+    display: flex;
+    flex-direction: column;
+    gap: 2px;
+    width: 17.5rem;
+    padding: .25rem;
+    background: var(--gv-color-bg);
+    border: 1px solid var(--gv-color-border);
+    border-radius: var(--gv-radius);
+    box-shadow: 0 12px 32px light-dark(rgb(0 0 0 / .12), rgb(0 0 0 / .4));
+    color: var(--gv-color-text);
+}
+.md-user-menu__panel[hidden] { display: none; }
+.md-user-menu__head { display: flex; align-items: center; gap: .625rem; padding: .625rem; margin-bottom: .25rem; border-bottom: 1px solid var(--gv-color-border); }
+.md-user-menu__id { display: flex; flex-direction: column; gap: 2px; min-width: 0; }
+.md-user-menu__name { font-size: .875rem; font-weight: 600; }
+.md-user-menu__email { overflow: hidden; font-size: .75rem; color: var(--gv-color-text-muted); text-overflow: ellipsis; white-space: nowrap; }
+.md-user-menu__item { display: flex; align-items: center; gap: .625rem; padding: .55rem .625rem; border-radius: var(--gv-radius); font-size: .875rem; color: var(--gv-color-text); text-decoration: none; }
+.md-user-menu__item svg { flex: none; color: var(--gv-color-text-muted); }
+.md-user-menu__item:hover { background: var(--gv-color-bg-hover); color: var(--gv-color-text); }
+.md-user-menu__item--danger, .md-user-menu__item--danger svg, .md-user-menu__item--danger:hover { color: var(--gv-error-color); }
+.md-user-menu__separator { height: 1px; margin: .25rem 0; background: var(--gv-color-border); }
+.md-user-menu__row { display: flex; align-items: center; justify-content: space-between; gap: .5rem; padding: .5rem .625rem; font-size: .875rem; }
+.md-user-menu__row--stacked { flex-direction: column; align-items: stretch; }
+
+/* A segmented choice of the account menu (language, theme): the current option filled. */
+.md-segmented { display: flex; gap: 2px; padding: 2px; background: var(--gv-color-bg-subtle); border: 1px solid var(--gv-color-border); border-radius: var(--gv-radius); }
+.md-segmented--fill { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); }
+.md-segmented__option { display: flex; align-items: center; justify-content: center; gap: .3rem; padding: .3rem .6rem; border: 0; border-radius: calc(var(--gv-radius) - 2px); background: transparent; color: var(--gv-color-text-muted); font: inherit; font-size: .75rem; font-weight: 600; line-height: 1.2; cursor: pointer; }
+.md-segmented--fill .md-segmented__option { padding: .375rem .25rem; }
+.md-segmented__option:hover { color: var(--gv-color-text); }
+.md-segmented__option[aria-pressed="true"] { background: var(--gv-color-primary); color: var(--gv-color-bg); }
 
 /* The workspaces the user may sign in to, each a link to its host: the current one filled. */
 .md-workspaces { display: inline-flex; border: 1px solid var(--gv-color-border); border-radius: var(--gv-radius); overflow: hidden; }
@@ -124,12 +164,13 @@ a:hover { color: var(--gv-color-link-hover); }
 .md-workspaces__option + .md-workspaces__option { border-left: 1px solid var(--gv-color-border); }
 .md-workspaces__option--current { background: var(--gv-color-primary); color: var(--gv-color-bg); }
 
-/* The bell: the count of the unread on the icon, the latest in a menu under it. */
+/* The bell: a dot on the icon while there are unread notifications (the count is in the markup,
+   for the tests and the controller, not shown), the latest in a menu under it. */
 .md-bell { position: relative; }
-.md-bell__toggle { display: inline-flex; align-items: center; gap: .25rem; list-style: none; cursor: pointer; color: var(--gv-color-text-muted); }
+.md-bell__toggle { position: relative; display: flex; align-items: center; justify-content: center; width: 2.25rem; height: 2.25rem; border-radius: var(--gv-radius); list-style: none; cursor: pointer; color: var(--gv-color-text-muted); }
 .md-bell__toggle::-webkit-details-marker { display: none; }
-.md-bell__toggle:hover { color: var(--gv-color-text); }
-.md-bell__count { min-width: 1.2rem; padding: 0 .3rem; border-radius: 999px; background: var(--gv-color-primary); color: var(--gv-color-bg); font-size: .7rem; line-height: 1.2rem; text-align: center; }
+.md-bell__toggle:hover, .md-bell[open] .md-bell__toggle { background: var(--gv-color-bg-hover); color: var(--gv-color-text); }
+.md-bell__count { position: absolute; top: .4rem; right: .45rem; width: .5rem; height: .5rem; overflow: hidden; border: 2px solid var(--gv-color-bg); border-radius: 50%; background: var(--gv-color-primary); font-size: 0; }
 .md-bell__menu {
     position: absolute;
     inset-inline-end: 0;
@@ -282,7 +323,7 @@ a:hover { color: var(--gv-color-link-hover); }
     background: var(--gv-color-highlight-bg);
     border: 1px solid var(--gv-color-border);
 }
-.md-topbar__account, .md-member__name { display: inline-flex; align-items: center; gap: .5rem; }
+.md-member__name { display: inline-flex; align-items: center; gap: .5rem; }
 .md-account__header { display: flex; align-items: center; gap: 1rem; margin-bottom: 1rem; }
 .md-account__header h1 { margin: 0; }
 .md-account__photo-remove { margin-top: .75rem; }
