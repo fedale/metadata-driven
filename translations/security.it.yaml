@@ -1,3 +1,4 @@
 # Symfony's own security messages are translated by the component; these are the application's.
 'Signing in here signs you out of your other sessions.': 'Accedendo qui verranno disconnesse le altre sessioni.'
 'The confirmation expired: sign in again.': 'La conferma è scaduta: accedi di nuovo.'
+'Two-factor authentication cannot be checked on this installation (SECURITY_TOTP_KEY): ask an administrator.': "L'autenticazione a due fattori non può essere verificata in questa installazione (SECURITY_TOTP_KEY): chiedi a un amministratore."
