@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 namespace App\Module\User\Application\TwoFactor;
 
+use App\Module\User\Application\Session\UserSessions;
 use App\Module\User\Domain\Exception\InvalidUser;
 use App\Module\User\Domain\Model\User;
 use App\Module\User\Domain\Repository\BackupCodeRepository;
@@ -40,6 +41,7 @@ final class TwoFactorManager
         // config/packages/rate_limiter.yaml: the same tries as changing the password.
         private readonly RateLimiterFactoryInterface $passwordChangeLimiter,
         private readonly ClockInterface $clock,
+        private readonly UserSessions $sessions,
         #[Autowire(param: 'app.mail.sender_name')]
         private readonly string $issuer,
         #[Autowire(param: 'app.security.totp_leeway')]
@@ -94,19 +96,25 @@ final class TwoFactorManager
     }
 
     /**
-     * Turns it on, once the app gave a right code for the key.
+     * Turns it on, with the account's password (a session left open is no way to tie the account to
+     * someone else's app) and a right code of the app for the key. Every other session of the
+     * account is signed out, with its "keep me signed in" cookie: one signed in with the password
+     * alone, perhaps by whoever made the account turn 2FA on, does not go on.
+     *
+     * @param string|null $keepSessionId the session that turns it on, which goes on
      *
      * @return list<string> the backup codes, shown once
      */
-    public function enable(string $email, #[\SensitiveParameter] string $secret, string $code): array
+    public function enable(string $email, #[\SensitiveParameter] string $password, #[\SensitiveParameter] string $secret, string $code, ?string $keepSessionId = null): array
     {
-        $user = $this->user($email);
+        $user = $this->userWithPassword($email, $password);
         $digits = self::digits($code);
         if ('' === $digits || !$this->totp($secret)->verify($digits, null, $this->leeway())) {
             throw InvalidUser::wrongTwoFactorCode();
         }
         $user->enableTotp($this->keys->encrypt($secret), $this->clock->now());
         $this->users->save($user);
+        $this->sessions->revokeAll($user->getId()->toRfc4122(), $keepSessionId ?? '');
 
         return $this->newBackupCodes($user);
     }

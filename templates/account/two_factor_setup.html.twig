@@ -27,10 +27,14 @@
         {% endif %}
         <form method="post" action="{{ path('app_account_2fa_setup') }}" class="md-form">
             <input type="hidden" name="_token" value="{{ csrf_token('submit') }}" data-controller="csrf-protection">
+            <div class="gv-form-row">
+                <label for="two-factor-password" class="gv-form-label required">{{ 'account.two_factor.password'|trans }}</label>
+                <input type="password" id="two-factor-password" name="password" class="gv-form-control" autocomplete="current-password" required>
+            </div>
             <div data-controller="otp-input">
                 <label for="two-factor-code" class="gv-form-label">{{ 'account.two_factor.code'|trans }}</label>
                 <input type="text" id="two-factor-code" name="code" class="gv-form-control md-otp__field" data-otp-input-target="field"
-                       inputmode="numeric" pattern="[0-9 ]*" autocomplete="one-time-code" maxlength="7" required autofocus>
+                       inputmode="numeric" pattern="[0-9 ]*" autocomplete="one-time-code" maxlength="7" required>
             </div>
             <div class="md-login__actions">
                 <button type="submit" class="gv-btn gv-btn-primary">{{ 'account.two_factor.turn_on'|trans }}</button>

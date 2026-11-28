@@ -7,6 +7,8 @@ nav:
     language: Lingua
     workspaces: Spazi di lavoro
     account: Il mio account
+    profile: Profilo
+    settings: Impostazioni
     sign_out: Esci
     theme: Passa dal tema chiaro a quello scuro e viceversa
 console:
@@ -73,7 +75,7 @@ account:
     notifications_saved: 'Scelta sulle notifiche salvata.'
     appearance: Aspetto
     theme: Tema
-    theme_help: "Quello di sistema segue l'impostazione chiara o scura del tuo dispositivo. Lo cambia anche il pulsante nella barra in alto."
+    theme_help: "Quello di sistema segue l'impostazione chiara o scura del tuo dispositivo. Lo cambia anche il menu sotto il tuo avatar, nella barra in alto."
     theme_system: Sistema
     theme_light: Chiaro
     theme_dark: Scuro
@@ -110,7 +112,7 @@ account:
         copy_key: 'Copia la chiave'
         copied: Copiato
         verify_title: "Verifica il codice dell'app"
-        verify_intro: "Scrivi o incolla il codice che l'app mostra ora."
+        verify_intro: "La tua password, poi il codice che l'app mostra ora. Una volta attivata, le altre sessioni vengono disconnesse."
         code: Codice
         turn_on: 'Attiva'
         cancel: Annulla
