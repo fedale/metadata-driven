@@ -900,7 +900,9 @@ Run it on a schedule, for every workspace:
 
 Delete the [sessions](access.md#sessions) revoked or past their lifetime more than
 `app.session.keep_days` ago (30 by default), and the "keep me signed in" tokens whose cookies have
-expired. For every workspace at once: the sessions are global, like the accounts.
+expired. For every workspace at once: the sessions are global, like the accounts. With the
+sessions in Redis (`SECURITY_SESSION_REGISTRY`) they expire on their own too; the command still
+deletes the tokens, and clears what Redis has not yet.
 
 ```
 user:sessions:gc [--days=DAYS]

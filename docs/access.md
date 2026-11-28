@@ -59,6 +59,11 @@ me signed in" cookie if any, and where it came from: the IP **truncated** (an IP
 - Signing in again in the same browser (the account page saves the name) keeps its session; so does
   a "keep me signed in" cookie signing in once the PHP session has expired.
 - The sessions opened before the registry get a row at their next request.
+- **Where they're kept**: `SECURITY_SESSION_REGISTRY`, `postgres` by default (`core.user_session`),
+  or the DSN of a Redis server (`redis://localhost:6379`, `rediss://…` with TLS; one server, not a
+  cluster), its keys under `md:` (`app.session.redis_prefix`). In Redis a session also expires on
+  its own 30 days after it ended. Switching from one to the other starts empty: every session
+  open is signed out at its next request. The "keep me signed in" tokens stay in PostgreSQL.
 - `user:sessions:gc` deletes the rows revoked or past their lifetime more than 30 days ago
   (`app.session.keep_days`), and the tokens of the cookies that have expired: run it every day
   ([Console](console.md#usersessionsgc)).

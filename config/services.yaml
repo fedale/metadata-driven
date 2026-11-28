@@ -78,6 +78,10 @@ parameters:
     app.security.remember_me_lifetime: 1209600
     # The days a session's record is kept once revoked or past its lifetime (user:sessions:gc).
     app.session.keep_days: 30
+    # Where the sessions' registry is kept (docs/access.md, "Sessions"): postgres (core.user_session),
+    # or the DSN of a Redis server (redis://localhost:6379), its keys under the prefix.
+    env(SECURITY_SESSION_REGISTRY): 'postgres'
+    app.session.redis_prefix: 'md:'
 
 services:
     # default configuration for services in *this* file
@@ -120,6 +124,12 @@ services:
     Fedale\PackageFormat\FieldTypes\FieldTypeCatalog: ~
     Fedale\PackageFormat\Versions\ItemStates: ~
 
+    # The sessions' registry, in the storage SECURITY_SESSION_REGISTRY names: chosen at runtime, so a
+    # factory (SessionRegistryFactory), not an alias.
+    App\Module\User\Application\Session\SessionRegistry:
+        factory: ['@App\Module\User\Infrastructure\SessionRegistryFactory', 'create']
+        arguments: ['%env(SECURITY_SESSION_REGISTRY)%']
+
     # add more service definitions when explicit configuration is needed
     # please note that last definitions always *replace* previous ones
 
@@ -140,6 +150,8 @@ when@test:
         # Tests have no request or command to name a workspace: every connection starts in the
         # installation's first one.
         app.workspace.fallback: 'default'
+        # The tests' keys in Redis, apart from an installation's (RedisUserSessionsTest removes them).
+        app.session.redis_prefix: 'md_test:'
     services:
         # The Flysystem storage is injected in one service only, so the container inlines and
         # removes it; the file tests read the stored bytes from it.

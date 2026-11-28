@@ -232,6 +232,9 @@ Things that are not obvious from a single file, and that are easy to break.
   `PendingTakeover` in the session, confirmed by `SessionTakeoverAuthenticator` (`POST
   /login/takeover`); the sign-in then revokes the others. The policy, the pending sign-in and the
   exception are in Application because the login controller (UI) reads them.
+  The registry's storage is chosen at runtime (`SECURITY_SESSION_REGISTRY`: `postgres` or a Redis
+  DSN) by `SessionRegistryFactory`, the interface's service defined in services.yaml; a new storage
+  passes `SessionRegistryTestCase`.
 - **Many-to-many relations**, complete (pushed 2026-11-05), plan in
   [many-to-many-plan.md](many-to-many-plan.md): the `many_to_many` field type with a read-only
   inverse; phase 1 (storage: the type, metadata rules, link tables `data.l_<object>__<field>`),
@@ -332,8 +335,10 @@ Things that are not obvious from a single file, and that are easy to break.
   recommended options (records kept 30 days, the device label from regular expressions, no message
   to a session signed out). `single_session` merged into `main` on 2026-11-28. Phase 0 (persistent
   remember-me tokens, migration `Version20261128120000`) merged into `main` on 2026-11-28. Phase 1
-  (the registry in PostgreSQL, migration `Version20261128140000`: run `make db`, `make db-test`)
-  done on branch `session_registry`, waiting for the user's review. Where PHP
+  (the registry in PostgreSQL, migration `Version20261128140000`) merged into `main` on
+  2026-11-28. Phase 2 (the registry in Redis, `SECURITY_SESSION_REGISTRY`) done on branch
+  `session_registry_redis`, waiting for the user's review; its tests need the Compose Redis
+  (`make up`). Where PHP
   keeps the sessions (`SESSION_DSN`) is a separate item, not planned yet.
 
 ### Proposed next (2026-11-27, the user has not chosen yet)

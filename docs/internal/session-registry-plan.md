@@ -20,6 +20,15 @@ ones of its workspace; the sessions of before the registry get a record at their
 `user:sessions:gc` is run from cron like the other `*:gc` commands, not by the scheduler (the
 application has no default schedule's worker).
 
+Phase 2 (the registry in Redis) done on branch `session_registry_redis` on 2026-11-28:
+`RedisSessionRegistry` (a hash per session expiring `app.session.keep_days` after it ended, a
+sorted set per account, an index of the series, a sorted set of the ends for `purge()`; revoking and
+touching atomic per session, `HSETNX` and two Lua scripts), `SessionRegistryFactory` choosing the
+storage from `SECURITY_SESSION_REGISTRY` (the interface's service in services.yaml: a factory,
+since the choice is made at runtime). `SessionRegistryTestCase` runs against both, and
+`RedisUserSessionsTest` runs `UserSessionsTest` with the registry in Redis (keys under `md_test:` in
+the tests).
+
 Every account gets a list of its sessions on its account page (`/account`): the device and
 browser, a truncated IP, the workspace or the console, the last activity. Any of them but the
 current one can be signed out from there, or all of them at once; the current one signs out with
