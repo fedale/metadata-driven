@@ -6,6 +6,7 @@ namespace App\Tests\Integration\Shared\Session;
 
 use App\Shared\Infrastructure\Session\Console\CollectPhpSessionsConsoleCommand;
 use App\Shared\Infrastructure\Session\SessionHandlerFactory;
+use Doctrine\DBAL\Connection;
 use Symfony\Bundle\FrameworkBundle\Test\KernelTestCase;
 use Symfony\Component\Console\Command\Command;
 use Symfony\Component\Console\Input\ArrayInput;
@@ -56,6 +57,20 @@ final class SessionHandlerFactoryTest extends KernelTestCase
 
         self::assertInstanceOf(RedisSessionHandler::class, $handler);
         $this->roundTrip($handler);
+    }
+
+    public function testTheDatabasesConnectionKeepsItsTlsSettings(): void
+    {
+        $connection = $this->createStub(Connection::class);
+        $connection->method('getParams')->willReturn([
+            'host' => 'db.example.com', 'port' => 5432, 'dbname' => 'app', 'user' => 'app', 'password' => 'secret',
+            'sslmode' => 'verify-full', 'sslrootcert' => '/etc/ssl/db-ca.pem', 'charset' => 'utf8', 'serverVersion' => '17',
+        ]);
+
+        self::assertSame(
+            ['pgsql:host=db.example.com;port=5432;dbname=app;sslmode=verify-full;sslrootcert=/etc/ssl/db-ca.pem', 'app', 'secret'],
+            (new SessionHandlerFactory($connection, 'md:sess:'))->postgresConnection(),
+        );
     }
 
     public function testAnEmptyDsnIsRefused(): void
