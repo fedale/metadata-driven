@@ -30,9 +30,15 @@ final class SecurityController extends AbstractController
         }
 
         $error = $authentication->getLastAuthenticationError();
-        $takeover = $error instanceof SessionTakeoverRequired && $request->hasSession()
-            ? PendingTakeover::peek($request->getSession(), $singleSession->now())
-            : null;
+        $takeover = null;
+        if ($request->hasPreviousSession()) {
+            // Only the page that just asked may confirm: shown again (Cancel, a reload), it forgets.
+            if ($error instanceof SessionTakeoverRequired) {
+                $takeover = PendingTakeover::peek($request->getSession(), $singleSession->now());
+            } else {
+                PendingTakeover::forget($request->getSession());
+            }
+        }
 
         return $this->render('security/login.html.twig', [
             'last_email' => $authentication->getLastUsername(),

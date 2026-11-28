@@ -40,7 +40,8 @@ final class SingleSessionTest extends WebTestCase
 
     protected function tearDown(): void
     {
-        self::setSingleSession(null);
+        // Off again, as phpunit.dist.xml sets it for the other tests.
+        self::setSingleSession(false);
         parent::tearDown();
     }
 
@@ -51,9 +52,13 @@ final class SingleSessionTest extends WebTestCase
         self::assertTrue($this->isSignedIn());
 
         $this->browser('pc2');
-        $this->signInWithPassword();
-        // The password was right, the account is signed in on pc1: the login page asks.
+        $this->client->request('GET', '/login');
+        $this->client->getCookieJar()->set(new Cookie('MOCKSESSID', 'fixed-by-someone-else'));
+        $this->client->submitForm('Sign in', ['email' => self::EMAIL, 'password' => self::PASSWORD]);
+        // The password was right, the account is signed in on pc1: the login page asks, in a
+        // session of a new id.
         self::assertResponseRedirects('/login', 302);
+        self::assertNotSame('fixed-by-someone-else', $this->client->getCookieJar()->get('MOCKSESSID')?->getValue());
         $confirmation = $this->client->followRedirect()->selectButton('Sign in here')->form();
         self::assertSelectorTextContains('dialog.md-dialog', 'Sign out your other sessions?');
         self::assertSelectorNotExists('.md-flash--error');
@@ -83,6 +88,11 @@ final class SingleSessionTest extends WebTestCase
         $this->client->followRedirect();
         $this->client->clickLink('Cancel');
         self::assertSelectorNotExists('dialog.md-dialog');
+        self::assertFalse($this->isSignedIn());
+        // Cancelled, the confirmation no longer signs in: not without the password again.
+        $this->client->request('POST', '/login/takeover');
+        $this->client->followRedirect();
+        self::assertSelectorTextContains('.md-flash--error', 'The confirmation expired: sign in again.');
         self::assertFalse($this->isSignedIn());
 
         $this->browser('pc1');
@@ -204,16 +214,8 @@ final class SingleSessionTest extends WebTestCase
         }
     }
 
-    /**
-     * @param bool|null $enabled null: as the configuration says (off)
-     */
-    private static function setSingleSession(?bool $enabled): void
+    private static function setSingleSession(bool $enabled): void
     {
-        if (null === $enabled) {
-            unset($_ENV['SECURITY_SINGLE_SESSION'], $_SERVER['SECURITY_SINGLE_SESSION']);
-
-            return;
-        }
         $_ENV['SECURITY_SINGLE_SESSION'] = $_SERVER['SECURITY_SINGLE_SESSION'] = $enabled ? '1' : '0';
     }
 }

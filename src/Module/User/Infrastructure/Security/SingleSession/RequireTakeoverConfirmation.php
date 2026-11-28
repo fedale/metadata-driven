@@ -44,6 +44,9 @@ final class RequireTakeoverConfirmation
             return;
         }
 
+        // A session id fixed by someone else must not carry the confirmation: it gets a new one,
+        // which only this browser receives.
+        $request->getSession()->migrate(true);
         (new PendingTakeover(
             $user->getUserIdentifier(),
             $request->getPayload()->getBoolean('_remember_me'),

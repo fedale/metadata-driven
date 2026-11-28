@@ -44,6 +44,15 @@ final readonly class PendingTakeover
     }
 
     /**
+     * Drops the sign-in waiting in the session: cancelled, or left behind (the login page shown
+     * again without asking), so that the browser can no longer confirm it without the password.
+     */
+    public static function forget(SessionInterface $session): void
+    {
+        $session->remove(self::SESSION_KEY);
+    }
+
+    /**
      * The sign-in waiting in the session, if it has not expired; removed either way: a
      * confirmation is used once.
      */
