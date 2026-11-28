@@ -367,8 +367,8 @@ Things that are not obvious from a single file, and that are easy to break.
   bell is an icon with a dot. Built on what exists rather than the mock-up's code: the theme in
   the profile and the `md_theme` cookie (not `localStorage`), the language through
   `POST /account/locale` (not a `_locale` route parameter), colours from the `--gv-*` tokens
-  (`account/_menu.html.twig`, `user-menu` and `theme-toggle#choose` controllers). Done on branch
-  `account_menu`, waiting for the user's review.
+  (`account/_menu.html.twig`, `user-menu` and `theme-toggle#choose` controllers). Merged into
+  `main` on 2026-11-28.
 - **`composer audit`** (2026-11-28): 32 advisories on 14 packages (Symfony 8.1, Twig, UX), among
   them CVE-2026-133759 on `symfony/doctrine-bridge`'s remember-me token provider, which the
   persistent "keep me signed in" tokens use. A `composer update` on a branch of its own, the
