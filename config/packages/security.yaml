@@ -31,6 +31,10 @@ security:
                 password_parameter: password
                 enable_csrf: true
                 default_target_path: app_home
+            # One session per account (SECURITY_SINGLE_SESSION): the confirmation of a sign-in that signs
+            # the other sessions out, POST /login/takeover.
+            custom_authenticators:
+                - App\Module\User\Infrastructure\Security\SingleSession\SessionTakeoverAuthenticator
             logout:
                 path: app_logout
                 target: app_login
@@ -40,15 +44,18 @@ security:
                 interval: '1 minute'
             remember_me:
                 secret: '%kernel.secret%'
-                lifetime: 1209600 # 2 weeks
+                lifetime: '%app.security.remember_me_lifetime%'
                 # A cookie signs in to the workspace it was made in only (SecurityUser::getWorkspaceId()),
-                # and stops working when the password changes.
-                signature_properties: ['password', 'workspaceId']
+                # and stops working when the password changes, or, with one session per account
+                # (SECURITY_SINGLE_SESSION), when the account signs in elsewhere (getSessionStamp()).
+                signature_properties: ['password', 'workspaceId', 'sessionStamp']
 
     # Signing in is required everywhere; what a user may do is decided by the RBAC
     # permissions, checked by the controllers (App\Module\Access).
     access_control:
         - { path: ^/login$, roles: PUBLIC_ACCESS }
+        # The confirmation of a sign-in that signs the other sessions out (SessionTakeoverAuthenticator).
+        - { path: ^/login/takeover$, roles: PUBLIC_ACCESS }
         # An invitation's link: its token is the credential (InvitationController).
         - { path: ^/invitation/, roles: PUBLIC_ACCESS }
         # "Forgot your password?", and the link it sends: its token is the credential

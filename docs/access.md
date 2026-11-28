@@ -21,7 +21,7 @@ A user is two records, one-to-one:
 
 | Table | Holds |
 |---|---|
-| `core.app_user` | The login identity: email (unique, stored lowercase), password hash, active flag, last login |
+| `core.app_user` | The login identity: email (unique, stored lowercase), password hash, active flag, last login, the stamp of the current session and until when it may be in use ([One session per account](#one-session-per-account)) |
 | `core.app_user_profile` | The person: first and last name (the name shown in the top bar), the language of the application (see [Languages](i18n.md#languages-of-the-users)), the theme (light, dark, or null for the system's) |
 
 Passwords are hashed with Symfony's `auto` hasher and rehashed on sign-in when the algorithm or
@@ -58,7 +58,8 @@ System admins sign in to the system console, `console.<base host>`, to manage th
 workspaces (see [Workspaces](workspaces.md#the-system-console)). `system:admin grant|revoke <email>`
 makes them, from the command line only; there they hold `ROLE_SYSTEM_ADMIN`, and nothing in any
 workspace they're no member of. Signing in, everywhere, is throttled: five tries a minute per address
-and email.
+and email. With [one session per account](#one-session-per-account), signing in to the console
+signs the account out of the workspaces too, and the other way round.
 
 ### The members page — `/admin/members`
 
@@ -232,6 +233,28 @@ the others sign in again. Assignments are keyed by the user's email.
 Other commands of the bundle: `rbac:list-items`, `rbac:revoke`, `rbac:item:remove`,
 `rbac:child:remove`, `rbac:cache:clear` (after editing the `auth_*` tables by hand; it clears the
 cache of the command's workspace, so `--workspace=<slug>` for another one).
+
+### One session per account
+
+Off by default: an account may be signed in on several devices and browsers at once. With
+`SECURITY_SINGLE_SESSION=1` (in `.env.local`, or the server's environment) an account has **one
+session at a time**, in every workspace and on the console together:
+
+- Signing in signs the account out everywhere else: another device, another browser, another
+  workspace, the console. Each of those sessions ends at its next request, and its "keep me signed
+  in" cookie stops working.
+- When another session may still be in use, the right password is not enough: the login page asks,
+  in a dialog, **Sign out your other sessions?** **Sign in here** goes on (within two minutes, without
+  typing the password again); **Cancel** leaves the other session as it was. A wrong password fails
+  as usual, and never tells whether the account is signed in elsewhere.
+- A session "may still be in use" until its PHP session can expire, `session.gc_maxlifetime` (24
+  minutes by default) after its last request, or, signed in with "keep me signed in", until that
+  cookie does (two weeks). Signing out ends it at once: the next sign-in asks nothing.
+- The sign-ins of the application itself (an invitation accepted, a password changed) sign the
+  other sessions out without asking.
+
+Two sign-ins at the same moment both succeed, and the later one wins at the next request.
+Turning the setting on signs no one out; the first sign-in after it does.
 
 ## Not yet available
 

@@ -70,6 +70,12 @@ parameters:
     env(MAILER_FROM): ''
     app.mail.from: '%env(MAILER_FROM)%'
     app.mail.sender_name: 'Metadata-driven'
+    # One session per account (docs/access.md, "One session per account"): true, signing in signs
+    # the account out everywhere else, after a confirmation when another session may be in use.
+    env(SECURITY_SINGLE_SESSION): '0'
+    app.security.single_session: '%env(bool:SECURITY_SINGLE_SESSION)%'
+    # How long a "keep me signed in" cookie lasts, in seconds (security.yaml): two weeks.
+    app.security.remember_me_lifetime: 1209600
 
 services:
     # default configuration for services in *this* file

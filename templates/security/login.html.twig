@@ -36,4 +36,20 @@
             </form>
         </div>
     </div>
+
+    {% if takeover %}
+        {# One session per account (SECURITY_SINGLE_SESSION): the password was right, the account is signed in
+           elsewhere. Open as a plain box without JavaScript; the modal-dialog controller makes it modal. #}
+        <dialog class="md-dialog" open data-controller="modal-dialog" aria-labelledby="takeover-title">
+            <form method="post" action="{{ path('app_login_takeover') }}">
+                <h2 id="takeover-title" class="md-dialog__title">{{ 'login.takeover.title'|trans }}</h2>
+                <p>{{ 'login.takeover.text'|trans }}</p>
+                <input type="hidden" name="_csrf_token" data-controller="csrf-protection" value="{{ csrf_token('authenticate') }}">
+                <div class="md-dialog__actions">
+                    <a href="{{ path('app_login') }}" class="gv-btn">{{ 'login.takeover.cancel'|trans }}</a>
+                    <button type="submit" class="gv-btn gv-btn-primary" autofocus>{{ 'login.takeover.confirm'|trans }}</button>
+                </div>
+            </form>
+        </dialog>
+    {% endif %}
 {% endblock %}

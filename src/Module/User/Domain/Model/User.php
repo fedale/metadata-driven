@@ -22,6 +22,15 @@ class User
     private ?\DateTimeImmutable $lastLoginAt = null;
 
     /**
+     * One session per account (SECURITY_SINGLE_SESSION): the stamp of the current session, renewed on
+     * every sign-in; a session holding another one is signed out. Null: never renewed.
+     */
+    private ?string $sessionStamp = null;
+
+    /** Until when the current session may still be in use; null: signed out. */
+    private ?\DateTimeImmutable $sessionActiveUntil = null;
+
+    /**
      * @param string $passwordHash already hashed: the domain never sees a plain password
      */
     public function __construct(
@@ -59,6 +68,50 @@ class User
     public function recordLogin(\DateTimeImmutable $at): void
     {
         $this->lastLoginAt = $at;
+    }
+
+    /**
+     * A new session replaces the others: they hold the old stamp.
+     */
+    public function startSession(string $stamp, \DateTimeImmutable $activeUntil): void
+    {
+        $this->sessionStamp = $stamp;
+        $this->sessionActiveUntil = $activeUntil;
+    }
+
+    /**
+     * The current session (the one holding $stamp) was used: it may be in use until $activeUntil,
+     * or later if it already could. Another session's use changes nothing.
+     */
+    public function extendSession(string $stamp, \DateTimeImmutable $activeUntil): void
+    {
+        if ($stamp !== $this->sessionStamp) {
+            return;
+        }
+        if (null === $this->sessionActiveUntil || $this->sessionActiveUntil < $activeUntil) {
+            $this->sessionActiveUntil = $activeUntil;
+        }
+    }
+
+    /**
+     * The current session signed out: no session is in use any more. The stamp stays, so a copy of
+     * that session stays signed out too.
+     */
+    public function endSession(string $stamp): void
+    {
+        if ($stamp === $this->sessionStamp) {
+            $this->sessionActiveUntil = null;
+        }
+    }
+
+    public function getSessionStamp(): ?string
+    {
+        return $this->sessionStamp;
+    }
+
+    public function getSessionActiveUntil(): ?\DateTimeImmutable
+    {
+        return $this->sessionActiveUntil;
     }
 
     public function grantSystemAdmin(): void
