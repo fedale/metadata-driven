@@ -19,6 +19,9 @@ class UserProfile
     private bool $notifyByEmail = false;
     /** The colour theme, light or dark; null: the system's. */
     private ?string $theme = null;
+
+    /** The version of the photo (AccountPhotos), which its URL names; null: the initials. */
+    private ?string $photo = null;
     private \DateTimeImmutable $updatedAt;
 
     public function __construct(
@@ -58,6 +61,17 @@ class UserProfile
     public function getTheme(): ?string
     {
         return $this->theme;
+    }
+
+    public function changePhoto(?string $version): void
+    {
+        $this->photo = $version;
+        $this->updatedAt = new \DateTimeImmutable();
+    }
+
+    public function getPhoto(): ?string
+    {
+        return $this->photo;
     }
 
     public function chooseNotificationsByEmail(bool $byEmail): void

@@ -58,6 +58,14 @@ account:
     last_name: Cognome
     save_name: Salva
     renamed: Nome salvato.
+    photo:
+        title: Foto
+        file: "Un'immagine"
+        help: 'JPEG, PNG o WebP, al massimo 5 MB: ritagliata quadrata.'
+        upload: Carica
+        saved: 'Foto salvata.'
+        remove: 'Rimuovi la foto'
+        removed: 'Foto rimossa: al suo posto le tue iniziali.'
     notifications: Notifiche
     by_email: 'Anche per email'
     by_email_help: 'Ogni notifica di ogni workspace di cui sei membro arriva anche alla tua email, non solo alla campanella.'

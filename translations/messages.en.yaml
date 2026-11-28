@@ -59,6 +59,14 @@ account:
     last_name: Last name
     save_name: Save
     renamed: Name saved.
+    photo:
+        title: Photo
+        file: 'A picture'
+        help: 'JPEG, PNG or WebP, 5 MB at most: cropped to a square.'
+        upload: Upload
+        saved: 'Photo saved.'
+        remove: 'Remove the photo'
+        removed: 'Photo removed: your initials instead.'
     notifications: Notifications
     by_email: 'Also by email'
     by_email_help: 'Every notification of every workspace you are a member of comes to your email too, not only to the bell.'

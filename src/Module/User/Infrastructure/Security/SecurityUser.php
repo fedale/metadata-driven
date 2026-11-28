@@ -40,6 +40,12 @@ final class SecurityUser implements UserInterface, PasswordAuthenticatedUserInte
     private ?\DateTimeImmutable $sessionLastSeenAt = null;
 
     /**
+     * The version of the profile photo, for the top bar; null: the initials. Not promoted, so that a
+     * user kept by a session of before it is unserialized with none. Not compared.
+     */
+    private ?string $photo = null;
+
+    /**
      * @param list<string> $assignedRoles
      */
     public function __construct(
@@ -51,8 +57,10 @@ final class SecurityUser implements UserInterface, PasswordAuthenticatedUserInte
         private readonly ?string $locale = null,
         ?string $workspaceId = null,
         private readonly ?string $theme = null,
+        ?string $photo = null,
     ) {
         $this->workspaceId = $workspaceId;
+        $this->photo = $photo;
     }
 
     /**
@@ -60,7 +68,7 @@ final class SecurityUser implements UserInterface, PasswordAuthenticatedUserInte
      */
     public static function fromUser(User $user, array $assignedRoles, ?string $workspaceId = null): self
     {
-        return new self($user->getId()->toRfc4122(), $user->getEmail(), $user->getPasswordHash(), $user->getDisplayName(), $assignedRoles, $user->getLocale(), $workspaceId, $user->getTheme());
+        return new self($user->getId()->toRfc4122(), $user->getEmail(), $user->getPasswordHash(), $user->getDisplayName(), $assignedRoles, $user->getLocale(), $workspaceId, $user->getTheme(), $user->getPhoto());
     }
 
     /**
@@ -93,6 +101,11 @@ final class SecurityUser implements UserInterface, PasswordAuthenticatedUserInte
     public function getWorkspaceId(): string
     {
         return $this->workspaceId ?? '';
+    }
+
+    public function getPhoto(): ?string
+    {
+        return $this->photo;
     }
 
     public function getSessionId(): ?string

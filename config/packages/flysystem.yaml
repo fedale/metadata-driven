@@ -4,6 +4,8 @@ parameters:
     # outlives the deploys (not inside a release), and back it up with the database: the rows
     # of core.file and the bytes go together.
     env(RECORD_FILES_DIR): '%kernel.project_dir%/var/storage/files'
+    # The profile photos (docs/access.md, "My account"): a few small WebP squares per account.
+    env(ACCOUNT_PHOTOS_DIR): '%kernel.project_dir%/var/storage/photos'
 
 flysystem:
     storages:
@@ -14,9 +16,16 @@ flysystem:
         record_files.storage:
             local:
                 directory: '%env(resolve:RECORD_FILES_DIR)%'
+        # The profile photos of the accounts, global like them: apart from the workspaces' files,
+        # outside public/ (served by the app to the signed-in, AccountController::photo()).
+        account_photos.storage:
+            local:
+                directory: '%env(resolve:ACCOUNT_PHOTOS_DIR)%'
 
 when@test:
     flysystem:
         storages:
             record_files.storage:
+                memory: []
+            account_photos.storage:
                 memory: []

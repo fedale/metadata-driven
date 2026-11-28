@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 namespace App\Module\User\Application;
 
+use App\Module\User\Application\Photo\AccountPhotos;
 use App\Module\User\Application\Session\UserSessions;
 use App\Module\User\Contract\Dto\Invitation;
 use App\Module\User\Contract\Dto\Member;
@@ -56,6 +57,7 @@ final class UserManager implements UserManagerInterface
         private readonly EventDispatcherInterface $events,
         private readonly PasswordResetRepository $passwordResets,
         private readonly UserSessions $sessions,
+        private readonly AccountPhotos $photos,
     ) {
     }
 
@@ -156,6 +158,8 @@ final class UserManager implements UserManagerInterface
                 $row['locale'],
                 true === $row['notify_by_email'],
                 $row['is_active'],
+                $row['id'],
+                $row['photo'],
             );
         }, $this->memberships->membersWithProfiles($workspaceId));
     }
@@ -164,7 +168,32 @@ final class UserManager implements UserManagerInterface
     {
         $user = $this->user($email);
 
-        return new Profile($user->getEmail(), $user->getProfile()?->getFirstName(), $user->getProfile()?->getLastName(), $user->getProfile()?->notifiesByEmail() ?? false, $user->getTheme());
+        return new Profile($user->getEmail(), $user->getProfile()?->getFirstName(), $user->getProfile()?->getLastName(), $user->getProfile()?->notifiesByEmail() ?? false, $user->getTheme(), $user->getId()->toRfc4122(), $user->getPhoto());
+    }
+
+    public function changePhoto(string $email, string $path): void
+    {
+        $user = $this->user($email);
+        $userId = $user->getId()->toRfc4122();
+        $before = $user->getPhoto();
+        $version = $this->photos->store($userId, $path);
+        ($user->getProfile() ?? new UserProfile(Uuid::v7(), $user))->changePhoto($version);
+        $this->users->save($user);
+        if (null !== $before) {
+            $this->photos->delete($userId, $before);
+        }
+    }
+
+    public function removePhoto(string $email): void
+    {
+        $user = $this->user($email);
+        $before = $user->getPhoto();
+        if (null === $before) {
+            return;
+        }
+        $user->getProfile()?->changePhoto(null);
+        $this->users->save($user);
+        $this->photos->delete($user->getId()->toRfc4122(), $before);
     }
 
     public function rename(string $email, ?string $firstName, ?string $lastName): void

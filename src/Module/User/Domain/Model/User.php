@@ -132,6 +132,14 @@ class User
         return $this->profile?->getTheme();
     }
 
+    /**
+     * The version of the profile's photo; null: none, the initials instead.
+     */
+    public function getPhoto(): ?string
+    {
+        return $this->profile?->getPhoto();
+    }
+
     public function getCreatedAt(): \DateTimeImmutable
     {
         return $this->createdAt;

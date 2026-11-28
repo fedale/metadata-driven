@@ -21,7 +21,7 @@
         <tbody>
             {% for row in rows %}
                 <tr>
-                    <td>{{ row.member.displayName }}{% if row.yourself %} <span class="gv-muted">({{ 'admin.members.you'|trans }})</span>{% endif %}</td>
+                    <td class="md-member__name">{{ include('account/_avatar.html.twig', {user_id: row.member.userId, photo: row.member.photo, name: row.member.displayName}) }}{{ row.member.displayName }}{% if row.yourself %} <span class="gv-muted">({{ 'admin.members.you'|trans }})</span>{% endif %}</td>
                     <td>{{ row.member.email }}</td>
                     <td>
                         {% if row.roles_form %}

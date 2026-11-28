@@ -3,8 +3,28 @@
 {% block title %}{{ 'account.title'|trans }}{% endblock %}
 
 {% block body %}
-    <h1>{{ 'account.title'|trans }}</h1>
-    <p class="gv-muted">{{ email }}</p>
+    <div class="md-account__header">
+        {{ include('account/_avatar.html.twig', {user_id: profile.userId, photo: profile.photo, name: app.user.displayName, size: 'large'}) }}
+        <div>
+            <h1>{{ 'account.title'|trans }}</h1>
+            <p class="gv-muted">{{ email }}</p>
+        </div>
+    </div>
+
+    <section class="md-admin__section" id="photo">
+        <h2>{{ 'account.photo.title'|trans }}</h2>
+        {{ form_start(photo_form, {attr: {class: 'md-form', novalidate: 'novalidate'}}) }}
+            {{ form_errors(photo_form) }}
+            {{ form_rest(photo_form) }}
+            <button type="submit" class="gv-btn gv-btn-primary">{{ 'account.photo.upload'|trans }}</button>
+        {{ form_end(photo_form) }}
+        {% if profile.photo %}
+            <form method="post" action="{{ path('app_account_photo_remove') }}" class="md-account__photo-remove">
+                <input type="hidden" name="_token" value="{{ csrf_token('submit') }}" data-controller="csrf-protection">
+                <button type="submit" class="gv-btn">{{ 'account.photo.remove'|trans }}</button>
+            </form>
+        {% endif %}
+    </section>
 
     <section class="md-admin__section">
         <h2>{{ 'account.name'|trans }}</h2>

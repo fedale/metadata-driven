@@ -39,6 +39,11 @@ final class InvalidUser extends UserException
         return new self(\sprintf('"%s" is no theme of the application (%s).', $theme, implode(', ', $themes)));
     }
 
+    public static function unreadablePhoto(): self
+    {
+        return new self('This image cannot be read: send a JPEG, PNG or WebP picture.');
+    }
+
     public static function wrongPassword(): self
     {
         return new self('This is not the password of the account.');

@@ -1,0 +1,11 @@
+{#
+  An account's avatar: its profile photo, or the initials of its name on a plain disc.
+  user_id, photo (the version, or null), name; size: small (the top bar) or large.
+#}
+{%- set size = size|default('small') -%}
+{%- if photo -%}
+    <img class="md-avatar md-avatar--{{ size }}" src="{{ path('app_account_photo', {user: user_id, version: photo, size: size}) }}" alt="" loading="lazy">
+{%- else -%}
+    {%- set initials = name|split('@')|first|split(' ')|filter(w => w is not empty)|slice(0, 2)|map(w => w|first|upper)|join -%}
+    <span class="md-avatar md-avatar--{{ size }} md-avatar--initials" aria-hidden="true">{{ initials }}</span>
+{%- endif -%}

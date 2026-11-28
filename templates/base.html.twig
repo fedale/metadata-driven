@@ -39,7 +39,7 @@
                         <a href="{{ path('console_workflow_index') }}">{{ 'console.workflows'|trans }}</a>
                     </nav>
                     <div class="md-topbar__user">
-                        <a href="{{ path('app_account') }}" title="{{ 'nav.account'|trans }}">{{ app.user.displayName }}</a>
+                        <a href="{{ path('app_account') }}" title="{{ 'nav.account'|trans }}" class="md-topbar__account">{{ include('account/_avatar.html.twig', {user_id: app.user.id, photo: app.user.photo, name: app.user.displayName}) }}<span>{{ app.user.displayName }}</span></a>
                         <a href="{{ path('app_logout') }}">{{ 'nav.sign_out'|trans }}</a>
                     </div>
                 {% endif %}
@@ -87,7 +87,7 @@
                             <turbo-frame id="notification-menu" src="{{ path('notification_menu') }}" loading="lazy"></turbo-frame>
                         </div>
                     </details>
-                    <a href="{{ path('app_account') }}" title="{{ 'nav.account'|trans }}">{{ app.user.displayName }}</a>
+                    <a href="{{ path('app_account') }}" title="{{ 'nav.account'|trans }}" class="md-topbar__account">{{ include('account/_avatar.html.twig', {user_id: app.user.id, photo: app.user.photo, name: app.user.displayName}) }}<span>{{ app.user.displayName }}</span></a>
                     <a href="{{ path('app_logout') }}">{{ 'nav.sign_out'|trans }}</a>
                 </div>
             {% endif %}

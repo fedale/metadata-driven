@@ -1,4 +1,6 @@
 # I messaggi di validazione dell'applicazione, in italiano (quelli di Symfony sono nel suo catalogo).
+account_photo:
+    wrong_type: 'Invia un’immagine JPEG, PNG o WebP.'
 password_reset:
     mismatch: 'Le due password sono diverse.'
 record:

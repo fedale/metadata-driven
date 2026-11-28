@@ -264,6 +264,29 @@ a:hover { color: var(--gv-color-link-hover); }
     white-space: nowrap;
 }
 
+/* An account's avatar (account/_avatar.html.twig): its photo, or its initials on a disc. */
+.md-avatar {
+    display: inline-flex;
+    flex: none;
+    align-items: center;
+    justify-content: center;
+    border-radius: 50%;
+    object-fit: cover;
+    vertical-align: middle;
+}
+.md-avatar--small { width: 1.75rem; height: 1.75rem; font-size: .75rem; }
+.md-avatar--large { width: 5rem; height: 5rem; font-size: 1.75rem; }
+.md-avatar--initials {
+    font-weight: 600;
+    color: var(--gv-color-highlight-txt);
+    background: var(--gv-color-highlight-bg);
+    border: 1px solid var(--gv-color-border);
+}
+.md-topbar__account, .md-member__name { display: inline-flex; align-items: center; gap: .5rem; }
+.md-account__header { display: flex; align-items: center; gap: 1rem; margin-bottom: 1rem; }
+.md-account__header h1 { margin: 0; }
+.md-account__photo-remove { margin-top: .75rem; }
+
 /* The account's sessions (account/show.html.twig): this one highlighted, its badge instead of a button. */
 .md-sessions__current td { background: var(--gv-color-bg-subtle); }
 .md-sessions form { margin: 0; }

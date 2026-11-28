@@ -22,6 +22,9 @@ final readonly class Member
         public bool $notifyByEmail = false,
         /** False for an account disabled: it signs in nowhere. */
         public bool $active = true,
+        public ?string $userId = null,
+        /** The version of the photo, which its URL names; null: none. */
+        public ?string $photo = null,
     ) {
     }
 }
