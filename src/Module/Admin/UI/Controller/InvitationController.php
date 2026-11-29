@@ -7,6 +7,7 @@ namespace App\Module\Admin\UI\Controller;
 use App\Module\Access\Contract\WorkspaceRolesInterface;
 use App\Module\User\Contract\Exception\UserException;
 use App\Module\User\Contract\UserManagerInterface;
+use App\Shared\Message\MessageTranslator;
 use App\Shared\Workspace\CurrentWorkspace;
 use Symfony\Bundle\FrameworkBundle\Controller\AbstractController;
 use Symfony\Bundle\SecurityBundle\Security;
@@ -53,7 +54,7 @@ final class InvitationController extends AbstractController
     }
 
     #[Route('/invitation/{token}', name: 'invitation_show', requirements: ['token' => '[A-Za-z0-9_-]{43}'], methods: ['GET', 'POST'])]
-    public function show(string $token, Request $request): Response
+    public function show(string $token, Request $request, MessageTranslator $messages): Response
     {
         $invitation = $this->users->openInvitation($this->workspace->id(), $token)
             ?? throw $this->createNotFoundException('This invitation is no longer valid.');
@@ -79,7 +80,7 @@ final class InvitationController extends AbstractController
 
                 return $this->redirectToRoute('invitation_welcome', [], Response::HTTP_SEE_OTHER);
             } catch (UserException $e) {
-                $form->get('password')->addError(new FormError($e->getMessage()));
+                $form->get('password')->addError(new FormError($messages->trans($e->text)));
             }
         }
 

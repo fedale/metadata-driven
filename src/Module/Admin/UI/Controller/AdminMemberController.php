@@ -11,6 +11,7 @@ use App\Module\User\Contract\Dto\Member;
 use App\Module\User\Contract\Exception\UserException;
 use App\Module\User\Contract\UserManagerInterface;
 use App\Shared\Mail\MailNotSent;
+use App\Shared\Message\MessageTranslator;
 use App\Shared\Workspace\CurrentWorkspace;
 use App\Shared\Workspace\Workspaces;
 use Symfony\Bundle\FrameworkBundle\Controller\AbstractController;
@@ -62,7 +63,7 @@ final class AdminMemberController extends AbstractController
     }
 
     #[Route('/add', name: 'add', methods: ['POST'])]
-    public function add(Request $request): Response
+    public function add(Request $request, MessageTranslator $messages): Response
     {
         $this->denyUnlessAllowed();
         $form = $this->addForm()->handleRequest($request);
@@ -87,7 +88,7 @@ final class AdminMemberController extends AbstractController
         try {
             $token = $this->users->invite($email, $workspace->id, $this->yourEmail(), $keepAssignments);
         } catch (UserException $e) {
-            $this->addFlash('error', $e->getMessage());
+            $this->addFlash('error', $messages->trans($e->text));
 
             return $this->redirectToRoute('admin_member_index', [], Response::HTTP_SEE_OTHER);
         }

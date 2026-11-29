@@ -8,6 +8,7 @@ use App\Module\Access\Contract\Permissions;
 use App\Module\Access\Contract\WorkspaceRolesInterface;
 use App\Module\User\Contract\Event\AccountDeleting;
 use App\Module\User\Contract\Event\AccountDeletionRequested;
+use App\Shared\Message\Message;
 use App\Shared\Workspace\Workspaces;
 use App\Shared\Workspace\WorkspaceSessions;
 use Symfony\Component\EventDispatcher\Attribute\AsEventListener;
@@ -33,7 +34,7 @@ final class AccountDeletionGuard
         foreach ($this->workspaces->all() as $workspace) {
             $admins = $this->sessions->within($workspace, fn (): array => $this->roles->assigneesOf(Permissions::SUPER_ADMIN_ROLE));
             if ([$event->email] === $admins) {
-                $event->refuse(\sprintf('It is the only super admin of the workspace "%s": give the role to someone else first.', $workspace->name));
+                $event->refuse(new Message('user.deletion.only_super_admin', 'It is the only super admin of the workspace "%workspace%": give the role to someone else first.', ['workspace' => $workspace->name]));
             }
         }
     }

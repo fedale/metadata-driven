@@ -9,6 +9,7 @@ use App\Module\User\Contract\UserManagerInterface;
 use App\Shared\Mail\Mail;
 use App\Shared\Mail\Mailer;
 use App\Shared\Mail\MailNotSent;
+use App\Shared\Message\MessageTranslator;
 use App\Shared\Workspace\SystemConsole;
 use App\Shared\Workspace\WorkspaceUrls;
 use Psr\Log\LoggerInterface;
@@ -90,7 +91,7 @@ final class PasswordResetController extends AbstractController
     }
 
     #[Route('/password/reset/{token}', name: 'password_reset', requirements: ['token' => '[A-Za-z0-9_-]{43}'], methods: ['GET', 'POST'])]
-    public function reset(string $token, Request $request): Response
+    public function reset(string $token, Request $request, MessageTranslator $messages): Response
     {
         $email = $this->users->openPasswordReset($token)
             ?? throw $this->createNotFoundException('This link to reset the password is no longer valid.');
@@ -103,7 +104,7 @@ final class PasswordResetController extends AbstractController
 
                 return $this->redirectToRoute('app_login', [], Response::HTTP_SEE_OTHER);
             } catch (UserException $e) {
-                $form->get('password')->get('first')->addError(new FormError($e->getMessage()));
+                $form->get('password')->get('first')->addError(new FormError($messages->trans($e->text)));
             }
         }
 

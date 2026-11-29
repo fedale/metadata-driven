@@ -384,9 +384,13 @@ Things that are not obvious from a single file, and that are easy to break.
 - **`composer audit`** clean again (2026-11-28): the user's `composer update` (Symfony 8.1.12-13,
   Doctrine ORM 3.8, DBAL 4.6…), committed with the 2FA, fixed the 32 advisories, among them
   CVE-2026-133759 on the remember-me token provider.
-- **The User module's errors are English only** (`InvalidUser` builds plain sentences, shown as
-  they are on the account page, 2FA and deletion included): moving them to `Message` keys, as the
-  rest of the application does, is an open item.
+- **The User module's errors in the user's language** (asked 2026-11-29): `UserException` carries
+  a `Message` (`$text`, keys under `user.` in `errors.<locale>.yaml`), shown through
+  `MessageTranslator`, injected in the actions that catch one (not the constructors: Contract and
+  Domain stay framework-free, and the layout's work changes those constructors); the refusals of an
+  account's deletion are messages too. Done on branch
+  `user_messages`, in the worktree `../metadata-driven-user-messages` (the layout is being reworked
+  in the main checkout), waiting for the user's review.
 - **SESSION_DSN's TLS** (a security review's finding, 2026-11-28): the sessions' PDO connection
   takes the libpq settings of Doctrine's (`sslmode`, the certificates…); merged into `main`.
 

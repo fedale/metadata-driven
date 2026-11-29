@@ -8,6 +8,7 @@ use App\Module\User\Application\Session\SignedInSession;
 use App\Module\User\Application\TwoFactor\TwoFactorManager;
 use App\Module\User\Contract\Exception\UserException;
 use App\Module\User\Domain\Exception\InvalidUser;
+use App\Shared\Message\MessageTranslator;
 use Endroid\QrCode\Builder\Builder;
 use Endroid\QrCode\Writer\SvgWriter;
 use Symfony\Bundle\FrameworkBundle\Controller\AbstractController;
@@ -43,7 +44,7 @@ final class TwoFactorController extends AbstractController
      */
     #[Route('/account/2fa/setup', name: 'app_account_2fa_setup', methods: ['GET', 'POST'])]
     #[IsGranted('IS_AUTHENTICATED')]
-    public function setup(Request $request): Response
+    public function setup(Request $request, MessageTranslator $messages): Response
     {
         $email = $this->email();
         if ($this->twoFactor->status($email)->enabled) {
@@ -54,7 +55,7 @@ final class TwoFactorController extends AbstractController
             $secret = $this->pendingSecret($session) ?? $this->startSetup($session);
         } catch (UserException $e) {
             // No key to encrypt with, or a setup left too long.
-            $this->addFlash('error', $e->getMessage());
+            $this->addFlash('error', $messages->trans($e->text));
 
             return $this->redirectToRoute('app_account', ['_fragment' => 'two-factor'], Response::HTTP_SEE_OTHER);
         }
@@ -77,7 +78,7 @@ final class TwoFactorController extends AbstractController
 
                 return $this->render('account/two_factor_backup_codes.html.twig', ['codes' => $codes, 'first' => true]);
             } catch (UserException $e) {
-                $error = $e->getMessage();
+                $error = $messages->trans($e->text);
             }
         }
 
@@ -93,12 +94,12 @@ final class TwoFactorController extends AbstractController
     #[Route('/account/2fa/backup-codes', name: 'app_account_2fa_backup_codes', methods: ['POST'])]
     #[IsGranted('IS_AUTHENTICATED')]
     #[IsCsrfTokenValid('submit', tokenKey: '_token')]
-    public function backupCodes(Request $request): Response
+    public function backupCodes(Request $request, MessageTranslator $messages): Response
     {
         try {
             $codes = $this->twoFactor->regenerateBackupCodes($this->email(), $request->getPayload()->getString('password'));
         } catch (UserException $e) {
-            $this->addFlash('error', $e->getMessage());
+            $this->addFlash('error', $messages->trans($e->text));
 
             return $this->redirectToRoute('app_account', ['_fragment' => 'two-factor'], Response::HTTP_SEE_OTHER);
         }
@@ -120,13 +121,13 @@ final class TwoFactorController extends AbstractController
     #[Route('/account/2fa/disable', name: 'app_account_2fa_disable', methods: ['POST'])]
     #[IsGranted('IS_AUTHENTICATED')]
     #[IsCsrfTokenValid('submit', tokenKey: '_token')]
-    public function disable(Request $request): Response
+    public function disable(Request $request, MessageTranslator $messages): Response
     {
         try {
             $this->twoFactor->disable($this->email(), $request->getPayload()->getString('password'));
             $this->addFlash('success', $this->translator->trans('account.two_factor.disabled'));
         } catch (UserException $e) {
-            $this->addFlash('error', $e->getMessage());
+            $this->addFlash('error', $messages->trans($e->text));
         }
 
         return $this->redirectToRoute('app_account', ['_fragment' => 'two-factor'], Response::HTTP_SEE_OTHER);
