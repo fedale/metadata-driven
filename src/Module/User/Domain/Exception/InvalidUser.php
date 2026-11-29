@@ -5,22 +5,28 @@ declare(strict_types=1);
 namespace App\Module\User\Domain\Exception;
 
 use App\Module\User\Contract\Exception\UserException;
+use App\Shared\Message\Message;
+use App\Shared\Message\MessageList;
 
+/**
+ * The accounts' refusals, each a Message (key, English text, parameters): translated by key in
+ * translations/errors.<locale>.yaml, under "user".
+ */
 final class InvalidUser extends UserException
 {
     public static function invalidEmail(string $email): self
     {
-        return new self(\sprintf('"%s" is not a valid email address.', $email));
+        return new self(new Message('user.invalid_email', '"%email%" is not a valid email address.', ['email' => $email]));
     }
 
     public static function emailTaken(string $email): self
     {
-        return new self(\sprintf('A user with the email "%s" already exists.', $email));
+        return new self(new Message('user.email_taken', 'A user with the email "%email%" already exists.', ['email' => $email]));
     }
 
     public static function passwordTooShort(int $minLength): self
     {
-        return new self(\sprintf('The password must have at least %d characters.', $minLength));
+        return new self(new Message('user.password_too_short', 'The password must have at least %length% characters.', ['length' => $minLength]));
     }
 
     /**
@@ -28,7 +34,7 @@ final class InvalidUser extends UserException
      */
     public static function unknownLocale(string $locale, array $enabled): self
     {
-        return new self(\sprintf('"%s" is no language of the application (%s).', $locale, implode(', ', $enabled)));
+        return new self(new Message('user.unknown_locale', '"%locale%" is no language of the application (%locales%).', ['locale' => $locale, 'locales' => implode(', ', $enabled)]));
     }
 
     /**
@@ -36,74 +42,74 @@ final class InvalidUser extends UserException
      */
     public static function unknownTheme(string $theme, array $themes): self
     {
-        return new self(\sprintf('"%s" is no theme of the application (%s).', $theme, implode(', ', $themes)));
+        return new self(new Message('user.unknown_theme', '"%theme%" is no theme of the application (%themes%).', ['theme' => $theme, 'themes' => implode(', ', $themes)]));
     }
 
     public static function unreadablePhoto(): self
     {
-        return new self('This image cannot be read: send a JPEG, PNG or WebP picture.');
+        return new self(new Message('user.unreadable_photo', 'This image cannot be read: send a JPEG, PNG or WebP picture.'));
     }
 
     public static function twoFactorUnavailable(): self
     {
-        return new self('Two-factor authentication is not available: SECURITY_TOTP_KEY is not set.');
+        return new self(new Message('user.two_factor.unavailable', 'Two-factor authentication is not available: SECURITY_TOTP_KEY is not set.'));
     }
 
     public static function wrongTwoFactorCode(): self
     {
-        return new self('This is not the code your app shows now: try the next one.');
+        return new self(new Message('user.two_factor.wrong_code', 'This is not the code your app shows now: try the next one.'));
     }
 
     public static function twoFactorSetupExpired(): self
     {
-        return new self('Turning two-factor authentication on took too long: start again.');
+        return new self(new Message('user.two_factor.setup_expired', 'Turning two-factor authentication on took too long: start again.'));
     }
 
     public static function deletionEmailMismatch(): self
     {
-        return new self('Type the email of your account exactly, to confirm.');
+        return new self(new Message('user.deletion.email_mismatch', 'Type the email of your account exactly, to confirm.'));
     }
 
     /**
-     * @param list<string> $reasons
+     * @param list<Message> $reasons
      */
     public static function cannotDelete(array $reasons): self
     {
-        return new self('The account cannot be deleted. '.implode(' ', $reasons));
+        return new self(new Message('user.deletion.refused', 'The account cannot be deleted. %reasons%', ['reasons' => new MessageList($reasons, ' ')]));
     }
 
     public static function wrongPassword(): self
     {
-        return new self('This is not the password of the account.');
+        return new self(new Message('user.wrong_password', 'This is not the password of the account.'));
     }
 
     public static function tooManyTries(): self
     {
-        return new self('Too many tries with this account\'s password: wait a quarter of an hour.');
+        return new self(new Message('user.too_many_tries', 'Too many tries with this account\'s password: wait a quarter of an hour.'));
     }
 
     public static function alreadyMember(string $email): self
     {
-        return new self(\sprintf('%s is a member already.', $email));
+        return new self(new Message('user.already_member', '%email% is a member already.', ['email' => $email]));
     }
 
     public static function invitedByAnother(string $email, string $inviter): self
     {
-        return new self(\sprintf('%s has an invitation pending, invited by %s: revoke it first.', $email, $inviter));
+        return new self(new Message('user.invited_by_another', '%email% has an invitation pending, invited by %inviter%: revoke it first.', ['email' => $email, 'inviter' => $inviter]));
     }
 
     public static function invitationNotFound(): self
     {
-        return new self('This invitation is no longer valid: ask for another one.');
+        return new self(new Message('user.invitation_not_found', 'This invitation is no longer valid: ask for another one.'));
     }
 
     public static function passwordResetNotFound(): self
     {
-        return new self('This link to reset the password is no longer valid: ask for another one.');
+        return new self(new Message('user.password_reset_not_found', 'This link to reset the password is no longer valid: ask for another one.'));
     }
 
     public static function notFound(string $email): self
     {
-        return new self(\sprintf('No user has the email "%s".', $email));
+        return new self(new Message('user.not_found', 'No user has the email "%email%".', ['email' => $email]));
     }
 }

@@ -539,6 +539,30 @@ schema:
         rule: 'La regola %name% agisce su di essa, e si romperebbe: eliminala prima.'
         trigger: 'Il trigger %name% agisce su di essa, e si romperebbe: eliminalo prima.'
         view: 'La vista %name% la legge, e si romperebbe: eliminala prima.'
+user:
+    already_member: '%email% è già un membro.'
+    deletion:
+        email_mismatch: "Scrivi esattamente l'email del tuo account, per confermare."
+        only_super_admin: "È l'unico super admin del workspace \"%workspace%\": dai prima il ruolo a qualcun altro."
+        only_system_admin: "È l'unico system admin: nominane prima un altro (system:admin grant)."
+        refused: "L'account non può essere eliminato. %reasons%"
+    email_taken: 'Esiste già un utente con l''email "%email%".'
+    invalid_email: '"%email%" non è un indirizzo email valido.'
+    invitation_not_found: "Questo invito non è più valido: chiedine un altro."
+    invited_by_another: "%email% ha un invito in sospeso, inviato da %inviter%: revocalo prima."
+    not_a_member: '%email% non è un membro attivo di questo workspace.'
+    not_found: 'Nessun utente ha l''email "%email%".'
+    password_reset_not_found: "Questo link per reimpostare la password non è più valido: chiedine un altro."
+    password_too_short: 'La password deve avere almeno %length% caratteri.'
+    too_many_tries: "Troppi tentativi con la password di questo account: aspetta un quarto d'ora."
+    two_factor:
+        setup_expired: "L'attivazione dell'autenticazione a due fattori ha richiesto troppo tempo: ricomincia."
+        unavailable: "L'autenticazione a due fattori non è disponibile: SECURITY_TOTP_KEY non è impostata."
+        wrong_code: "Questo non è il codice che l'app mostra ora: prova il prossimo."
+    unknown_locale: '"%locale%" non è una lingua dell''applicazione (%locales%).'
+    unknown_theme: '"%theme%" non è un tema dell''applicazione (%themes%).'
+    unreadable_photo: "Questa immagine non si può leggere: invia una foto JPEG, PNG o WebP."
+    wrong_password: 'Questa non è la password dell''account.'
 workflow:
     answer:
         not_an_option: 'Uno tra %options%.'

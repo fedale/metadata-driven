@@ -15,6 +15,7 @@ use App\Module\User\Application\TwoFactor\TwoFactorManager;
 use App\Module\User\Contract\Dto\Profile;
 use App\Module\User\Contract\Exception\UserException;
 use App\Module\User\Contract\UserManagerInterface;
+use App\Shared\Message\MessageTranslator;
 use App\Shared\Workspace\Workspaces;
 use Symfony\Bundle\FrameworkBundle\Controller\AbstractController;
 use Symfony\Bundle\SecurityBundle\Security;
@@ -72,7 +73,7 @@ final class AccountController extends AbstractController
 
     #[Route('/account', name: 'app_account', methods: ['GET', 'POST'])]
     #[IsGranted('IS_AUTHENTICATED')]
-    public function show(Request $request): Response
+    public function show(Request $request, MessageTranslator $messages): Response
     {
         $email = $this->getUser()?->getUserIdentifier() ?? '';
         $profile = $this->users->profile($email);
@@ -103,7 +104,7 @@ final class AccountController extends AbstractController
 
                 return $this->signedInAgain($email);
             } catch (UserException $e) {
-                $profileForm->get('photo')->addError(new FormError($e->getMessage()));
+                $profileForm->get('photo')->addError(new FormError($messages->trans($e->text)));
             }
         }
 
@@ -152,7 +153,7 @@ final class AccountController extends AbstractController
 
                 return $this->signedInAgain($email);
             } catch (UserException $e) {
-                $password->get('current')->addError(new FormError($e->getMessage()));
+                $password->get('current')->addError(new FormError($messages->trans($e->text)));
             }
         }
 
@@ -175,7 +176,7 @@ final class AccountController extends AbstractController
      */
     #[Route('/account/delete', name: 'app_account_delete', methods: ['GET', 'POST'])]
     #[IsGranted('IS_AUTHENTICATED')]
-    public function delete(Request $request): Response
+    public function delete(Request $request, MessageTranslator $messages): Response
     {
         $email = $this->getUser()?->getUserIdentifier() ?? '';
         $error = null;
@@ -186,7 +187,7 @@ final class AccountController extends AbstractController
             try {
                 $this->deletion->deleteOwn($email, $request->getPayload()->getString('email'), $request->getPayload()->getString('password'));
             } catch (UserException $e) {
-                $error = $e->getMessage();
+                $error = $messages->trans($e->text);
             }
             if (null === $error) {
                 $response = $this->security->logout(false) ?? $this->redirectToRoute('app_login');
@@ -265,13 +266,13 @@ final class AccountController extends AbstractController
     #[Route('/account/locale', name: 'app_account_locale', methods: ['POST'])]
     #[IsGranted('IS_AUTHENTICATED')]
     #[IsCsrfTokenValid('submit', tokenKey: '_token')]
-    public function locale(Request $request): Response
+    public function locale(Request $request, MessageTranslator $messages): Response
     {
         $locale = $request->getPayload()->getString('locale');
         try {
             $this->users->changeLocale($this->getUser()?->getUserIdentifier() ?? '', '' === $locale ? null : $locale);
         } catch (UserException $e) {
-            $this->addFlash('error', $e->getMessage());
+            $this->addFlash('error', $messages->trans($e->text));
         }
 
         return $this->redirect($this->backTo($request), Response::HTTP_SEE_OTHER);
@@ -284,13 +285,13 @@ final class AccountController extends AbstractController
     #[Route('/account/theme', name: 'app_account_theme', methods: ['POST'])]
     #[IsGranted('IS_AUTHENTICATED')]
     #[IsCsrfTokenValid('submit', tokenKey: '_token')]
-    public function theme(Request $request): Response
+    public function theme(Request $request, MessageTranslator $messages): Response
     {
         $theme = $request->getPayload()->getString('theme');
         try {
             $this->users->changeTheme($this->getUser()?->getUserIdentifier() ?? '', '' === $theme ? null : $theme);
         } catch (UserException $e) {
-            return new Response($e->getMessage(), Response::HTTP_UNPROCESSABLE_ENTITY);
+            return new Response($messages->trans($e->text), Response::HTTP_UNPROCESSABLE_ENTITY);
         }
 
         return self::withThemeCookie(new Response(status: Response::HTTP_NO_CONTENT), '' === $theme ? null : $theme);

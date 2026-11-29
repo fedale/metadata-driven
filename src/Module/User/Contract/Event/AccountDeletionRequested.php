@@ -4,6 +4,8 @@ declare(strict_types=1);
 
 namespace App\Module\User\Contract\Event;
 
+use App\Shared\Message\Message;
+
 /**
  * An account is about to be deleted (docs/access.md, "Deleting your account"): a module that would
  * be left without someone it needs refuses here, with the reason the account reads (the only super
@@ -11,7 +13,7 @@ namespace App\Module\User\Contract\Event;
  */
 final class AccountDeletionRequested
 {
-    /** @var list<string> */
+    /** @var list<Message> */
     private array $refusals = [];
 
     public function __construct(
@@ -20,13 +22,16 @@ final class AccountDeletionRequested
     ) {
     }
 
-    public function refuse(string $reason): void
+    /**
+     * The reason, as the account reads it, in its language (translations/errors.<locale>.yaml).
+     */
+    public function refuse(Message $reason): void
     {
         $this->refusals[] = $reason;
     }
 
     /**
-     * @return list<string>
+     * @return list<Message>
      */
     public function refusals(): array
     {

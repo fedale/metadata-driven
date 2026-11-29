@@ -16,6 +16,7 @@ use App\Module\User\Domain\Repository\UserRepository;
 use App\Shared\Mail\Mail;
 use App\Shared\Mail\Mailer;
 use App\Shared\Mail\MailNotSent;
+use App\Shared\Message\Message;
 use App\Shared\Workspace\WorkspaceSessions;
 use Psr\Log\LoggerInterface;
 use Symfony\Component\PasswordHasher\Hasher\PasswordHasherFactoryInterface;
@@ -87,7 +88,7 @@ final class AccountDeletion
 
         $request = new AccountDeletionRequested($email, $userId);
         if ($user->isSystemAdmin() && 1 === \count($this->users->systemAdmins())) {
-            $request->refuse('It is the only system admin: make another one first (system:admin grant).');
+            $request->refuse(new Message('user.deletion.only_system_admin', 'It is the only system admin: make another one first (system:admin grant).'));
         }
         $this->events->dispatch($request);
         if ([] !== $request->refusals()) {

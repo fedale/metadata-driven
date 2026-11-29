@@ -13,6 +13,7 @@ use App\Module\User\Contract\Exception\UserException;
 use App\Module\User\Contract\UserManagerInterface;
 use App\Module\Workflow\Contract\WorkflowUsageInterface;
 use App\Shared\Mail\MailNotSent;
+use App\Shared\Message\MessageTranslator;
 use App\Shared\Workspace\Plan;
 use App\Shared\Workspace\Plans;
 use App\Shared\Workspace\Workspace;
@@ -76,7 +77,7 @@ final class ConsoleController extends AbstractController
     }
 
     #[Route('/workspaces/new', name: 'workspace_new', methods: ['GET', 'POST'])]
-    public function new(Request $request): Response
+    public function new(Request $request, MessageTranslator $messages): Response
     {
         $form = $this->forms->createNamedBuilder('new_workspace', FormType::class)
             ->add('slug', TextType::class, ['label' => 'console.slug', 'help' => 'console.slug_help'])
@@ -96,7 +97,7 @@ final class ConsoleController extends AbstractController
                 $this->log('created workspace', $workspace);
                 $email = self::text($form, 'admin_email');
                 if ('' !== $email) {
-                    $this->inviteAdmin($workspace, $email, $request);
+                    $this->inviteAdmin($workspace, $email, $request, $messages);
                 }
                 // The system admin's workflows run on it, once the response is sent.
                 $this->events->dispatch(new WorkspaceCreated($workspace));
@@ -196,12 +197,12 @@ final class ConsoleController extends AbstractController
     }
 
     #[Route('/workspaces/{slug}/invite', name: 'workspace_invite', methods: ['POST'])]
-    public function invite(string $slug, Request $request): Response
+    public function invite(string $slug, Request $request, MessageTranslator $messages): Response
     {
         $workspace = $this->workspaceOr404($slug);
         $form = $this->inviteForm($workspace)->handleRequest($request);
         if ($form->isSubmitted() && $form->isValid()) {
-            $this->inviteAdmin($workspace, self::text($form, 'email'), $request);
+            $this->inviteAdmin($workspace, self::text($form, 'email'), $request, $messages);
         }
 
         return $this->redirectToRoute('console_workspace_show', ['slug' => $workspace->slug], Response::HTTP_SEE_OTHER);
@@ -247,7 +248,7 @@ final class ConsoleController extends AbstractController
     /**
      * An admin of the workspace, invited: they hold its super admin role once they accept.
      */
-    private function inviteAdmin(Workspace $workspace, string $email, Request $request): void
+    private function inviteAdmin(Workspace $workspace, string $email, Request $request, MessageTranslator $messages): void
     {
         $email = $this->users->canonicalEmail($email) ?? mb_strtolower(trim($email));
         if (!$this->invitationMail->allow($this->systemAdmin())) {
@@ -259,7 +260,7 @@ final class ConsoleController extends AbstractController
             // The system admin is above every admin: their invitation replaces a pending one.
             $token = $this->users->invite($email, $workspace->id, $this->systemAdmin(), true, true);
         } catch (UserException $e) {
-            $this->addFlash('error', $e->getMessage());
+            $this->addFlash('error', $messages->trans($e->text));
 
             return;
         }
