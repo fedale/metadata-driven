@@ -388,9 +388,9 @@ Things that are not obvious from a single file, and that are easy to break.
   a `Message` (`$text`, keys under `user.` in `errors.<locale>.yaml`), shown through
   `MessageTranslator`, injected in the actions that catch one (not the constructors: Contract and
   Domain stay framework-free, and the layout's work changes those constructors); the refusals of an
-  account's deletion are messages too. Done on branch
-  `user_messages`, in the worktree `../metadata-driven-user-messages` (the layout is being reworked
-  in the main checkout), waiting for the user's review.
+  account's deletion are messages too. Built in the worktree
+  `../metadata-driven-user-messages` (removed) while the layout was reworked in the main checkout,
+  rebased on it and merged into `main` on 2026-11-29.
 - **SESSION_DSN's TLS** (a security review's finding, 2026-11-28): the sessions' PDO connection
   takes the libpq settings of Doctrine's (`sslmode`, the certificates…); merged into `main`.
 
