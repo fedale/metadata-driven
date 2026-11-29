@@ -46,7 +46,8 @@ final class AccountDeletionTest extends WebTestCase
         self::signIn($this->client, $this->email);
 
         $this->client->request('GET', '/account');
-        self::assertSelectorTextContains('#danger-zone', 'Danger zone');
+        self::assertSelectorTextContains('#danger-zone h2', 'Danger zone');
+        self::assertSelectorTextContains('#danger-zone .md-danger-zone h3', 'Delete account');
         self::assertSelectorExists('#danger-zone a[href="/account/delete"]');
         self::assertSelectorExists(\sprintf('#danger-zone[data-account-delete-email-value="%s"] dialog form[action="/account/delete"]', $this->email));
         // Without JavaScript, the same form on a page of its own.

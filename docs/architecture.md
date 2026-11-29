@@ -289,7 +289,7 @@ Where the choice is kept:
   next to the language (`locale`) and the notifications choice (`notify_by_email`): the
   account's preferences, the same in every browser and every workspace. The account menu saves
   it in the background (`POST /account/theme`, `""` for the system's); **My account** >
-  **Appearance** sets it too. `SecurityUser` carries it, reloaded on every request, like the
+  **Preferences** > **Theme** sets it too, in the background as well. `SecurityUser` carries it, reloaded on every request, like the
   language.
 - **In the browser**, the `md_theme` cookie (a year): for the pages before signing in (the
   sign-in page, the forgotten password), where there's no profile to read. The toggle and the

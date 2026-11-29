@@ -4,7 +4,7 @@ Internal notes for whoever (human or agent) picks the work up, on any machine. R
 starting a task; update it in the same branch whenever a decision is taken, a feature lands or the
 work queue changes. The user-facing documentation is in [../README.md](../README.md).
 
-Last updated: 2026-11-28.
+Last updated: 2026-11-29.
 
 ## Setting up on a new machine
 
@@ -372,6 +372,15 @@ Things that are not obvious from a single file, and that are easy to break.
   `POST /account/locale` (not a `_locale` route parameter), colours from the `--gv-*` tokens
   (`account/_menu.html.twig`, `user-menu` and `theme-toggle#choose` controllers). Merged into
   `main` on 2026-11-28.
+- **The account page reorganized** (asked 2026-11-29, with a mock-up, "account-A"): a menu of
+  the sections on the side (scroll-spy), one row per setting (title and description, then the
+  controls), built with the existing `gv-*` / `md-*` components rather than the mock-up's markup.
+  Same routes; three changes of logic, asked by the layout: the photo and the name are one form
+  (`profile[photo]`, one **Save profile**; a refused photo saves nothing), the theme and the
+  notifications save themselves (`autosave` controller; an `X-Requested-With: XMLHttpRequest`
+  POST gets a 204 and no flash), and the 2FA actions ask for the password in a dialog
+  (`confirm-dialog`, rendered open in the flow without JavaScript). "Danger zone" stays as the
+  heading above the red box (the user's call). Merged into `main` on 2026-11-29.
 - **`composer audit`** clean again (2026-11-28): the user's `composer update` (Symfony 8.1.12-13,
   Doctrine ORM 3.8, DBAL 4.6…), committed with the 2FA, fixed the 32 advisories, among them
   CVE-2026-133759 on the remember-me token provider.

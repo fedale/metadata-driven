@@ -12,6 +12,8 @@ import { removeCsrfToken } from './csrf_protection_controller.js';
  *   - choose: the light / dark / system choice of the account menu, a form whose submit buttons
  *     carry the theme ("" for the system's). The submitter is marked pressed, and the choice is
  *     also saved in the profile, in the background, so that it follows the user to other browsers.
+ *   - pick: the radios of the same choice on the account page, whose form saves itself (autosave
+ *     controller): the page switches at once, and the account menu marks the theme picked.
  *
  * The csrf-protection listener (capture phase) has turned a form's token into a double-submit
  * cookie by the time this runs.
@@ -44,6 +46,17 @@ export default class extends Controller {
             button.setAttribute('aria-pressed', String(button === submitter));
         });
         this.save(new FormData(this.element, submitter));
+    }
+
+    pick(event) {
+        const radio = event.target;
+        if (!(radio instanceof HTMLInputElement) || 'radio' !== radio.type) {
+            return;
+        }
+        this.apply(radio.value);
+        document.querySelectorAll('.md-user-menu button[name="theme"]').forEach((button) => {
+            button.setAttribute('aria-pressed', String(button.value === radio.value));
+        });
     }
 
     current() {

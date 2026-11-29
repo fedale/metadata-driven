@@ -48,7 +48,7 @@ final class AccountPhotoTest extends WebTestCase
         $this->upload($this->image(400, 300, 'png'));
         self::assertResponseRedirects('/account', 303);
         $crawler = $this->client->followRedirect();
-        self::assertSelectorTextContains('.md-flash--success', 'Photo saved.');
+        self::assertSelectorTextContains('.md-flash--success', 'Profile saved.');
 
         $small = (string) $crawler->filter('.md-topbar img.md-avatar')->attr('src');
         $large = (string) $crawler->filter('.md-account__header img.md-avatar')->attr('src');
@@ -75,13 +75,42 @@ final class AccountPhotoTest extends WebTestCase
         self::assertResponseStatusCodeSame(404, 'The old photo is gone.');
 
         $this->client->request('GET', '/account');
-        $this->client->submitForm('Remove the photo');
+        $this->client->submitForm('Remove');
         self::assertResponseRedirects('/account', 303);
         $this->client->followRedirect();
         self::assertSelectorExists('.md-account__header .md-avatar--initials');
         self::assertSelectorTextContains('.md-account__header .md-avatar--initials', 'AL');
         $this->client->request('GET', $second);
         self::assertResponseStatusCodeSame(404);
+    }
+
+    public function testThePhotoAndTheNameAreSavedTogether(): void
+    {
+        $crawler = $this->client->request('GET', '/account');
+        $form = $crawler->selectButton('Save profile')->form(['profile[first_name]' => 'Ada', 'profile[last_name]' => 'Byron']);
+        $field = $form['profile[photo]'];
+        self::assertInstanceOf(FileFormField::class, $field);
+        $field->upload($this->image(200, 200, 'png'));
+        $this->client->submit($form);
+        self::assertResponseRedirects('/account', 303);
+
+        $profile = self::getContainer()->get(UserManagerInterface::class)->profile('admin@example.com');
+        self::assertNotNull($profile->photo);
+        self::assertSame(['Ada', 'Byron'], [$profile->firstName, $profile->lastName]);
+    }
+
+    public function testARefusedPhotoLeavesTheNameUnsaved(): void
+    {
+        $crawler = $this->client->request('GET', '/account');
+        $form = $crawler->selectButton('Save profile')->form(['profile[first_name]' => 'Grace']);
+        $field = $form['profile[photo]'];
+        self::assertInstanceOf(FileFormField::class, $field);
+        $field->upload($this->file('txt', 'not a picture at all'));
+        $this->client->submit($form);
+        self::assertResponseStatusCodeSame(422);
+        self::assertInputValueSame('profile[first_name]', 'Grace', 'What was typed stays on the page.');
+
+        self::assertNotSame('Grace', self::getContainer()->get(UserManagerInterface::class)->profile('admin@example.com')->firstName);
     }
 
     public function testRefusesWhatIsNoPicture(): void
@@ -113,8 +142,8 @@ final class AccountPhotoTest extends WebTestCase
     private function upload(string $path): void
     {
         $crawler = $this->client->request('GET', '/account');
-        $form = $crawler->selectButton('Upload')->form();
-        $field = $form['photo[file]'];
+        $form = $crawler->selectButton('Save profile')->form();
+        $field = $form['profile[photo]'];
         self::assertInstanceOf(FileFormField::class, $field);
         $field->upload($path);
         $this->client->submit($form);

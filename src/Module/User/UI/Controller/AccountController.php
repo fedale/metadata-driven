@@ -39,12 +39,12 @@ use Symfony\Component\Security\Core\User\UserProviderInterface;
 use Symfony\Component\Security\Http\Attribute\IsCsrfTokenValid;
 use Symfony\Component\Security\Http\Attribute\IsGranted;
 use Symfony\Component\Validator\Constraints\Image;
-use Symfony\Component\Validator\Constraints\NotNull;
 use Symfony\Contracts\Translation\TranslatorInterface;
 
 /**
- * The signed-in user's own account: their name, their photo, their password, the language and the colour
- * theme of the application, and their sessions, any of which but this one they can sign out.
+ * The signed-in user's own account: their profile (photo and name), their preferences (theme and
+ * notifications, saved as they change), their password and second factor, their sessions, any of
+ * which but this one they can sign out, and the deletion of the account.
  * Accounts are global: the same page in every workspace, and on the console.
  */
 final class AccountController extends AbstractController
@@ -77,39 +77,33 @@ final class AccountController extends AbstractController
         $email = $this->getUser()?->getUserIdentifier() ?? '';
         $profile = $this->users->profile($email);
 
-        $name = $this->forms->createNamedBuilder('profile', FormType::class, ['first_name' => $profile->firstName, 'last_name' => $profile->lastName])
+        // The photo and the name, in one form: a photo chosen is saved first, and a refused one
+        // leaves the name unsaved too, so that nothing of the form is lost.
+        $profileForm = $this->forms->createNamedBuilder('profile', FormType::class, ['first_name' => $profile->firstName, 'last_name' => $profile->lastName])
+            ->add('photo', FileType::class, [
+                'label' => 'account.photo.file',
+                'required' => false,
+                'attr' => ['accept' => 'image/jpeg,image/png,image/webp'],
+                'constraints' => [
+                    new Image(maxSize: '5M', mimeTypes: ['image/jpeg', 'image/png', 'image/webp'], mimeTypesMessage: 'account_photo.wrong_type'),
+                ],
+            ])
             ->add('first_name', TextType::class, ['label' => 'account.first_name', 'required' => false])
             ->add('last_name', TextType::class, ['label' => 'account.last_name', 'required' => false])
             ->getForm()
             ->handleRequest($request);
-        if ($name->isSubmitted() && $name->isValid()) {
-            $this->users->rename($email, self::nullable($name, 'first_name'), self::nullable($name, 'last_name'));
-            $this->addFlash('success', $this->translator->trans('account.renamed'));
-
-            return $this->signedInAgain($email);
-        }
-
-        $photo = $this->forms->createNamedBuilder('photo', FormType::class)
-            ->add('file', FileType::class, [
-                'label' => 'account.photo.file',
-                'help' => 'account.photo.help',
-                'attr' => ['accept' => 'image/jpeg,image/png,image/webp'],
-                'constraints' => [
-                    new NotNull(),
-                    new Image(maxSize: '5M', mimeTypes: ['image/jpeg', 'image/png', 'image/webp'], mimeTypesMessage: 'account_photo.wrong_type'),
-                ],
-            ])
-            ->getForm()
-            ->handleRequest($request);
-        if ($photo->isSubmitted() && $photo->isValid()) {
-            $file = $photo->get('file')->getData();
+        if ($profileForm->isSubmitted() && $profileForm->isValid()) {
+            $file = $profileForm->get('photo')->getData();
             try {
-                $this->users->changePhoto($email, $file instanceof UploadedFile ? $file->getPathname() : '');
-                $this->addFlash('success', $this->translator->trans('account.photo.saved'));
+                if ($file instanceof UploadedFile) {
+                    $this->users->changePhoto($email, $file->getPathname());
+                }
+                $this->users->rename($email, self::nullable($profileForm, 'first_name'), self::nullable($profileForm, 'last_name'));
+                $this->addFlash('success', $this->translator->trans('account.profile_saved'));
 
-                return $this->redirectToRoute('app_account', [], Response::HTTP_SEE_OTHER);
+                return $this->signedInAgain($email);
             } catch (UserException $e) {
-                $photo->get('file')->addError(new FormError($e->getMessage()));
+                $profileForm->get('photo')->addError(new FormError($e->getMessage()));
             }
         }
 
@@ -119,9 +113,8 @@ final class AccountController extends AbstractController
             ->handleRequest($request);
         if ($notifications->isSubmitted() && $notifications->isValid()) {
             $this->users->chooseNotificationsByEmail($email, true === $notifications->get('by_email')->getData());
-            $this->addFlash('success', $this->translator->trans('account.notifications_saved'));
 
-            return $this->redirectToRoute('app_account', [], Response::HTTP_SEE_OTHER);
+            return $this->saved($request, 'account.notifications_saved');
         }
 
         $appearance = $this->forms->createNamedBuilder('appearance', FormType::class, ['theme' => $profile->theme ?? ''])
@@ -138,9 +131,8 @@ final class AccountController extends AbstractController
         if ($appearance->isSubmitted() && $appearance->isValid()) {
             $theme = self::nullable($appearance, 'theme');
             $this->users->changeTheme($email, $theme);
-            $this->addFlash('success', $this->translator->trans('account.theme_saved'));
 
-            return self::withThemeCookie($this->redirectToRoute('app_account', [], Response::HTTP_SEE_OTHER), $theme);
+            return self::withThemeCookie($this->saved($request, 'account.theme_saved'), $theme);
         }
 
         $password = $this->forms->createNamedBuilder('password', FormType::class)
@@ -167,14 +159,13 @@ final class AccountController extends AbstractController
         return $this->render('account/show.html.twig', [
             'email' => $profile->email,
             'profile' => $profile,
-            'name_form' => $name->createView(),
-            'photo_form' => $photo->createView(),
+            'profile_form' => $profileForm->createView(),
             'notifications_form' => $notifications->createView(),
             'appearance_form' => $appearance->createView(),
             'password_form' => $password->createView(),
             'sessions' => $this->sessionRows(),
             'two_factor' => $this->twoFactor->status($email),
-        ], new Response(status: ($name->isSubmitted() || $photo->isSubmitted() || $notifications->isSubmitted() || $appearance->isSubmitted() || $password->isSubmitted()) ? Response::HTTP_UNPROCESSABLE_ENTITY : Response::HTTP_OK));
+        ], new Response(status: ($profileForm->isSubmitted() || $notifications->isSubmitted() || $appearance->isSubmitted() || $password->isSubmitted()) ? Response::HTTP_UNPROCESSABLE_ENTITY : Response::HTTP_OK));
     }
 
     /**
@@ -303,6 +294,21 @@ final class AccountController extends AbstractController
         }
 
         return self::withThemeCookie(new Response(status: Response::HTTP_NO_CONTENT), '' === $theme ? null : $theme);
+    }
+
+    /**
+     * A preference saved. The page saves them in the background as they change (autosave Stimulus
+     * controller, an XMLHttpRequest-marked fetch), and shows "Saved" by itself: no flash, no page.
+     * Without JavaScript the form is sent with its button, and the page comes back with a flash.
+     */
+    private function saved(Request $request, string $message): Response
+    {
+        if ($request->isXmlHttpRequest()) {
+            return new Response(status: Response::HTTP_NO_CONTENT);
+        }
+        $this->addFlash('success', $this->translator->trans($message));
+
+        return $this->redirectToRoute('app_account', [], Response::HTTP_SEE_OTHER);
     }
 
     /**

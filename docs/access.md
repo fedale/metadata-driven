@@ -59,13 +59,15 @@ without it the page says it is not available.
   is complete, its [session](#sessions) registered and its "keep me signed in" cookie made, only
   once the code is right. Five codes every five minutes per account, then it waits; a code is used
   once, even within its 30 seconds. **Cancel** signs out.
-- **Don't ask again on this device for 30 days**: a trusted device skips the code. **Forget the
-  trusted devices** on the account page, or a new password, asks on all of them again.
+- **Don't ask again on this device for 30 days**: a trusted device skips the code. **Trusted
+  devices → Forget them all** on the account page, or a new password, asks on all of them again.
 - A "keep me signed in" cookie signs in without a code (it was given at the sign-in that made it);
   so does the account page signing a session in again after it saved a name or a password.
 - With [one session per account](#one-session-per-account), the dialog comes after the password,
   then the code; the other sessions are signed out once the code is right.
-- **Make new backup codes** (the old ones stop working) and **Turn it off** ask for the password.
+- **Make new backup codes** (the old ones stop working) and **Turn it off** ask for the password,
+  in a dialog (without JavaScript, the two forms show on the page). The page shows the state
+  (**On** / **Off**), since when, and the backup codes left.
 - **A lost phone and lost backup codes**: a system admin runs `user:2fa:disable <email>`
   ([Console](console.md#user2fadisable)); the password alone then signs in.
 - The app's key is kept in `core.app_user`, encrypted with `SECURITY_TOTP_KEY` (sodium). Without
@@ -75,7 +77,7 @@ without it the page says it is not available.
 
 ### Deleting your account
 
-At the bottom of the account page, **Danger zone** → **Delete account** opens a dialog: "This action
+At the bottom of the account page, under **Danger zone**, a red box: **Delete account…** opens a dialog: "This action
 cannot be undone". Its **Delete account** button stays disabled until the account's email is typed
 (any case); the password is asked too (a session left open on a shared computer is not enough).
 Without JavaScript, the same form is a page of its own, `/account/delete`.
@@ -215,21 +217,33 @@ permission is needed. Both are kept in the profile (`core.app_user_profile`, col
 Every signed-in user, in any workspace and on the console, reaches their account from the account
 menu, opened by their avatar at the right end of the top bar. The menu shows their name and address,
 **Profile** (this page) and **Settings** (this page, from **Notifications** down), the language
-(**EN / IT**), the theme (**Light / Dark / System**, saved at once) and **Sign out**. The page:
+(**EN / IT**), the theme (**Light / Dark / System**, saved at once) and **Sign out**.
 
-- **Name**: first and last name, the name shown everywhere (accounts are global: every workspace
-  sees the change).
-- **Photo**: a JPEG, PNG or WebP picture, 5 MB at most, cropped to a centred square (and turned
-  upright, as a phone's photo says); shown in the top bar, on the members page and here. **Remove
-  the photo** goes back to the initials of the name. Kept as two WebP squares (256 and 64 pixels),
-  not the original, in the `account_photos` storage; served to the signed-in only, at an address
-  that changes with the photo.
-- **Notifications**: **Also by email** sends every [notification](notifications.md) of every
-  workspace to your email too, not only to the bell (off by default).
-- **Appearance**: the theme, **System** (the light or dark setting of the device, the default),
-  **Light** or **Dark**. The button of the top bar sets Light or Dark too; only here does it go
-  back to System.
-- **Password**: the current one, then the new one twice (12 characters at least). Five wrong
+The page has a menu of its sections on the left (above them on a narrow screen), **Profile**,
+**Preferences**, **Security**, **Your sessions** and **Delete account**, which marks the one being
+read as the page scrolls. Each setting is a row: its title and description, then its controls
+(one below the other on a narrow screen).
+
+- **Profile**, saved together by **Save profile**:
+  - **Photo**: **Upload a new one** picks a JPEG, PNG or WebP picture, 5 MB at most, shown at once
+    in place of the current one; saved with the profile, cropped to a centred square (and turned
+    upright, as a phone's photo says); shown in the top bar, on the members page and here. A
+    picture refused leaves the name unsaved too (the page keeps what was typed). **Remove** goes
+    back to the initials of the name, at once. Kept as two WebP squares (256 and 64 pixels), not
+    the original, in the `account_photos` storage; served to the signed-in only, at an address
+    that changes with the photo.
+  - **Name**: first and last name, the name shown everywhere (accounts are global: every workspace
+    sees the change).
+- **Preferences**, saved as they change, with a short "Saved" (without JavaScript, each has its
+  **Save** button):
+  - **Theme**: **System** (the light or dark setting of the device, the default), **Light** or
+    **Dark**; the page switches at once. The account menu of the top bar sets it too.
+  - **Notifications**: **Also by email** sends every [notification](notifications.md) of every
+    workspace to your email too, not only to the bell (off by default).
+- **Security**: the password, [two-factor authentication](#two-factor-authentication) and, while
+  it is on, the trusted devices.
+- **Password**: **Change password** opens its form: the current one, then the new one twice (12
+  characters at least). Five wrong
   current passwords a quarter of an hour, then it waits: a session left open is no way to guess
   it. Changing it ends every other session of the account, on other devices and in other workspaces,
   and its "keep me signed in" cookies; this one goes on.
