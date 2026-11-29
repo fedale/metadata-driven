@@ -69,8 +69,9 @@ final class AccountSessionsTest extends WebTestCase
         $this->browser('phone');
         $this->signInWithPassword();
 
-        $this->client->request('GET', '/account');
-        $this->client->submitForm('Sign out');
+        $crawler = $this->client->request('GET', '/account');
+        // The row's button: "Sign out all other sessions", above the table, would match the words too.
+        $this->client->submit($crawler->filter('#sessions tbody')->selectButton('Sign out')->form());
         self::assertResponseRedirects('/account#sessions', 303);
         $this->client->followRedirect();
         self::assertSelectorTextContains('.md-flash', 'That session is signed out.');

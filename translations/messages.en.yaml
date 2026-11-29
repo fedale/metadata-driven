@@ -56,18 +56,25 @@ console:
     deleted: 'Workspace %slug% deleted.'
 account:
     title: My account
+    sections: 'Account sections'
+    profile: Profile
+    preferences: Preferences
+    security: Security
+    autosave: 'Saved as they change'
+    saved: Saved
+    not_saved: 'Not saved: try again.'
     name: Name
+    name_help: 'How the other members see you.'
     first_name: First name
     last_name: Last name
-    save_name: Save
-    renamed: Name saved.
+    save_profile: 'Save profile'
+    profile_saved: 'Profile saved.'
     photo:
         title: Photo
         file: 'A picture'
         help: 'JPEG, PNG or WebP, 5 MB at most: cropped to a square.'
-        upload: Upload
-        saved: 'Photo saved.'
-        remove: 'Remove the photo'
+        upload: 'Upload a new one'
+        remove: Remove
         removed: 'Photo removed: your initials instead.'
     notifications: Notifications
     by_email: 'Also by email'
@@ -90,21 +97,28 @@ account:
     repeat_password: The new password again
     passwords_differ: 'The two new passwords differ.'
     change_password: Change the password
+    password_open: 'Change password'
+    password_cancel: Cancel
     password_changed: 'Password changed: your other sessions have ended.'
     two_factor:
         title: Two-factor authentication
         intro: 'Ask for a code of an authenticator app on your phone too, after your password: someone who learns the password still cannot sign in.'
         enable: 'Turn on two-factor authentication'
         unavailable: 'Two-factor authentication is not available on this installation (SECURITY_TOTP_KEY is not set).'
-        on: 'On since %date%: every sign-in asks for a code of your app after the password.'
+        badge_on: 'On'
+        badge_off: 'Off'
+        since: 'since %date%'
         codes_left: '{0} No backup code left: make new ones.|{1} One backup code left.|]1,Inf[ %count% backup codes left.'
         password: Your password
         new_codes: 'Make new backup codes'
+        new_codes_intro: 'Your password, to make new backup codes: the ones you have now stop working.'
         disable: 'Turn it off'
+        disable_title: 'Turn two-factor authentication off'
         disable_confirm: 'Turn two-factor authentication off? Your password alone will sign you in.'
         disabled: 'Two-factor authentication is off.'
+        devices_title: Trusted devices
         devices_intro: 'The devices you trusted ("don''t ask again on this device") skip the code for 30 days.'
-        forget_devices: 'Forget the trusted devices'
+        forget_devices: 'Forget them all'
         devices_forgotten: 'The trusted devices are forgotten: they ask for a code again.'
         app_title: Authenticator app
         app_intro: 'Authenticator apps and browser extensions like 1Password, Aegis, Google or Microsoft Authenticator make the one-time codes asked for after your password. Scan this QR code with yours.'
@@ -125,8 +139,9 @@ account:
         done: 'I kept them'
     delete:
         zone: Danger zone
-        zone_intro: 'Delete your account and everything kept of it.'
+        zone_intro: 'Delete your account and everything kept of it. It cannot be undone.'
         button: 'Delete account'
+        open: 'Delete account…'
         title: Account deletion
         warning: 'This action cannot be undone: your account, its profile, photo, sessions and roles in every workspace are deleted for good. The records you created stay. Type your email to confirm.'
         type_email: 'Your email'

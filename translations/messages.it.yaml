@@ -55,18 +55,25 @@ console:
     deleted: 'Spazio di lavoro %slug% eliminato.'
 account:
     title: Il mio account
+    sections: "Sezioni dell'account"
+    profile: Profilo
+    preferences: Preferenze
+    security: Sicurezza
+    autosave: 'Si salvano da sole'
+    saved: Salvato
+    not_saved: 'Non salvato: riprova.'
     name: Nome
+    name_help: 'Come ti vedono gli altri membri.'
     first_name: Nome
     last_name: Cognome
-    save_name: Salva
-    renamed: Nome salvato.
+    save_profile: 'Salva profilo'
+    profile_saved: 'Profilo salvato.'
     photo:
         title: Foto
         file: "Un'immagine"
         help: 'JPEG, PNG o WebP, al massimo 5 MB: ritagliata quadrata.'
-        upload: Carica
-        saved: 'Foto salvata.'
-        remove: 'Rimuovi la foto'
+        upload: 'Carica nuova'
+        remove: Rimuovi
         removed: 'Foto rimossa: al suo posto le tue iniziali.'
     notifications: Notifiche
     by_email: 'Anche per email'
@@ -89,21 +96,28 @@ account:
     repeat_password: Di nuovo la nuova password
     passwords_differ: 'Le due nuove password sono diverse.'
     change_password: Cambia la password
+    password_open: 'Cambia password'
+    password_cancel: Annulla
     password_changed: 'Password cambiata: le altre sessioni sono state chiuse.'
     two_factor:
         title: Autenticazione a due fattori
         intro: "Dopo la password, chiedi anche un codice di un'app di autenticazione sul telefono: chi scopre la password non riesce comunque ad accedere."
         enable: "Attiva l'autenticazione a due fattori"
         unavailable: "L'autenticazione a due fattori non è disponibile in questa installazione (SECURITY_TOTP_KEY non è impostata)."
-        on: "Attiva dal %date%: ogni accesso chiede un codice dell'app dopo la password."
+        badge_on: Attiva
+        badge_off: Non attiva
+        since: 'dal %date%'
         codes_left: '{0} Nessun codice di backup rimasto: creane di nuovi.|{1} Un codice di backup rimasto.|]1,Inf[ %count% codici di backup rimasti.'
         password: La tua password
         new_codes: 'Crea nuovi codici di backup'
+        new_codes_intro: 'La tua password, per creare nuovi codici di backup: quelli che hai ora smettono di funzionare.'
         disable: 'Disattivala'
+        disable_title: "Disattiva l'autenticazione a due fattori"
         disable_confirm: "Disattivare l'autenticazione a due fattori? Basterà la password per accedere."
         disabled: "L'autenticazione a due fattori è disattivata."
+        devices_title: Dispositivi fidati
         devices_intro: 'I dispositivi di cui ti fidi ("non chiedere più su questo dispositivo") saltano il codice per 30 giorni.'
-        forget_devices: 'Dimentica i dispositivi fidati'
+        forget_devices: 'Dimentica tutti'
         devices_forgotten: 'I dispositivi fidati sono stati dimenticati: chiederanno di nuovo il codice.'
         app_title: App di autenticazione
         app_intro: "Le app e le estensioni del browser come 1Password, Aegis, Google o Microsoft Authenticator generano i codici monouso chiesti dopo la password. Inquadra questo QR code con la tua."
@@ -124,8 +138,9 @@ account:
         done: 'Li ho conservati'
     delete:
         zone: Zona pericolosa
-        zone_intro: "Elimina il tuo account e tutto ciò che ne è conservato."
+        zone_intro: "Elimina il tuo account e tutto ciò che ne è conservato. Non si può annullare."
         button: "Elimina l'account"
+        open: "Elimina l'account…"
         title: "Eliminazione dell'account"
         warning: "Questa azione non si può annullare: il tuo account, il profilo, la foto, le sessioni e i ruoli in ogni workspace vengono eliminati per sempre. I record che hai creato restano. Scrivi la tua email per confermare."
         type_email: 'La tua email'

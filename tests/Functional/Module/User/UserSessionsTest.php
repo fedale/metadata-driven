@@ -94,7 +94,7 @@ class UserSessionsTest extends WebTestCase
         $id = $this->sessions()[0]->id;
 
         $this->client->request('GET', '/account');
-        $this->client->submitForm('Save', ['profile[first_name]' => 'Augusta', 'profile[last_name]' => 'King']);
+        $this->client->submitForm('Save profile', ['profile[first_name]' => 'Augusta', 'profile[last_name]' => 'King']);
         self::assertResponseRedirects('/account', 303);
         $this->client->followRedirect();
         self::assertResponseIsSuccessful();

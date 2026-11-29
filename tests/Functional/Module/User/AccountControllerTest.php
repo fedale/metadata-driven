@@ -40,7 +40,7 @@ final class AccountControllerTest extends WebTestCase
         self::signIn($this->client, 'anna@example.com');
 
         $this->client->request('GET', '/account');
-        $this->client->submitForm('Save', ['profile[first_name]' => 'Anna', 'profile[last_name]' => 'Magnani']);
+        $this->client->submitForm('Save profile', ['profile[first_name]' => 'Anna', 'profile[last_name]' => 'Magnani']);
         self::assertResponseRedirects('/account', 303);
         $this->client->followRedirect();
 
@@ -53,7 +53,7 @@ final class AccountControllerTest extends WebTestCase
 
         $crawler = $this->client->request('GET', '/account');
         self::assertSelectorNotExists('html[data-gv-theme]');
-        $this->client->submit($crawler->filter('#theme form')->form(['appearance[theme]' => 'dark']));
+        $this->client->submit($crawler->filter('form#theme')->form(['appearance[theme]' => 'dark']));
         self::assertResponseRedirects('/account', 303);
         self::assertResponseHasCookie('md_theme');
         self::assertSame('dark', $this->users()->profile('anna@example.com')->theme);
@@ -65,11 +65,53 @@ final class AccountControllerTest extends WebTestCase
         self::assertSelectorExists('#theme input[value="dark"][checked]');
 
         // Back to the system's: no theme forced, the browser's copy removed.
-        $this->client->submit($crawler->filter('#theme form')->form(['appearance[theme]' => '']));
+        $this->client->submit($crawler->filter('form#theme')->form(['appearance[theme]' => '']));
         self::assertNull($this->users()->profile('anna@example.com')->theme);
         self::assertSame('', (string) $this->client->getResponse()->headers->getCookies()[0]->getValue());
         $this->client->followRedirect();
         self::assertSelectorNotExists('html[data-gv-theme]');
+    }
+
+    public function testThePageIsASectionMenuAndCardsOfSettings(): void
+    {
+        self::signIn($this->client, 'anna@example.com');
+        $this->client->request('GET', '/account');
+
+        $links = $this->client->getCrawler()->filter('.md-account__nav a[data-scroll-spy-target="link"]')->each(static fn ($link): string => (string) $link->attr('href'));
+        self::assertSame(['#profile', '#preferences', '#security', '#sessions', '#danger-zone'], $links);
+        foreach ($links as $section) {
+            self::assertSelectorExists('.md-account__sections > section'.$section);
+        }
+        // One form for the photo and the name, one button.
+        self::assertSelectorCount(1, '#profile form button[type="submit"]:not([form])');
+        self::assertSelectorExists('#profile form[name="profile"] input[type="file"][name="profile[photo]"]');
+        // The preferences save themselves; their buttons are for the page without JavaScript.
+        self::assertSelectorExists('#preferences form#theme[data-controller~="autosave"]');
+        self::assertSelectorExists('#preferences form#notifications[data-controller~="autosave"] input.gv-switch[role="switch"]');
+        // The password's form opens on demand.
+        self::assertSelectorExists('#security details:not([open]) form[name="password"]');
+        self::assertSelectorExists('#sessions .md-table-scroll table');
+    }
+
+    public function testAPreferenceSavedInTheBackgroundGetsNoPageAndNoFlash(): void
+    {
+        self::signIn($this->client, 'anna@example.com');
+
+        $crawler = $this->client->request('GET', '/account');
+        $form = $crawler->filter('form#notifications')->form(['notifications[by_email]' => true]);
+        $this->client->request('POST', $form->getUri(), $form->getPhpValues(), [], ['HTTP_X_REQUESTED_WITH' => 'XMLHttpRequest']);
+        self::assertResponseStatusCodeSame(204);
+        self::assertTrue($this->users()->profile('anna@example.com')->notifyByEmail);
+
+        $crawler = $this->client->request('GET', '/account');
+        $form = $crawler->filter('form#theme')->form(['appearance[theme]' => 'dark']);
+        $this->client->request('POST', $form->getUri(), $form->getPhpValues(), [], ['HTTP_X_REQUESTED_WITH' => 'XMLHttpRequest']);
+        self::assertResponseStatusCodeSame(204);
+        self::assertResponseCookieValueSame('md_theme', 'dark');
+        self::assertSame('dark', $this->users()->profile('anna@example.com')->theme);
+
+        $this->client->request('GET', '/account');
+        self::assertSelectorNotExists('.md-flash--success', 'No flash left for the next page.');
     }
 
     public function testTheAccountMenuOfTheTopBar(): void

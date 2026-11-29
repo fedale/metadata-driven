@@ -158,7 +158,7 @@ final class TwoFactorTest extends WebTestCase
         self::assertTrue($this->isSignedIn(), 'No code on a trusted device.');
 
         $this->client->request('GET', '/account');
-        $this->client->submitForm('Forget the trusted devices');
+        $this->client->submitForm('Forget them all');
         $this->client->followRedirect();
         self::assertSelectorTextContains('.md-flash--success', 'The trusted devices are forgotten');
         $this->client->clickLink('Sign out');
@@ -194,7 +194,7 @@ final class TwoFactorTest extends WebTestCase
         $this->client->submitForm('Verify', ['_auth_code' => $this->code($secret)]);
 
         $this->client->request('GET', '/account');
-        $this->client->submitForm('Save', ['profile[first_name]' => 'Augusta', 'profile[last_name]' => 'King']);
+        $this->client->submitForm('Save profile', ['profile[first_name]' => 'Augusta', 'profile[last_name]' => 'King']);
         self::assertResponseRedirects('/account', 303);
         $this->client->followRedirect();
         self::assertResponseIsSuccessful();
@@ -224,6 +224,12 @@ final class TwoFactorTest extends WebTestCase
         $this->client->submitForm('Verify', ['_auth_code' => $this->code($secret)]);
 
         $this->client->request('GET', '/account');
+        // In a dialog, opened by a button of its own (confirm-dialog), as are new backup codes.
+        foreach (['disable', 'backup_codes'] as $route) {
+            $action = self::getContainer()->get('router')->generate('app_account_2fa_'.$route);
+            self::assertSelectorExists(\sprintf('#two-factor .md-confirm dialog form[action="%s"] input[type="password"][name="password"]', $action));
+        }
+        self::assertSelectorCount(2, '#two-factor .md-confirm > button[data-action="confirm-dialog#open"]');
         $this->client->submitForm('Turn it off', ['password' => 'not the password']);
         $this->client->followRedirect();
         self::assertSelectorTextContains('.md-flash--error', 'This is not the password of the account.');

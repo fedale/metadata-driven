@@ -324,17 +324,86 @@ a:hover { color: var(--gv-color-link-hover); }
     border: 1px solid var(--gv-color-border);
 }
 .md-member__name { display: inline-flex; align-items: center; gap: .5rem; }
-.md-account__header { display: flex; align-items: center; gap: 1rem; margin-bottom: 1rem; }
+.md-account__header { display: flex; align-items: center; gap: 1rem; margin-bottom: 2rem; }
 .md-account__header h1 { margin: 0; }
-.md-account__photo-remove { margin-top: .75rem; }
+.md-account__header p { margin: .15rem 0 0; }
+
+/* The account page (account/show.html.twig): the menu of its sections on the side, sticky, the
+   one in view marked (scroll-spy); above the sections, scrolling sideways, on a narrow screen. */
+.md-account { display: grid; grid-template-columns: 12rem minmax(0, 1fr); gap: 2.5rem; align-items: start; }
+.md-account__nav { position: sticky; top: 1.5rem; display: flex; flex-direction: column; gap: .15rem; }
+.md-account__nav-item { padding: .45rem .75rem; border-radius: var(--gv-radius); color: var(--gv-color-text-muted); text-decoration: none; white-space: nowrap; }
+.md-account__nav-item:hover { color: var(--gv-color-text); background: var(--gv-color-bg-hover); }
+.md-account__nav-item--current { color: var(--gv-color-text); background: var(--gv-color-bg-hover); font-weight: 600; }
+.md-account__nav-item--danger, .md-account__nav-item--danger:hover { color: var(--gv-danger-color); }
+.md-account__sections { display: grid; grid-template-columns: minmax(0, 1fr); gap: 2.5rem; min-width: 0; }
+.md-account__section { scroll-margin-top: 1.5rem; }
+.md-account__section h2 { margin: 0 0 1rem; font-size: 1.15rem; font-weight: 600; }
+.md-account__section-header { display: flex; flex-wrap: wrap; align-items: baseline; justify-content: space-between; gap: .75rem 1rem; margin-bottom: 1rem; }
+.md-account__section-header h2 { margin-bottom: 0; }
+.md-account__hint { font-size: .8rem; }
+/* A card of settings: rows divided by a line, its footer (the form's button) shaded. */
+.md-account__card { background: var(--gv-color-bg); border: 1px solid var(--gv-color-border); border-radius: 12px; }
+.md-account__card-footer { display: flex; justify-content: flex-end; padding: .85rem 1.5rem; background: var(--gv-color-bg-subtle); border-top: 1px solid var(--gv-color-border); border-radius: 0 0 12px 12px; }
+/* Positioned, so that a visually hidden heading (absolute) stays inside it and scrolls with it. */
+.md-table-scroll { position: relative; overflow-x: auto; }
+.md-table-scroll .md-table { background: transparent; }
+.md-table-scroll .md-table th, .md-table-scroll .md-table td { white-space: nowrap; }
+.md-table-scroll .md-table tbody tr:last-child td { border-bottom: 0; }
+.md-table-scroll .md-table th:first-child { border-top-left-radius: 12px; }
+.md-table-scroll .md-table th:last-child { border-top-right-radius: 12px; }
+.md-sessions__action { text-align: right; }
+
+/* One setting: its title and description, then its controls; one below the other when narrow. */
+.md-setting { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 2fr); gap: 1rem 2rem; margin: 0; padding: 1.5rem; }
+.md-setting + .md-setting { border-top: 1px solid var(--gv-color-border); }
+.md-setting__title { font-weight: 600; }
+.md-setting__description { margin: .25rem 0 0; font-size: .875rem; color: var(--gv-color-text-muted); }
+.md-setting__controls { display: grid; gap: .75rem; align-content: start; min-width: 0; }
+.md-setting__controls--inline { display: flex; flex-wrap: wrap; align-items: center; gap: .75rem; }
+.md-setting__controls--end { display: flex; justify-content: flex-end; align-items: start; margin: 0; }
+.md-setting__controls--fields { grid-template-columns: repeat(auto-fit, minmax(10rem, 1fr)); gap: 0 .75rem; }
+.md-setting__status { display: flex; flex-wrap: wrap; align-items: center; gap: .5rem; margin: 0; }
+.md-setting__actions { display: flex; flex-wrap: wrap; gap: .5rem; }
+.md-setting .gv-form-row--switch { margin: 0; }
+/* The photo: the current one (or the one chosen, photo-picker), its file input hidden behind a
+   button, which shows the focus of the input. */
+.md-photo-picker { display: flex; flex-wrap: wrap; align-items: center; gap: .75rem 1rem; }
+.md-photo-picker__preview { display: flex; }
+.md-setting .md-photo-picker__input { position: absolute; width: 1px; height: 1px; padding: 0; overflow: hidden; clip-path: inset(50%); opacity: 0; }
+.md-photo-picker__input:focus-visible + .gv-btn { outline: 2px solid var(--gv-input-border-focus); outline-offset: 2px; }
+.md-photo-picker__name { font-size: .85rem; }
+.md-btn-quiet { border-color: transparent; background: transparent; color: var(--gv-color-text-muted); }
+.md-btn-quiet:hover { color: var(--gv-color-text); }
+/* A form saving itself (autosave): its "Saved" for a moment, its button hidden. */
+.md-autosave { font-size: .85rem; color: var(--gv-success-color); }
+.md-autosave--failed { color: var(--gv-danger-color); }
+.md-setting [hidden] { display: none; }
+/* A form opened on demand (the password): the summary is its button, "Cancel" once open. */
+.md-disclosure > summary { justify-self: end; list-style: none; cursor: pointer; }
+.md-disclosure > summary::-webkit-details-marker { display: none; }
+.md-disclosure[open] > summary { justify-self: start; }
+.md-disclosure .md-disclosure__open, .md-disclosure[open] .md-disclosure__closed { display: none; }
+.md-disclosure[open] .md-disclosure__open { display: inline; }
+.md-disclosure__body { margin-top: .75rem; }
+/* An action confirmed with the password in a dialog (confirm-dialog): in the flow without JavaScript. */
+.md-confirm { display: contents; }
+.md-confirm .md-dialog:not(:modal) { position: static; width: 100%; margin: 0 0 .5rem; }
+.md-confirm__form { display: grid; gap: .75rem; }
+.md-confirm__form p { margin: 0; }
+
+@media (max-width: 48rem) {
+    .md-account { grid-template-columns: minmax(0, 1fr); gap: 1.5rem; }
+    .md-account__nav { position: static; flex-direction: row; overflow-x: auto; padding-bottom: .25rem; border-bottom: 1px solid var(--gv-color-border); }
+    .md-setting { grid-template-columns: minmax(0, 1fr); padding: 1.25rem; }
+    .md-disclosure > summary, .md-setting__controls--end { justify-self: start; justify-content: flex-start; }
+}
 
 /* Two-factor authentication: the code in six boxes (otp-input), its setup, its backup codes. */
 .md-otp { display: flex; align-items: center; gap: .4rem; }
 .md-otp__box { width: 2.5rem; padding-inline: 0; text-align: center; font-size: 1.25rem; font-variant-numeric: tabular-nums; }
 .md-otp__dash { color: var(--gv-color-text-muted); }
 .md-otp__help { margin-top: .5rem; }
-.md-two-factor__actions { display: grid; gap: 1.25rem; max-width: 28rem; }
-.md-two-factor__password { display: grid; gap: .5rem; }
 .md-two-factor-setup__qr {
     display: inline-block;
     padding: 1rem;
@@ -347,9 +416,20 @@ a:hover { color: var(--gv-color-link-hover); }
 .md-two-factor-setup__secret { word-break: break-all; }
 .md-backup-codes { display: grid; grid-template-columns: repeat(2, max-content); gap: .5rem 2rem; padding: 0; list-style: none; font-size: 1.1rem; }
 
-/* The account page's danger zone, and the dialog deleting the account (account-delete). */
-.md-danger-zone { padding: 1rem; border: 1px solid var(--gv-color-border); border-radius: var(--gv-radius); }
-.md-danger-zone h2 { margin-top: 0; }
+/* The account page's danger zone, a quiet red box, and the dialog deleting the account (account-delete). */
+.md-danger-zone {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    justify-content: space-between;
+    gap: 1rem;
+    padding: 1.25rem 1.5rem;
+    border: 1px solid color-mix(in srgb, var(--gv-danger-color) 45%, var(--gv-color-border));
+    border-radius: 12px;
+    background: color-mix(in srgb, var(--gv-danger-color) 5%, var(--gv-color-bg));
+}
+.md-danger-zone h3 { margin: 0; font-size: 1rem; font-weight: 600; color: var(--gv-danger-color); }
+.md-danger-zone__text p { margin: .25rem 0 0; font-size: .875rem; color: var(--gv-color-text-muted); }
 .md-delete-account { display: grid; gap: .75rem; }
 .md-delete-account__actions { display: grid; gap: .5rem; }
 .md-delete-account__actions .gv-btn { justify-content: center; text-align: center; }
@@ -358,7 +438,7 @@ a:hover { color: var(--gv-color-link-hover); }
 /* The account's sessions (account/show.html.twig): this one highlighted, its badge instead of a button. */
 .md-sessions__current td { background: var(--gv-color-bg-subtle); }
 .md-sessions form { margin: 0; }
-.md-sessions__others { margin-top: 1rem; }
+.md-badge.md-badge--on { color: var(--gv-badge-success-color); background: var(--gv-badge-success-bg); font-weight: 600; }
 .md-badge {
     display: inline-block;
     padding: .1rem .5rem;
