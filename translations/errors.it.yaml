@@ -541,6 +541,8 @@ schema:
         view: 'La vista %name% la legge, e si romperebbe: eliminala prima.'
 user:
     already_member: '%email% è già un membro.'
+    deactivation:
+        only_system_admin: "È l'unico system admin che può accedere: nominane prima un altro (system:admin grant)."
     deletion:
         email_mismatch: "Scrivi esattamente l'email del tuo account, per confermare."
         only_super_admin: "È l'unico super admin del workspace \"%workspace%\": dai prima il ruolo a qualcun altro."

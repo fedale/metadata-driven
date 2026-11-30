@@ -97,6 +97,24 @@ Without JavaScript, the same form is a page of its own, `/account/delete`.
 - A system admin deletes an account from the command line, without its password and with the same
   refusals: `user:delete <email> --force` ([Console](console.md#userdelete)).
 
+### Deactivating an account
+
+A system admin deactivates an account from the system console, on the page of a workspace it is a
+member of (**Deactivate account**), or from the command line with `user:deactivate <email>`
+([Console](console.md#userdeactivate-useractivate)). It applies to the whole installation, accounts
+being shared by every workspace:
+
+- its sessions end at once, in every workspace and on the console, and so do its "keep me signed
+  in" cookies;
+- it signs in nowhere: the sign-in page answers as for a wrong password;
+- it gets no password reset, and accepts no invitation.
+
+Nothing of it is deleted, unlike [deleting it](#deleting-your-account): its profile, its
+memberships and its roles stay, and **Activate account** (or `user:activate <email>`) brings it back
+as it was. A workspace's admins see the account among their members, and can't change this: only
+the system does. The only system admin who can sign in is never deactivated, and a system admin
+doesn't deactivate their own account from the console.
+
 ### Sessions
 
 Every browser signed in is a **session**, a row of `core.user_session`: the account, the workspace

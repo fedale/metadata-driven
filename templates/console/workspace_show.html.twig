@@ -17,6 +17,15 @@
     </p>
 
     <section class="md-admin__section">
+        <h2>{{ 'console.rename'|trans }}</h2>
+        <p class="gv-muted">{{ 'console.rename_intro'|trans({'%slug%': workspace.slug}) }}</p>
+        {{ form_start(rename_form, {attr: {class: 'md-form', novalidate: 'novalidate'}}) }}
+            {{ form_rest(rename_form) }}
+            <button type="submit" class="gv-btn">{{ 'console.rename'|trans }}</button>
+        {{ form_end(rename_form) }}
+    </section>
+
+    <section class="md-admin__section">
         <h2>{{ 'console.plan'|trans }}</h2>
         <p class="md-workspace-usage">
             {% if usage.limit is null %}
@@ -56,18 +65,29 @@
                         <th scope="col">{{ 'admin.name'|trans }}</th>
                         <th scope="col">{{ 'admin.members.email'|trans }}</th>
                         <th scope="col">{{ 'console.super_admin'|trans }}</th>
+                        <th scope="col">{{ 'console.account'|trans }}</th>
                         <th scope="col"><span class="md-visually-hidden">{{ 'admin.actions'|trans }}</span></th>
                     </tr>
                 </thead>
                 <tbody>
                     {% for row in rows %}
                         <tr>
-                            <td>{{ row.member.displayName }}</td>
+                            <td>
+                                {{ row.member.displayName }}
+                                {% if not row.member.active %}<span class="md-badge">{{ 'console.account_inactive'|trans }}</span>{% endif %}
+                            </td>
                             <td>{{ row.member.email }}</td>
                             <td>
                                 {{ form_start(row.admin_form) }}
                                     <button type="submit" class="gv-btn">{{ (row.admin ? 'console.take_admin' : 'console.give_admin')|trans }}</button>
                                 {{ form_end(row.admin_form) }}
+                            </td>
+                            <td>
+                                {% if row.activation_form %}
+                                    {{ form_start(row.activation_form, {attr: {'data-turbo-confirm': (row.member.active ? 'console.deactivate_confirm' : 'console.activate_confirm')|trans({'%name%': row.member.displayName})}}) }}
+                                        <button type="submit" class="gv-btn">{{ (row.member.active ? 'console.deactivate_account' : 'console.activate_account')|trans }}</button>
+                                    {{ form_end(row.activation_form) }}
+                                {% endif %}
                             </td>
                             <td>
                                 {{ form_start(row.remove_form, {attr: {'data-turbo-confirm': 'admin.members.remove_confirm'|trans({'%name%': row.member.displayName})}}) }}
@@ -80,6 +100,36 @@
             </table>
         {% endif %}
     </section>
+
+    {% if invitations is not empty %}
+        <section class="md-admin__section">
+            <h2>{{ 'admin.members.invitations'|trans }}</h2>
+            <table class="md-table">
+                <thead>
+                    <tr>
+                        <th scope="col">{{ 'admin.members.email'|trans }}</th>
+                        <th scope="col">{{ 'admin.members.invited_by'|trans }}</th>
+                        <th scope="col">{{ 'admin.members.expires'|trans }}</th>
+                        <th scope="col"><span class="md-visually-hidden">{{ 'admin.actions'|trans }}</span></th>
+                    </tr>
+                </thead>
+                <tbody>
+                    {% for row in invitations %}
+                        <tr>
+                            <td>{{ row.invitation.email }}</td>
+                            <td>{{ row.invitation.invitedBy }}</td>
+                            <td>{{ row.invitation.expiresAt|date('Y-m-d H:i') }}</td>
+                            <td>
+                                {{ form_start(row.revoke_form, {attr: {'data-turbo-confirm': 'admin.members.revoke_confirm'|trans({'%email%': row.invitation.email})}}) }}
+                                    <button type="submit" class="gv-btn">{{ 'admin.members.revoke'|trans }}</button>
+                                {{ form_end(row.revoke_form) }}
+                            </td>
+                        </tr>
+                    {% endfor %}
+                </tbody>
+            </table>
+        </section>
+    {% endif %}
 
     <section class="md-admin__section">
         <h2>{{ 'console.invite_admin'|trans }}</h2>

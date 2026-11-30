@@ -125,13 +125,25 @@ final class ConsoleController extends AbstractController
             $rows[] = [
                 'member' => $member,
                 'admin' => \in_array($member->email, $admins, true),
+                // Never on yourself: the console would lose the session doing it.
+                'activation_form' => $member->email === $this->systemAdmin() ? null : $this->actionForm('activation_'.self::key($member), 'console_member_activation', $workspace, ['key' => self::key($member)])->createView(),
                 'admin_form' => $this->actionForm('admin_'.self::key($member), 'console_member_admin', $workspace, ['key' => self::key($member)])->createView(),
                 'remove_form' => $this->actionForm('remove_'.self::key($member), 'console_member_remove', $workspace, ['key' => self::key($member)])->createView(),
             ];
         }
 
+        $invitations = [];
+        foreach ($this->users->invitations($workspace->id) as $invitation) {
+            $invitations[] = [
+                'invitation' => $invitation,
+                'revoke_form' => $this->actionForm('revoke_'.$invitation->id, 'console_invitation_revoke', $workspace, ['id' => $invitation->id])->createView(),
+            ];
+        }
+
         return $this->render('console/workspace_show.html.twig', [
             'workspace' => $workspace,
+            'rename_form' => $this->renameForm($workspace)->createView(),
+            'invitations' => $invitations,
             'url' => $this->urls->ofWorkspace($workspace),
             'is_default' => $workspace->slug === $this->default,
             'rows' => $rows,
@@ -143,6 +155,29 @@ final class ConsoleController extends AbstractController
             // Its workflow steps this month: read in its session, its rows.
             'usage' => $this->sessions->within($workspace, $this->usage->thisMonth(...)),
         ]);
+    }
+
+    /**
+     * The name only: the slug is the workspace's address, which its links, invitations and
+     * webhooks carry.
+     */
+    #[Route('/workspaces/{slug}/rename', name: 'workspace_rename', methods: ['POST'])]
+    public function rename(string $slug, Request $request): Response
+    {
+        $workspace = $this->workspaceOr404($slug);
+        $form = $this->renameForm($workspace)->handleRequest($request);
+        if ($form->isSubmitted() && $form->isValid()) {
+            $name = self::text($form, 'name');
+            try {
+                $this->administration->rename($workspace, $name);
+                $this->log(\sprintf('named "%s" workspace', $name), $workspace);
+                $this->addFlash('success', $this->translator->trans('console.renamed', ['%slug%' => $workspace->slug, '%name%' => $name]));
+            } catch (\InvalidArgumentException) {
+                $this->addFlash('error', $this->translator->trans('console.name_invalid'));
+            }
+        }
+
+        return $this->redirectToRoute('console_workspace_show', ['slug' => $workspace->slug], Response::HTTP_SEE_OTHER);
     }
 
     #[Route('/workspaces/{slug}/plan', name: 'workspace_plan', methods: ['POST'])]
@@ -203,6 +238,65 @@ final class ConsoleController extends AbstractController
         $form = $this->inviteForm($workspace)->handleRequest($request);
         if ($form->isSubmitted() && $form->isValid()) {
             $this->inviteAdmin($workspace, self::text($form, 'email'), $request, $messages);
+        }
+
+        return $this->redirectToRoute('console_workspace_show', ['slug' => $workspace->slug], Response::HTTP_SEE_OTHER);
+    }
+
+    #[Route('/workspaces/{slug}/invitations/{id}/revoke', name: 'invitation_revoke', requirements: ['id' => '[0-9a-f-]{36}'], methods: ['POST'])]
+    public function revokeInvitation(string $slug, string $id, Request $request): Response
+    {
+        $workspace = $this->workspaceOr404($slug);
+        $invitation = null;
+        foreach ($this->users->invitations($workspace->id) as $pending) {
+            if ($pending->id === $id) {
+                $invitation = $pending;
+            }
+        }
+        if (null === $invitation) {
+            throw $this->createNotFoundException('No such invitation.');
+        }
+        if ($this->isValidSubmission($this->actionForm('revoke_'.$id, 'console_invitation_revoke', $workspace, ['id' => $id]), $request)
+            && $this->users->revokeInvitation($workspace->id, $id)) {
+            // What a console's invitation gave ahead of its acceptance goes with it: the super
+            // admin role, keyed by the email. A member's roles, and what a workspace's admin
+            // invited with, are not the console's to take here.
+            if (\in_array($invitation->invitedBy, $this->users->systemAdmins(), true)
+                && !\in_array($invitation->email, $this->users->membersOf($workspace->id), true)) {
+                $this->sessions->within($workspace, function () use ($invitation): void {
+                    $roles = $this->roles->rolesOf($invitation->email);
+                    if (\in_array(Permissions::SUPER_ADMIN_ROLE, $roles, true)) {
+                        $this->roles->setRoles($invitation->email, array_values(array_diff($roles, [Permissions::SUPER_ADMIN_ROLE])));
+                    }
+                });
+            }
+            $this->log('revoked the invitation', $workspace, $invitation->email);
+            $this->addFlash('success', $this->translator->trans('admin.members.invitation_revoked'));
+        }
+
+        return $this->redirectToRoute('console_workspace_show', ['slug' => $workspace->slug], Response::HTTP_SEE_OTHER);
+    }
+
+    /**
+     * Deactivates the member's account, or brings it back: in every workspace, accounts being
+     * global. Not the system admin's own.
+     */
+    #[Route('/workspaces/{slug}/members/{key}/activation', name: 'member_activation', requirements: ['key' => '[0-9a-f]{12}'], methods: ['POST'])]
+    public function toggleActivation(string $slug, string $key, Request $request, MessageTranslator $messages): Response
+    {
+        $workspace = $this->workspaceOr404($slug);
+        $member = $this->memberOr404($workspace, $key);
+        if ($member->email === $this->systemAdmin()) {
+            throw $this->createAccessDeniedException('A system admin doesn\'t deactivate their own account.');
+        }
+        if ($this->isValidSubmission($this->actionForm('activation_'.$key, 'console_member_activation', $workspace, ['key' => $key]), $request)) {
+            try {
+                $member->active ? $this->users->deactivate($member->email) : $this->users->activate($member->email);
+                $this->log($member->active ? 'deactivated an account of' : 'activated an account of', $workspace, $member->email);
+                $this->addFlash('success', $this->translator->trans($member->active ? 'console.account_deactivated' : 'console.account_activated', ['%name%' => $member->displayName]));
+            } catch (UserException $e) {
+                $this->addFlash('error', $messages->trans($e->text));
+            }
         }
 
         return $this->redirectToRoute('console_workspace_show', ['slug' => $workspace->slug], Response::HTTP_SEE_OTHER);
@@ -301,6 +395,16 @@ final class ConsoleController extends AbstractController
         return $this->forms->createNamedBuilder('invite_admin', FormType::class, null, [
             'action' => $this->generateUrl('console_workspace_invite', ['slug' => $workspace->slug]),
         ])->add('email', EmailType::class, ['label' => 'admin.members.email'])->getForm();
+    }
+
+    /**
+     * @return FormInterface<mixed>
+     */
+    private function renameForm(Workspace $workspace): FormInterface
+    {
+        return $this->forms->createNamedBuilder('rename_workspace', FormType::class, ['name' => $workspace->name], [
+            'action' => $this->generateUrl('console_workspace_rename', ['slug' => $workspace->slug]),
+        ])->add('name', TextType::class, ['label' => 'console.name', 'attr' => ['maxlength' => 255]])->getForm();
     }
 
     /**

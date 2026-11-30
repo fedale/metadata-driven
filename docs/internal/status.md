@@ -4,7 +4,7 @@ Internal notes for whoever (human or agent) picks the work up, on any machine. R
 starting a task; update it in the same branch whenever a decision is taken, a feature lands or the
 work queue changes. The user-facing documentation is in [../README.md](../README.md).
 
-Last updated: 2026-11-29.
+Last updated: 2026-11-30.
 
 ## Setting up on a new machine
 
@@ -394,6 +394,21 @@ Things that are not obvious from a single file, and that are easy to break.
 - **SESSION_DSN's TLS** (a security review's finding, 2026-11-28): the sessions' PDO connection
   takes the libpq settings of Doctrine's (`sslmode`, the certificates…); merged into `main`.
 
+- **The system console's finishing touches** (asked 2026-11-30, chosen from "Proposed next"), on
+  branch `console_finishing_touches`, waiting for the user's review; no migration. Three things on
+  a workspace's page of the console, each with its command: its name changed
+  (`WorkspaceAdministration::rename()`, `workspace:rename`); its pending invitations listed and
+  revoked; a member's account deactivated everywhere, or activated again
+  (`UserManagerInterface::deactivate()` / `activate()`, `user:deactivate`, `user:activate`).
+  The agent's choices, for the user to confirm: **the slug is not renamed** (it is the host: the
+  links sent, the pending invitations and the webhooks' addresses carry it); revoking an invitation
+  a system admin sent takes back the super admin role it gave to the email ahead, unless the email
+  is a member; deactivating is refused for the only system admin who can sign in and, on the
+  console, for one's own account, but **not** for the only super admin of a workspace (it is
+  undone with a click, and the console invites another admin); a deactivated account accepting an
+  invitation fails as a wrong password does. An account that is a member of no workspace is on no
+  page of the console: the commands reach it.
+
 ### Proposed next (2026-11-27, the user has not chosen yet)
 
 The translations are done (see "Other open items"). What is left, from the items below:
@@ -402,9 +417,8 @@ The translations are done (see "Other open items"). What is left, from the items
   and permissions shipped in a package, its navigation, declarative rules); the agent's
   suggestion, as the most useful to whoever builds an app out of packages.
 - **Field-level permissions**, from the roadmap ideas (with audit/timeline, a REST API).
-- The system console's finishing touches (renaming a workspace, its pending invitations,
-  deactivating an account everywhere), then a domain per workspace, a second factor, the system
-  admins' log.
+- After the system console's finishing touches (done, see "In progress"): a domain per workspace,
+  the system admins' log. (The second factor is done: account-plan.md, phase 1.)
 - `HostWorkspaceUrls`: the scheme and port of a link from `DEFAULT_URI` or
   `framework.trusted_hosts` rather than the request (the user's call).
 - Never tried by hand by the user: the members and roles pages, the invitations, the workflows'

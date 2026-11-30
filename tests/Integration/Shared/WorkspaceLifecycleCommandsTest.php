@@ -70,6 +70,19 @@ final class WorkspaceLifecycleCommandsTest extends KernelTestCase
         self::assertTrue($this->workspace('globex')->active);
     }
 
+    public function testAWorkspaceIsRenamedAndKeepsItsSlug(): void
+    {
+        $this->command(['command' => 'workspace:create', 'slug' => 'globex', '--name' => 'Globex']);
+
+        $this->command(['command' => 'workspace:rename', 'slug' => 'globex', 'name' => '  Globex Corporation ']);
+        self::assertSame('Globex Corporation', $this->workspace('globex')->name);
+
+        self::assertSame(1, $this->console->run(['command' => 'workspace:rename', 'slug' => 'globex', 'name' => '  '], ['interactive' => false]));
+        self::assertStringContainsString('1 to 255 characters', $this->console->getDisplay());
+        self::assertSame('Globex Corporation', $this->workspace('globex')->name);
+        self::assertSame(1, $this->console->run(['command' => 'workspace:rename', 'slug' => 'initech', 'name' => 'Initech'], ['interactive' => false]));
+    }
+
     public function testAWorkspaceIsPutOnAPlan(): void
     {
         self::assertSame(1, $this->console->run(['command' => 'workspace:create', 'slug' => 'globex', '--plan' => 'gold'], ['interactive' => false]));

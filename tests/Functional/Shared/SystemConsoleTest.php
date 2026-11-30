@@ -171,6 +171,83 @@ final class SystemConsoleTest extends WebTestCase
         self::assertNotContains('bruno@example.com', self::getContainer()->get(UserManagerInterface::class)->membersOf($this->workspace('default')->id));
     }
 
+    public function testRenamesAWorkspaceButNotItsSlug(): void
+    {
+        $this->signedInSystemAdmin();
+        $this->client->request('GET', '/console/workspaces/default');
+
+        $this->client->submitForm('Rename', ['rename_workspace[name]' => ' Acme Corp ']);
+        self::assertResponseRedirects('/console/workspaces/default', 303);
+        $this->client->followRedirect();
+        self::assertSame('Acme Corp', $this->workspace('default')->name);
+        self::assertSelectorTextContains('h1', 'Acme Corp');
+
+        $this->client->submitForm('Rename', ['rename_workspace[name]' => '   ']);
+        $this->client->followRedirect();
+        self::assertSelectorTextContains('.md-flash--error', '1 to 255 characters');
+        self::assertSame('Acme Corp', $this->workspace('default')->name);
+    }
+
+    public function testListsThePendingInvitationsAndRevokesOneWithTheRoleItGave(): void
+    {
+        $this->signedInSystemAdmin();
+        $this->client->request('GET', '/console/workspaces/default');
+        $this->client->submitForm('Invite', ['invite_admin[email]' => 'dora@example.com']);
+        $crawler = $this->client->followRedirect();
+        $connection = self::getContainer()->get(Connection::class);
+        self::assertSame(['ROLE_SUPER_ADMIN'], $connection->fetchFirstColumn("SELECT item_name FROM rbac.auth_assignment WHERE user_id = 'dora@example.com'"));
+        $users = self::getContainer()->get(UserManagerInterface::class);
+        $invitations = $users->invitations($this->workspace('default')->id);
+        self::assertCount(1, $invitations);
+        self::assertSelectorTextContains('main', 'Pending invitations');
+        self::assertSelectorTextContains('main', 'dora@example.com');
+
+        $this->client->submit($crawler->filter(\sprintf('form[name="revoke_%s"]', $invitations[0]->id))->form());
+        self::assertResponseRedirects('/console/workspaces/default', 303);
+        $this->client->followRedirect();
+
+        self::assertSame([], $users->invitations($this->workspace('default')->id));
+        self::assertSelectorTextNotContains('main', 'Pending invitations');
+        self::assertSame([], $connection->fetchFirstColumn("SELECT item_name FROM rbac.auth_assignment WHERE user_id = 'dora@example.com'"), 'The role the invitation gave ahead goes with it.');
+    }
+
+    public function testDeactivatesAMembersAccountEverywhereAndActivatesItAgain(): void
+    {
+        self::createUser('bruno@example.com');
+        $this->signedInSystemAdmin();
+        $key = substr(hash('sha256', 'bruno@example.com'), 0, 12);
+
+        $crawler = $this->client->request('GET', '/console/workspaces/default');
+        self::assertCount(0, $crawler->filter(\sprintf('form[name="activation_%s"]', substr(hash('sha256', 'olga@example.com'), 0, 12))), 'Never your own account.');
+        $this->client->submit($crawler->filter(\sprintf('form[name="activation_%s"]', $key))->form());
+        $crawler = $this->client->followRedirect();
+        self::assertFalse($this->isActive('bruno@example.com'));
+        self::assertSelectorTextContains('.md-badge', 'deactivated');
+
+        // Signing in to the workspace fails as a wrong password does: on its host, whose cookies
+        // are not the console's.
+        $this->client->setServerParameter('HTTP_HOST', 'localhost');
+        $this->client->request('GET', '/login');
+        $this->client->submitForm('Sign in', ['email' => 'bruno@example.com', 'password' => self::PASSWORD]);
+        $this->client->followRedirect();
+        self::assertSelectorExists('.md-flash--error');
+        $this->client->setServerParameter('HTTP_HOST', 'console.localhost');
+
+        $this->client->submit($crawler->filter(\sprintf('form[name="activation_%s"]', $key))->form());
+        self::assertTrue($this->isActive('bruno@example.com'));
+    }
+
+    public function testASystemAdminNeverDeactivatesTheirOwnAccount(): void
+    {
+        $this->signedInSystemAdmin();
+        self::getContainer()->get(UserManagerInterface::class)->addToWorkspace('olga@example.com', $this->workspace('default')->id);
+
+        $this->client->request('POST', \sprintf('/console/workspaces/default/members/%s/activation', substr(hash('sha256', 'olga@example.com'), 0, 12)));
+
+        self::assertResponseStatusCodeSame(403);
+        self::assertTrue($this->isActive('olga@example.com'));
+    }
+
     /**
      * Every action of the console checks its CSRF token: a request forged elsewhere does nothing.
      */
@@ -184,8 +261,12 @@ final class SystemConsoleTest extends WebTestCase
         $this->client->request('POST', '/console/workspaces/default/status', ['status' => []]);
         $this->client->request('POST', \sprintf('/console/workspaces/default/members/%s/admin', $key), ['admin_'.$key => []]);
         $this->client->request('POST', \sprintf('/console/workspaces/default/members/%s/remove', $key), ['remove_'.$key => []]);
+        $this->client->request('POST', \sprintf('/console/workspaces/default/members/%s/activation', $key), ['activation_'.$key => []]);
+        $this->client->request('POST', '/console/workspaces/default/rename', ['rename_workspace' => ['name' => 'Forged']]);
 
         self::assertTrue($this->workspace('default')->active);
+        self::assertNotSame('Forged', $this->workspace('default')->name);
+        self::assertTrue($this->isActive('bruno@example.com'));
         self::assertSame([], self::getContainer()->get(Connection::class)->fetchFirstColumn("SELECT item_name FROM rbac.auth_assignment WHERE user_id = 'bruno@example.com'"));
         self::assertContains('bruno@example.com', self::getContainer()->get(UserManagerInterface::class)->membersOf($default->id));
     }
@@ -213,6 +294,14 @@ final class SystemConsoleTest extends WebTestCase
         $this->client->followRedirect();
 
         self::assertSelectorTextContains('.md-flash--error', 'Too many');
+    }
+
+    /**
+     * Read from the database: the kernel of a request before holds the account as it was.
+     */
+    private function isActive(string $email): bool
+    {
+        return true === self::getContainer()->get(Connection::class)->fetchOne('SELECT is_active FROM core.app_user WHERE email = ?', [$email]);
     }
 
     private function systemAdmin(string $email): void

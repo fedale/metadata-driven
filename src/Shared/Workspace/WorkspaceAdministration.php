@@ -15,6 +15,14 @@ interface WorkspaceAdministration
      */
     public function create(string $slug, string $name): Workspace;
 
+    /**
+     * Changes the name the workspace shows (its pages, its emails). Its slug, so its address,
+     * stays: links, invitations and webhooks keep working.
+     *
+     * @throws \InvalidArgumentException a name that is empty or longer than 255 characters
+     */
+    public function rename(Workspace $workspace, string $name): void;
+
     public function suspend(Workspace $workspace): void;
 
     public function resume(Workspace $workspace): void;
