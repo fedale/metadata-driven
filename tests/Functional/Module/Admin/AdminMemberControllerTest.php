@@ -321,6 +321,27 @@ final class AdminMemberControllerTest extends WebTestCase
     }
 
     /**
+     * The console invites a workspace's admin with the super admin role on the email, ahead of
+     * the account. Revoked here, the invitation takes the role with it: the next one, by an admin
+     * holding the role, would hand it over unseen.
+     */
+    public function testRevokingAnInvitationTakesBackTheSuperAdminRoleGivenAhead(): void
+    {
+        $rbac = self::getContainer()->get(RbacManagerInterface::class);
+        $rbac->addItem('ROLE_HR', AuthItemType::ROLE);
+        self::signInAsSuperAdmin($this->client);
+        $this->invite('dora@example.com');
+        $rbac->assign('dora@example.com', Permissions::SUPER_ADMIN_ROLE);   // as the console does
+        $rbac->assign('dora@example.com', 'ROLE_HR');
+
+        $crawler = $this->client->request('GET', '/admin/members');
+        $this->client->submit($crawler->filter('form[name^="revoke_"]')->form());
+
+        self::assertResponseRedirects('/admin/members', 303);
+        self::assertSame(['ROLE_HR'], self::getContainer()->get(WorkspaceRolesInterface::class)->assignmentsOf('dora@example.com'));
+    }
+
+    /**
      * A member removed keeps their roles here. Invited back by an admin who doesn't hold them
      * (written in any case), they come back without them; the admin is told nothing.
      */

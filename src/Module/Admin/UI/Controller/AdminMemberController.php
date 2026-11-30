@@ -5,6 +5,7 @@ declare(strict_types=1);
 namespace App\Module\Admin\UI\Controller;
 
 use App\Module\Access\Contract\AccessCheckerInterface;
+use App\Module\Access\Contract\Permissions;
 use App\Module\Access\Contract\WorkspaceRolesInterface;
 use App\Module\Admin\UI\InvitationMail;
 use App\Module\User\Contract\Dto\Member;
@@ -108,8 +109,25 @@ final class AdminMemberController extends AbstractController
     public function revokeInvitation(string $id, Request $request): Response
     {
         $this->denyUnlessAllowed();
+        $invited = null;
+        foreach ($this->users->invitations($this->workspace->id()) as $pending) {
+            if ($pending->id === $id) {
+                $invited = $pending->email;
+            }
+        }
         $form = $this->revokeForm($id)->handleRequest($request);
         if ($form->isSubmitted() && $form->isValid() && $this->users->revokeInvitation($this->workspace->id(), $id)) {
+            // The super admin role the console gives to an invited admin ahead of their account
+            // goes with the invitation, as it does when the console revokes it: left on the
+            // email, the next invitation by an admin holding it would hand it over unseen.
+            // Whoever revokes: an invitation by an admin who doesn't hold the role takes it away
+            // on acceptance anyway. A member's roles are not touched.
+            if (null !== $invited && !\in_array($invited, $this->users->membersOf($this->workspace->id()), true)) {
+                $roles = $this->roles->rolesOf($invited);
+                if (\in_array(Permissions::SUPER_ADMIN_ROLE, $roles, true)) {
+                    $this->roles->setRoles($invited, array_values(array_diff($roles, [Permissions::SUPER_ADMIN_ROLE])));
+                }
+            }
             $this->addFlash('success', $this->translator->trans('admin.members.invitation_revoked'));
         }
 
