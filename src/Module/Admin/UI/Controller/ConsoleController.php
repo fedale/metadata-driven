@@ -258,11 +258,11 @@ final class ConsoleController extends AbstractController
         }
         if ($this->isValidSubmission($this->actionForm('revoke_'.$id, 'console_invitation_revoke', $workspace, ['id' => $id]), $request)
             && $this->users->revokeInvitation($workspace->id, $id)) {
-            // What a console's invitation gave ahead of its acceptance goes with it: the super
-            // admin role, keyed by the email. A member's roles, and what a workspace's admin
-            // invited with, are not the console's to take here.
-            if (\in_array($invitation->invitedBy, $this->users->systemAdmins(), true)
-                && !\in_array($invitation->email, $this->users->membersOf($workspace->id), true)) {
+            // The super admin role an invitation gave ahead of its acceptance, keyed by the email,
+            // goes with it. Whoever sent it: asking whether the inviter is a system admin today
+            // would leave the role behind once they are not, for the next invitation of the
+            // email to hand over unseen. A member's roles are not the console's to take here.
+            if (!\in_array($invitation->email, $this->users->membersOf($workspace->id), true)) {
                 $this->sessions->within($workspace, function () use ($invitation): void {
                     $roles = $this->roles->rolesOf($invitation->email);
                     if (\in_array(Permissions::SUPER_ADMIN_ROLE, $roles, true)) {

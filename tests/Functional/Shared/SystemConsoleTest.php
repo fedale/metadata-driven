@@ -211,6 +211,27 @@ final class SystemConsoleTest extends WebTestCase
         self::assertSame([], $connection->fetchFirstColumn("SELECT item_name FROM rbac.auth_assignment WHERE user_id = 'dora@example.com'"), 'The role the invitation gave ahead goes with it.');
     }
 
+    public function testRevokingAnInvitationTakesTheRoleBackWhoeverTheInviterIsToday(): void
+    {
+        $this->signedInSystemAdmin();
+        $this->client->request('GET', '/console/workspaces/default');
+        $this->client->submitForm('Invite', ['invite_admin[email]' => 'dora@example.com']);
+        $users = self::getContainer()->get(UserManagerInterface::class);
+        $workspace = $this->workspace('default')->id;
+        // The role given ahead stays on the email; the invitation is now one nobody of the
+        // console sent, as it is once its inviter is a system admin no more.
+        self::createUser('bruno@example.com');
+        $users->invite('dora@example.com', $workspace, 'bruno@example.com', true, true);
+        $invitations = $users->invitations($workspace);
+        self::assertCount(1, $invitations);
+
+        $crawler = $this->client->request('GET', '/console/workspaces/default');
+        $this->client->submit($crawler->filter(\sprintf('form[name="revoke_%s"]', $invitations[0]->id))->form());
+
+        self::assertSame([], $users->invitations($workspace));
+        self::assertSame([], self::getContainer()->get(Connection::class)->fetchFirstColumn("SELECT item_name FROM rbac.auth_assignment WHERE user_id = 'dora@example.com'"));
+    }
+
     public function testDeactivatesAMembersAccountEverywhereAndActivatesItAgain(): void
     {
         self::createUser('bruno@example.com');
