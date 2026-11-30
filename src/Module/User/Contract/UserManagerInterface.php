@@ -146,6 +146,25 @@ interface UserManagerInterface
     public function systemAdmins(): array;
 
     /**
+     * Deactivates the account everywhere: it signs in to no workspace and not to the console, its
+     * sessions and "keep me signed in" cookies end now, it gets no password reset and accepts no
+     * invitation. Everything it has stays (profile, memberships, roles): activate() brings it back
+     * as it was.
+     *
+     * @return bool false when it was deactivated already
+     *
+     * @throws UserException unknown user, the only system admin who can sign in
+     */
+    public function deactivate(string $email): bool;
+
+    /**
+     * @return bool false when it was active already
+     *
+     * @throws UserException unknown user
+     */
+    public function activate(string $email): bool;
+
+    /**
      * Invites someone to a workspace: whoever the email belongs to accepts with acceptInvitation().
      * The same whether the email has an account or not: nothing of the account is told.
      *

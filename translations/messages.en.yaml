@@ -54,6 +54,18 @@ console:
     confirm_help: 'Type the slug to confirm.'
     not_confirmed: 'Not confirmed: nothing was deleted.'
     deleted: 'Workspace %slug% deleted.'
+    rename: Rename
+    rename_intro: 'The name its pages and emails show. Its slug, %slug%, stays: it is its address.'
+    renamed: 'Workspace %slug% is now named %name%.'
+    name_invalid: 'A name has 1 to 255 characters: nothing was changed.'
+    account: Account
+    account_inactive: deactivated
+    deactivate_account: Deactivate account
+    activate_account: Activate account
+    deactivate_confirm: '%name% will be signed out and will sign in to no workspace, this one or any other, until the account is activated again. Deactivate it?'
+    activate_confirm: '%name% will sign in again wherever they are a member. Activate the account?'
+    account_deactivated: 'The account of %name% is deactivated, in every workspace: its sessions are over.'
+    account_activated: 'The account of %name% is active again.'
 account:
     title: My account
     sections: 'Account sections'

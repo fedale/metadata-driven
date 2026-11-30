@@ -5,6 +5,7 @@ declare(strict_types=1);
 namespace App\Module\User\Application;
 
 use App\Module\User\Application\Photo\AccountPhotos;
+use App\Module\User\Application\Session\RememberMeTokens;
 use App\Module\User\Application\Session\UserSessions;
 use App\Module\User\Contract\Dto\Invitation;
 use App\Module\User\Contract\Dto\Member;
@@ -58,6 +59,7 @@ final class UserManager implements UserManagerInterface
         private readonly PasswordResetRepository $passwordResets,
         private readonly UserSessions $sessions,
         private readonly AccountPhotos $photos,
+        private readonly RememberMeTokens $rememberMeTokens,
     ) {
     }
 
@@ -281,6 +283,39 @@ final class UserManager implements UserManagerInterface
         return array_map(static fn (User $user): string => $user->getEmail(), $this->users->systemAdmins());
     }
 
+    public function deactivate(string $email): bool
+    {
+        $user = $this->user($email);
+        if (!$user->isActive()) {
+            return false;
+        }
+        // The console must keep someone who can enter it: this is done from there.
+        $others = array_filter($this->users->systemAdmins(), static fn (User $admin): bool => $admin->isActive() && !$admin->getId()->equals($user->getId()));
+        if ($user->isSystemAdmin() && [] === $others) {
+            throw InvalidUser::onlySystemAdmin();
+        }
+        $user->deactivate();
+        $this->users->save($user);
+        // Its sessions would end at their next request anyway (UserProvider): out of the registry
+        // now, with every "keep me signed in" token, the ones of no registered session too.
+        $this->sessions->revokeAll($user->getId()->toRfc4122());
+        $this->rememberMeTokens->deleteFor($user->getEmail());
+
+        return true;
+    }
+
+    public function activate(string $email): bool
+    {
+        $user = $this->user($email);
+        if ($user->isActive()) {
+            return false;
+        }
+        $user->activate();
+        $this->users->save($user);
+
+        return true;
+    }
+
     public function invite(string $email, string $workspaceId, string $invitedBy, bool $keepAssignments, bool $replaceOthers = false): string
     {
         $email = User::normalizeEmail($email);
@@ -343,7 +378,8 @@ final class UserManager implements UserManagerInterface
             if (!$this->invitations->takeAttempt($invitation->id, self::INVITATION_MAX_FAILURES)) {
                 throw InvalidUser::invitationNotFound();
             }
-            if (!$this->hashers->getPasswordHasher(PasswordAuthenticatedUserInterface::class)->verify($user->getPasswordHash(), $password)) {
+            // A deactivated account fails as a wrong password does, as at sign-in: nothing told.
+            if (!$this->hashers->getPasswordHasher(PasswordAuthenticatedUserInterface::class)->verify($user->getPasswordHash(), $password) || !$user->isActive()) {
                 throw InvalidUser::wrongPassword();
             }
             // A member already (added meanwhile): nothing of theirs is taken away.

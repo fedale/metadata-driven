@@ -127,9 +127,17 @@ class User
         return $this->isSystemAdmin;
     }
 
+    /**
+     * The account signs in nowhere any more; what it has (profile, memberships, roles) stays.
+     */
     public function deactivate(): void
     {
         $this->isActive = false;
+    }
+
+    public function activate(): void
+    {
+        $this->isActive = true;
     }
 
     public function getId(): Uuid

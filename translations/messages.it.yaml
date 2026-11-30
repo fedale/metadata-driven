@@ -53,6 +53,18 @@ console:
     confirm_help: 'Scrivi lo slug per confermare.'
     not_confirmed: 'Non confermato: non è stato eliminato nulla.'
     deleted: 'Spazio di lavoro %slug% eliminato.'
+    rename: Rinomina
+    rename_intro: 'Il nome mostrato nelle sue pagine e nelle sue email. Lo slug, %slug%, resta: è il suo indirizzo.'
+    renamed: 'Lo spazio di lavoro %slug% ora si chiama %name%.'
+    name_invalid: 'Un nome ha da 1 a 255 caratteri: non è stato cambiato nulla.'
+    account: Account
+    account_inactive: disattivato
+    deactivate_account: Disattiva account
+    activate_account: Riattiva account
+    deactivate_confirm: "%name% verrà disconnesso e non potrà accedere a nessuno spazio di lavoro, né questo né altri, finché l'account non viene riattivato. Disattivarlo?"
+    activate_confirm: "%name% potrà accedere di nuovo ovunque sia membro. Riattivare l'account?"
+    account_deactivated: "L'account di %name% è disattivato, in ogni spazio di lavoro: le sue sessioni sono terminate."
+    account_activated: "L'account di %name% è di nuovo attivo."
 account:
     title: Il mio account
     sections: "Sezioni dell'account"

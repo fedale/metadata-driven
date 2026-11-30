@@ -48,11 +48,12 @@ symfony console <command> --help        # the same reference, from the command i
 | [`schema:sync`](#schemasync) | Align the record tables with the metadata |
 | [`mail:test`](#mailtest) | Send a test email, to check `MAILER_DSN` and `MAILER_FROM` |
 | [`notifications:gc`](#notificationsgc) | Delete the notifications older than the days they are kept |
-| [`workspace:create`](#workspacecreate), [`workspace:list`](#workspacelist), [`workspace:suspend`, `workspace:resume`](#workspacesuspend-workspaceresume), [`workspace:delete`](#workspacedelete), [`workspace:plan`](#workspaceplan), [`workspace:run`](#workspacerun) | Create, list, suspend, resume and delete workspaces, put one on a plan; run a command for several of them |
+| [`workspace:create`](#workspacecreate), [`workspace:list`](#workspacelist), [`workspace:rename`](#workspacerename), [`workspace:suspend`, `workspace:resume`](#workspacesuspend-workspaceresume), [`workspace:delete`](#workspacedelete), [`workspace:plan`](#workspaceplan), [`workspace:run`](#workspacerun) | Create, list, rename, suspend, resume and delete workspaces, put one on a plan; run a command for several of them |
 | [`workspace:files:move`](#workspacefilesmove) | Move the files stored before workspaces had directories into their workspace's directory, once |
 | `system:admin` | List, grant or revoke the system admins who may enter the system console — see [Workspaces](workspaces.md#the-system-console) |
 | `system:package:repo` | List, add or remove the package indexes offered to every workspace — see [Packages](packages.md#publishing-and-downloading) |
 | `user:create` | Create a user who can sign in, a member of the command's workspace — see [Users and permissions](access.md#usercreate) |
+| [`user:deactivate`, `user:activate`](#userdeactivate-useractivate) | Stop an account from signing in anywhere, its data kept; let it sign in again |
 | [`user:delete`](#userdelete) | Delete an account for good, in every workspace |
 | [`user:2fa:disable`](#user2fadisable) | Turn an account's two-factor authentication off (a lost phone and backup codes) |
 | [`user:2fa:key`](#user2fakey) | Print a new key for `SECURITY_TOTP_KEY` |
@@ -900,6 +901,18 @@ Run it on a schedule, for every workspace:
 50 3 * * * cd /srv/app && php bin/console workspace:run --all -- notifications:gc --no-interaction
 ```
 
+## `user:deactivate`, `user:activate`
+
+Deactivate an account everywhere, as the system console does from a workspace's members (see
+[Deactivating an account](access.md#deactivating-an-account)): it signs in to no workspace and not
+to the console, and its sessions end. Nothing of it is deleted; `user:activate` brings it back as it
+was. Refused for the only system admin who can sign in.
+
+```
+user:deactivate <email>
+user:activate <email>
+```
+
 ## `user:delete`
 
 Delete an account for good, as its owner can from the account page (see [Deleting your
@@ -1036,6 +1049,15 @@ workspace:plan <slug> [<plan>]
 
 Puts the workspace on a plan of `config/packages/plans.yaml` (see [Plans](workspaces.md#plans)).
 Without one, shows its plan and what it allows.
+
+### `workspace:rename`
+
+```
+workspace:rename <slug> <name>
+```
+
+Changes the name the workspace shows on its pages and in its emails, 255 characters at most. Its
+slug stays: it is the workspace's address, which its links, invitations and webhooks carry.
 
 ### `workspace:suspend`, `workspace:resume`
 

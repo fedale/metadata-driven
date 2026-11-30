@@ -78,6 +78,11 @@ final class InvalidUser extends UserException
         return new self(new Message('user.deletion.refused', 'The account cannot be deleted. %reasons%', ['reasons' => new MessageList($reasons, ' ')]));
     }
 
+    public static function onlySystemAdmin(): self
+    {
+        return new self(new Message('user.deactivation.only_system_admin', 'It is the only system admin who can sign in: make another one first (system:admin grant).'));
+    }
+
     public static function wrongPassword(): self
     {
         return new self(new Message('user.wrong_password', 'This is not the password of the account.'));

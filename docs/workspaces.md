@@ -41,9 +41,14 @@ symfony console system:admin revoke olga@example.com  # their console session en
 - **Workspaces**: the list (members, objects, status, plan), a new one (its slug, its name, and its first
   admin, invited: the link goes to them by email, from the workspace, and is shown once too; they
   accept it on the workspace's host, with their account or a new one, and hold its super admin
-  role), suspend or resume, delete (typing the slug back; never the default
-  workspace).
+  role), rename (its name; the slug stays, it is the workspace's address), suspend or resume,
+  delete (typing the slug back; never the default workspace).
 - **A workspace's members**: give or take the super admin role, remove, invite another admin.
+- **Its pending invitations**, whoever sent them: revoke one, and its link stops working. Revoking
+  an invitation the console sent takes back the super admin role it gave ahead of the acceptance.
+- **A member's account**: deactivate it, or activate it again. Accounts belong to the whole
+  installation, so this applies in every workspace and on the console (see
+  [Deactivating an account](access.md#deactivating-an-account)). You can't deactivate your own.
 - **A workspace's plan**, and its workflow steps this month (see [Plans](#plans)).
 - **Package indexes** offered to every workspace.
 - **Workflows** on the platform's events: a workspace created, a member added; install a package,
@@ -60,6 +65,7 @@ with a role. Only system admins sign in there, and only the command line makes s
 symfony console workspace:create acme --name="Acme Corp" --admin-email=anna@example.com --package=fedale/registration
 
 symfony console workspace:list                     # slug, name, status, plan, members, objects
+symfony console workspace:rename acme "Acme Inc."   # its name; the slug, so its address, stays
 symfony console workspace:plan acme business       # its plan (without one: shown)
 symfony console workspace:suspend acme             # 404 for its requests, its data kept
 symfony console workspace:resume acme

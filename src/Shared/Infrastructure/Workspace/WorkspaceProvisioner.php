@@ -28,6 +28,9 @@ final class WorkspaceProvisioner implements WorkspaceAdministration
 {
     private const string SLUG = '/^[a-z0-9][a-z0-9-]{0,62}$/';
 
+    /** The size of core.workspace.name. */
+    private const int MAX_NAME_LENGTH = 255;
+
     /**
      * fedale/rbac-bundle's tables, as migration Version20261021040733 created them and
      * Version20261114100000 changed them (auth_assignment.tenant_id, bundle 1.2), in the
@@ -96,6 +99,16 @@ final class WorkspaceProvisioner implements WorkspaceAdministration
         });
 
         return $this->registry->byId($id) ?? throw new \LogicException(\sprintf('Workspace "%s" was not created.', $slug));
+    }
+
+    public function rename(Workspace $workspace, string $name): void
+    {
+        $this->assertSystem();
+        $name = trim($name);
+        if ('' === $name || mb_strlen($name) > self::MAX_NAME_LENGTH) {
+            throw new \InvalidArgumentException(\sprintf('A workspace\'s name has 1 to %d characters.', self::MAX_NAME_LENGTH));
+        }
+        $this->connection->executeStatement('UPDATE core.workspace SET name = ? WHERE id = ?', [$name, $workspace->id]);
     }
 
     /**
