@@ -405,7 +405,7 @@ Things that are not obvious from a single file, and that are easy to break.
   takes back the super admin role given to the email ahead, unless the email is a member (whoever
   sent it: a security review's finding, merged into `main` on 2026-11-30: asking whether the
   inviter is a system admin today left the role behind once they were not; the members page's
-  revoke does the same, on branch `fix_member_revoke_stale_role`, waiting for the user's review); deactivating is refused for the only system admin who can sign in and, on the
+  revoke does the same, merged the same day); deactivating is refused for the only system admin who can sign in and, on the
   console, for one's own account, but **not** for the only super admin of a workspace (it is
   undone with a click, and the console invites another admin); a deactivated account accepting an
   invitation fails as a wrong password does. An account that is a member of no workspace is on no
