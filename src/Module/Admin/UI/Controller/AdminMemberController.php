@@ -120,9 +120,13 @@ final class AdminMemberController extends AbstractController
             // The super admin role the console gives to an invited admin ahead of their account
             // goes with the invitation, as it does when the console revokes it: left on the
             // email, the next invitation by an admin holding it would hand it over unseen.
-            // Whoever revokes: an invitation by an admin who doesn't hold the role takes it away
-            // on acceptance anyway. A member's roles are not touched.
-            if (null !== $invited && !\in_array($invited, $this->users->membersOf($this->workspace->id()), true)) {
+            // Only an admin who could give the role takes it: one who couldn't would be taking
+            // from those above (a former member's role, say, through an invitation of their own
+            // revoked at once); what they invite with loses it on acceptance anyway. A member's
+            // roles are not touched.
+            if (null !== $invited
+                && $this->access->canGrant(Permissions::SUPER_ADMIN_ROLE)
+                && !\in_array($invited, $this->users->membersOf($this->workspace->id()), true)) {
                 $roles = $this->roles->rolesOf($invited);
                 if (\in_array(Permissions::SUPER_ADMIN_ROLE, $roles, true)) {
                     $this->roles->setRoles($invited, array_values(array_diff($roles, [Permissions::SUPER_ADMIN_ROLE])));
