@@ -197,8 +197,8 @@ workspace: linked from the top bar as **Members**.
   invitation, so inviting again gives no more guesses. One invitation per email at a time: your
   new one replaces yours, another admin's must be revoked first; a member can't be invited.
   Revoking an invitation takes back the super admin role the console gave to the email ahead of
-  the acceptance (see [Workspaces](workspaces.md#the-system-console)), unless the email is
-  already a member.
+  the acceptance (see [Workspaces](workspaces.md#the-system-console)), if you hold that role
+  yourself and the email isn't a member already.
 - **Roles**: a checkbox per role of the workspace, saved per member. Permissions assigned directly
   with `rbac:assign` are left alone.
 - **Remove** a member: they can no longer sign in here, and their session ends at its next

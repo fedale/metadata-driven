@@ -342,6 +342,28 @@ final class AdminMemberControllerTest extends WebTestCase
     }
 
     /**
+     * Else revoking would be a way to take from those above: invite a former member holding the
+     * role, revoke at once.
+     */
+    public function testALesserAdminsRevokeLeavesTheSuperAdminRoleAlone(): void
+    {
+        $rbac = self::getContainer()->get(RbacManagerInterface::class);
+        $rbac->addItem('ROLE_HR', AuthItemType::ROLE);
+        // Signing in syncs the permissions: the role gets its one after.
+        self::signIn($this->client, 'hr@example.com', ['ROLE_HR']);
+        $rbac->addChild('ROLE_HR', Permissions::MEMBERS);
+        $rbac->assign('dora@example.com', Permissions::SUPER_ADMIN_ROLE);
+        $this->invite('dora@example.com');
+
+        $crawler = $this->client->request('GET', '/admin/members');
+        $this->client->submit($crawler->filter('form[name^="revoke_"]')->form());
+
+        self::assertResponseRedirects('/admin/members', 303);
+        self::assertSame([], self::getContainer()->get(UserManagerInterface::class)->invitations($this->workspace('default')->id));
+        self::assertSame([Permissions::SUPER_ADMIN_ROLE], self::getContainer()->get(WorkspaceRolesInterface::class)->assignmentsOf('dora@example.com'));
+    }
+
+    /**
      * A member removed keeps their roles here. Invited back by an admin who doesn't hold them
      * (written in any case), they come back without them; the admin is told nothing.
      */
