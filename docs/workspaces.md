@@ -45,7 +45,8 @@ symfony console system:admin revoke olga@example.com  # their console session en
   delete (typing the slug back; never the default workspace).
 - **A workspace's members**: give or take the super admin role, remove, invite another admin.
 - **Its pending invitations**, whoever sent them: revoke one, and its link stops working. Revoking
-  an invitation the console sent takes back the super admin role it gave ahead of the acceptance.
+  one takes back the super admin role an invitation gave to the email ahead of the acceptance,
+  unless the email is already a member.
 - **A member's account**: deactivate it, or activate it again. Accounts belong to the whole
   installation, so this applies in every workspace and on the console (see
   [Deactivating an account](access.md#deactivating-an-account)). You can't deactivate your own.

@@ -402,8 +402,10 @@ Things that are not obvious from a single file, and that are easy to break.
   (`UserManagerInterface::deactivate()` / `activate()`, `user:deactivate`, `user:activate`).
   The agent's choices, merged as they are: **the slug is not renamed** (it is the host: the
   links sent, the pending invitations and the webhooks' addresses carry it); revoking an invitation
-  a system admin sent takes back the super admin role it gave to the email ahead, unless the email
-  is a member; deactivating is refused for the only system admin who can sign in and, on the
+  takes back the super admin role given to the email ahead, unless the email is a member (whoever
+  sent it: a security review's finding, on branch `fix_console_revoke_stale_role`, waiting for the
+  user's review: asking whether the inviter is a system admin today left the role behind once they
+  were not); deactivating is refused for the only system admin who can sign in and, on the
   console, for one's own account, but **not** for the only super admin of a workspace (it is
   undone with a click, and the console invites another admin); a deactivated account accepting an
   invitation fails as a wrong password does. An account that is a member of no workspace is on no
