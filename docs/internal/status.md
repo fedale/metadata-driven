@@ -395,12 +395,12 @@ Things that are not obvious from a single file, and that are easy to break.
   takes the libpq settings of Doctrine's (`sslmode`, the certificates…); merged into `main`.
 
 - **The system console's finishing touches** (asked 2026-11-30, chosen from "Proposed next"), on
-  branch `console_finishing_touches`, waiting for the user's review; no migration. Three things on
+  branch `console_finishing_touches`, merged into `main` on 2026-11-30; no migration. Three things on
   a workspace's page of the console, each with its command: its name changed
   (`WorkspaceAdministration::rename()`, `workspace:rename`); its pending invitations listed and
   revoked; a member's account deactivated everywhere, or activated again
   (`UserManagerInterface::deactivate()` / `activate()`, `user:deactivate`, `user:activate`).
-  The agent's choices, for the user to confirm: **the slug is not renamed** (it is the host: the
+  The agent's choices, merged as they are: **the slug is not renamed** (it is the host: the
   links sent, the pending invitations and the webhooks' addresses carry it); revoking an invitation
   a system admin sent takes back the super admin role it gave to the email ahead, unless the email
   is a member; deactivating is refused for the only system admin who can sign in and, on the
