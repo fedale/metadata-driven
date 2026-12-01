@@ -2,14 +2,18 @@
 {# The theme, set before the first paint: the account's (before signing in, the browser's md_theme
    cookie), else the workspace's, else the system's; auto: the device's, no attribute. #}
 {% set theme = md_theme() %}
-<html lang="{{ app.request.locale }}"{% if theme in ['light', 'dark'] %} data-gv-theme="{{ theme }}"{% endif %}>
+{# The workspace's branding (docs/settings.md): its colour, from which app.css derives the accent
+   tokens, and the text written on it; its favicon; its logo in the top bar. #}
+{% set branding = md_branding() %}
+<html lang="{{ app.request.locale }}"{% if theme in ['light', 'dark'] %} data-gv-theme="{{ theme }}"{% endif %}
+      {%- if branding.color %} data-md-brand style="--md-brand: {{ branding.color }}; --md-brand-text: {{ branding.text_color }}"{% endif %}>
     <head>
         <meta charset="UTF-8">
         <meta name="viewport" content="width=device-width, initial-scale=1">
         {# A page's own: a refresh while the worker has its subject (a background import). #}
         {% block meta %}{% endblock %}
         <title>{% block title %}Metadata-driven{% endblock %}</title>
-        <link rel="icon" href="data:image/svg+xml,<svg xmlns=%22http://www.w3.org/2000/svg%22 viewBox=%220 0 128 128%22><text y=%221.2em%22 font-size=%2296%22>◆</text></svg>">
+        {% if branding.favicon %}<link rel="icon" href="{{ branding.favicon }}">{% else %}<link rel="icon" href="data:image/svg+xml,<svg xmlns=%22http://www.w3.org/2000/svg%22 viewBox=%220 0 128 128%22><text y=%221.2em%22 font-size=%2296%22>◆</text></svg>">{% endif %}
         {% block stylesheets %}
         {% endblock %}
 
@@ -44,7 +48,13 @@
                     </div>
                 {% endif %}
             {% else %}
-            <a href="{{ path('app_home') }}" class="md-topbar__brand">Metadata-driven</a>
+            {% if branding.logo %}
+                <a href="{{ path('app_home') }}" class="md-topbar__brand md-topbar__brand--logo">
+                    <span class="md-brand-logo"><img src="{{ branding.logo }}" alt="" width="24" height="24"></span>{{ branding.name }}
+                </a>
+            {% else %}
+                <a href="{{ path('app_home') }}" class="md-topbar__brand">Metadata-driven</a>
+            {% endif %}
             {% if app.user %}
                 <nav class="md-topbar__nav">
                     <a href="{{ path('app_home') }}">{{ 'nav.records'|trans }}</a>

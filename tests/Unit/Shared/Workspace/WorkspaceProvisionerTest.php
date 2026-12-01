@@ -53,6 +53,9 @@ final class WorkspaceProvisionerTest extends TestCase
         self::assertSame([
             'DROP SCHEMA IF EXISTS t_3e6f1b2c4d5e_data CASCADE',
             'DROP SCHEMA IF EXISTS t_3e6f1b2c4d5e_rbac CASCADE',
+            // Its settings (fedale/setting-bundle's), keyed by its number: no foreign key cascades.
+            'DELETE FROM core.setting_scoped WHERE tenant_id = ?',
+            'DELETE FROM core.setting WHERE tenant_id = ?',
             'DELETE FROM core.workspace WHERE id = ?',
         ], $statements);
     }

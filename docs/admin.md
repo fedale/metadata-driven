@@ -145,7 +145,8 @@ definition; its versions and its runs are a link away. See [Workflows](workflows
 
 For whoever holds `admin.settings`, linked as **Settings** in the top bar: the workspace's
 **Theme** and **Language**, and its **Formats** (time zone, date, time, number, first day of the
-week), the defaults of its members and of its sign-in page. Each select starts
+week), the defaults of its members and of its sign-in page; and its **Branding** (a colour, a logo,
+the pictures of its sign-in page, a favicon, a public note: see [Branding](settings.md#branding)). Each select starts
 with the system's value (**System's · Dark**), which the workspace inherits until it chooses its
 own; a member's own choice, on their account page, comes first. See [Settings](settings.md), and
 `preferences:set` for the same from the console.

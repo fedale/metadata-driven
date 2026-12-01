@@ -749,3 +749,8 @@ workflow:
         active: attiva
         deactivated: disattivata
         draft: bozza
+branding:
+    too_big: 'Questo file è troppo grande: al massimo %max% KB.'
+    wrong_type: 'Questo file non è di uno di questi tipi: %types%.'
+    unreadable: "Quest'immagine non si può leggere."
+    no_workspace: 'Solo uno spazio di lavoro ha un branding.'

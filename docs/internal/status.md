@@ -428,7 +428,11 @@ Things that are not obvious from a single file, and that are easy to break.
   forms' dates with a time, the pages and the emails; `Formats`, `FormatsInterface`, the
   `md_date`/`md_time`/`md_datetime`/`md_number` filters, the `md_tz` cookie; migration
   `Version20261201110505`, run `make db` and `make db-test`) merged into `main` on 2026-12-01. It requires gridview-bundle 1.12.0 (the date filter's
-  `firstDayOfWeek`), released on 2026-12-01.
+  `firstDayOfWeek`), released on 2026-12-01. Phase 2 (a workspace's branding: colour, logo,
+  sign-in pictures, favicon, public note; `app.branding`, the `workspace_branding` storage
+  (`BRANDING_DIR`), `/branding/…` public, `/admin/settings/sign-in`, `branding:set` /
+  `branding:clear`; `enshrined/svg-sanitize`, `league/commonmark`; no migration) done on branch
+  `settings_branding`, waiting for the user's review.
 
 ### Proposed next (2026-11-27, the user has not chosen yet)
 

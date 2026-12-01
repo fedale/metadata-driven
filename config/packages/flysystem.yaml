@@ -6,6 +6,9 @@ parameters:
     env(RECORD_FILES_DIR): '%kernel.project_dir%/var/storage/files'
     # The profile photos (docs/access.md, "My account"): a few small WebP squares per account.
     env(ACCOUNT_PHOTOS_DIR): '%kernel.project_dir%/var/storage/photos'
+    # The files of the workspaces' branding (docs/settings.md): logos, favicons, the pictures of
+    # their sign-in pages; served to anyone by the app.
+    env(BRANDING_DIR): '%kernel.project_dir%/var/storage/branding'
 
 flysystem:
     storages:
@@ -21,6 +24,11 @@ flysystem:
         account_photos.storage:
             local:
                 directory: '%env(resolve:ACCOUNT_PHOTOS_DIR)%'
+        # The files of the workspaces' branding, a directory per workspace: outside public/,
+        # served by the app (BrandingController), deleted with their workspace.
+        workspace_branding.storage:
+            local:
+                directory: '%env(resolve:BRANDING_DIR)%'
 
 when@test:
     flysystem:
@@ -28,4 +36,6 @@ when@test:
             record_files.storage:
                 memory: []
             account_photos.storage:
+                memory: []
+            workspace_branding.storage:
                 memory: []

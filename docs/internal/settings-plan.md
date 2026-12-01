@@ -23,6 +23,16 @@ system's formats (the invited may have no account), the password reset's the acc
 account's `auto` language is sent to the emails as none (the sender's choice), as before phase 0;
 in English, the automatic time format is the 12-hour one (the grids used to write 24 hours).
 
+Phase 2 (branding) done on branch `settings_branding` on 2026-12-01, waiting for the user's review;
+no migration. `enshrined/svg-sanitize` and `league/commonmark` required. Built as planned, with
+these differences: the note goes through `league/commonmark` directly (`PublicNote`: raw HTML
+escaped, unsafe links refused), not `twig/markdown-extra`; the colour's tokens are derived in CSS
+(`color-mix()` from `--md-brand`, on `<html data-md-brand>`), only the text on it in PHP
+(`Branding::textColor()`); the colour input is gridview's `NullableColorType`; the sign-in page's
+preview is a page of its own, `/admin/settings/sign-in`, its form disabled (the sign-in page sends
+a signed-in user home); deleting a workspace now deletes its settings (`core.setting*` rows of its
+number, the preferences' too) and its branding files.
+
 Asked by the user on 2026-12-01, with three screenshots as references (not as mock-ups to copy):
 
 1. **Branding**, for a workspace only: a project colour, a logo, the sign-in page's foreground and

@@ -51,6 +51,7 @@ symfony console <command> --help        # the same reference, from the command i
 | [`workspace:create`](#workspacecreate), [`workspace:list`](#workspacelist), [`workspace:rename`](#workspacerename), [`workspace:suspend`, `workspace:resume`](#workspacesuspend-workspaceresume), [`workspace:delete`](#workspacedelete), [`workspace:plan`](#workspaceplan), [`workspace:run`](#workspacerun) | Create, list, rename, suspend, resume and delete workspaces, put one on a plan; run a command for several of them |
 | [`workspace:files:move`](#workspacefilesmove) | Move the files stored before workspaces had directories into their workspace's directory, once |
 | [`preferences:show`, `preferences:set`](#preferencesshow-preferencesset) | Show or set the theme, the language and the formats of a workspace, or of the system with `--system` |
+| [`branding:set`, `branding:clear`](#brandingset-brandingclear) | Set or remove the colour, the note or a file of a workspace's branding |
 | `system:admin` | List, grant or revoke the system admins who may enter the system console — see [Workspaces](workspaces.md#the-system-console) |
 | `system:package:repo` | List, add or remove the package indexes offered to every workspace — see [Packages](packages.md#publishing-and-downloading) |
 | `user:create` | Create a user who can sign in, a member of the command's workspace — see [Users and permissions](access.md#usercreate) |
@@ -1013,6 +1014,26 @@ symfony console preferences:show --workspace=acme
 
 Writes one row of `core.setting_scoped` (namespace `app.preferences`), or removes it.
 
+## `branding:set`, `branding:clear`
+
+```
+branding:set <part> <value>
+branding:clear <part>
+```
+
+The branding of the command's workspace (`--workspace`, else the default one; see
+[Branding](settings.md#branding)). `part` is `color` (a colour, `#6644ff`), `note` (its Markdown),
+or a file, `logo`, `foreground`, `background` or `favicon`, whose `value` is the path of the file:
+checked and stored as from the settings page (an SVG sanitized, a picture resized to WebP). A
+refused value or file stops the command; nothing is saved then. `branding:clear` removes the
+part, and the file it held.
+
+```bash
+symfony console branding:set color '#6644ff' --workspace=acme
+symfony console branding:set favicon public/acme.ico --workspace=acme
+symfony console branding:clear note --workspace=acme
+```
+
 ## `mail:test`
 
 Send a test email, to check the email setup (`MAILER_DSN`, `MAILER_FROM`; see
@@ -1104,7 +1125,7 @@ workspace:delete [--confirm=<slug>] <slug>
 
 Deletes a workspace with its records, roles, definitions and members, once its slug is typed back
 (or given to `--confirm`, without a terminal). It can't be undone: back the database up first.
-The directory of its files in the storage goes with it. The default workspace (`WORKSPACE_DEFAULT`)
+The directories of its files and of its branding in the storages go with it, and its settings. The default workspace (`WORKSPACE_DEFAULT`)
 can't be deleted.
 
 ### `workspace:files:move`

@@ -1,0 +1,47 @@
+<?php
+
+declare(strict_types=1);
+
+namespace App\Module\Preference\UI\Console;
+
+use App\Module\Preference\Application\Branding\InvalidBranding;
+use App\Module\Preference\Application\Branding\WorkspaceBranding;
+use App\Module\Preference\Contract\BrandingFile;
+use Symfony\Component\Console\Attribute\Argument;
+use Symfony\Component\Console\Attribute\AsCommand;
+use Symfony\Component\Console\Command\Command;
+use Symfony\Component\Console\Style\SymfonyStyle;
+
+/**
+ * Removes a part of the branding of the workspace (--workspace, else the default one): the
+ * application's own look comes back for it.
+ */
+#[AsCommand(name: 'branding:clear', description: 'Remove the colour, the note or a file of the workspace\'s branding')]
+final class ClearBrandingConsoleCommand
+{
+    public function __construct(private readonly WorkspaceBranding $branding)
+    {
+    }
+
+    public function __invoke(
+        SymfonyStyle $io,
+        #[Argument('What to remove: color, note, logo, foreground, background or favicon')] string $part,
+    ): int {
+        try {
+            $file = BrandingFile::tryFrom($part);
+            match (true) {
+                'color' === $part => $this->branding->changeColor(null),
+                'note' === $part => $this->branding->changeNote(null),
+                null !== $file => $this->branding->removeFile($file),
+                default => throw new \InvalidArgumentException(\sprintf('Unknown part "%s": color, note, logo, foreground, background or favicon.', $part)),
+            };
+        } catch (InvalidBranding|\InvalidArgumentException $e) {
+            $io->error($e->getMessage());
+
+            return Command::INVALID;
+        }
+        $io->success(\sprintf('The %s of the branding is removed.', $part));
+
+        return Command::SUCCESS;
+    }
+}

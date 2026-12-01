@@ -63,6 +63,8 @@ final class WorkspaceProvisioner implements WorkspaceAdministration
         #[Autowire('%app.workspace.console_label%')]
         private readonly string $consoleLabel = 'console',
         private readonly ?Plans $plans = null,
+        #[Target('workspace_branding.storage')]
+        private readonly ?FilesystemOperator $branding = null,
     ) {
     }
 
@@ -136,9 +138,10 @@ final class WorkspaceProvisioner implements WorkspaceAdministration
 
     /**
      * Drops the workspace's schemas (its records, its roles) and deletes its rows of every core
-     * table (the foreign keys to core.workspace cascade), in one transaction; then the directory of
-     * its files in the record_files storage, named after its id (the File module's
-     * StorageKeys), once nothing can roll the deletion back.
+     * table (the foreign keys to core.workspace cascade) and its settings (fedale/setting-bundle's,
+     * keyed by its number, no foreign key), in one transaction; then the directories of its files in
+     * the record_files and the workspace_branding storages, named after its id (the File module's
+     * StorageKeys, FlysystemBrandingFiles), once nothing can roll the deletion back.
      */
     public function delete(Workspace $workspace): void
     {
@@ -147,11 +150,14 @@ final class WorkspaceProvisioner implements WorkspaceAdministration
             // The schemas first: the record tables reference core.file, RESTRICT.
             $this->connection->executeStatement(\sprintf('DROP SCHEMA IF EXISTS %s CASCADE', $workspace->dataSchema));
             $this->connection->executeStatement(\sprintf('DROP SCHEMA IF EXISTS %s CASCADE', $workspace->rbacSchema));
+            $this->connection->executeStatement('DELETE FROM core.setting_scoped WHERE tenant_id = ?', [$workspace->number]);
+            $this->connection->executeStatement('DELETE FROM core.setting WHERE tenant_id = ?', [$workspace->number]);
             $this->connection->executeStatement('DELETE FROM core.workspace WHERE id = ?', [$workspace->id]);
         });
         // Inside a caller's transaction (the tests'), the rows are not gone yet: the bytes stay.
         if (!$this->connection->isTransactionActive()) {
             $this->files->deleteDirectory(strtolower($workspace->id));
+            $this->branding?->deleteDirectory(strtolower($workspace->id));
         }
     }
 

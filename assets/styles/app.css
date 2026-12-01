@@ -68,6 +68,32 @@
     --gv-radius: 7px;
 }
 
+/* A workspace's colour (its branding, docs/settings.md): --md-brand and the text written on it,
+   --md-brand-text, on <html data-md-brand>. Every token of the green accent is derived from it, in
+   both themes: the colour itself where the light theme has its green, lighter in the dark one,
+   mixed with the background for the soft ones. */
+:root[data-md-brand] :is([data-gridview], [data-gv-scope]) {
+    --md-brand-light: var(--md-brand);
+    --md-brand-dark: color-mix(in oklch, var(--md-brand) 70%, white);
+    --md-accent-soft: light-dark(color-mix(in oklch, var(--md-brand) 14%, white), color-mix(in oklch, var(--md-brand) 25%, #1b1e1b));
+    --gv-color-primary: light-dark(var(--md-brand-light), var(--md-brand-dark));
+    --gv-color-link: light-dark(color-mix(in oklch, var(--md-brand) 85%, black), var(--md-brand-dark));
+    --gv-color-link-hover: light-dark(color-mix(in oklch, var(--md-brand) 65%, black), color-mix(in oklch, var(--md-brand) 50%, white));
+    --gv-input-border-focus: light-dark(var(--md-brand-light), var(--md-brand-dark));
+    --gv-input-shadow-focus: 0 0 0 3px color-mix(in srgb, var(--md-brand) 22%, transparent);
+    --gv-btn-primary-bg: var(--md-brand);
+    --gv-btn-primary-hover: light-dark(color-mix(in oklch, var(--md-brand) 82%, black), color-mix(in oklch, var(--md-brand) 82%, white));
+    --gv-btn-primary-color: var(--md-brand-text);
+    --gv-sort-active-color: light-dark(var(--md-brand-light), var(--md-brand-dark));
+    --gv-page-bg-active: var(--md-brand);
+    --gv-page-color-active: var(--md-brand-text);
+    --gv-page-color: light-dark(color-mix(in oklch, var(--md-brand) 85%, black), var(--md-brand-dark));
+    --gv-spinner-color: light-dark(var(--md-brand-light), var(--md-brand-dark));
+    --gv-accent-bg: light-dark(color-mix(in oklch, var(--md-brand) 14%, white), color-mix(in oklch, var(--md-brand) 25%, #1b1e1b));
+    --gv-accent-border: light-dark(color-mix(in oklch, var(--md-brand) 30%, white), color-mix(in oklch, var(--md-brand) 40%, #1b1e1b));
+    --gv-accent-color: light-dark(color-mix(in oklch, var(--md-brand) 85%, black), var(--md-brand-dark));
+}
+
 body {
     margin: 0;
     background: var(--gv-color-bg-subtle);
@@ -89,6 +115,11 @@ a:hover { color: var(--gv-color-link-hover); }
     border-bottom: 1px solid var(--gv-color-border);
 }
 .md-topbar__brand { font-weight: 600; text-decoration: none; color: var(--gv-color-text); }
+.md-topbar__brand--logo { display: inline-flex; align-items: center; gap: .5rem; }
+/* A workspace's logo: white, drawn on its colour (the application's green without one). */
+.md-brand-logo { display: inline-flex; align-items: center; justify-content: center; flex: none; width: 2rem; height: 2rem; padding: .25rem; box-sizing: border-box; border-radius: 6px; background: var(--md-brand, var(--gv-color-primary)); }
+.md-brand-logo img { display: block; width: 100%; height: 100%; object-fit: contain; }
+.md-brand-logo--large { width: 3rem; height: 3rem; margin-bottom: 1rem; border-radius: 10px; }
 .md-topbar__nav { display: flex; gap: 1rem; }
 .md-topbar__nav a { text-decoration: none; }
 .md-topbar__user { margin-left: auto; display: flex; align-items: center; gap: .5rem; color: var(--gv-color-text-muted); }
@@ -228,6 +259,21 @@ a:hover { color: var(--gv-color-link-hover); }
     border-radius: var(--gv-radius);
 }
 .md-login__card h1 { margin-top: 0; }
+.md-login__fields { margin: 0; padding: 0; border: 0; min-width: 0; }
+/* The workspace's branding on the sign-in page: its background picture (cover) or its colour
+   behind everything, its foreground picture beside the card, its note under the form. */
+.md-login__backdrop { position: fixed; inset: 0; z-index: -1; background: var(--md-brand, var(--gv-color-bg-subtle)) center / cover no-repeat; }
+.md-login--with-picture { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 24rem); align-items: stretch; max-width: 56rem; }
+.md-login__picture { width: 100%; height: 100%; min-height: 20rem; object-fit: cover; border-radius: var(--gv-radius) 0 0 var(--gv-radius); }
+.md-login--with-picture .md-login__card { border-radius: 0 var(--gv-radius) var(--gv-radius) 0; }
+.md-login__note { margin-top: 1.25rem; padding-top: 1rem; border-top: 1px solid var(--gv-color-border); font-size: .875rem; color: var(--gv-color-text-muted); }
+.md-login__note > :first-child { margin-top: 0; }
+.md-login__note > :last-child { margin-bottom: 0; }
+@media (max-width: 48rem) {
+    .md-login--with-picture { grid-template-columns: minmax(0, 1fr); max-width: 24rem; }
+    .md-login__picture { min-height: 10rem; max-height: 12rem; border-radius: var(--gv-radius) var(--gv-radius) 0 0; }
+    .md-login--with-picture .md-login__card { border-radius: 0 0 var(--gv-radius) var(--gv-radius); }
+}
 .md-login__actions { display: flex; align-items: center; justify-content: space-between; gap: 1rem; flex-wrap: wrap; }
 
 /* A confirmation over the page (the login's "sign out your other sessions?"): a native <dialog>,
@@ -383,6 +429,15 @@ a:hover { color: var(--gv-color-link-hover); }
 .md-theme-card__input:focus-visible + .md-theme-card__preview { outline: 2px solid var(--gv-input-border-focus); outline-offset: 2px; }
 /* The settings of a workspace or of the system: the account page's cards, on a page of their own. */
 .md-settings-page { display: grid; gap: 2.5rem; max-width: 56rem; margin-top: 1.5rem; }
+/* The branding: two columns of settings, each with its current file beside its input. */
+.md-branding { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 1.5rem 2rem; padding: 1.5rem; }
+.md-branding__field { display: grid; gap: .4rem; align-content: start; min-width: 0; }
+.md-branding__field .md-setting__description { margin: 0; font-size: .8rem; }
+.md-branding__field .gv-form-row--switch { margin: 0; }
+.md-branding__file { display: flex; align-items: center; gap: .75rem; min-width: 0; }
+.md-branding__preview { flex: none; width: 2.5rem; height: 2.5rem; object-fit: contain; padding: .25rem; border: 1px solid var(--gv-color-border); border-radius: 6px; background: var(--gv-color-bg-subtle); }
+.md-branding__preview--foreground, .md-branding__preview--background { width: 4rem; object-fit: cover; padding: 0; }
+@media (max-width: 48rem) { .md-branding { grid-template-columns: minmax(0, 1fr); } }
 /* The photo: the current one (or the one chosen, photo-picker), its file input hidden behind a
    button, which shows the focus of the input. */
 .md-photo-picker { display: flex; flex-wrap: wrap; align-items: center; gap: .75rem 1rem; }

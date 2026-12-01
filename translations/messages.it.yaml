@@ -1059,3 +1059,23 @@ preference:
         automatic: 'Predefinito · %value%'
     save: Salva
     saved: 'Impostazioni salvate.'
+
+branding:
+    title: Branding
+    intro: "L'aspetto di questo spazio di lavoro: il suo colore, il suo logo, la sua pagina di accesso. La console e gli altri spazi di lavoro mantengono il loro."
+    color: Colore del progetto
+    color_help: "L'accento delle pagine, lo sfondo del logo e della pagina di accesso."
+    logo: Logo del progetto
+    logo_help: 'Bianco, 40×40: SVG o PNG, al massimo 1 MB. La barra in alto e la pagina di accesso.'
+    foreground: Immagine pubblica in primo piano
+    foreground_help: 'La pagina di accesso, accanto al modulo: JPEG, PNG o WebP, al massimo 5 MB.'
+    background: Sfondo pubblico
+    background_help: 'La pagina di accesso, dietro a tutto: JPEG, PNG o WebP, al massimo 5 MB.'
+    favicon: Favicon pubblica
+    favicon_help: "32×32: ICO, PNG o SVG, al massimo 100 KB. L'icona della scheda del browser."
+    note: Nota pubblica
+    note_help: 'Un breve messaggio sotto il modulo di accesso, al massimo 500 caratteri: Markdown (**grassetto**, _corsivo_, [link](https://…)).'
+    remove: Rimuovi
+    preview: 'Vedi la pagina di accesso'
+    save: Salva il branding
+    saved: 'Branding salvato.'
