@@ -427,8 +427,7 @@ Things that are not obvious from a single file, and that are easy to break.
   number, first day of the week at the three levels; the grids, their date filter, the record
   forms' dates with a time, the pages and the emails; `Formats`, `FormatsInterface`, the
   `md_date`/`md_time`/`md_datetime`/`md_number` filters, the `md_tz` cookie; migration
-  `Version20261201110505`, run `make db` and `make db-test`) done on branch `settings_formats`,
-  waiting for the user's review. It requires gridview-bundle 1.12.0 (the date filter's
+  `Version20261201110505`, run `make db` and `make db-test`) merged into `main` on 2026-12-01. It requires gridview-bundle 1.12.0 (the date filter's
   `firstDayOfWeek`), released on 2026-12-01.
 
 ### Proposed next (2026-11-27, the user has not chosen yet)
