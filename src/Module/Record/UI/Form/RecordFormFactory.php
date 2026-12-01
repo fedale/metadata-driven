@@ -108,6 +108,10 @@ final class RecordFormFactory
             if (WidgetKind::Tags === $widget->kind && true !== ($widget->options['restrict'] ?? false)) {
                 $options['suggestions_url'] = $this->urls->generate('record_tags', ['object' => $object->name, 'field' => $name]);
             }
+            // A formula: computed, shown only (a disabled control is not submitted).
+            if (true === ($widget->options['computed'] ?? false)) {
+                $options = ['disabled' => true, 'required' => false, 'help' => 'form.computed'] + $options;
+            }
             // A Status: its transitions change it, the buttons of the record's page.
             if (true === ($widget->options['locked'] ?? false)) {
                 $options = ['disabled' => true, 'required' => false, 'help' => 'form.changed_by_transitions'] + $options;

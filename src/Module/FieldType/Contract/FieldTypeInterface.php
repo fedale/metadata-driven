@@ -119,6 +119,13 @@ interface FieldTypeInterface
     public function isSearchable(): bool;
 
     /**
+     * Whether its value is computed, never written: a formula's (docs/field-types.md). It is left
+     * out of what a form, the import, a workflow or a package writes, and a value given for it is
+     * refused; it is read as any other.
+     */
+    public function isComputed(): bool;
+
+    /**
      * Converts a valid, denormalized value to what the column stores (e.g. a password hash).
      * Called after validation, so the constraints see the value as typed.
      *

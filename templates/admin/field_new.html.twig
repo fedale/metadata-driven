@@ -22,6 +22,10 @@
         {% else %}
             {% do form.settings.setRendered %}
         {% endif %}
+        {% if type.computed %}
+            {{ include('admin/_formula_check.html.twig', {check: formula_check}) }}
+            <button type="submit" name="check" value="1" class="gv-btn">{{ 'admin.formula.check'|trans }}</button>
+        {% endif %}
         <button type="submit" class="gv-btn gv-btn-primary">{{ 'admin.create'|trans }}</button>
     {{ form_end(form) }}
 {% endblock %}

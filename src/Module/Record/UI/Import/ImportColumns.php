@@ -42,7 +42,8 @@ final class ImportColumns
     public function fields(ObjectDefinitionDto $object): array
     {
         return array_filter($object->fields, function (FieldDefinitionDto $field): bool {
-            if ('file' === $field->type || true === $field->manyToMany()?->goesThrough()) {
+            // A formula is computed: nothing of the file goes in it.
+            if ('file' === $field->type || $field->isComputed() || true === $field->manyToMany()?->goesThrough()) {
                 return false;
             }
             $target = $field->target();

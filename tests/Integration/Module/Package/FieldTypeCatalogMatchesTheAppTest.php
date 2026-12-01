@@ -39,6 +39,8 @@ final class FieldTypeCatalogMatchesTheAppTest extends KernelTestCase
                     SettingKind::Boolean => ['boolean'],
                     // A string setting may name a field: the format then holds its id.
                     SettingKind::String => ['string', 'field'],
+                    // A formula is a text to the format: the app reads it.
+                    SettingKind::Formula => ['string'],
                     SettingKind::Choice => ['choice'],
                     SettingKind::ObjectName => ['object'],
                     SettingKind::OptionList => ['options'],

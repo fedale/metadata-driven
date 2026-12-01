@@ -27,6 +27,7 @@ Renaming an **object** renames everything named after it:
   `many_to_many` fields going through it (`through`);
 - the forms naming it (`object:`);
 - the [workflows](workflows.md) naming it (see [below](#the-definitions-written-by-hand));
+- the [formulas](field-types.md#formula) of its object reading it (`{old}` becomes `{new}`);
 - its translations (`object.<name>.*`, `field.<name>.*`, `option.<name>.*`, ...);
 - its permissions `record.<name>.*`: the roles and users holding them keep them.
 
@@ -105,6 +106,7 @@ first. Archiving an object is refused while:
 Archiving a field is refused while:
 
 - another field is shown depending on it (a [condition](field-types.md#conditions));
+- a [formula](field-types.md#formula) of its object reads it;
 - a relation depends on it, or filters through it (a cascade);
 - a view of its object places it: a `{field}` token, a grid column, a sort;
 - a form names it in `fields`, `required`, a `layout` or `via`. A node without

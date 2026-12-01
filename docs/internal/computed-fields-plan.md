@@ -17,6 +17,26 @@ parameter in a generated column's definition: it is written as a literal, its qu
 the types worked out again for every part, so nested conditions took 2^depth steps; each node is now
 compiled and typed once (`TypeChecker`'s memo), tested on 31 nested `if`s.
 
+Phase 1 (the `formula` field type) done on branch `formula_field`, merged into `main` on
+2026-12-01; no migration. `FormulaFieldType` (FieldType Domain, `isComputed()` on every type,
+`SettingKind::Formula`), `FormulaFields` (the fields a formula may read by their widget's kind,
+the checks, the generated column with the formulas it reads written in it, the renames),
+`FormulaSqlInterface` and `FormulaPreviewInterface` (FieldType Contract; `DbalFormulaPreview`);
+`FieldTypeCatalogInterface` gets `isComputed()`, `computedErrors()`, `computedReferences()`,
+`renameComputedReference()`; `ComputedFields` (Metadata Application) checks a formula when it is
+created or changed, `MetadataUsages` refuses to archive a field a formula reads, the rename rewrites
+the formulas, `ComputedFieldChanged` makes the Schema module rebuild the column;
+`GeneratedColumnPlanner` (Schema Infrastructure) keeps the generated columns out of DBAL's
+comparison and writes them, a signature in their comment (`formula:<sha-256>`, the fields by id: a
+rename leaves it). Record: a value given for a formula is refused (`record.value.computed`), the
+form shows it disabled, the import does not offer it; the seed export leaves it out. Admin:
+**Check** on the new field's form and on the field's page. The package format's `formula` type,
+released as 2.8.0 and required. Differences from the plan: a formula is not searchable
+in this phase (a text result could be, later); a formula whose expansion (the formulas it reads,
+each written where it stands) exceeds 20,000 characters is refused, against formulas reading each
+other in a diamond; the preview runs in a savepoint, so a failure leaves the caller's transaction
+usable.
+
 Chosen by the user on 2026-12-01 from "Proposed next" in [status.md](status.md): the last part of
 "an app in a package" (point 2 (d) of status.md's "Next" list: declarative rules, never code).
 A package that builds an app needs values derived from others: an invoice's total from its

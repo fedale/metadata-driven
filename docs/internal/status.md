@@ -445,7 +445,10 @@ Things that are not obvious from a single file, and that are easy to break.
   records, with conditions, computed when read). Plan in
   [computed-fields-plan.md](computed-fields-plan.md), approved on 2026-12-01 with every
   recommended option, three phases. Phase 0 (the language: parser, type checker, SQL compiler, in
-  FieldType's Domain; nothing visible yet) merged into `main` on 2026-12-01.
+  FieldType's Domain; nothing visible yet) merged into `main` on 2026-12-01. Phase 1 (the `formula` field type: its
+  generated column, the checks, Check in the admin, read-only in forms, refused as input, renames
+  and archives; no migration; the package format 2.8.0, released on 2026-12-01, for the type)
+  merged into `main` on 2026-12-01.
 
 ### Proposed next (2026-11-27, the user has not chosen yet)
 

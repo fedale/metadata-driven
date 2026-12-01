@@ -189,6 +189,11 @@ final class InvalidMetadataDefinition extends MetadataException
         return new self(new Message('metadata.invalid_junction', 'Field "%field%" cannot go through a junction object: %reason%.', ['field' => $fieldName, 'reason' => $reason]));
     }
 
+    public static function computedRequired(string $fieldName): self
+    {
+        return new self(new Message('metadata.computed_required', 'Field "%field%" is computed (nobody types it): it cannot be required.', ['field' => $fieldName]));
+    }
+
     public static function writeOnlyField(string $fieldName, FieldUse $use): self
     {
         $parameters = ['field' => $fieldName];

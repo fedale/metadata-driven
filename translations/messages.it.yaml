@@ -265,6 +265,7 @@ form:
     save: Salva
     save_and_new: Salva e crea nuovo
     cancel: Annulla
+    computed: 'Calcolato dagli altri campi: la sua formula.'
     changed_by_transitions: 'Cambia solo con le sue transizioni: i pulsanti in alto.'
     add: '%label%'
     remove: Rimuovi
@@ -387,6 +388,10 @@ import:
             title: 'L''importazione di %file% è fallita'
             text: 'Un errore l''ha fermata. Record creati prima: %created%, aggiornati: %updated%; restano scritti.'
 admin:
+    formula:
+        check: Verifica
+        values: 'Per i primi %count% record:'
+        no_records: 'La formula è corretta; non c''è ancora nessun record su cui calcolarla.'
     title: Amministrazione
     actions: Azioni
     save: Salva

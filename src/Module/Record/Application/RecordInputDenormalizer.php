@@ -39,6 +39,13 @@ final class RecordInputDenormalizer
         }
 
         foreach ($object->fields as $name => $field) {
+            // A formula's value is computed by PostgreSQL: never written, refused when given.
+            if ($field->isComputed()) {
+                if ($input->has($name)) {
+                    $errors[$name][] = new Message('record.value.computed', 'This field is computed: it cannot be written.');
+                }
+                continue;
+            }
             // Rows of a junction object: only their shape here; each one is checked as a record
             // of the junction by the record manager.
             if (true === $field->manyToMany()?->goesThrough()) {

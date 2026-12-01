@@ -5,6 +5,13 @@ csv:
     not_utf8: 'La riga %line% non è in UTF-8: salva il file come "CSV UTF-8".'
     unreadable: 'Il file "%path%" non si può leggere.'
 field_type:
+    formula:
+        cycle: 'La formula legge se stessa: %path%.'
+        expression_missing: 'Un campo formula ha bisogno di una formula.'
+        not_computable: 'PostgreSQL non riesce a calcolarla per questi record: un valore fuori intervallo?'
+        returns_mismatch: 'La formula dà %actual%, non %expected%: cambia il suo risultato.'
+        too_large: 'Con le formule che legge, questa formula supera i %max% caratteri.'
+        returns_invalid: 'L''impostazione "returns" deve essere una tra: %values%.'
     code:
         preferred_invalid: 'L''impostazione "preferred" deve essere una lista di codici.'
         twice: 'Impostazione "preferred": "%code%" è elencato due volte.'
@@ -63,6 +70,7 @@ field_type:
         pattern_not_regex: 'L''impostazione "pattern" non è un''espressione regolare valida: %error%.'
     unknown_setting: 'Impostazione sconosciuta "%setting%".'
     value:
+        computed: 'Questo valore è calcolato: non si può scrivere.'
         file_missing: 'Questo file non esiste.'
         not_boolean: 'Il valore deve essere vero o falso.'
         not_date: 'Il valore non è una data valida.'
@@ -77,6 +85,7 @@ field_type:
         not_whole_number: 'Il valore deve essere un numero intero.'
         too_many_decimals: 'Il valore deve avere al massimo %decimals% decimali.'
 metadata:
+    computed_required: 'Il campo "%field%" è calcolato (nessuno lo digita): non può essere obbligatorio.'
     archived_field_name_taken: 'L''oggetto "%object%" ha un campo archiviato chiamato "%field%": ripristinalo, o eliminalo definitivamente per liberare il nome.'
     archived_object_name_taken: 'Un oggetto archiviato si chiama "%name%": ripristinalo, o eliminalo definitivamente per liberare il nome.'
     cannot_restore:
@@ -257,6 +266,7 @@ metadata:
         grid: 'L''oggetto "%object%" non ha una vista griglia "%view%".'
     unknown_view_field: 'Vista "%view%": l''oggetto "%object%" non ha un campo "%field%".'
     usage:
+        formula: 'la formula "%field%" lo legge'
         archived_many_to_many_points_at: 'il campo molti-a-molti "%object%.%field%" (archiviato) punta qui'
         archived_many_to_many_through: 'il campo molti-a-molti "%object%.%field%" (archiviato) passa di qui'
         archived_relation_points_at: 'il campo relazione "%object%.%field%" (archiviato) punta qui'
@@ -278,6 +288,7 @@ metadata:
         searched: 'Il campo "%field%" è di sola scrittura (il suo valore non viene mai riletto): non si può cercare.'
         unique: 'Il campo "%field%" è di sola scrittura (il suo valore non viene mai riletto): non può essere univoco.'
     rewritten:
+        formula: 'la formula "%field%"'
         form: 'form "%form%"'
         form_view: 'vista form "%view%"'
         grid_view: 'vista griglia "%view%"'
@@ -485,6 +496,7 @@ record:
         changed_meanwhile: 'Lo stato è cambiato nel frattempo: riprova.'
         transitions_only: 'Cambia solo con le sue transizioni.'
     value:
+        computed: 'Questo campo è calcolato: non si può scrivere.'
         checked: 'La casella deve essere spuntata.'
         conflict: 'Il record è in conflitto con uno esistente: riprova.'
         foreign_file: 'Uno dei file non è un file di questo record.'

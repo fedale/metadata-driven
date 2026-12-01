@@ -38,6 +38,24 @@ currency:
         default:
             label: Valore predefinito
             help: 'Il codice con cui partono i nuovi record. Vuoto: nessuno.'
+formula:
+    label: Formula
+    description: 'Un valore calcolato dagli altri campi del record, mai scritto: {price} * {quantity}.'
+    settings:
+        expression:
+            label: Formula
+            help: 'I campi tra graffe, {price}; numeri, "testi", operatori (+ - * / & = < and or not) e funzioni: round, if, coalesce, upper, year, days_between…'
+        returns:
+            label: Risultato
+            help: Il tipo di valore che la formula dà.
+            choices:
+                number: Un numero
+                text: Un testo
+                boolean: Vero o falso
+                date: Una data
+        decimals:
+            label: Decimali
+            help: 'Per un numero: i decimali che tiene, arrotondati.'
 date:
     label: Data
     description: Una data, con l'ora se serve.

@@ -8,6 +8,7 @@ use App\Module\Access\Application\PermissionSynchronizer;
 use App\Module\Access\Contract\Permissions;
 use App\Module\Metadata\Application\Handler\ArchiveHandler;
 use App\Module\Metadata\Application\Lifecycle\MetadataUsages;
+use App\Module\Metadata\Contract\FieldTypeCatalogInterface;
 use App\Module\Metadata\Contract\MetadataRegistryInterface;
 use App\Module\Metadata\Domain\Repository\ObjectDefinitionRepository;
 use App\Module\Record\Contract\Dto\RecordInput;
@@ -137,7 +138,7 @@ final class SearchAndIteratorTest extends KernelTestCase
         (new ArchiveHandler(
             $container->get(ObjectDefinitionRepository::class),
             $container->get(MetadataRegistryInterface::class),
-            new MetadataUsages($container->get(MetadataRegistryInterface::class)),
+            new MetadataUsages($container->get(MetadataRegistryInterface::class), $container->get(FieldTypeCatalogInterface::class)),
             $container->get(EventDispatcherInterface::class),
             $container->get(TransactionRunner::class),
         ))->archiveObject('visit');

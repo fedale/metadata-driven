@@ -9,6 +9,9 @@ namespace App\Module\Metadata\Contract\Dto;
  */
 final readonly class FieldDefinitionDto
 {
+    /** The formula field type's name (FieldType's FormulaFieldType): its column is generated. */
+    public const string FORMULA_TYPE = 'formula';
+
     /**
      * @param array<string, mixed>   $settings  type specific settings, already resolved with defaults
      * @param FieldConditionDto|null $condition when the field applies; null: always
@@ -71,6 +74,15 @@ final readonly class FieldDefinitionDto
      * columns skips the fields that answer false; the ones handling links tell the two apart with
      * manyToMany() and fileList().
      */
+    /**
+     * Whether its value is computed by PostgreSQL (a formula field's generated column): read as
+     * any column, never written by the application.
+     */
+    public function isComputed(): bool
+    {
+        return self::FORMULA_TYPE === $this->type;
+    }
+
     public function storesColumn(): bool
     {
         return ManyToManySettings::FIELD_TYPE !== $this->type && null === $this->fileList();

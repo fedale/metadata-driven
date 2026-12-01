@@ -5,6 +5,7 @@ declare(strict_types=1);
 namespace App\Module\Metadata\Contract;
 
 use App\Module\Metadata\Contract\Exception\InvalidFieldSettings;
+use App\Shared\Message\Message;
 
 /**
  * Port implemented by the FieldType module, so that Metadata can validate field
@@ -79,4 +80,38 @@ interface FieldTypeCatalogInterface
      * @throws InvalidFieldSettings
      */
     public function resolveSettings(string $type, array $settings): array;
+
+    /**
+     * Whether a field of this type is computed (a formula): never written, its column generated.
+     */
+    public function isComputed(string $type): bool;
+
+    /**
+     * What is wrong with a computed field among the other fields of its object (a formula's
+     * fields, types, cycles); nothing for any other type.
+     *
+     * @param array<string, mixed>                                               $settings resolved
+     * @param array<string, array{type: string, settings: array<string, mixed>}> $fields   the object's other active fields, by name
+     *
+     * @return list<Message>
+     */
+    public function computedErrors(string $name, string $type, array $settings, array $fields): array;
+
+    /**
+     * The fields a computed field reads; none for any other type.
+     *
+     * @param array<string, mixed> $settings
+     *
+     * @return list<string>
+     */
+    public function computedReferences(string $type, array $settings): array;
+
+    /**
+     * A computed field's settings with a field it reads renamed; any other type's as they are.
+     *
+     * @param array<string, mixed> $settings
+     *
+     * @return array<string, mixed>
+     */
+    public function renameComputedReference(string $type, array $settings, string $old, string $new): array;
 }

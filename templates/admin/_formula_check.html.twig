@@ -1,0 +1,20 @@
+{#
+  The result of a formula's "Check" (AdminController::checkFormula): its errors, or the values it
+  gives for the first records. check: null before any check.
+#}
+{% if check is not null %}
+    <div class="md-formula-check" role="status" aria-live="polite">
+        {% if check.errors is not empty %}
+            <p class="md-flash md-flash--error">{{ check.errors|join(' ') }}</p>
+        {% elseif check.values is empty %}
+            <p class="gv-muted">{{ 'admin.formula.no_records'|trans }}</p>
+        {% else %}
+            <p>{{ 'admin.formula.values'|trans({'%count%': check.values|length}) }}</p>
+            <ul class="md-formula-check__values">
+                {% for value in check.values %}
+                    <li><code>{{ value ?? '—' }}</code></li>
+                {% endfor %}
+            </ul>
+        {% endif %}
+    </div>
+{% endif %}

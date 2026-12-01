@@ -5,8 +5,10 @@ declare(strict_types=1);
 namespace App\Module\Metadata\Application\Handler;
 
 use App\Module\Metadata\Application\Command\ConfigureFieldSettingsCommand;
+use App\Module\Metadata\Application\ComputedFields;
 use App\Module\Metadata\Application\Relation\RelationDependencyChecker;
 use App\Module\Metadata\Contract\Dto\RelationSettings;
+use App\Module\Metadata\Contract\Event\ComputedFieldChanged;
 use App\Module\Metadata\Contract\Event\MetadataChanged;
 use App\Module\Metadata\Contract\Exception\ObjectDefinitionNotFound;
 use App\Module\Metadata\Contract\FieldTypeCatalogInterface;
@@ -20,7 +22,8 @@ use Psr\EventDispatcher\EventDispatcherInterface;
 
 /**
  * Changes the settings of an existing field. No DDL: the settings that shape the column (or
- * the foreign key) are fixed; the others only change how values are checked and shown.
+ * the foreign key) are fixed; the others only change how values are checked and shown. A
+ * formula's are not fixed: its generated column is made again (ComputedFieldChanged).
  *
  * An option of a choice may only be removed when no record holds it and no condition names it.
  */
@@ -33,6 +36,7 @@ final class ConfigureFieldSettingsHandler
         private readonly RelationDependencyChecker $dependencies,
         private readonly EventDispatcherInterface $events,
         private readonly TransactionRunner $transactions,
+        private readonly ComputedFields $computed,
     ) {
     }
 
@@ -56,9 +60,14 @@ final class ConfigureFieldSettingsHandler
                 $this->dependencies->assertValid($object, $command->fieldName, RelationSettings::fromSettings($settings));
             }
             $this->assertNoValueIsOrphaned($object, $command->fieldName, $type, $current, $settings);
+            $this->computed->assertValid($object, $command->fieldName, $type, $settings, $field->isRequired());
 
             $object->changeFieldSettings($command->fieldName, $settings);
             $this->objects->save($object);
+            // A formula's column is generated from its settings: changed, it is made again.
+            if ($this->fieldTypes->isComputed($type)) {
+                $this->events->dispatch(new ComputedFieldChanged($command->objectName, $command->fieldName));
+            }
         });
         $this->events->dispatch(new MetadataChanged($command->objectName));
     }

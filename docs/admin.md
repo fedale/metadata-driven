@@ -141,6 +141,13 @@ sets the order in which the workflows of one event run; a workflow's page edits 
 visually or in YAML, and activates it once checked, every problem listed by its place in the
 definition; its versions and its runs are a link away. See [Workflows](workflows.md).
 
+## A formula field
+
+The form of a `formula` field (new, or on its page) has its formula in a monospaced text area and
+a **Check** button: the formula is checked against the object's fields without being saved, and
+the page shows its error (where it is) or the values it gives for the first three records. See
+[`formula`](field-types.md#formula).
+
 ## Settings — `/admin/settings`
 
 For whoever holds `admin.settings`, linked as **Settings** in the top bar: the workspace's

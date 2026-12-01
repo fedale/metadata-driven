@@ -63,7 +63,8 @@ final class TableDefinitionFactory
             );
 
         foreach ($this->allFields($object) as $field) {
-            if (!$field->storesColumn()) {
+            // A formula's column is generated: GeneratedColumnPlanner writes it.
+            if (!$field->storesColumn() || $field->isComputed()) {
                 continue;
             }
             $table->addColumn($this->fieldColumn($field));

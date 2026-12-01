@@ -117,6 +117,7 @@ final class FieldSettingsForm
             ], static fn (mixed $bound): bool => \is_int($bound))]],
             SettingKind::Boolean => [CheckboxType::class, []],
             SettingKind::String => [TextType::class, ['empty_data' => null]],
+            SettingKind::Formula => [TextareaType::class, ['attr' => ['rows' => 4, 'class' => 'md-code-input', 'spellcheck' => 'false', 'placeholder' => 'round({price} * {quantity}, 2)']]],
             SettingKind::Choice => [ChoiceType::class, ['choices' => $this->choicesByLabel($type, $definition)]],
             SettingKind::ObjectName => [ChoiceType::class, [
                 'choices' => array_flip(array_map(static fn ($object): string => $object->labelPlural, $this->metadata->allObjects())),

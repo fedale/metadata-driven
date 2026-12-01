@@ -117,7 +117,8 @@ final class SeedExporter
      */
     private function exportedFields(ObjectDefinitionDto $object): array
     {
-        $fields = array_filter($object->fields, fn (FieldDefinitionDto $field): bool => !$this->fieldTypes->get($field->type)->isWriteOnly());
+        // A formula is computed where the seeds land: nothing to export.
+        $fields = array_filter($object->fields, fn (FieldDefinitionDto $field): bool => !$field->isComputed() && !$this->fieldTypes->get($field->type)->isWriteOnly());
         uasort($fields, static fn (FieldDefinitionDto $a, FieldDefinitionDto $b): int => $a->position <=> $b->position);
 
         return $fields;

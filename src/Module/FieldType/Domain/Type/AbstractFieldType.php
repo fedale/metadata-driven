@@ -63,6 +63,11 @@ abstract class AbstractFieldType implements FieldTypeInterface
         return $this->isSortable();
     }
 
+    public function isComputed(): bool
+    {
+        return false;
+    }
+
     public function toStorage(mixed $value, array $settings): mixed
     {
         return $value;

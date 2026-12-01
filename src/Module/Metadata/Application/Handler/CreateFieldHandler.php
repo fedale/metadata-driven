@@ -5,6 +5,7 @@ declare(strict_types=1);
 namespace App\Module\Metadata\Application\Handler;
 
 use App\Module\Metadata\Application\Command\CreateFieldCommand;
+use App\Module\Metadata\Application\ComputedFields;
 use App\Module\Metadata\Application\Relation\RelationDependencyChecker;
 use App\Module\Metadata\Contract\Dto\ManyToManySettings;
 use App\Module\Metadata\Contract\Dto\RelationSettings;
@@ -31,6 +32,7 @@ final class CreateFieldHandler
         private readonly TransactionRunner $transactions,
         private readonly MetadataRegistryInterface $metadata,
         private readonly RelationDependencyChecker $dependencies,
+        private readonly ComputedFields $computed,
     ) {
     }
 
@@ -56,6 +58,7 @@ final class CreateFieldHandler
         $fieldId = $this->transactions->run(function () use ($command, $settings): string {
             $object = $this->objects->findByName($command->objectName)
                 ?? throw ObjectDefinitionNotFound::named($command->objectName);
+            $this->computed->assertValid($object, $command->name, $command->type, $settings, $command->isRequired);
             if (RelationSettings::FIELD_TYPE === $command->type) {
                 $relation = RelationSettings::fromSettings($settings);
                 $this->assertTargetIsValid($relation->target, $relation->inverseName);

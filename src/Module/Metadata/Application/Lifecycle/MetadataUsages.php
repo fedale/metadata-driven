@@ -10,6 +10,7 @@ use App\Module\Metadata\Contract\Dto\ManyToManySettings;
 use App\Module\Metadata\Contract\Dto\ObjectDefinitionDto;
 use App\Module\Metadata\Contract\Dto\ViewDefinitionDto;
 use App\Module\Metadata\Contract\Dto\ViewKind;
+use App\Module\Metadata\Contract\FieldTypeCatalogInterface;
 use App\Module\Metadata\Contract\MetadataDependentInterface;
 use App\Module\Metadata\Contract\MetadataRegistryInterface;
 use App\Shared\Message\Message;
@@ -31,6 +32,7 @@ final class MetadataUsages
 {
     public function __construct(
         private readonly MetadataRegistryInterface $metadata,
+        private readonly FieldTypeCatalogInterface $fieldTypes,
         /** @var iterable<MetadataDependentInterface> */
         #[AutowireIterator('app.metadata_dependent')]
         private readonly iterable $dependents = [],
@@ -90,6 +92,9 @@ final class MetadataUsages
             }
             if ($other->relation()?->dependsOn === $fieldName) {
                 $usages[] = new Message('metadata.usage.cascade_parent', 'relation field "%field%" depends on it (cascade)', ['field' => $other->name]);
+            }
+            if (\in_array($fieldName, $this->fieldTypes->computedReferences($other->type, $other->settings), true)) {
+                $usages[] = new Message('metadata.usage.formula', 'formula "%field%" reads it', ['field' => $other->name]);
             }
         }
         foreach ($object->uniqueTogether as $set) {
