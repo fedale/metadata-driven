@@ -302,6 +302,11 @@ symfony console metadata:field:create project last_task rollup "Last task" \
 - **No column**: it is computed each time a record is read (its page, the grid, a workflow's
   `$trigger.record`), by a subquery on the related records not deleted. It is always right, and
   costs a subquery per record read.
+- **Only for who may read the related records**: a user who may not read the related object (or
+  whoever an import acts as) gets no value, in the record, the grid, its filters and its sorts, as
+  the related records listed on a record's page: nothing of them shows through a count or a sum.
+  With no one signed in (a command, a workflow, which checks its permissions step by step on the
+  objects its steps name) it is computed in full.
 - **The grid** shows it, sorts and filters it (a number range, or a date range) on that subquery;
   it is not searched. A sum of no records is 0, a count 0, an average, a least or a greatest none.
 - **Nobody writes it**, as a [formula](#formula): shown disabled in the form, refused as input,

@@ -75,6 +75,28 @@ final class RollupFieldAdminTest extends WebTestCase
         self::assertResponseRedirects();
     }
 
+    public function testWhoMayNotReadTheRelatedRecordsSeesNoRollup(): void
+    {
+        self::getContainer()->get(MetadataManagerInterface::class)->createField('customer', 'total', 'rollup', 'Total', settings: ['source' => 'ticket.customer', 'function' => 'sum', 'field' => 'amount']);
+        $records = self::getContainer()->get(RecordManagerInterface::class);
+        $acme = $records->create(new RecordInput('customer', ['name' => 'Acme']));
+        $records->create(new RecordInput('ticket', ['customer' => $acme->id, 'amount' => '42']));
+
+        // Bea reads the customers, not their tickets: neither the sum nor a filter on it tells her.
+        $this->client->getCookieJar()->clear();
+        self::signIn($this->client, 'bea@example.com', ['record.customer.read']);
+        $this->client->request('GET', '/o/customer');
+        self::assertResponseIsSuccessful();
+        self::assertSame([''], $this->cells('total'));
+        $this->client->request('GET', '/o/customer', ['fedaleForm' => ['total' => ['from' => '40', 'to' => '']]]);
+        self::assertSame([], $this->cells('name'));
+
+        // Its page, read-only for her: the rollup empty.
+        $crawler = $this->client->request('GET', \sprintf('/o/customer/%s/edit', $acme->id));
+        self::assertResponseIsSuccessful();
+        self::assertSame('', (string) $crawler->filter('input[name="record[total]"]')->attr('value'));
+    }
+
     /**
      * @return list<string>
      */
