@@ -437,13 +437,21 @@ Things that are not obvious from a single file, and that are easy to break.
   migration; fedale/setting-bundle 1.2.0, released on 2026-12-01, for its administration API)
   merged into `main` on 2026-12-01: the plan is complete.
 
+### In progress: computed fields
+
+- **Computed fields** (chosen 2026-12-01 from "Proposed next"): a `formula` field type (a value
+  from the same record's fields, a language of its own with `{field}` tokens, compiled to a
+  PostgreSQL generated column) and a `rollup` one (count, sum, avg, min, max of the related
+  records, with conditions, computed when read). Plan in
+  [computed-fields-plan.md](computed-fields-plan.md), approved on 2026-12-01 with every
+  recommended option, three phases. Phase 0 (the language: parser, type checker, SQL compiler, in
+  FieldType's Domain; nothing visible yet) done on branch `formula_language`, waiting for the
+  user's review.
+
 ### Proposed next (2026-11-27, the user has not chosen yet)
 
 The translations are done (see "Other open items"). What is left, from the items below:
 
-- **Computed fields**, the last part of "an app in a package" (point 2 of the next list: roles
-  and permissions shipped in a package, its navigation, declarative rules); the agent's
-  suggestion, as the most useful to whoever builds an app out of packages.
 - **Field-level permissions**, from the roadmap ideas (with audit/timeline, a REST API).
 - After the system console's finishing touches (done, see "In progress"): a domain per workspace,
   the system admins' log. (The second factor is done: account-plan.md, phase 1.)
