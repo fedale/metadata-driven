@@ -77,6 +77,8 @@ security:
         # "Forgot your password?", and the link it sends: its token is the credential
         # (PasswordResetController).
         - { path: ^/password/, roles: PUBLIC_ACCESS }
+        # The files of a workspace's branding: its sign-in page shows them (BrandingController).
+        - { path: ^/branding/, roles: PUBLIC_ACCESS }
         # The system console, on its own host (HostWorkspaceListener): its system admins.
         - { path: ^/console, roles: ROLE_SYSTEM_ADMIN }
         # The grid UI settings (fedale/gridview-bundle) apply to every user: administrators only.

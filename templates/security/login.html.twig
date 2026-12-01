@@ -5,9 +5,25 @@
 {# No top bar (only the theme toggle, in a corner): the sign-in form stands alone, in the middle of the page. #}
 {% block header %}{{ include('theme/_toggle.html.twig', {floating: true}) }}{% endblock %}
 
+{#
+  The workspace's branding, when it has one (docs/settings.md): its background picture (else its
+  colour) behind the page, its foreground picture beside the card, its logo above the title, its
+  public note under the form. preview: the admin's preview (/admin/settings/sign-in), the form
+  disabled.
+#}
 {% block body %}
-    <div class="md-login">
+    {% set branding = md_branding() %}
+    {% if branding.background or branding.color %}
+        <div class="md-login__backdrop"{% if branding.background %} style="background-image: url('{{ branding.background }}')"{% endif %}></div>
+    {% endif %}
+    <div class="md-login{{ branding.foreground ? ' md-login--with-picture' }}">
+        {% if branding.foreground %}
+            <img src="{{ branding.foreground }}" alt="" class="md-login__picture">
+        {% endif %}
         <div class="md-login__card">
+            {% if branding.logo %}
+                <span class="md-brand-logo md-brand-logo--large"><img src="{{ branding.logo }}" alt="{{ branding.name }}" width="40" height="40"></span>
+            {% endif %}
             <h1>{{ 'login.title'|trans }}</h1>
 
             {% if error %}
@@ -15,6 +31,7 @@
             {% endif %}
 
             <form method="post" action="{{ path('app_login') }}" class="md-form">
+                <fieldset class="md-login__fields"{% if preview|default(false) %} disabled{% endif %}>
                 {# Written by hand (the firewall reads the fields), with the classes of the gv form theme. #}
                 <div class="gv-form-row">
                     <label for="email" class="gv-form-label required">{{ 'login.email'|trans }}</label>
@@ -33,7 +50,12 @@
                     <button type="submit" class="gv-btn gv-btn-primary">{{ 'login.submit'|trans }}</button>
                     <a href="{{ path('password_forgot') }}" class="md-login__forgot">{{ 'login.forgot'|trans }}</a>
                 </div>
+                </fieldset>
             </form>
+            {% if branding.note %}
+                {# Markdown made HTML with its raw HTML escaped and unsafe links refused (PublicNote). #}
+                <div class="md-login__note">{{ branding.note|raw }}</div>
+            {% endif %}
         </div>
     </div>
 

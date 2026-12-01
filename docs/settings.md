@@ -105,6 +105,47 @@ symfony console preferences:set theme inherit --workspace=acme   # back to the s
 
 See [Console commands](console.md#preferencesshow-preferencesset).
 
+## Branding
+
+A workspace (only a workspace: the console and the system have none, and nothing is inherited)
+can have its own look, on `/admin/settings` under **Branding**, for whoever holds `admin.settings`:
+
+| Setting | What | Where it shows |
+|---|---|---|
+| **Project color** | A colour, or none ("No color") | The accent of the workspace's pages (buttons, links, focus, the active page of the grids…), in both themes; the logo's tile; the sign-in page's background when it has no picture |
+| **Project logo** | White, 40×40: SVG or PNG, 1 MB at most | The top bar (with the workspace's name, in place of "Metadata-driven"), the sign-in card |
+| **Public foreground** | JPEG, PNG or WebP, 5 MB at most | The sign-in page, beside the form |
+| **Public background** | JPEG, PNG or WebP, 5 MB at most | The sign-in page, behind everything |
+| **Public favicon** | 32×32: ICO, PNG or SVG, 100 KB at most | The icon of the browser's tab, on every page of the workspace |
+| **Public note** | Markdown, 500 characters at most | The sign-in page, under the form |
+
+- The colour is a single value: the page derives the accent's shades from it for the light and the
+  dark theme, and writes the text on it (a button, the logo's tile) in white or black, whichever
+  contrasts more.
+- Each file has **Remove** next to its current one. One **Save branding** saves the whole section; a
+  file refused (another type, too big) is said on its input, and the rest is saved.
+- **See the sign-in page** opens the workspace's sign-in page as its visitors see it, its form
+  disabled (`/admin/settings/sign-in`): the sign-in page itself sends a signed-in user home.
+- The pictures are turned upright, made narrower when they are wider than they need (1200 pixels
+  for the foreground, 1920 for the background) and kept as WebP. The logo and the favicon are kept
+  as they are; an SVG is sanitized first (no scripts, no event handlers, no references outside it).
+- The note is Markdown (**bold**, _italics_, links, lists); its raw HTML is shown as text, and links
+  to `javascript:` and the like are left out.
+
+The files are served to anyone (the sign-in page shows them) at `/branding/<kind>/<hash>.<ext>`,
+on the workspace's host only, the current ones only, cached for a year (their name changes with
+their content). An SVG is served with a policy that loads and runs nothing
+(`Content-Security-Policy: default-src 'none'; style-src 'unsafe-inline'; sandbox`).
+
+From the console, for the command's workspace:
+
+```bash
+symfony console branding:set color '#6644ff' --workspace=acme
+symfony console branding:set logo path/to/logo.svg --workspace=acme
+symfony console branding:set note 'Questions? Write to **help@acme.example**.' --workspace=acme
+symfony console branding:clear background --workspace=acme
+```
+
 ## Where the values are kept
 
 - The account's are in its profile, in `core.app_user_profile`: `theme` (`light`, `dark`, `auto`),
@@ -117,12 +158,17 @@ See [Console commands](console.md#preferencesshow-preferencesset).
   `core.setting_scoped`: namespace `app.preferences`, scope `global`, with the workspace's number
   as `tenant_id` (0 for the system's). A value that is no longer offered (a language removed from
   `enabled_locales`) is ignored, so the level inherits again.
+- The branding is scoped settings too, namespace `app.branding`, at the workspace's tenant only:
+  `color`, `note`, and for each file the name it is stored under. The files are in the
+  `workspace_branding` storage (`BRANDING_DIR`, `var/storage/branding` by default),
+  `<workspace id>/<kind>-<hash>.<ext>`: back it up with the others. A deleted workspace's settings
+  and branding files go with it.
 
 An account that inherits its language, or wants its browser's, gets its emails in the language of
 whoever sends them (the default language for a notification), as before these settings.
 
 ## Not yet
 
-The plan in [internal/settings-plan.md](internal/settings-plan.md) continues with a workspace's
-branding (colour, logo, pictures of the sign-in page, favicon, a public note), and a page on the
-console to list and change every stored setting of `fedale/setting-bundle`.
+The plan in [internal/settings-plan.md](internal/settings-plan.md) continues with a page on the
+console to list and change every stored setting of `fedale/setting-bundle`. The emails carry no
+branding yet.

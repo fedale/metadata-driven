@@ -1064,3 +1064,24 @@ preference:
         automatic: 'Default · %value%'
     save: Save
     saved: 'Settings saved.'
+
+# A workspace's branding (docs/settings.md, "Branding").
+branding:
+    title: Branding
+    intro: 'The look of this workspace: its colour, its logo, its sign-in page. The console and the other workspaces keep theirs.'
+    color: Project color
+    color_help: 'The accent of the pages, the background of the logo and of the sign-in page.'
+    logo: Project logo
+    logo_help: 'White, 40×40: SVG or PNG, 1 MB at most. The top bar and the sign-in page.'
+    foreground: Public foreground
+    foreground_help: 'The sign-in page, beside the form: JPEG, PNG or WebP, 5 MB at most.'
+    background: Public background
+    background_help: 'The sign-in page, behind everything: JPEG, PNG or WebP, 5 MB at most.'
+    favicon: Public favicon
+    favicon_help: '32×32: ICO, PNG or SVG, 100 KB at most. The icon of the browser''s tab.'
+    note: Public note
+    note_help: 'A short message under the sign-in form, 500 characters at most: Markdown (**bold**, _italics_, [links](https://…)).'
+    remove: Remove
+    preview: 'See the sign-in page'
+    save: Save branding
+    saved: 'Branding saved.'

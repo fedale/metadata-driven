@@ -1,0 +1,51 @@
+<?php
+
+declare(strict_types=1);
+
+namespace App\Module\Preference\UI\Twig;
+
+use App\Module\Preference\Application\Branding\PublicNote;
+use App\Module\Preference\Contract\BrandingFile;
+use App\Module\Preference\Contract\BrandingInterface;
+use App\Shared\Workspace\CurrentWorkspace;
+use App\Shared\Workspace\Workspaces;
+use Symfony\Component\Routing\Generator\UrlGeneratorInterface;
+use Twig\Attribute\AsTwigFunction;
+
+/**
+ * The workspace's branding as the layout and the sign-in page draw it (docs/settings.md): its
+ * colour and the text on it, the addresses of its files, its note as HTML, its name. Everything
+ * null on the console, or for a workspace with no branding.
+ */
+final class BrandingView
+{
+    public function __construct(
+        private readonly BrandingInterface $branding,
+        private readonly UrlGeneratorInterface $urls,
+        private readonly PublicNote $note,
+        private readonly CurrentWorkspace $workspace,
+        private readonly Workspaces $workspaces,
+    ) {
+    }
+
+    /**
+     * @return array{color: ?string, text_color: ?string, logo: ?string, foreground: ?string, background: ?string, favicon: ?string, note: ?string, name: ?string}
+     */
+    #[AsTwigFunction('md_branding')]
+    public function view(): array
+    {
+        $branding = $this->branding->current();
+        $url = fn (BrandingFile $kind): ?string => null === ($name = $branding->file($kind)) ? null : $this->urls->generate('app_branding_file', ['kind' => $kind->value, 'name' => $name]);
+
+        return [
+            'color' => $branding->color,
+            'text_color' => $branding->textColor(),
+            'logo' => $url(BrandingFile::Logo),
+            'foreground' => $url(BrandingFile::Foreground),
+            'background' => $url(BrandingFile::Background),
+            'favicon' => $url(BrandingFile::Favicon),
+            'note' => null === $branding->note ? null : $this->note->toHtml($branding->note),
+            'name' => $this->workspace->isSelected() ? $this->workspaces->byId($this->workspace->id())?->name : null,
+        ];
+    }
+}

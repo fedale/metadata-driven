@@ -48,4 +48,51 @@
             </section>
         {% endfor %}
     {{ form_end(form) }}
+
+    {# The workspace's branding (none for the system): a form of its own, files in it; two columns,
+       each setting with its current file shown, "Remove" beside it. #}
+    {% if branding_form is defined %}
+        {% set current = md_branding() %}
+        <section class="md-account__section md-settings-page" id="branding" aria-labelledby="branding-title">
+            <h2 id="branding-title">{{ 'branding.title'|trans }}</h2>
+            <p class="gv-muted">{{ 'branding.intro'|trans }}</p>
+            {{ form_start(branding_form, {attr: {class: 'md-account__card', novalidate: 'novalidate'}}) }}
+                {{ form_errors(branding_form) }}
+                <div class="md-branding">
+                    {% for name in ['color', 'logo', 'foreground', 'background', 'favicon', 'note'] %}
+                        {% set field = branding_form[name] %}
+                        <div class="md-branding__field" id="branding-{{ name }}">
+                            {{ form_label(field, null, {label_attr: {class: 'md-setting__title'}}) }}
+                            {% if name in ['logo', 'foreground', 'background', 'favicon'] %}
+                                <div class="md-branding__file">
+                                    {% if current[name] %}
+                                        <img src="{{ current[name] }}" alt="" class="md-branding__preview md-branding__preview--{{ name }}"
+                                             {% if name == 'logo' and current.color %}style="background: {{ current.color }}"{% endif %}>
+                                    {% endif %}
+                                    {{ form_widget(field) }}
+                                </div>
+                                {% if current[name] %}
+                                    <div class="gv-form-row gv-form-row--switch">
+                                        {{ form_widget(branding_form['remove_' ~ name]) }}
+                                        {{ form_label(branding_form['remove_' ~ name]) }}
+                                    </div>
+                                {% else %}
+                                    {% do branding_form['remove_' ~ name].setRendered %}
+                                {% endif %}
+                            {% else %}
+                                {{ form_widget(field) }}
+                            {% endif %}
+                            {{ form_errors(field) }}
+                            <p class="md-setting__description">{{ field.vars.help|trans }}</p>
+                        </div>
+                    {% endfor %}
+                </div>
+                {{ form_rest(branding_form) }}
+                <div class="md-account__card-footer">
+                    <a href="{{ path('admin_settings_sign_in') }}" class="gv-btn md-btn-quiet" target="_blank" rel="noopener">{{ 'branding.preview'|trans }}</a>
+                    <button type="submit" class="gv-btn gv-btn-primary">{{ 'branding.save'|trans }}</button>
+                </div>
+            {{ form_end(branding_form) }}
+        </section>
+    {% endif %}
 {% endblock %}

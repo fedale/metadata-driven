@@ -212,6 +212,8 @@ never share a stored file. `workspace:delete` deletes the workspace's directory,
 - **The workflows' secrets** are encrypted with `WORKFLOW_SECRETS_KEY` (`workflow:secrets:key`),
   one key for the installation, kept as a real secret (the vault, the environment), never in
   `.env`: losing it loses every workspace's secrets; changing it, too.
+- **The storages of files** (`RECORD_FILES_DIR`, `ACCOUNT_PHOTOS_DIR`, `BRANDING_DIR`) live outside
+  the releases and are backed up with the database (see [Architecture](architecture.md)).
 - **Several web servers** must share the cache of roles and permissions (the `rbac.cache` pool,
   `config/packages/cache.yaml`), e.g. on Redis: a role changed on one server deletes its workspace's
   key there only, and a pool of each server's own would keep the old roles on the others.
