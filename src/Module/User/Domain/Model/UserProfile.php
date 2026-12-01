@@ -13,11 +13,11 @@ class UserProfile
 {
     private ?string $firstName;
     private ?string $lastName;
-    /** The language the user reads the application in; null: the browser's. */
+    /** The language the user reads the application in, or "auto" (the browser's); null: inherited. */
     private ?string $locale = null;
     /** Whether the notifications come by email too, not only to the bell. */
     private bool $notifyByEmail = false;
-    /** The colour theme, light or dark; null: the system's. */
+    /** The colour theme, light, dark or "auto" (the device's); null: inherited. */
     private ?string $theme = null;
 
     /** The version of the photo (AccountPhotos), which its URL names; null: the initials. */

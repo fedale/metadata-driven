@@ -64,7 +64,8 @@ final class AccountControllerTest extends WebTestCase
         self::assertSelectorExists('html[data-gv-theme="dark"]');
         self::assertSelectorExists('#theme input[value="dark"][checked]');
 
-        // Back to the system's: no theme forced, the browser's copy removed.
+        // Back to the default, the workspace's or the system's (none: the device's): no theme
+        // forced, the browser's copy removed.
         $this->client->submit($crawler->filter('form#theme')->form(['appearance[theme]' => '']));
         self::assertNull($this->users()->profile('anna@example.com')->theme);
         self::assertSame('', (string) $this->client->getResponse()->headers->getCookies()[0]->getValue());
@@ -126,9 +127,9 @@ final class AccountControllerTest extends WebTestCase
         self::assertSelectorExists('.md-user-menu a.md-user-menu__item[href="/account"]');
         self::assertSelectorExists('.md-user-menu a.md-user-menu__item[href="/account#notifications"]');
         self::assertSelectorExists('.md-user-menu a.md-user-menu__item--danger[href="/logout"]');
-        // The language and the theme: the current one pressed; the system's until one is forced.
+        // The language and the theme: the one in use pressed; the device's until one is chosen.
         self::assertSelectorTextSame('.md-user-menu .md-locale [aria-pressed="true"]', 'EN');
-        self::assertSelectorExists('.md-user-menu .md-theme-form button[name="theme"][value=""][aria-pressed="true"]');
+        self::assertSelectorExists('.md-user-menu .md-theme-form button[name="theme"][value="auto"][aria-pressed="true"]');
         // Signed in, the theme is chosen in the menu only.
         self::assertSelectorNotExists('.md-topbar > .md-theme, .md-topbar > .md-theme-form');
     }
@@ -146,12 +147,18 @@ final class AccountControllerTest extends WebTestCase
         $crawler = $this->client->request('GET', '/account');
         self::assertSelectorExists('.md-user-menu .md-theme-form button[value="light"][aria-pressed="true"]');
 
-        // Back to the system's: no theme forced, the browser's copy removed.
-        $this->client->submit($crawler->filter('.md-user-menu .md-theme-form button[value=""]')->form());
+        // The device's: no theme forced, whatever the workspace's; the browser keeps that choice too.
+        $this->client->submit($crawler->filter('.md-user-menu .md-theme-form button[value="auto"]')->form());
+        self::assertResponseStatusCodeSame(204);
+        self::assertResponseCookieValueSame('md_theme', 'auto');
+        self::assertSame('auto', $this->users()->profile('anna@example.com')->theme);
+
+        // "" inherits the workspace's again: the browser's copy removed.
+        $token = (string) $crawler->filter('.md-theme-form input[name="_token"]')->attr('value');
+        $this->client->request('POST', '/account/theme', ['theme' => '', '_token' => $token]);
         self::assertResponseStatusCodeSame(204);
         self::assertNull($this->users()->profile('anna@example.com')->theme);
 
-        $token = (string) $crawler->filter('.md-theme-form input[name="_token"]')->attr('value');
         $this->client->request('POST', '/account/theme', ['theme' => 'sepia', '_token' => $token]);
         self::assertResponseStatusCodeSame(422);
         self::assertNull($this->users()->profile('anna@example.com')->theme);

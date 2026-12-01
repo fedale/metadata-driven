@@ -7,6 +7,8 @@ import { removeCsrfToken } from './csrf_protection_controller.js';
  * The request is marked as XMLHttpRequest, so that the server answers 204 instead of a page and
  * a flash. The form's button, for the page without JavaScript, is hidden.
  *
+ * With the reload value (the language), the page comes back once saved, in the new language.
+ *
  * The submission goes through requestSubmit(), so that the csrf-protection listener (capture
  * phase) turns the token into a double-submit cookie, as for any form.
  */
@@ -14,7 +16,7 @@ const SHOWN_FOR = 2500;
 
 export default class extends Controller {
     static targets = ['submit', 'status'];
-    static values = { saved: String, failed: String };
+    static values = { saved: String, failed: String, reload: Boolean };
 
     connect() {
         this.submitTargets.forEach((button) => {
@@ -47,6 +49,11 @@ export default class extends Controller {
             console.warn('The preference could not be saved.', error);
         } finally {
             removeCsrfToken(form);
+        }
+        if (saved && this.reloadValue) {
+            window.location.reload();
+
+            return;
         }
         this.show(saved);
     }

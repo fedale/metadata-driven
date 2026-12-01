@@ -9,6 +9,7 @@ nav:
     account: Il mio account
     profile: Profilo
     settings: Impostazioni
+    workspace_settings: Impostazioni
     sign_out: Esci
     theme: Passa dal tema chiaro a quello scuro e viceversa
 console:
@@ -16,6 +17,7 @@ console:
     workspaces: Spazi di lavoro
     indexes: Indici dei pacchetti
     workflows: Workflow
+    settings: Impostazioni
     indexes_intro: 'Offerti a tutti gli spazi di lavoro, accanto ai loro; nessuno spazio di lavoro li rimuove.'
     new: Nuovo spazio di lavoro
     create: Crea
@@ -94,11 +96,15 @@ account:
     notifications_saved: 'Scelta sulle notifiche salvata.'
     appearance: Aspetto
     theme: Tema
-    theme_help: "Quello di sistema segue l'impostazione chiara o scura del tuo dispositivo. Lo cambia anche il menu sotto il tuo avatar, nella barra in alto."
-    theme_system: Sistema
+    theme_help: "Quello predefinito è dello spazio di lavoro, altrimenti del sistema; quello del dispositivo segue l'impostazione chiara o scura del tuo dispositivo. Lo cambia anche il menu sotto il tuo avatar, nella barra in alto."
+    theme_auto: Dispositivo
     theme_light: Chiaro
     theme_dark: Scuro
     save_theme: Salva
+    language: Lingua
+    language_help: "Quella predefinita è dello spazio di lavoro, altrimenti del sistema; quella del browser segue la lingua del tuo browser. La cambia anche il menu sotto il tuo avatar."
+    save_language: Salva
+    language_saved: 'Lingua salvata.'
     theme_saved: 'Tema salvato.'
     password: Password
     password_intro: 'Quando cambia, le tue sessioni altrove, su altri dispositivi e altri spazi di lavoro, si chiudono.'
@@ -1009,3 +1015,29 @@ workflow:
         on_all: 'Viene eseguito una volta sui %count% record selezionati (%object%).'
         too_many: 'Troppi record selezionati: al massimo %max% alla volta.'
         none_selected: 'Nessun record selezionato.'
+preference:
+    title:
+        workspace: Impostazioni dello spazio di lavoro
+        system: Impostazioni di sistema
+    intro:
+        workspace: "Le impostazioni predefinite dei membri di questo spazio di lavoro e della sua pagina di accesso. La scelta di un membro, nella pagina del suo account, viene prima."
+        system: "Le impostazioni predefinite di ogni spazio di lavoro che non ne sceglie, e della console. Viene prima la scelta di uno spazio di lavoro, poi quella di un membro."
+    appearance: Aspetto
+    theme: Tema
+    theme_help:
+        workspace: "Chiaro o scuro; quello del dispositivo segue l'impostazione chiara o scura del dispositivo di ogni membro."
+        system: "Chiaro o scuro; automatico segue l'impostazione chiara o scura del dispositivo di ogni utente."
+    locale: Lingua
+    locale_help:
+        workspace: 'La lingua delle pagine; quella del browser segue la lingua del browser di ogni membro.'
+        system: 'La lingua delle pagine; automatica segue la lingua del browser di ogni utente.'
+    theme.light: Chiaro
+    theme.dark: Scuro
+    theme.auto: Del dispositivo
+    locale.auto: Del browser
+    inherit:
+        workspace: 'Dello spazio di lavoro · %value%'
+        system: 'Del sistema · %value%'
+        automatic: 'Predefinito · %value%'
+    save: Salva
+    saved: 'Impostazioni salvate.'

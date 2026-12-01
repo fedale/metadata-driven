@@ -412,6 +412,19 @@ Things that are not obvious from a single file, and that are easy to break.
   invitation fails as a wrong password does. An account that is a member of no workspace is on no
   page of the console: the commands reach it.
 
+### In progress: system, workspace and account settings
+
+- **System, workspace and account settings** (asked 2026-12-01, with three screenshots): theme,
+  language and formats (time zone, date, time, number, first day of the week) at three levels
+  (system → workspace → account, each inheriting the one above), a workspace's branding (colour,
+  logo, sign-in pictures, favicon, public note), and a CRUD of fedale/setting-bundle's settings on
+  the console (the bundle 1.2.0, for listing and deleting). Plan in
+  [settings-plan.md](settings-plan.md), approved on 2026-12-01 with every recommended option, four
+  phases. Phase 0 (theme and language: the Preference module, `/admin/settings` with the
+  permission `admin.settings` (run `access:sync`), `/console/settings`, the account page's theme
+  cards and language, `preferences:show` / `preferences:set`; guide [../settings.md](../settings.md);
+  no migration) done on branch `settings_appearance`, waiting for the user's review.
+
 ### Proposed next (2026-11-27, the user has not chosen yet)
 
 The translations are done (see "Other open items"). What is left, from the items below:

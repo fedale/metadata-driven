@@ -1,0 +1,40 @@
+{% extends 'base.html.twig' %}
+
+{#
+  The settings of a workspace (/admin/settings) or of the system (/console/settings): one card per
+  section, one row per setting, as on the account page. level: workspace or system. A workspace's
+  select starts with "System's · …", what it inherits; the system's with "Automatic".
+#}
+
+{% block title %}{{ ('preference.title.' ~ level)|trans }}{% endblock %}
+
+{% block body %}
+    <div class="md-page__header">
+        <h1>{{ ('preference.title.' ~ level)|trans }}</h1>
+    </div>
+    <p class="gv-muted">{{ ('preference.intro.' ~ level)|trans }}</p>
+
+    <section class="md-account__section md-settings-page" id="appearance" aria-labelledby="appearance-title">
+        <h2 id="appearance-title">{{ 'preference.appearance'|trans }}</h2>
+        {{ form_start(form, {attr: {class: 'md-account__card', novalidate: 'novalidate'}}) }}
+            {{ form_errors(form) }}
+            {% for name in ['theme', 'locale'] %}
+                {% set field = form[name] %}
+                <div class="md-setting" id="{{ name }}">
+                    <div class="md-setting__label">
+                        <label class="md-setting__title" for="{{ field.vars.id }}">{{ field.vars.label|trans }}</label>
+                        <p class="md-setting__description">{{ field.vars.help|trans }}</p>
+                    </div>
+                    <div class="md-setting__controls">
+                        {{ form_widget(field) }}
+                        {{ form_errors(field) }}
+                    </div>
+                </div>
+            {% endfor %}
+            {{ form_rest(form) }}
+            <div class="md-account__card-footer">
+                <button type="submit" class="gv-btn gv-btn-primary">{{ 'preference.save'|trans }}</button>
+            </div>
+        {{ form_end(form) }}
+    </section>
+{% endblock %}

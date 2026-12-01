@@ -153,12 +153,12 @@ package catalog uses it too (see [Packages](packages.md)). It depends on `symfon
 | Search | Search handlers and the search configuration of objects | Metadata, FieldType |
 | Record | Record storage, the write pipeline, delete rules, lookups, the grid source, record forms (with their view layout), forms and their pages, the download of the files of the records (`/files/{id}`), CSV imports (`record:import`, the wizard, the background imports in `core.record_import`) | Metadata, FieldType, Validation, Search, Access, File, User, Notification |
 | Admin | The no-code builder at `/admin`, on `MetadataManagerInterface` | Metadata, FieldType, Schema |
-| User | Users and their profiles (with their language), sign-in (Symfony Security), `user:create`; `ActingUserInterface`, work done as a user where no one is signed in (the worker) | — |
+| User | Users and their profiles (with their language and theme, resolved through Preference), sign-in (Symfony Security), `user:create`; `ActingUserInterface`, work done as a user where no one is signed in (the worker) | Preference |
 | Access | The permissions of objects and admin, checked through `fedale/rbac-bundle`; `access:sync` | Metadata |
 | Package | Packages: the export of objects, views, forms and translations (`metadata:package:export`), their validation (`metadata:package:validate`), their install and their upgrades through `MetadataManagerInterface` in one transaction (`metadata:package:install`, `metadata:package:upgrade`, `metadata:package:list`), the installations (`core.package_installation`), the ids items keep in a package (`core.package_item`), the indexes looked into (`core.package_source`), downloads over https (`symfony/http-client`) checked against their checksum and signature; the admin pages at `/admin/packages`; the records of seeds, through the record pipeline; built on `Fedale\PackageFormat` | Metadata, Record, FieldType, File, Access |
 | File | Stored files: their bytes in the `record_files` Flysystem storage, keyed by their SHA-256 (the same bytes are stored once), their metadata in `core.file`, the type detected from the content; their thumbnails (`imagine/imagine`, GD); the GC, `metadata:files:gc`, which finds the references in the foreign keys to `core.file` (no other module needed); `FileStorageInterface`, `ThumbnailerInterface` | — |
 | Workflow | Record workflows: their definitions and versions (`core.workflow*`), the engine listening to the Record module's events, the runs, `/admin/workflows`, `workflow:runs:gc` (see [Workflows](workflows.md)) | Metadata, Record, Access |
-| Settings | Reserved for the next phases | |
+| Preference | The theme and the language of a workspace and of the system, as scoped settings of `fedale/setting-bundle` (`app.preferences`), and the chain that resolves them with an account's choice (`PreferencesInterface`); `/admin/settings`, `/console/settings`, `preferences:*` (see [Settings](settings.md)) | Access |
 
 Modules that must react to another one without depending on it go through **ports**: the
 consumer defines an interface in its own `Contract`, the provider implements it. For example
@@ -276,28 +276,31 @@ the bundle; one that exists because of the metadata stays here, with the `md-` p
 
 The tokens are written once each, `light-dark(<light>, <dark>)`: the same green on neutrals
 tinted towards it, the light palette mirroring the dark one. The `color-scheme` of `<html>` picks
-the value: the system's (`light dark`) until the user forces one: `data-gv-theme="light|dark"`
-on `<html>`, read by `app.css` and by the bundle's stylesheet for its own tokens. Both choosers
-use the `theme-toggle` Stimulus controller: signed in, **Light / Dark / System** in the account
-menu under the avatar (`templates/account/_menu.html.twig`, its `choose` action); before signing
-in, a light / dark toggle at the end of the top bar, or in the top right corner of the sign-in
-page, which has no top bar (`templates/theme/_toggle.html.twig`, its `toggle` action).
+the value: the device's (`light dark`) until a theme is forced: `data-gv-theme="light|dark"`
+on `<html>`, read by `app.css` and by the bundle's stylesheet for its own tokens. The choosers
+use the `theme-toggle` Stimulus controller: signed in, **Light / Dark / Device** in the account
+menu under the avatar (`templates/account/_menu.html.twig`, its `choose` action) and the cards of
+**My account** > **Preferences** > **Theme** (its `pick` action); before signing in, a light /
+dark toggle at the end of the top bar, or in the top right corner of the sign-in page, which has
+no top bar (`templates/theme/_toggle.html.twig`, its `toggle` action).
 
-Where the choice is kept:
+The theme of a page is resolved along the chain of [Settings](settings.md): the account's, else
+the workspace's, else the system's, else the device's (`md_theme()`, `AccountTheme`, on
+`PreferencesInterface`). Where the account's choice is kept:
 
-- **In the profile** (`core.app_user_profile.theme`: `light`, `dark`, or null for the system's),
-  next to the language (`locale`) and the notifications choice (`notify_by_email`): the
+- **In the profile** (`core.app_user_profile.theme`: `light`, `dark`, `auto`, or null to
+  inherit), next to the language (`locale`) and the notifications choice (`notify_by_email`): the
   account's preferences, the same in every browser and every workspace. The account menu saves
-  it in the background (`POST /account/theme`, `""` for the system's); **My account** >
-  **Preferences** > **Theme** sets it too, in the background as well. `SecurityUser` carries it, reloaded on every request, like the
-  language.
-- **In the browser**, the `md_theme` cookie (a year): for the pages before signing in (the
-  sign-in page, the forgotten password), where there's no profile to read. The toggle and the
-  menu write it, or remove it for the system's; so does the account page.
+  it in the background (`POST /account/theme`, `""` to inherit); **My account** > **Preferences**
+  > **Theme** sets it too, in the background as well. `SecurityUser` carries it, reloaded on every
+  request, like the language.
+- **In the browser**, the `md_theme` cookie (a year, `light`, `dark` or `auto`): for the pages
+  before signing in (the sign-in page, the forgotten password), where there's no profile to read;
+  it comes before the workspace's theme there. The toggle and the menu write it; so does the
+  account page, which removes it when the account goes back to inheriting.
 
 `base.html.twig` sets the attribute in the page it sends, so a forced theme shows from the first
-paint, without a flash of the other one: the profile's theme for a signed-in user, else the
-cookie's.
+paint, without a flash of the other one.
 
 ## The grid
 

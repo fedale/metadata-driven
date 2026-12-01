@@ -129,6 +129,15 @@ deptrac:
       collectors:
         - { type: directory, value: src/Module/Workflow/Contract/.* }
 
+    - name: Preference
+      collectors:
+        - type: bool
+          must: [{ type: directory, value: src/Module/Preference/.* }]
+          must_not: [{ type: directory, value: src/Module/Preference/Contract/.* }]
+    - name: PreferenceContract
+      collectors:
+        - { type: directory, value: src/Module/Preference/Contract/.* }
+
     - name: Admin
       collectors:
         - type: bool
@@ -177,7 +186,7 @@ deptrac:
     Access: [AccessContract, MetadataContract, Shared]
     AccessContract: [Shared]
 
-    User: [UserContract, Shared]
+    User: [UserContract, PreferenceContract, Shared]
     UserContract: [Shared]
 
     File: [FileContract, Shared]
@@ -191,6 +200,9 @@ deptrac:
 
     Admin: [AdminContract, MetadataContract, FieldTypeContract, SchemaContract, ViewContract, SettingsContract, AccessContract, UserContract, WorkflowContract, Shared]
     AdminContract: [Shared]
+
+    Preference: [PreferenceContract, AccessContract, Shared]
+    PreferenceContract: [Shared]
 
     Notification: [NotificationContract, UserContract, Shared]
     NotificationContract: [Shared]

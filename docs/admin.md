@@ -141,6 +141,14 @@ sets the order in which the workflows of one event run; a workflow's page edits 
 visually or in YAML, and activates it once checked, every problem listed by its place in the
 definition; its versions and its runs are a link away. See [Workflows](workflows.md).
 
+## Settings — `/admin/settings`
+
+For whoever holds `admin.settings`, linked as **Settings** in the top bar: the workspace's
+**Theme** and **Language**, the defaults of its members and of its sign-in page. Each select starts
+with the system's value (**System's · Dark**), which the workspace inherits until it chooses its
+own; a member's own choice, on their account page, comes first. See [Settings](settings.md), and
+`preferences:set` for the same from the console.
+
 ## Members — `/admin/members`
 
 Who may sign in to this workspace, and with which of its roles: invite someone (a link they accept),

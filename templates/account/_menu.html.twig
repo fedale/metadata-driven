@@ -1,13 +1,13 @@
 {#
   The account menu of the top bar: the avatar opens it (user-menu Stimulus controller), Esc or a
   click outside closes it. In it: the name and the address, links to My account, the language,
-  the theme (light, dark, or the system's: saved in the profile in the background by the
-  theme-toggle controller), signing out. A disclosure, not an ARIA menu: it holds forms.
+  the theme (light, dark, or the device's: saved in the profile in the background by the
+  theme-toggle controller; the one in use pressed, inherited or chosen), signing out. A disclosure, not an ARIA menu: it holds forms.
 #}
 {%- set user = app.user -%}
 {%- set name = user.displayName -%}
 {%- set email = user.userIdentifier -%}
-{%- set theme = user.theme in ['light', 'dark'] ? user.theme : '' -%}
+{%- set theme = md_theme() -%}
 {%- set avatar = include('account/_avatar.html.twig', {user_id: user.id, photo: user.photo, name: name}) -%}
 <div class="md-user-menu" data-controller="user-menu"
      data-action="keydown.esc@window->user-menu#close click@window->user-menu#closeOutside turbo:before-cache@document->user-menu#close">
@@ -61,11 +61,10 @@
                 {% for choice, icon in {
                     light: '<circle cx="12" cy="12" r="4"/><path d="M12 2v2M12 20v2M4.9 4.9l1.4 1.4M17.7 17.7l1.4 1.4M2 12h2M20 12h2M4.9 19.1l1.4-1.4M17.7 6.3l1.4-1.4"/>',
                     dark: '<path d="M21 12.8A9 9 0 1 1 11.2 3a7 7 0 0 0 9.8 9.8z"/>',
-                    system: '<rect x="3" y="4" width="18" height="12" rx="1"/><path d="M8 20h8M12 16v4"/>',
+                    auto: '<rect x="3" y="4" width="18" height="12" rx="1"/><path d="M8 20h8M12 16v4"/>',
                 } %}
-                    {% set value = 'system' == choice ? '' : choice %}
-                    <button type="submit" name="theme" value="{{ value }}" class="md-segmented__option"
-                            aria-pressed="{{ value == theme ? 'true' : 'false' }}">
+                    <button type="submit" name="theme" value="{{ choice }}" class="md-segmented__option"
+                            aria-pressed="{{ choice == theme ? 'true' : 'false' }}">
                         <svg viewBox="0 0 24 24" width="14" height="14" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true">{{ icon|raw }}</svg>
                         {{ ('account.theme_' ~ choice)|trans }}
                     </button>

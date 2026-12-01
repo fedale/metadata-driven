@@ -10,6 +10,7 @@ nav:
     account: My account
     profile: Profile
     settings: Settings
+    workspace_settings: Settings
     sign_out: Sign out
     theme: Switch between the light and the dark theme
 console:
@@ -17,6 +18,7 @@ console:
     workspaces: Workspaces
     indexes: Package indexes
     workflows: Workflows
+    settings: Settings
     indexes_intro: 'Offered to every workspace, next to its own; no workspace removes them.'
     new: New workspace
     create: Create
@@ -95,11 +97,15 @@ account:
     notifications_saved: 'Notifications choice saved.'
     appearance: Appearance
     theme: Theme
-    theme_help: 'The system one follows the light or dark setting of your device. The menu under your avatar, in the top bar, changes it too.'
-    theme_system: System
+    theme_help: 'The default one is the workspace''s, else the system''s; the device''s follows the light or dark setting of your device. The menu under your avatar, in the top bar, changes it too.'
+    theme_auto: Device
     theme_light: Light
     theme_dark: Dark
     save_theme: Save
+    language: Language
+    language_help: 'The default one is the workspace''s, else the system''s; the browser''s follows the language of your browser. The menu under your avatar changes it too.'
+    save_language: Save
+    language_saved: 'Language saved.'
     theme_saved: 'Theme saved.'
     password: Password
     password_intro: 'Your sessions elsewhere, on other devices and other workspaces, end when it changes.'
@@ -1013,3 +1019,30 @@ workflow:
         on_all: 'Runs once on the %count% %object% selected.'
         too_many: 'Too many records selected: at most %max% at a time.'
         none_selected: 'No record selected.'
+# The theme and the language of a workspace and of the system (docs/settings.md).
+preference:
+    title:
+        workspace: Workspace settings
+        system: System settings
+    intro:
+        workspace: 'The defaults of the members of this workspace and of its sign-in page. A member''s own choice, on their account page, comes first.'
+        system: 'The defaults of every workspace that chooses none, and of the console. A workspace''s choice, then a member''s own, come first.'
+    appearance: Appearance
+    theme: Theme
+    theme_help:
+        workspace: 'Light or dark; the device''s follows the light or dark setting of each member''s device.'
+        system: 'Light or dark; automatic follows the light or dark setting of each user''s device.'
+    locale: Language
+    locale_help:
+        workspace: 'The language of the pages; the browser''s follows the language of each member''s browser.'
+        system: 'The language of the pages; automatic follows the language of each user''s browser.'
+    theme.light: Light
+    theme.dark: Dark
+    theme.auto: Device's
+    locale.auto: Browser's
+    inherit:
+        workspace: 'Workspace''s · %value%'
+        system: 'System''s · %value%'
+        automatic: 'Default · %value%'
+    save: Save
+    saved: 'Settings saved.'
