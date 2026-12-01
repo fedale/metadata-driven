@@ -4,30 +4,30 @@ declare(strict_types=1);
 
 namespace App\Module\User\Infrastructure\Security;
 
+use App\Module\Preference\Contract\Preference;
+use App\Module\Preference\Contract\PreferencesInterface;
 use Symfony\Bundle\SecurityBundle\Security;
-use Symfony\Component\DependencyInjection\Attribute\Autowire;
 use Symfony\Component\EventDispatcher\Attribute\AsEventListener;
 use Symfony\Component\HttpKernel\Event\RequestEvent;
 use Symfony\Component\HttpKernel\KernelEvents;
 use Symfony\Component\Translation\LocaleSwitcher;
 
 /**
- * Switches the request to the language of the signed-in user's profile.
+ * Switches the request to its language: the signed-in user's, else the workspace's, else the
+ * system's (docs/settings.md). Automatic, at whichever level, leaves the browser's.
  *
- * Runs after the firewall (priority 8), which knows the user: by then the locale listener has
- * set the browser's language (Accept-Language) and the locale-aware services follow it, so the
- * switch goes through LocaleSwitcher, which updates them all.
+ * Runs after the firewall (priority 8), which knows the user, and after the workspace is known from
+ * the host (HostWorkspaceListener): by then the locale listener has set the browser's language
+ * (Accept-Language) and the locale-aware services follow it, so the switch goes through
+ * LocaleSwitcher, which updates them all. Before signing in too: the sign-in page is in the
+ * workspace's language.
  */
 final class UserLocale
 {
-    /**
-     * @param list<string> $enabledLocales
-     */
     public function __construct(
         private readonly Security $security,
         private readonly LocaleSwitcher $locales,
-        #[Autowire('%kernel.enabled_locales%')]
-        private readonly array $enabledLocales,
+        private readonly PreferencesInterface $preferences,
     ) {
     }
 
@@ -35,11 +35,11 @@ final class UserLocale
     public function onRequest(RequestEvent $event): void
     {
         $user = $this->security->getUser();
-        $locale = $user instanceof SecurityUser ? $user->getLocale() : null;
-        if (null === $locale || !\in_array($locale, $this->enabledLocales, true)) {
+        $locale = $this->preferences->resolve(Preference::Locale, $user instanceof SecurityUser ? $user->getLocale() : null);
+        if ($locale->isAuto()) {
             return;
         }
-        $event->getRequest()->setLocale($locale);
-        $this->locales->setLocale($locale);
+        $event->getRequest()->setLocale($locale->value);
+        $this->locales->setLocale($locale->value);
     }
 }

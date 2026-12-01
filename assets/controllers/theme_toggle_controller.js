@@ -2,18 +2,20 @@ import { Controller } from '@hotwired/stimulus';
 import { removeCsrfToken } from './csrf_protection_controller.js';
 
 /*
- * The colour theme. Until one is forced the page follows the system's colour scheme. A forced
- * theme shows at once: data-gv-theme on <html> (read by app.css and by the gridview-bundle
- * stylesheet), kept for a year in the md_theme cookie, which base.html.twig reads to set the
- * attribute before the first paint.
+ * The colour theme: light, dark, or auto, the device's colour scheme. A forced theme shows at once:
+ * data-gv-theme on <html> (read by app.css and by the gridview-bundle stylesheet). The account's
+ * choice is kept for a year in the md_theme cookie (auto too), which base.html.twig reads, before
+ * signing in, to set the attribute before the first paint; an account that inherits the
+ * workspace's or the system's theme has no cookie.
  *
- * Two uses:
+ * Three uses:
  *   - toggle: the light / dark button of the pages before signing in, which forces the other theme;
- *   - choose: the light / dark / system choice of the account menu, a form whose submit buttons
- *     carry the theme ("" for the system's). The submitter is marked pressed, and the choice is
- *     also saved in the profile, in the background, so that it follows the user to other browsers.
- *   - pick: the radios of the same choice on the account page, whose form saves itself (autosave
- *     controller): the page switches at once, and the account menu marks the theme picked.
+ *   - choose: the light / dark / device choice of the account menu, a form whose submit buttons
+ *     carry the theme. The submitter is marked pressed, and the choice is also saved in the
+ *     profile, in the background, so that it follows the user to other browsers.
+ *   - pick: the cards of the same choice on the account page, whose form saves itself (autosave
+ *     controller): the page switches at once, and the account menu marks the theme picked. The
+ *     first card inherits (""): it carries the theme it gives in data-theme-effective.
  *
  * The csrf-protection listener (capture phase) has turned a form's token into a double-submit
  * cookie by the time this runs.
@@ -53,9 +55,10 @@ export default class extends Controller {
         if (!(radio instanceof HTMLInputElement) || 'radio' !== radio.type) {
             return;
         }
-        this.apply(radio.value);
+        const effective = radio.dataset.themeEffective || radio.value;
+        this.apply(effective, '' === radio.value);
         document.querySelectorAll('.md-user-menu button[name="theme"]').forEach((button) => {
-            button.setAttribute('aria-pressed', String(button.value === radio.value));
+            button.setAttribute('aria-pressed', String(button.value === effective));
         });
     }
 
@@ -68,16 +71,16 @@ export default class extends Controller {
         return window.matchMedia('(prefers-color-scheme: dark)').matches ? 'dark' : 'light';
     }
 
-    // theme: light, dark, or "" for the system's (no attribute, no cookie).
-    apply(theme) {
+    // theme: light, dark, or auto (no attribute). inherited: the account chose none, no cookie.
+    apply(theme, inherited = false) {
         if ('light' === theme || 'dark' === theme) {
             document.documentElement.dataset.gvTheme = theme;
-            document.cookie = `${COOKIE}=${theme}; path=/; max-age=${ONE_YEAR}; SameSite=Lax`;
-
-            return;
+        } else {
+            delete document.documentElement.dataset.gvTheme;
         }
-        delete document.documentElement.dataset.gvTheme;
-        document.cookie = `${COOKIE}=; path=/; max-age=0; SameSite=Lax`;
+        document.cookie = inherited
+            ? `${COOKIE}=; path=/; max-age=0; SameSite=Lax`
+            : `${COOKIE}=${'light' === theme || 'dark' === theme ? theme : 'auto'}; path=/; max-age=${ONE_YEAR}; SameSite=Lax`;
     }
 
     async save(body) {

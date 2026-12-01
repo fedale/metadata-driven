@@ -100,7 +100,7 @@ final class UserManager implements UserManagerInterface
 
     public function changeLocale(string $email, ?string $locale): void
     {
-        if (null !== $locale && !\in_array($locale, $this->enabledLocales, true)) {
+        if (null !== $locale && Profile::AUTO_LOCALE !== $locale && !\in_array($locale, $this->enabledLocales, true)) {
             throw InvalidUser::unknownLocale($locale, $this->enabledLocales);
         }
         $user = $this->users->findByEmail($email) ?? throw InvalidUser::notFound($email);
@@ -170,7 +170,7 @@ final class UserManager implements UserManagerInterface
     {
         $user = $this->user($email);
 
-        return new Profile($user->getEmail(), $user->getProfile()?->getFirstName(), $user->getProfile()?->getLastName(), $user->getProfile()?->notifiesByEmail() ?? false, $user->getTheme(), $user->getId()->toRfc4122(), $user->getPhoto());
+        return new Profile($user->getEmail(), $user->getProfile()?->getFirstName(), $user->getProfile()?->getLastName(), $user->getProfile()?->notifiesByEmail() ?? false, $user->getTheme(), $user->getId()->toRfc4122(), $user->getPhoto(), $user->getLocale());
     }
 
     public function changePhoto(string $email, string $path): void

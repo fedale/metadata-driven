@@ -238,7 +238,8 @@ permission is needed. Both are kept in the profile (`core.app_user_profile`, col
 Every signed-in user, in any workspace and on the console, reaches their account from the account
 menu, opened by their avatar at the right end of the top bar. The menu shows their name and address,
 **Profile** (this page) and **Settings** (this page, from **Notifications** down), the language
-(**EN / IT**), the theme (**Light / Dark / System**, saved at once) and **Sign out**.
+(**EN / IT**), the theme (**Light / Dark / Device**, saved at once; the one in use is marked,
+whether chosen or inherited) and **Sign out**.
 
 The page has a menu of its sections on the left (above them on a narrow screen), **Profile**,
 **Preferences**, **Security**, **Your sessions** and **Delete account**, which marks the one being
@@ -257,8 +258,13 @@ read as the page scrolls. Each setting is a row: its title and description, then
     sees the change).
 - **Preferences**, saved as they change, with a short "Saved" (without JavaScript, each has its
   **Save** button):
-  - **Theme**: **System** (the light or dark setting of the device, the default), **Light** or
-    **Dark**; the page switches at once. The account menu of the top bar sets it too.
+  - **Theme**, a card per choice, each drawn in its theme: the default, the workspace's or else
+    the system's (**Workspace's · Dark**; **Default · Device's** when neither chose one),
+    **Device's** (the light or dark setting of the device, whatever the workspace's), **Light** or
+    **Dark**. The page switches at once. The account menu of the top bar sets it too.
+  - **Language**: the default (the workspace's, else the system's), **Browser's**, or one of the
+    enabled languages; the page comes back in it. The account menu sets it too. See
+    [Settings](settings.md).
   - **Notifications**: **Also by email** sends every [notification](notifications.md) of every
     workspace to your email too, not only to the bell (off by default).
 - **Security**: the password, [two-factor authentication](#two-factor-authentication) and, while
@@ -306,6 +312,7 @@ The application checks these RBAC items:
 | `admin.metadata` | permission | The admin UI (objects, fields, search, tables) — not the records |
 | `admin.members` | permission | The members page, `/admin/members`: who may sign in to the workspace, with which roles |
 | `admin.roles` | permission | The roles page, `/admin/roles`: which permissions each role gives |
+| `admin.settings` | permission | The settings page, `/admin/settings`: the theme and the language of the workspace (see [Settings](settings.md)) |
 | `admin.workflows` | permission | The workflows page, `/admin/workflows`: the workflows of the workspace, their versions and their runs (see [Workflows](workflows.md#permissions)) |
 | `workflow.<workflow id>.run` | permission | Running a manual workflow, from a record's page; calling a workflow on `called` from another one, for whoever activates it (see [Sub-workflows](workflows.md#sub-workflows)); created when a manual or called version of it is activated, removed with the workflow (see [Manual workflows](workflows.md#manual-workflows)) |
 | `ROLE_SUPER_ADMIN` | role | Everything, now and in the future |

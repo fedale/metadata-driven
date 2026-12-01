@@ -54,6 +54,8 @@ symfony console system:admin revoke olga@example.com  # their console session en
 - **Package indexes** offered to every workspace.
 - **Workflows** on the platform's events: a workspace created, a member added; install a package,
   give a role (see [Workflows](workflows.md#the-system-admins-workflows)).
+- **Settings**: the theme and the language of every workspace that chooses none, and of the
+  console (see [Settings](settings.md)).
 
 The console is no workspace: a system admin has no power inside a workspace unless they're a member there,
 with a role. Only system admins sign in there, and only the command line makes system admins. The slug

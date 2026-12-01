@@ -84,6 +84,7 @@ final class PermissionSynchronizer implements AccessSetupInterface
             $this->ensure(Permissions::MEMBERS, AuthItemType::PERMISSION, 'Manage the members of the workspace and their roles'),
             $this->ensure(Permissions::ROLES, AuthItemType::PERMISSION, 'Define the roles of the workspace'),
             $this->ensure(Permissions::WORKFLOWS, AuthItemType::PERMISSION, 'Define the workflows of the workspace and see their runs'),
+            $this->ensure(Permissions::SETTINGS, AuthItemType::PERMISSION, 'Change the settings of the workspace: its theme and its language'),
             $this->ensure(Permissions::SUPER_ADMIN_ROLE, AuthItemType::ROLE, 'Every permission, now and future'),
         ]));
     }

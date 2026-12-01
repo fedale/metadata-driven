@@ -50,6 +50,7 @@ symfony console <command> --help        # the same reference, from the command i
 | [`notifications:gc`](#notificationsgc) | Delete the notifications older than the days they are kept |
 | [`workspace:create`](#workspacecreate), [`workspace:list`](#workspacelist), [`workspace:rename`](#workspacerename), [`workspace:suspend`, `workspace:resume`](#workspacesuspend-workspaceresume), [`workspace:delete`](#workspacedelete), [`workspace:plan`](#workspaceplan), [`workspace:run`](#workspacerun) | Create, list, rename, suspend, resume and delete workspaces, put one on a plan; run a command for several of them |
 | [`workspace:files:move`](#workspacefilesmove) | Move the files stored before workspaces had directories into their workspace's directory, once |
+| [`preferences:show`, `preferences:set`](#preferencesshow-preferencesset) | Show or set the theme and the language of a workspace, or of the system with `--system` |
 | `system:admin` | List, grant or revoke the system admins who may enter the system console — see [Workspaces](workspaces.md#the-system-console) |
 | `system:package:repo` | List, add or remove the package indexes offered to every workspace — see [Packages](packages.md#publishing-and-downloading) |
 | `user:create` | Create a user who can sign in, a member of the command's workspace — see [Users and permissions](access.md#usercreate) |
@@ -985,6 +986,31 @@ Run it on a schedule:
 ```
 55 3 * * * cd /srv/app && php bin/console user:sessions:gc --no-interaction
 ```
+
+## `preferences:show`, `preferences:set`
+
+```
+preferences:show
+preferences:set [--system] <preference> <value>
+```
+
+The theme (`theme`: `light`, `dark`) and the language (`locale`: an enabled locale) of the
+command's workspace (`--workspace`, else the default one), or with `--system` of the system: the
+default of every workspace that chooses none, and of the console (see [Settings](settings.md)).
+`auto` chooses the device's theme or the browser's language, even where the system chose one;
+`inherit` clears the workspace's value (the system's then applies). At the system's level `auto`
+and `inherit` both clear the value.
+
+`preferences:show` lists, for each preference, the workspace's value, the system's, and what a
+member who chooses nothing gets, with the level it comes from.
+
+```bash
+symfony console preferences:set theme dark --workspace=acme
+symfony console preferences:set locale it --system
+symfony console preferences:show --workspace=acme
+```
+
+Writes one row of `core.setting_scoped` (namespace `app.preferences`), or removes it.
 
 ## `mail:test`
 

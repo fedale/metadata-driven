@@ -366,6 +366,21 @@ a:hover { color: var(--gv-color-link-hover); }
 .md-setting__status { display: flex; flex-wrap: wrap; align-items: center; gap: .5rem; margin: 0; }
 .md-setting__actions { display: flex; flex-wrap: wrap; gap: .5rem; }
 .md-setting .gv-form-row--switch { margin: 0; }
+/* The theme as cards (the account page): each draws its theme with the theme's own tokens, through
+   color-scheme (light-dark() resolves per element); auto draws both halves. The radio is hidden,
+   its card marked when checked and outlined when focused. */
+.md-theme-cards { display: grid; grid-template-columns: repeat(auto-fill, minmax(7.5rem, 1fr)); gap: .75rem; width: 100%; }
+.md-theme-card { display: grid; gap: .4rem; cursor: pointer; }
+.md-theme-card__input { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); opacity: 0; }
+.md-theme-card__preview { display: flex; height: 4.5rem; overflow: hidden; border: 2px solid var(--gv-color-border); border-radius: 10px; }
+.md-theme-card__scheme { flex: 1; display: flex; align-items: flex-end; padding: .6rem 0 0 .6rem; background: var(--gv-color-bg-subtle); }
+.md-theme-card__page { flex: 1; padding: .4rem .5rem; color: var(--gv-color-text); background: var(--gv-color-bg); border: 1px solid var(--gv-color-border); border-bottom: 0; border-radius: 6px 0 0 0; font-size: 1.1rem; }
+.md-theme-card__name { font-size: .85rem; color: var(--gv-color-text-muted); }
+.md-theme-card__input:checked + .md-theme-card__preview { border-color: var(--gv-accent-color); }
+.md-theme-card__input:checked ~ .md-theme-card__name { color: var(--gv-color-text); font-weight: 600; }
+.md-theme-card__input:focus-visible + .md-theme-card__preview { outline: 2px solid var(--gv-input-border-focus); outline-offset: 2px; }
+/* The settings of a workspace or of the system: the account page's cards, on a page of their own. */
+.md-settings-page { max-width: 56rem; margin-top: 1.5rem; }
 /* The photo: the current one (or the one chosen, photo-picker), its file input hidden behind a
    button, which shows the focus of the input. */
 .md-photo-picker { display: flex; flex-wrap: wrap; align-items: center; gap: .75rem 1rem; }

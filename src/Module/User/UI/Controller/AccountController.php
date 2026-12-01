@@ -4,6 +4,10 @@ declare(strict_types=1);
 
 namespace App\Module\User\UI\Controller;
 
+use App\Module\Preference\Contract\Preference;
+use App\Module\Preference\Contract\PreferenceChoicesInterface;
+use App\Module\Preference\Contract\PreferenceLevel;
+use App\Module\Preference\Contract\PreferencesInterface;
 use App\Module\User\Application\Deletion\AccountDeletion;
 use App\Module\User\Application\Photo\AccountPhotos;
 use App\Module\User\Application\Photo\PhotoSize;
@@ -15,6 +19,7 @@ use App\Module\User\Application\TwoFactor\TwoFactorManager;
 use App\Module\User\Contract\Dto\Profile;
 use App\Module\User\Contract\Exception\UserException;
 use App\Module\User\Contract\UserManagerInterface;
+use App\Module\User\UI\Twig\AccountTheme;
 use App\Shared\Message\MessageTranslator;
 use App\Shared\Workspace\Workspaces;
 use Symfony\Bundle\FrameworkBundle\Controller\AbstractController;
@@ -43,16 +48,14 @@ use Symfony\Component\Validator\Constraints\Image;
 use Symfony\Contracts\Translation\TranslatorInterface;
 
 /**
- * The signed-in user's own account: their profile (photo and name), their preferences (theme and
- * notifications, saved as they change), their password and second factor, their sessions, any of
+ * The signed-in user's own account: their profile (photo and name), their preferences (theme,
+ * language and notifications, saved as they change; theme and language inherit the workspace's,
+ * else the system's, until chosen), their password and second factor, their sessions, any of
  * which but this one they can sign out, and the deletion of the account.
  * Accounts are global: the same page in every workspace, and on the console.
  */
 final class AccountController extends AbstractController
 {
-    /** The browser's copy of the theme, read by base.html.twig before anyone signs in. */
-    private const string THEME_COOKIE = 'md_theme';
-
     /**
      * @param UserProviderInterface<UserInterface> $userProvider
      */
@@ -68,6 +71,8 @@ final class AccountController extends AbstractController
         private readonly AccountPhotos $photos,
         private readonly TwoFactorManager $twoFactor,
         private readonly AccountDeletion $deletion,
+        private readonly PreferencesInterface $preferences,
+        private readonly PreferenceChoicesInterface $choices,
     ) {
     }
 
@@ -118,14 +123,15 @@ final class AccountController extends AbstractController
             return $this->saved($request, 'account.notifications_saved');
         }
 
+        // The first choice inherits: the workspace's theme, else the system's.
         $appearance = $this->forms->createNamedBuilder('appearance', FormType::class, ['theme' => $profile->theme ?? ''])
             ->add('theme', ChoiceType::class, [
                 'label' => 'account.theme',
                 'help' => 'account.theme_help',
-                'choices' => ['account.theme_system' => '', 'account.theme_light' => 'light', 'account.theme_dark' => 'dark'],
+                'choices' => $this->choices->choices(Preference::Theme, PreferenceLevel::Account),
+                'choice_translation_domain' => false,
                 'expanded' => true,
                 'placeholder' => false,
-                'attr' => ['class' => 'gv-segmented'],
             ])
             ->getForm()
             ->handleRequest($request);
@@ -134,6 +140,23 @@ final class AccountController extends AbstractController
             $this->users->changeTheme($email, $theme);
 
             return self::withThemeCookie($this->saved($request, 'account.theme_saved'), $theme);
+        }
+
+        $language = $this->forms->createNamedBuilder('language', FormType::class, ['locale' => $profile->locale ?? ''])
+            ->add('locale', ChoiceType::class, [
+                'label' => 'account.language',
+                'help' => 'account.language_help',
+                'choices' => $this->choices->choices(Preference::Locale, PreferenceLevel::Account),
+                'choice_translation_domain' => false,
+                'placeholder' => false,
+                'required' => false,
+            ])
+            ->getForm()
+            ->handleRequest($request);
+        if ($language->isSubmitted() && $language->isValid()) {
+            $this->users->changeLocale($email, self::nullable($language, 'locale'));
+
+            return $this->saved($request, 'account.language_saved');
         }
 
         $password = $this->forms->createNamedBuilder('password', FormType::class)
@@ -163,10 +186,13 @@ final class AccountController extends AbstractController
             'profile_form' => $profileForm->createView(),
             'notifications_form' => $notifications->createView(),
             'appearance_form' => $appearance->createView(),
+            'language_form' => $language->createView(),
+            // What the theme's first choice gives, drawn in its card and applied when it is picked.
+            'inherited_theme' => $this->preferences->inheritedBy(Preference::Theme, PreferenceLevel::Account)->value,
             'password_form' => $password->createView(),
             'sessions' => $this->sessionRows(),
             'two_factor' => $this->twoFactor->status($email),
-        ], new Response(status: ($profileForm->isSubmitted() || $notifications->isSubmitted() || $appearance->isSubmitted() || $password->isSubmitted()) ? Response::HTTP_UNPROCESSABLE_ENTITY : Response::HTTP_OK));
+        ], new Response(status: ($profileForm->isSubmitted() || $notifications->isSubmitted() || $appearance->isSubmitted() || $language->isSubmitted() || $password->isSubmitted()) ? Response::HTTP_UNPROCESSABLE_ENTITY : Response::HTTP_OK));
     }
 
     /**
@@ -260,8 +286,8 @@ final class AccountController extends AbstractController
     }
 
     /**
-     * Saves the language picked in the top bar ("" goes back to the browser's), then returns
-     * to the page it was picked on.
+     * Saves the language picked in the top bar ("" inherits the workspace's, else the system's), then
+     * returns to the page it was picked on.
      */
     #[Route('/account/locale', name: 'app_account_locale', methods: ['POST'])]
     #[IsGranted('IS_AUTHENTICATED')]
@@ -279,8 +305,9 @@ final class AccountController extends AbstractController
     }
 
     /**
-     * Saves the theme forced by the toggle of the top bar ("" goes back to the system's). Sent in
-     * the background (theme-toggle Stimulus controller), which has switched the page already.
+     * Saves the theme chosen in the account menu or by the toggle of the top bar: light, dark, auto
+     * (the device's), or "" to inherit the workspace's, else the system's. Sent in the background
+     * (theme-toggle Stimulus controller), which has switched the page already.
      */
     #[Route('/account/theme', name: 'app_account_theme', methods: ['POST'])]
     #[IsGranted('IS_AUTHENTICATED')]
@@ -355,13 +382,13 @@ final class AccountController extends AbstractController
 
     /**
      * The browser keeps a copy of the theme for the pages before signing in (the sign-in page):
-     * the profile's, set; the system's, removed.
+     * the profile's, set (auto too, which beats the workspace's); inherited, removed.
      */
     private static function withThemeCookie(Response $response, ?string $theme): Response
     {
         null !== $theme && \in_array($theme, Profile::THEMES, true)
-            ? $response->headers->setCookie(Cookie::create(self::THEME_COOKIE, $theme, new \DateTimeImmutable('+1 year'), httpOnly: false, sameSite: Cookie::SAMESITE_LAX))
-            : $response->headers->clearCookie(self::THEME_COOKIE, httpOnly: false, sameSite: Cookie::SAMESITE_LAX);
+            ? $response->headers->setCookie(Cookie::create(AccountTheme::COOKIE, $theme, new \DateTimeImmutable('+1 year'), httpOnly: false, sameSite: Cookie::SAMESITE_LAX))
+            : $response->headers->clearCookie(AccountTheme::COOKIE, httpOnly: false, sameSite: Cookie::SAMESITE_LAX);
 
         return $response;
     }

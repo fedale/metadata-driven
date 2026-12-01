@@ -24,16 +24,16 @@ interface UserManagerInterface
     public function createUser(string $email, string $plainPassword, ?string $firstName = null, ?string $lastName = null): string;
 
     /**
-     * Sets the language the user reads the application in, one of the enabled locales; null
-     * goes back to the browser's language.
+     * Sets the language the user reads the application in: one of the enabled locales, or
+     * Profile::AUTO_LOCALE for the browser's; null inherits the workspace's, else the system's.
      *
      * @throws UserException unknown user, language not enabled
      */
     public function changeLocale(string $email, ?string $locale): void;
 
     /**
-     * Sets the colour theme of the application, light or dark (Profile::THEMES); null goes back
-     * to the system's.
+     * Sets the colour theme of the application: light, dark or auto, the device's (Profile::THEMES);
+     * null inherits the workspace's, else the system's.
      *
      * @throws UserException unknown user, unknown theme
      */

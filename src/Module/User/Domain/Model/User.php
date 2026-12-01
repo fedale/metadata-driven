@@ -176,7 +176,7 @@ class User
     }
 
     /**
-     * The language chosen in the profile; null: the browser's.
+     * The language chosen in the profile, an enabled locale or auto (the browser's); null: inherited.
      */
     public function getLocale(): ?string
     {
@@ -184,7 +184,7 @@ class User
     }
 
     /**
-     * The colour theme chosen in the profile, light or dark; null: the system's.
+     * The colour theme chosen in the profile, light, dark or auto; null: inherited.
      */
     public function getTheme(): ?string
     {

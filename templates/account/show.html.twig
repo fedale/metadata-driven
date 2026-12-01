@@ -4,7 +4,7 @@
   The account page: a menu of its sections on the side (above them on a narrow screen), the one
   in view marked as the page scrolls (scroll-spy controller), and in each section a card of
   settings, one per row: its title and description, then its controls.
-  The anchors #notifications (the account menu of the top bar), #photo, #theme, #two-factor,
+  The anchors #notifications (the account menu of the top bar), #photo, #theme, #language, #two-factor,
   #sessions and #danger-zone are linked to and tested: keep them.
 #}
 
@@ -101,13 +101,53 @@
                         </div>
                         <div class="md-setting__controls md-setting__controls--inline">
                             {{ form_errors(appearance_form) }}
-                            {{ form_widget(appearance_form.theme, {attr: {'aria-labelledby': 'theme-title'}}) }}
+                            {# A card per choice, its theme drawn in it: the first one inherits, and
+                               draws (and applies, when picked) the theme it inherits. #}
+                            <div class="md-theme-cards" role="radiogroup" aria-labelledby="theme-title">
+                                {% for choice in appearance_form.theme %}
+                                    {% set shown = choice.vars.value == '' ? inherited_theme : choice.vars.value %}
+                                    <label class="md-theme-card">
+                                        {{ form_widget(choice, {attr: {class: 'md-theme-card__input', 'data-theme-effective': shown}}) }}
+                                        <span class="md-theme-card__preview" aria-hidden="true">
+                                            {% for scheme in shown == 'auto' ? ['light', 'dark'] : [shown] %}
+                                                <span class="md-theme-card__scheme" style="color-scheme: {{ scheme }}"><span class="md-theme-card__page">Aa</span></span>
+                                            {% endfor %}
+                                        </span>
+                                        <span class="md-theme-card__name">{{ choice.vars.label }}</span>
+                                    </label>
+                                {% endfor %}
+                            </div>
+                            {% do appearance_form.theme.setRendered %}
                             {{ form_errors(appearance_form.theme) }}
                             {{ form_rest(appearance_form) }}
                             <button type="submit" class="gv-btn gv-btn-primary" data-autosave-target="submit">{{ 'account.save_theme'|trans }}</button>
                             <span class="md-autosave" role="status" data-autosave-target="status"></span>
                         </div>
                     {{ form_end(appearance_form) }}
+                    {# The language: saved, the page comes back in it (the autosave controller's reload). #}
+                    {{ form_start(language_form, {attr: {
+                        class: 'md-setting',
+                        id: 'language',
+                        novalidate: 'novalidate',
+                        'data-controller': 'autosave',
+                        'data-action': 'change->autosave#change submit->autosave#save',
+                        'data-autosave-reload-value': 'true',
+                        'data-autosave-saved-value': 'account.saved'|trans,
+                        'data-autosave-failed-value': 'account.not_saved'|trans,
+                    }}) }}
+                        <div class="md-setting__label">
+                            <span class="md-setting__title" id="language-title">{{ 'account.language'|trans }}</span>
+                            <p class="md-setting__description">{{ 'account.language_help'|trans }}</p>
+                        </div>
+                        <div class="md-setting__controls md-setting__controls--inline">
+                            {{ form_errors(language_form) }}
+                            {{ form_widget(language_form.locale, {attr: {'aria-labelledby': 'language-title'}}) }}
+                            {{ form_errors(language_form.locale) }}
+                            {{ form_rest(language_form) }}
+                            <button type="submit" class="gv-btn gv-btn-primary" data-autosave-target="submit">{{ 'account.save_language'|trans }}</button>
+                            <span class="md-autosave" role="status" data-autosave-target="status"></span>
+                        </div>
+                    {{ form_end(language_form) }}
                     {{ form_start(notifications_form, {attr: {
                         class: 'md-setting',
                         id: 'notifications',

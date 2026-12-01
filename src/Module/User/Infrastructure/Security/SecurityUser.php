@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 namespace App\Module\User\Infrastructure\Security;
 
+use App\Module\User\Application\AccountChoices;
 use App\Module\User\Application\Session\SignedInSession;
 use App\Module\User\Domain\Model\User;
 use Scheb\TwoFactorBundle\Model\Totp\TotpConfiguration;
@@ -22,7 +23,7 @@ use Symfony\Component\Security\Core\User\UserInterface;
  * compared on every request with the user loaded again for the request's workspace
  * (isEqualTo()). It binds a remember-me cookie too, as a signature property (security.yaml).
  */
-final class SecurityUser implements UserInterface, PasswordAuthenticatedUserInterface, EquatableInterface, SignedInSession, TotpTwoFactorInterface, TrustedDeviceInterface
+final class SecurityUser implements UserInterface, PasswordAuthenticatedUserInterface, EquatableInterface, SignedInSession, AccountChoices, TotpTwoFactorInterface, TrustedDeviceInterface
 {
     public const string BASE_ROLE = 'ROLE_USER';
 
@@ -215,8 +216,9 @@ final class SecurityUser implements UserInterface, PasswordAuthenticatedUserInte
     }
 
     /**
-     * The language chosen in the profile; null: the browser's. Not compared by isEqualTo():
-     * changing it keeps the session.
+     * The language chosen in the profile, or "auto" (the browser's); null: inherited from the
+     * workspace or the system (UserLocale). Not compared by isEqualTo(): changing it keeps the
+     * session.
      */
     public function getLocale(): ?string
     {
@@ -224,8 +226,9 @@ final class SecurityUser implements UserInterface, PasswordAuthenticatedUserInte
     }
 
     /**
-     * The colour theme chosen in the profile, light or dark; null: the system's (or the browser's
-     * md_theme cookie). Not compared by isEqualTo(): changing it keeps the session.
+     * The colour theme chosen in the profile, light, dark or "auto" (the device's); null: inherited
+     * from the workspace or the system (AccountTheme). Not compared by isEqualTo(): changing it keeps
+     * the session.
      */
     public function getTheme(): ?string
     {

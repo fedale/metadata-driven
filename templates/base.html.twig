@@ -1,7 +1,7 @@
 <!DOCTYPE html>
-{# The theme forced by the toggle, set before the first paint: the profile's for a signed-in user,
-   else the browser's md_theme cookie; none: the system's. #}
-{% set theme = app.user and app.user.theme ? app.user.theme : app.request.cookies.get('md_theme') %}
+{# The theme, set before the first paint: the account's (before signing in, the browser's md_theme
+   cookie), else the workspace's, else the system's; auto: the device's, no attribute. #}
+{% set theme = md_theme() %}
 <html lang="{{ app.request.locale }}"{% if theme in ['light', 'dark'] %} data-gv-theme="{{ theme }}"{% endif %}>
     <head>
         <meta charset="UTF-8">
@@ -37,6 +37,7 @@
                         <a href="{{ path('console_index') }}">{{ 'console.workspaces'|trans }}</a>
                         <a href="{{ path('console_indexes') }}">{{ 'console.indexes'|trans }}</a>
                         <a href="{{ path('console_workflow_index') }}">{{ 'console.workflows'|trans }}</a>
+                        <a href="{{ path('console_settings') }}">{{ 'console.settings'|trans }}</a>
                     </nav>
                     <div class="md-topbar__user">
                         {{ include('account/_menu.html.twig') }}
@@ -50,6 +51,7 @@
                     {% if can('admin.metadata') %}<a href="{{ path('admin_index') }}">{{ 'nav.admin'|trans }}</a>{% endif %}
                     {% if can('admin.members') %}<a href="{{ path('admin_member_index') }}">{{ 'nav.members'|trans }}</a>{% endif %}
                     {% if can('admin.roles') %}<a href="{{ path('admin_role_index') }}">{{ 'nav.roles'|trans }}</a>{% endif %}
+                    {% if can('admin.settings') %}<a href="{{ path('admin_settings') }}">{{ 'nav.workspace_settings'|trans }}</a>{% endif %}
                 </nav>
                 <div class="md-topbar__user">
                     {% set workspaces = workspace_links(app.user.id) %}
