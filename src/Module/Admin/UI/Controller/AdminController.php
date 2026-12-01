@@ -11,6 +11,7 @@ use App\Module\FieldType\Contract\Dto\WidgetKind;
 use App\Module\FieldType\Contract\Exception\UnknownFieldType;
 use App\Module\FieldType\Contract\FieldTypeInterface;
 use App\Module\FieldType\Contract\FieldTypeRegistryInterface;
+use App\Module\FieldType\Contract\FormulaPreviewInterface;
 use App\Module\Metadata\Contract\Dto\FieldDefinitionDto;
 use App\Module\Metadata\Contract\Dto\KeyType;
 use App\Module\Metadata\Contract\Dto\ObjectDefinitionDto;
@@ -80,6 +81,7 @@ final class AdminController extends AbstractController
         private readonly MessageTranslator $messageTranslator,
         private readonly DatabaseTablesInterface $tables,
         private readonly CurrentWorkspace $workspace,
+        private readonly FormulaPreviewInterface $formulaPreview,
     ) {
     }
 
@@ -299,7 +301,11 @@ final class AdminController extends AbstractController
         $this->settingsForm->add($builder, $fieldType);
         $form = $builder->getForm()->handleRequest($request);
 
-        if ($form->isSubmitted() && $form->isValid()) {
+        // A formula's "Check": tried on the first records, nothing saved.
+        $check = null;
+        if ($form->isSubmitted() && $form->isValid() && $fieldType->isComputed() && $request->request->has('check')) {
+            $check = $this->checkFormula($definition, $this->text($form, 'name'), $this->settingsForm->data($form));
+        } elseif ($form->isSubmitted() && $form->isValid()) {
             $name = $this->text($form, 'name');
             $done = $this->apply($form, fn () => $this->manager->createField(
                 $definition->name,
@@ -317,7 +323,7 @@ final class AdminController extends AbstractController
             }
         }
 
-        return $this->render('admin/field_new.html.twig', ['object' => $definition, 'type' => $fieldType, 'form' => $form]);
+        return $this->render('admin/field_new.html.twig', ['object' => $definition, 'type' => $fieldType, 'form' => $form, 'formula_check' => $check]);
     }
 
     #[Route('/objects/{object}/fields/{field}', name: 'field_edit', methods: ['GET', 'POST'])]
@@ -353,6 +359,11 @@ final class AdminController extends AbstractController
         }
         $fieldDefinition = $definition->field($field);
         $form = $this->fieldSettingsForm($definition, $fieldDefinition)->handleRequest($request);
+        if ($form->isSubmitted() && $form->isValid() && $fieldDefinition->isComputed() && $request->request->has('check')) {
+            $settings = array_filter($this->settingsForm->dataForUpdate($form), static fn (mixed $value): bool => null !== $value) + $fieldDefinition->settings;
+
+            return $this->fieldPage($definition, $fieldDefinition, $this->labelForm($fieldDefinition), $form, $this->checkFormula($definition, $field, $settings));
+        }
         if ($form->isSubmitted() && $form->isValid()
             && $this->apply($form, fn () => $this->manager->configureFieldSettings($definition->name, $field, $this->settingsForm->dataForUpdate($form)))) {
             $this->addFlash('success', $this->translator->trans('admin.field.settings_saved'));
@@ -367,12 +378,14 @@ final class AdminController extends AbstractController
     /**
      * The page of a field: its label, its settings and its condition, each a form of its own.
      *
-     * @param FormInterface<mixed> $labelForm
-     * @param FormInterface<mixed> $settingsForm
+     * @param FormInterface<mixed>                                        $labelForm
+     * @param FormInterface<mixed>                                        $settingsForm
+     * @param array{errors: list<string>, values: list<string|null>}|null $formulaCheck a formula's "Check"
      */
-    private function fieldPage(ObjectDefinitionDto $object, FieldDefinitionDto $field, FormInterface $labelForm, FormInterface $settingsForm): Response
+    private function fieldPage(ObjectDefinitionDto $object, FieldDefinitionDto $field, FormInterface $labelForm, FormInterface $settingsForm, ?array $formulaCheck = null): Response
     {
         return $this->render('admin/field_edit.html.twig', [
+            'formula_check' => $formulaCheck,
             'object' => $object,
             'field' => $field,
             'type' => $this->fieldTypes->get($field->type),
@@ -383,6 +396,21 @@ final class AdminController extends AbstractController
             'rename_form' => $this->lifecycle->rename($this->generateUrl('admin_field_rename', ['object' => $object->name, 'field' => $field->name]), $field->name, 'admin.field.rename_help')->createView(),
             'archive_form' => $this->lifecycle->button('archive', $this->generateUrl('admin_field_archive', ['object' => $object->name, 'field' => $field->name]))->createView(),
         ]);
+    }
+
+    /**
+     * A formula tried on the first records of its object: its errors, in the user's language, or
+     * its values.
+     *
+     * @param array<string, mixed> $settings
+     *
+     * @return array{errors: list<string>, values: list<string|null>}
+     */
+    private function checkFormula(ObjectDefinitionDto $object, string $fieldName, array $settings): array
+    {
+        $preview = $this->formulaPreview->preview($object, '' === $fieldName ? '_new' : $fieldName, $settings);
+
+        return ['errors' => array_map($this->messageTranslator->trans(...), $preview['errors']), 'values' => $preview['values']];
     }
 
     /**
@@ -577,7 +605,7 @@ final class AdminController extends AbstractController
             // A relation or a many-to-many field is searched on the labels of its records.
             if (null !== $field->target()) {
                 $fields[$this->translator->trans('admin.object.searched_by_label', ['%field%' => $field->label, '%object%' => mb_strtolower($this->metadata->getObject($field->target())->labelSingular)])] = $name;
-            } elseif ($field->storesColumn() && !$this->fieldTypes->get($field->type)->isWriteOnly()) {
+            } elseif ($field->storesColumn() && !$field->isComputed() && !$this->fieldTypes->get($field->type)->isWriteOnly()) {
                 $fields[$field->label] = $name;
             }
         }

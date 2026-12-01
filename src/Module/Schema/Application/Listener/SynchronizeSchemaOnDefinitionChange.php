@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 namespace App\Module\Schema\Application\Listener;
 
+use App\Module\Metadata\Contract\Event\ComputedFieldChanged;
 use App\Module\Metadata\Contract\Event\FieldArchiveChanged;
 use App\Module\Metadata\Contract\Event\FieldDefinitionCreated;
 use App\Module\Metadata\Contract\Event\FieldDefinitionPurged;
@@ -37,6 +38,13 @@ final class SynchronizeSchemaOnDefinitionChange
 
     #[AsEventListener]
     public function onFieldCreated(FieldDefinitionCreated $event): void
+    {
+        $this->synchronizer->synchronize($event->objectName);
+    }
+
+    /** A formula changed: its generated column is made again (DbalSchemaSynchronizer). */
+    #[AsEventListener]
+    public function onComputedFieldChanged(ComputedFieldChanged $event): void
     {
         $this->synchronizer->synchronize($event->objectName);
     }

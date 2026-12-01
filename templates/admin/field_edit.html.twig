@@ -35,6 +35,10 @@
                 {{ form_errors(settings_form.settings) }}
                 {{ form_widget(settings_form.settings) }}
                 {{ form_rest(settings_form) }}
+                {% if type.computed %}
+                    {{ include('admin/_formula_check.html.twig', {check: formula_check}) }}
+                    <button type="submit" name="check" value="1" class="gv-btn">{{ 'admin.formula.check'|trans }}</button>
+                {% endif %}
                 <button type="submit" class="gv-btn gv-btn-primary">{{ 'admin.field.save_settings'|trans }}</button>
             {{ form_end(settings_form) }}
         </section>

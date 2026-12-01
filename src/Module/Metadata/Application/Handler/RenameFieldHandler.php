@@ -13,6 +13,7 @@ use App\Module\Metadata\Contract\Dto\ViewKind;
 use App\Module\Metadata\Contract\Event\FieldDefinitionRenamed;
 use App\Module\Metadata\Contract\Event\MetadataChanged;
 use App\Module\Metadata\Contract\Exception\ObjectDefinitionNotFound;
+use App\Module\Metadata\Contract\FieldTypeCatalogInterface;
 use App\Module\Metadata\Contract\MetadataDependentInterface;
 use App\Module\Metadata\Contract\MetadataRegistryInterface;
 use App\Module\Metadata\Domain\Repository\ObjectDefinitionRepository;
@@ -26,8 +27,8 @@ use Symfony\Component\DependencyInjection\Attribute\AutowireIterator;
  * Renames a field and everything naming it, in one transaction: what its object says about it
  * (label field, searched fields, conditions, cascades), the cascades of other objects through
  * it, the views of its object, the forms, its translations, the other modules' definitions naming
- * it (the workflows, through MetadataDependentInterface); the listener of FieldDefinitionRenamed
- * renames its column.
+ * it (the workflows, through MetadataDependentInterface), the formulas reading it; the listener of
+ * FieldDefinitionRenamed renames its column.
  */
 final class RenameFieldHandler
 {
@@ -40,6 +41,7 @@ final class RenameFieldHandler
         private readonly GridViewCompiler $grids,
         private readonly EventDispatcherInterface $events,
         private readonly TransactionRunner $transactions,
+        private readonly FieldTypeCatalogInterface $fieldTypes,
         /** @var iterable<MetadataDependentInterface> */
         #[AutowireIterator('app.metadata_dependent')]
         private readonly iterable $dependents = [],
@@ -87,6 +89,13 @@ final class RenameFieldHandler
                     $rewritten[] = ViewKind::Grid === $view->getKind()
                         ? new Message('metadata.rewritten.grid_view', 'grid view "%view%"', ['view' => $view->getName()])
                         : new Message('metadata.rewritten.form_view', 'form view "%view%"', ['view' => $view->getName()]);
+                }
+            }
+            // The formulas reading it: their text names it.
+            foreach ($object->getFields() as $field) {
+                if (\in_array($old, $this->fieldTypes->computedReferences($field->getType(), $field->getSettings()), true)) {
+                    $object->changeFieldSettings($field->getName(), $this->fieldTypes->renameComputedReference($field->getType(), $field->getSettings(), $old, $new));
+                    $rewritten[] = new Message('metadata.rewritten.formula', 'formula "%field%"', ['field' => $field->getName()]);
                 }
             }
             $this->objects->save($object);

@@ -172,6 +172,26 @@ final class CachedMetadataRegistryTest extends TestCase
                 return [];
             }
 
+            public function isComputed(string $type): bool
+            {
+                return false;
+            }
+
+            public function computedErrors(string $name, string $type, array $settings, array $fields): array
+            {
+                return [];
+            }
+
+            public function computedReferences(string $type, array $settings): array
+            {
+                return [];
+            }
+
+            public function renameComputedReference(string $type, array $settings, string $old, string $new): array
+            {
+                return $settings;
+            }
+
             public function conditionValues(string $type, array $settings): ?array
             {
                 return 'boolean' === $type ? ['true', 'false'] : null;

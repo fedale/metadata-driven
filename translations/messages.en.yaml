@@ -266,6 +266,7 @@ form:
     save: Save
     save_and_new: Save and new
     cancel: Cancel
+    computed: 'Computed from the other fields: its formula.'
     changed_by_transitions: 'Changed by its transitions only: the buttons at the top.'
     add: '%label%'
     remove: Remove
@@ -391,6 +392,10 @@ import:
 # The admin pages. A text holding HTML (a <code>, a link) is shown with |raw: its parameters
 # are escaped by the template.
 admin:
+    formula:
+        check: Check
+        values: 'For the first %count% record(s):'
+        no_records: 'The formula is right; there is no record yet to compute it for.'
     title: Admin
     actions: Actions
     save: Save

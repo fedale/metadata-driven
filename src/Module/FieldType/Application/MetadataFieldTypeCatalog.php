@@ -4,8 +4,10 @@ declare(strict_types=1);
 
 namespace App\Module\FieldType\Application;
 
+use App\Module\FieldType\Application\Formula\FormulaFields;
 use App\Module\FieldType\Contract\Dto\WidgetKind;
 use App\Module\FieldType\Contract\FieldTypeRegistryInterface;
+use App\Module\FieldType\Domain\Type\FormulaFieldType;
 use App\Module\Metadata\Contract\Exception\InvalidFieldSettings;
 use App\Module\Metadata\Contract\FieldTypeCatalogInterface;
 
@@ -16,7 +18,28 @@ final class MetadataFieldTypeCatalog implements FieldTypeCatalogInterface
 {
     public function __construct(
         private readonly FieldTypeRegistryInterface $registry,
+        private readonly FormulaFields $formulas,
     ) {
+    }
+
+    public function isComputed(string $type): bool
+    {
+        return $this->registry->has($type) && $this->registry->get($type)->isComputed();
+    }
+
+    public function computedErrors(string $name, string $type, array $settings, array $fields): array
+    {
+        return FormulaFieldType::NAME === $type ? $this->formulas->errors($name, $settings, $fields) : [];
+    }
+
+    public function computedReferences(string $type, array $settings): array
+    {
+        return FormulaFieldType::NAME === $type ? $this->formulas->references($settings) : [];
+    }
+
+    public function renameComputedReference(string $type, array $settings, string $old, string $new): array
+    {
+        return FormulaFieldType::NAME === $type ? $this->formulas->rename($settings, $old, $new) : $settings;
     }
 
     public function supports(string $type): bool

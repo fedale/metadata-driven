@@ -33,6 +33,7 @@ final class DbalSchemaSynchronizer implements SchemaSynchronizerInterface
         private readonly SchemaChangeLogRepository $logs,
         private readonly TransactionRunner $transactions,
         private readonly CurrentWorkspace $workspace,
+        private readonly GeneratedColumnPlanner $generatedColumns,
     ) {
     }
 
@@ -62,15 +63,15 @@ final class DbalSchemaSynchronizer implements SchemaSynchronizerInterface
         }
 
         try {
-            $actual = $this->withoutPlannedIndexes(
+            $actual = $this->withoutGeneratedColumns($this->withoutPlannedIndexes(
                 $schemaManager->introspectTableByUnquotedName($this->nonEmpty($object->tableName), $this->workspace->dataSchema()),
-            );
+            ), $this->generatedColumns->columns($object));
         } catch (TableDoesNotExist) {
             return new SchemaPlan(
                 $objectName,
                 $qualifiedName,
                 true,
-                [...$platform->getCreateTableSQL($desired), ...array_values($desiredIndexes), ...$linkStatements],
+                [...$platform->getCreateTableSQL($desired), ...$this->generatedColumns->statements($object, false), ...array_values($desiredIndexes), ...$linkStatements],
                 $skipped,
             );
         }
@@ -100,7 +101,7 @@ final class DbalSchemaSynchronizer implements SchemaSynchronizerInterface
             $objectName,
             $qualifiedName,
             false,
-            [...($diff->isEmpty() ? [] : $platform->getAlterTableSQL($diff)), ...$indexStatements, ...$linkStatements],
+            [...($diff->isEmpty() ? [] : $platform->getAlterTableSQL($diff)), ...$this->generatedColumns->statements($object, true), ...$indexStatements, ...$linkStatements],
             $skipped,
         );
     }
@@ -131,6 +132,27 @@ final class DbalSchemaSynchronizer implements SchemaSynchronizerInterface
         }
 
         return $diff->isEmpty() ? [] : $platform->getAlterTableSQL($diff);
+    }
+
+    /**
+     * The formulas' generated columns are planned on their own (GeneratedColumnPlanner): hide them
+     * from the DBAL comparison, which would otherwise drop them as columns the metadata lacks.
+     *
+     * @param list<string> $columns
+     */
+    private function withoutGeneratedColumns(Table $table, array $columns): Table
+    {
+        if ([] === $columns) {
+            return $table;
+        }
+        $editor = $table->edit();
+        foreach ($table->getColumns() as $column) {
+            if (\in_array($column->getObjectName()->getIdentifier()->getValue(), $columns, true)) {
+                $editor->dropColumn($column->getObjectName());
+            }
+        }
+
+        return $editor->create();
     }
 
     /**

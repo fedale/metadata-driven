@@ -21,6 +21,8 @@ enum SettingKind: string
     case OptionList = 'option_list';
     /** A list of strings. */
     case StringList = 'string_list';
+    /** An expression of the formula language (a formula field's): a text, edited on several lines. */
+    case Formula = 'formula';
     /** A Status field's transitions: name, label, the states from, the state to, the roles. */
     case TransitionList = 'transition_list';
 }

@@ -5,6 +5,7 @@ declare(strict_types=1);
 namespace App\Tests\Unit\Module\FieldType\Application;
 
 use App\Module\FieldType\Application\FieldTypeRegistry;
+use App\Module\FieldType\Application\Formula\FormulaFields;
 use App\Module\FieldType\Application\MetadataFieldTypeCatalog;
 use App\Module\FieldType\Contract\Exception\UnknownFieldType;
 use App\Module\FieldType\Domain\Type\BooleanFieldType;
@@ -39,7 +40,7 @@ final class FieldTypeRegistryTest extends TestCase
 
     public function testCatalogMergesDefaultsIntoSettings(): void
     {
-        $catalog = new MetadataFieldTypeCatalog(new FieldTypeRegistry([new TextFieldType()]));
+        $catalog = new MetadataFieldTypeCatalog($registry = new FieldTypeRegistry([new TextFieldType()]), new FormulaFields($registry));
 
         self::assertSame(
             ['maxLength' => 80, 'multiline' => false, 'pattern' => null, 'patternMessage' => null],
@@ -49,7 +50,7 @@ final class FieldTypeRegistryTest extends TestCase
 
     public function testCatalogThrowsWithAllErrors(): void
     {
-        $catalog = new MetadataFieldTypeCatalog(new FieldTypeRegistry([new TextFieldType()]));
+        $catalog = new MetadataFieldTypeCatalog($registry = new FieldTypeRegistry([new TextFieldType()]), new FormulaFields($registry));
 
         try {
             $catalog->resolveSettings('text', ['maxLength' => -1, 'multiline' => 'no']);

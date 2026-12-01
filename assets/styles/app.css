@@ -671,6 +671,9 @@ a:hover { color: var(--gv-color-link-hover); }
 .md-form-section__title { font-weight: 600; }
 
 /* A textarea holding code (YAML, HTML). */
+/* A formula's "Check" in the admin: its values for the first records, or its errors. */
+.md-formula-check { margin: .75rem 0; }
+.md-formula-check__values { display: flex; flex-wrap: wrap; gap: .5rem; margin: .25rem 0 0; padding: 0; list-style: none; }
 .md-code-input { font-family: ui-monospace, SFMono-Regular, Menlo, monospace; font-size: .85rem; }
 .md-code { font-family: ui-monospace, SFMono-Regular, Menlo, monospace; font-size: .8rem; white-space: pre-wrap; word-break: break-word; margin: 0; max-height: 24rem; overflow: auto; }
 /* A form of one or two buttons, on the line of what it acts on. */
