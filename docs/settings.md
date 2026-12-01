@@ -146,6 +146,40 @@ symfony console branding:set note 'Questions? Write to **help@acme.example**.' -
 symfony console branding:clear background --workspace=acme
 ```
 
+## Every stored setting
+
+The system admins see and change every value `fedale/setting-bundle` keeps, of the system and of
+every workspace, on the console: **Settings** → **Every stored setting**
+(`/console/settings/stored`). The pages above change most of them; this one changes any of them,
+so a wrong value can break a page.
+
+- **Free keys** (`core.setting`): a key, a type (`string`, `int`, `float`, `bool`, `json`), a value
+  read as its type (`10`, `true`, `{"users": 10}`), and whether it is active: an inactive one is
+  kept but not read, so the system's value applies, else the code's. **New setting**, **Change**
+  (its value, its type and whether it is active; not its key or where it is), **Activate** /
+  **Deactivate**, **Delete**.
+- **Scoped** (`core.setting_scoped`): the declared settings of the application (`app.preferences`)
+  and of the bundles (gridview's `gridview.ui`), each at a scope (`global`, or a level and an id:
+  `grid:users`). A new one picks a declared setting and a scope; its value is checked against the
+  setting (its type, its choices, its rules, the scopes it may be set at). **Change** changes the
+  value only. A value whose setting is no longer declared is marked **not declared**, and can only
+  be deleted. The branding's values (`app.branding`) are changed on the workspace's settings page
+  only, with their files.
+
+Both lists filter by where (the system, or a workspace by its name and number) and, for the scoped
+ones, by namespace. Every change goes through the bundle, so its cache follows at once.
+
+From the command line, the same:
+
+```bash
+symfony console setting:list                       # the free keys, every tenant
+symfony console setting:list --scoped --namespace=app.preferences
+symfony console setting:set limits.users 25 --type=int --tenant=0
+symfony console setting:delete limits.users --tenant=0
+symfony console setting:scoped:set gridview.ui page_size 50 --scope=grid:record_contact --workspace=acme
+symfony console setting:scoped:delete app.preferences theme --workspace=acme
+```
+
 ## Where the values are kept
 
 - The account's are in its profile, in `core.app_user_profile`: `theme` (`light`, `dark`, `auto`),
@@ -169,6 +203,5 @@ whoever sends them (the default language for a notification), as before these se
 
 ## Not yet
 
-The plan in [internal/settings-plan.md](internal/settings-plan.md) continues with a page on the
-console to list and change every stored setting of `fedale/setting-bundle`. The emails carry no
-branding yet.
+The emails carry no branding yet. No setting keeps who changed it (the system admins' log is a
+separate item).

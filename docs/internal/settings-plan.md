@@ -33,6 +33,16 @@ preview is a page of its own, `/admin/settings/sign-in`, its form disabled (the 
 a signed-in user home); deleting a workspace now deletes its settings (`core.setting*` rows of its
 number, the preferences' too) and its branding files.
 
+Phase 3 (every stored setting) done on branch `settings_crud`, merged into `main` on 2026-12-01;
+no migration: the plan is complete. fedale/setting-bundle's administration API, released as 1.2.0
+(`SettingsAdminInterface`, implemented by `SettingsManager`; `ScopedSettingsAdmin`; the optional
+`ManageableSettingStorageInterface` and `ListableScopedStoreInterface`, implemented by the Doctrine
+storages and the cache; `StoredSetting`, `StoredScopedSetting`), required by the app. Built as planned, with these differences: the page is at `/console/settings/stored`,
+linked from `/console/settings`; its lists are plain tables with a filter form, as the console's
+other pages, not gridview grids; new interfaces rather than methods added to the bundle's existing
+ones (a storage of someone else's keeps working); the commands take `--tenant=<id>` (the
+command's workspace by default), the free key's type `--type`.
+
 Asked by the user on 2026-12-01, with three screenshots as references (not as mock-ups to copy):
 
 1. **Branding**, for a workspace only: a project colour, a logo, the sign-in page's foreground and

@@ -1,0 +1,148 @@
+{% extends 'base.html.twig' %}
+
+{#
+  Every setting stored by fedale/setting-bundle (docs/settings.md, "Every stored setting"): a tab
+  for the free-form ones, one for the scoped ones; filtered by tenant (the system, or a workspace's
+  number) and, for the scoped ones, by namespace. tenants: id => the workspace's name, '' for the
+  system's.
+#}
+
+{% block title %}{{ 'setting.title'|trans }} · {{ 'console.title'|trans }}{% endblock %}
+
+{% macro tenant(id, tenants) %}{{ tenants[id] is defined ? (tenants[id] == '' ? 'setting.system'|trans : tenants[id]) : 'setting.tenant_gone'|trans({'%id%': id}) }}{% endmacro %}
+
+{% block body %}
+    <div class="md-page__header">
+        <h1>{{ 'setting.title'|trans }}</h1>
+        <a href="{{ path('console_settings_stored_' ~ tab) }}" class="gv-btn gv-btn-primary">{{ 'setting.new'|trans }}</a>
+    </div>
+    <p class="gv-muted">{{ 'setting.intro'|trans }}</p>
+
+    <nav class="md-tabs" aria-label="{{ 'setting.kinds'|trans }}">
+        <a href="{{ path('console_settings_stored', {tab: 'free'}) }}" {{ tab == 'free' ? 'aria-current="page"' }}>{{ 'setting.free'|trans }}</a>
+        <a href="{{ path('console_settings_stored', {tab: 'scoped'}) }}" {{ tab == 'scoped' ? 'aria-current="page"' }}>{{ 'setting.scoped'|trans }}</a>
+    </nav>
+
+    <form method="get" action="{{ path('console_settings_stored') }}" class="md-filters">
+        <input type="hidden" name="tab" value="{{ tab }}">
+        <label>{{ 'setting.tenant'|trans }}
+            <select name="tenant" class="gv-form-control">
+                <option value="">{{ 'setting.every_tenant'|trans }}</option>
+                {% for id, name in tenants %}
+                    <option value="{{ id }}" {{ tenant is same as(id) ? 'selected' }}>{{ name == '' ? 'setting.system'|trans : name ~ ' (' ~ id ~ ')' }}</option>
+                {% endfor %}
+            </select>
+        </label>
+        {% if tab == 'scoped' %}
+            <label>{{ 'setting.namespace'|trans }}
+                <select name="namespace" class="gv-form-control">
+                    <option value="">{{ 'setting.every_namespace'|trans }}</option>
+                    {% for ns in namespaces %}
+                        <option value="{{ ns }}" {{ ns == namespace ? 'selected' }}>{{ ns }}</option>
+                    {% endfor %}
+                </select>
+            </label>
+        {% endif %}
+        <button type="submit" class="gv-btn">{{ 'setting.filter'|trans }}</button>
+    </form>
+
+    {% if tab == 'free' %}
+        {% if free is empty %}
+            <p class="gv-muted">{{ 'setting.none'|trans }}</p>
+        {% else %}
+            <div class="md-table-scroll">
+                <table class="md-table">
+                    <thead>
+                        <tr>
+                            <th scope="col">{{ 'setting.tenant'|trans }}</th>
+                            <th scope="col">{{ 'setting.key'|trans }}</th>
+                            <th scope="col">{{ 'setting.type'|trans }}</th>
+                            <th scope="col">{{ 'setting.value'|trans }}</th>
+                            <th scope="col">{{ 'setting.active'|trans }}</th>
+                            <th scope="col">{{ 'setting.updated'|trans }}</th>
+                            <th scope="col"><span class="md-visually-hidden">{{ 'admin.actions'|trans }}</span></th>
+                        </tr>
+                    </thead>
+                    <tbody>
+                        {% for setting in free %}
+                            <tr>
+                                <td>{{ _self.tenant(setting.tenantId, tenants) }}</td>
+                                <td><code>{{ setting.name }}</code></td>
+                                <td>{{ setting.type }}</td>
+                                <td><code class="md-setting-value">{{ setting_text(setting.value) }}</code></td>
+                                <td>{{ (setting.active ? 'setting.yes' : 'setting.no')|trans }}</td>
+                                <td>{{ setting.updatedAt|md_datetime }}</td>
+                                <td class="md-setting-actions">
+                                    <a href="{{ path('console_settings_stored_free', {tenant: setting.tenantId, key: setting.name}) }}" class="gv-btn">{{ 'setting.edit'|trans }}</a>
+                                    <form method="post" action="{{ path('console_settings_stored_free_active') }}">
+                                        <input type="hidden" name="_token" value="{{ csrf_token('submit') }}" data-controller="csrf-protection">
+                                        <input type="hidden" name="tenant" value="{{ setting.tenantId }}">
+                                        <input type="hidden" name="key" value="{{ setting.name }}">
+                                        <input type="hidden" name="active" value="{{ setting.active ? '0' : '1' }}">
+                                        <button type="submit" class="gv-btn">{{ (setting.active ? 'setting.deactivate' : 'setting.activate')|trans }}</button>
+                                    </form>
+                                    <form method="post" action="{{ path('console_settings_stored_free_delete') }}" data-turbo-confirm="{{ 'setting.delete_confirm'|trans({'%key%': setting.name}) }}">
+                                        <input type="hidden" name="_token" value="{{ csrf_token('submit') }}" data-controller="csrf-protection">
+                                        <input type="hidden" name="tenant" value="{{ setting.tenantId }}">
+                                        <input type="hidden" name="key" value="{{ setting.name }}">
+                                        <button type="submit" class="gv-btn gv-btn-danger">{{ 'setting.delete'|trans }}</button>
+                                    </form>
+                                </td>
+                            </tr>
+                        {% endfor %}
+                    </tbody>
+                </table>
+            </div>
+        {% endif %}
+    {% else %}
+        {% if scoped is empty %}
+            <p class="gv-muted">{{ 'setting.none'|trans }}</p>
+        {% else %}
+            <div class="md-table-scroll">
+                <table class="md-table">
+                    <thead>
+                        <tr>
+                            <th scope="col">{{ 'setting.tenant'|trans }}</th>
+                            <th scope="col">{{ 'setting.namespace'|trans }}</th>
+                            <th scope="col">{{ 'setting.scope'|trans }}</th>
+                            <th scope="col">{{ 'setting.key'|trans }}</th>
+                            <th scope="col">{{ 'setting.value'|trans }}</th>
+                            <th scope="col">{{ 'setting.updated'|trans }}</th>
+                            <th scope="col"><span class="md-visually-hidden">{{ 'admin.actions'|trans }}</span></th>
+                        </tr>
+                    </thead>
+                    <tbody>
+                        {% for row in scoped %}
+                            {% set setting = row.setting %}
+                            <tr>
+                                <td>{{ _self.tenant(setting.tenantId, tenants) }}</td>
+                                <td><code>{{ setting.namespace }}</code></td>
+                                <td><code>{{ setting.scope }}</code></td>
+                                <td><code>{{ setting.key }}</code>{% if row.orphan %} <span class="gv-badge">{{ 'setting.orphan'|trans }}</span>{% endif %}</td>
+                                <td><code class="md-setting-value">{{ setting.value }}</code></td>
+                                <td>{{ setting.updatedAt|md_datetime }}</td>
+                                <td class="md-setting-actions">
+                                    {% if row.managed %}
+                                        <span class="gv-muted">{{ 'setting.managed_elsewhere'|trans }}</span>
+                                    {% else %}
+                                        {% if not row.orphan %}
+                                            <a href="{{ path('console_settings_stored_scoped', {tenant: setting.tenantId, namespace: setting.namespace, scope: setting.scope ~ '', key: setting.key}) }}" class="gv-btn">{{ 'setting.edit'|trans }}</a>
+                                        {% endif %}
+                                        <form method="post" action="{{ path('console_settings_stored_scoped_delete') }}" data-turbo-confirm="{{ 'setting.delete_confirm'|trans({'%key%': setting.key}) }}">
+                                            <input type="hidden" name="_token" value="{{ csrf_token('submit') }}" data-controller="csrf-protection">
+                                            <input type="hidden" name="tenant" value="{{ setting.tenantId }}">
+                                            <input type="hidden" name="namespace" value="{{ setting.namespace }}">
+                                            <input type="hidden" name="scope" value="{{ setting.scope }}">
+                                            <input type="hidden" name="key" value="{{ setting.key }}">
+                                            <button type="submit" class="gv-btn gv-btn-danger">{{ 'setting.delete'|trans }}</button>
+                                        </form>
+                                    {% endif %}
+                                </td>
+                            </tr>
+                        {% endfor %}
+                    </tbody>
+                </table>
+            </div>
+        {% endif %}
+    {% endif %}
+{% endblock %}

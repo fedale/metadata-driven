@@ -1079,3 +1079,46 @@ branding:
     preview: 'Vedi la pagina di accesso'
     save: Salva il branding
     saved: 'Branding salvato.'
+
+setting:
+    title: Tutte le impostazioni salvate
+    intro: 'I valori che fedale/setting-bundle conserva, del sistema e di ogni spazio di lavoro. Le pagine delle impostazioni ne cambiano la maggior parte; qui si cambia qualunque, con attenzione: un valore sbagliato può rompere una pagina.'
+    kinds: Tipi di impostazioni
+    free: Chiavi libere
+    scoped: Con ambito
+    new: Nuova impostazione
+    new_title: Nuova impostazione
+    edit_title: Cambia un'impostazione
+    tenant: Dove
+    system: Sistema
+    tenant_gone: 'Spazio di lavoro %id%, eliminato'
+    every_tenant: 'Ovunque'
+    namespace: Namespace
+    every_namespace: 'Ogni namespace'
+    filter: Filtra
+    none: 'Nessuna impostazione salvata qui.'
+    key: Chiave
+    type: Tipo
+    type_help: 'Come si legge il valore: testo, un intero, un numero, vero o falso, JSON.'
+    value: Valore
+    scoped_value_help: "Controllato con l'impostazione: il suo tipo, le sue scelte, le sue regole."
+    active: Attiva
+    active_help: "Un'impostazione non attiva resta ma non si legge: vale quella del sistema, altrimenti quella del codice."
+    updated: Modificata
+    setting: Impostazione
+    scope: Ambito
+    scope_help: 'global, oppure un livello e un id: grid:users.'
+    choices: 'Le scelte delle impostazioni che ne hanno'
+    orphan: 'non dichiarata'
+    managed_elsewhere: 'Nella pagina delle impostazioni dello spazio di lavoro'
+    yes: 'Sì'
+    no: 'No'
+    edit: Cambia
+    activate: Attiva
+    deactivate: Disattiva
+    delete: Elimina
+    delete_confirm: "Eliminare %key%? Dove era impostata, torna a valere il valore superiore."
+    cancel: Annulla
+    save: Salva
+    saved: 'Impostazione salvata.'
+    deleted: 'Impostazione eliminata.'

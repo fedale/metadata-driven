@@ -11,6 +11,9 @@
 {% block body %}
     <div class="md-page__header">
         <h1>{{ ('preference.title.' ~ level)|trans }}</h1>
+        {% if level == 'system' %}
+            <a href="{{ path('console_settings_stored') }}" class="gv-btn">{{ 'setting.title'|trans }}</a>
+        {% endif %}
     </div>
     <p class="gv-muted">{{ ('preference.intro.' ~ level)|trans }}</p>
 
