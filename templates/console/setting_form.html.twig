@@ -1,0 +1,32 @@
+{% extends 'base.html.twig' %}
+
+{#
+  A free-form setting (tab: free) or a scoped one (tab: scoped), new or changed (editing: its
+  tenant, its key, its scope fixed). choices: the declared scoped settings' choices, a hint.
+#}
+
+{% block title %}{{ 'setting.title'|trans }} · {{ 'console.title'|trans }}{% endblock %}
+
+{% block body %}
+    <div class="md-page__header">
+        <h1>{{ (editing ? 'setting.edit_title' : 'setting.new_title')|trans }} · {{ ('setting.' ~ tab)|trans }}</h1>
+    </div>
+    {{ form_start(form, {attr: {class: 'md-form md-setting-form', novalidate: 'novalidate'}}) }}
+        {{ form_errors(form) }}
+        {{ form_rest(form) }}
+        {% if tab == 'scoped' and choices is defined %}
+            <details class="gv-muted">
+                <summary>{{ 'setting.choices'|trans }}</summary>
+                <ul class="md-setting-choices">
+                    {% for id, values in choices %}
+                        {% if values %}<li><code>{{ id }}</code>: {{ values|join(', ') }}</li>{% endif %}
+                    {% endfor %}
+                </ul>
+            </details>
+        {% endif %}
+        <div class="md-setting-form__actions">
+            <a href="{{ path('console_settings_stored', {tab: tab}) }}" class="gv-btn">{{ 'setting.cancel'|trans }}</a>
+            <button type="submit" class="gv-btn gv-btn-primary">{{ 'setting.save'|trans }}</button>
+        </div>
+    {{ form_end(form) }}
+{% endblock %}

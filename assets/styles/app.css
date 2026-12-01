@@ -428,6 +428,16 @@ a:hover { color: var(--gv-color-link-hover); }
 .md-theme-card__input:checked ~ .md-theme-card__name { color: var(--gv-color-text); font-weight: 600; }
 .md-theme-card__input:focus-visible + .md-theme-card__preview { outline: 2px solid var(--gv-input-border-focus); outline-offset: 2px; }
 /* The settings of a workspace or of the system: the account page's cards, on a page of their own. */
+/* Every stored setting (the console): the filters in a row, the values monospaced and cut short,
+   the actions of a row side by side; the form, narrow. */
+.md-filters { display: flex; flex-wrap: wrap; align-items: end; gap: .75rem; margin: 0 0 1rem; }
+.md-filters label { display: grid; gap: .25rem; font-size: .85rem; color: var(--gv-color-text-muted); }
+.md-setting-value { display: inline-block; max-width: 24rem; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; vertical-align: bottom; }
+.md-setting-actions { display: flex; flex-wrap: wrap; gap: .4rem; }
+.md-setting-actions form { margin: 0; }
+.md-setting-form { max-width: 40rem; }
+.md-setting-form__actions { display: flex; justify-content: flex-end; gap: .5rem; margin-top: 1rem; }
+.md-setting-choices { margin: .5rem 0 0; padding-left: 1.25rem; font-size: .85rem; }
 .md-settings-page { display: grid; gap: 2.5rem; max-width: 56rem; margin-top: 1.5rem; }
 /* The branding: two columns of settings, each with its current file beside its input. */
 .md-branding { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 1.5rem 2rem; padding: 1.5rem; }

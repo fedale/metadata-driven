@@ -4,7 +4,7 @@
         "Read more about it at https://getcomposer.org/doc/01-basic-usage.md#installing-dependencies",
         "This file is @generated automatically"
     ],
-    "content-hash": "c5024144d343d67007768847caa30d54",
+    "content-hash": "299b142e814711f0134af324f42d9751",
     "packages": [
         {
             "name": "bacon/bacon-qr-code",
@@ -1850,16 +1850,16 @@
         },
         {
             "name": "fedale/setting-bundle",
-            "version": "v1.1.0",
+            "version": "v1.2.0",
             "source": {
                 "type": "git",
                 "url": "https://github.com/fedale/setting-bundle.git",
-                "reference": "c3ae6b79608dd3c0ac1cfa56ba11b234f26fdee7"
+                "reference": "6d267f354dd3ded0103dcf8a54101a672f11a9e4"
             },
             "dist": {
                 "type": "zip",
-                "url": "https://api.github.com/repos/fedale/setting-bundle/zipball/c3ae6b79608dd3c0ac1cfa56ba11b234f26fdee7",
-                "reference": "c3ae6b79608dd3c0ac1cfa56ba11b234f26fdee7",
+                "url": "https://api.github.com/repos/fedale/setting-bundle/zipball/6d267f354dd3ded0103dcf8a54101a672f11a9e4",
+                "reference": "6d267f354dd3ded0103dcf8a54101a672f11a9e4",
                 "shasum": ""
             },
             "require": {
@@ -1888,7 +1888,7 @@
             "type": "symfony-bundle",
             "extra": {
                 "branch-alias": {
-                    "dev-main": "1.1-dev"
+                    "dev-main": "1.2-dev"
                 }
             },
             "autoload": {
@@ -1911,9 +1911,9 @@
             ],
             "support": {
                 "issues": "https://github.com/fedale/setting-bundle/issues",
-                "source": "https://github.com/fedale/setting-bundle/tree/v1.1.0"
+                "source": "https://github.com/fedale/setting-bundle/tree/v1.2.0"
             },
-            "time": "2026-10-10T11:01:40+00:00"
+            "time": "2026-12-01T15:08:11+00:00"
         },
         {
             "name": "imagine/imagine",

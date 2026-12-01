@@ -1085,3 +1085,47 @@ branding:
     preview: 'See the sign-in page'
     save: Save branding
     saved: 'Branding saved.'
+
+# Every setting stored by fedale/setting-bundle, on the console (docs/settings.md).
+setting:
+    title: Every stored setting
+    intro: 'The values fedale/setting-bundle keeps, of the system and of every workspace. The pages of the settings change most of them; here any of them, with care: a wrong value can break a page.'
+    kinds: Kinds of settings
+    free: Free keys
+    scoped: Scoped
+    new: New setting
+    new_title: New setting
+    edit_title: Change a setting
+    tenant: Where
+    system: System
+    tenant_gone: 'Workspace %id%, deleted'
+    every_tenant: 'Everywhere'
+    namespace: Namespace
+    every_namespace: 'Every namespace'
+    filter: Filter
+    none: 'No setting stored here.'
+    key: Key
+    type: Type
+    type_help: 'How the value is read: text, an integer, a number, true or false, JSON.'
+    value: Value
+    scoped_value_help: 'Checked against the setting: its type, its choices, its rules.'
+    active: Active
+    active_help: 'An inactive setting is kept but not read: the system''s value applies, else the code''s.'
+    updated: Changed
+    setting: Setting
+    scope: Scope
+    scope_help: 'global, or a level and an id: grid:users.'
+    choices: 'The choices of the settings that have some'
+    orphan: 'not declared'
+    managed_elsewhere: 'On the workspace''s settings page'
+    yes: 'Yes'
+    no: 'No'
+    edit: Change
+    activate: Activate
+    deactivate: Deactivate
+    delete: Delete
+    delete_confirm: 'Delete %key%? Where it was set, the value above applies again.'
+    cancel: Cancel
+    save: Save
+    saved: 'Setting saved.'
+    deleted: 'Setting deleted.'

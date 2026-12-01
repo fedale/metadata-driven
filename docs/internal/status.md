@@ -412,7 +412,7 @@ Things that are not obvious from a single file, and that are easy to break.
   invitation fails as a wrong password does. An account that is a member of no workspace is on no
   page of the console: the commands reach it.
 
-### In progress: system, workspace and account settings
+### Done: system, workspace and account settings
 
 - **System, workspace and account settings** (asked 2026-12-01, with three screenshots): theme,
   language and formats (time zone, date, time, number, first day of the week) at three levels
@@ -432,7 +432,10 @@ Things that are not obvious from a single file, and that are easy to break.
   sign-in pictures, favicon, public note; `app.branding`, the `workspace_branding` storage
   (`BRANDING_DIR`), `/branding/…` public, `/admin/settings/sign-in`, `branding:set` /
   `branding:clear`; `enshrined/svg-sanitize`, `league/commonmark`; no migration) merged into
-  `main` on 2026-12-01.
+  `main` on 2026-12-01. Phase 3 (every stored setting of fedale/setting-bundle on the console,
+  `/console/settings/stored`, and `setting:list|set|delete`, `setting:scoped:set|delete`; no
+  migration; fedale/setting-bundle 1.2.0, released on 2026-12-01, for its administration API)
+  merged into `main` on 2026-12-01: the plan is complete.
 
 ### Proposed next (2026-11-27, the user has not chosen yet)
 

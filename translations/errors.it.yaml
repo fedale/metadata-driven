@@ -754,3 +754,12 @@ branding:
     wrong_type: 'Questo file non è di uno di questi tipi: %types%.'
     unreadable: "Quest'immagine non si può leggere."
     no_workspace: 'Solo uno spazio di lavoro ha un branding.'
+setting:
+    key_invalid: 'Una chiave ha da 1 a 255 caratteri.'
+    refused: 'Rifiutato: %reasons%'
+    value_empty: "Serve un valore: elimina l'impostazione per toglierla."
+    value_not_of_type: 'Questo valore non è un %type%.'
+    type_unknown: 'Tipo "%type%" sconosciuto: string, int, float, bool o json.'
+    managed_elsewhere: 'Le impostazioni di %namespace% si cambiano nella loro pagina.'
+    unknown: 'Nessuna impostazione così è dichiarata.'
+    scope_invalid: '"%scope%" non è un ambito: global, oppure un livello e un id, come grid:users.'

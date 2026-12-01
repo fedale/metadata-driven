@@ -52,6 +52,7 @@ symfony console <command> --help        # the same reference, from the command i
 | [`workspace:files:move`](#workspacefilesmove) | Move the files stored before workspaces had directories into their workspace's directory, once |
 | [`preferences:show`, `preferences:set`](#preferencesshow-preferencesset) | Show or set the theme, the language and the formats of a workspace, or of the system with `--system` |
 | [`branding:set`, `branding:clear`](#brandingset-brandingclear) | Set or remove the colour, the note or a file of a workspace's branding |
+| [`setting:list`, `setting:set`, `setting:delete`, `setting:scoped:set`, `setting:scoped:delete`](#settinglist-settingset-settingdelete) | List, write and delete any setting of `fedale/setting-bundle`, of the system or of a workspace |
 | `system:admin` | List, grant or revoke the system admins who may enter the system console — see [Workspaces](workspaces.md#the-system-console) |
 | `system:package:repo` | List, add or remove the package indexes offered to every workspace — see [Packages](packages.md#publishing-and-downloading) |
 | `user:create` | Create a user who can sign in, a member of the command's workspace — see [Users and permissions](access.md#usercreate) |
@@ -1032,6 +1033,33 @@ part, and the file it held.
 symfony console branding:set color '#6644ff' --workspace=acme
 symfony console branding:set favicon public/acme.ico --workspace=acme
 symfony console branding:clear note --workspace=acme
+```
+
+## `setting:list`, `setting:set`, `setting:delete`
+
+```
+setting:list [--scoped] [--tenant=<id>] [--namespace=<namespace>]
+setting:set [--type=string|int|float|bool|json] [--tenant=<id>] [--inactive] <key> <value>
+setting:delete [--tenant=<id>] <key>
+setting:scoped:set [--scope=global|<level>:<id>] [--tenant=<id>] <namespace> <key> <value>
+setting:scoped:delete [--scope=…] [--tenant=<id>] <namespace> <key>
+```
+
+Every setting `fedale/setting-bundle` stores (see [Every stored setting](settings.md#every-stored-setting)):
+the free keys of `core.setting`, and with `--scoped` (or the `setting:scoped:*` commands) the
+scoped ones of `core.setting_scoped`. A setting belongs to a tenant: `--tenant=0` is the system's,
+a workspace's number its own; without `--tenant`, the command's workspace (`--workspace`, else the
+default one). `setting:list` lists every tenant unless `--tenant` names one.
+
+`setting:set` reads the value as its type (`25`, `true`, `{"users": 25}`); `--inactive` keeps it
+unread. `setting:scoped:set` sets a declared setting, checked like any (its type, its choices, its
+rules, its scopes). `setting:scoped:delete` removes one even when its setting is no longer
+declared. The branding's (`app.branding`) are not changed here: see `branding:set`.
+
+```bash
+symfony console setting:set limits.users 25 --type=int --tenant=0
+symfony console setting:scoped:set app.preferences theme dark --workspace=acme
+symfony console setting:list --scoped --tenant=0
 ```
 
 ## `mail:test`
