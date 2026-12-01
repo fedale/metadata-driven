@@ -20,6 +20,9 @@ use App\Module\FieldType\Domain\Formula\Node\Unary;
  * digits (the parser reads only digits and a point), a text a literal with its quotes doubled
  * (standard strings: a backslash is a backslash). A division by zero gives null (decision 8). A
  * text joined with & reads null as empty; a moment reads as its date in UTC.
+ *
+ * Each node is compiled once, and its type worked out once (TypeChecker's memo): the work, and the
+ * SQL, grow with the size of the formula, never faster.
  */
 final class SqlCompiler
 {
@@ -101,7 +104,7 @@ final class SqlCompiler
         $list = implode(', ', $sql);
 
         return match ($node->name) {
-            'if' => \sprintf('(CASE WHEN %s THEN %s ELSE %s END)', $this->condition($arguments[0]), $sql[1], $sql[2]),
+            'if' => \sprintf('(CASE WHEN %s THEN %s ELSE %s END)', $this->condition($arguments[0], $sql[0]), $sql[1], $sql[2]),
             'coalesce' => \sprintf('COALESCE(%s)', $list),
             'round' => isset($sql[1]) ? \sprintf('ROUND(%s, CAST(%s AS integer))', $sql[0], $sql[1]) : \sprintf('ROUND(%s)', $sql[0]),
             'floor', 'ceil', 'abs', 'upper', 'lower', 'trim' => \sprintf('%s(%s)', strtoupper($node->name), $sql[0]),
@@ -114,19 +117,18 @@ final class SqlCompiler
             'days_between' => \sprintf('CAST((%s - %s) AS numeric)', $sql[1], $sql[0]),
             'add_days' => \sprintf('(%s + CAST(%s AS integer))', $sql[0], $sql[1]),
             'text' => $this->asText($arguments[0], $sql[0]),
-            'is_empty' => \sprintf('(NOT %s)', $this->condition($arguments[0])),
+            'is_empty' => \sprintf('(NOT %s)', $this->condition($arguments[0], $sql[0])),
             default => throw new \LogicException(\sprintf('No function "%s".', $node->name)),
         };
     }
 
     /**
      * A value as a condition: true or false as it is; any other value, whether it has one (a text,
-     * whether it is not empty).
+     * whether it is not empty). $sql is the node's, compiled once by the caller: compiling it
+     * again would double the work at every nested condition.
      */
-    private function condition(Node $node): string
+    private function condition(Node $node, string $sql): string
     {
-        $sql = $this->sql($node);
-
         return match ($this->types->type($node)) {
             FormulaType::Boolean => 'COALESCE('.$sql.', FALSE)',
             FormulaType::Text => \sprintf("(NULLIF(%s, '') IS NOT NULL)", $sql),

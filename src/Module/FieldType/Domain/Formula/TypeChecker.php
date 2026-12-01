@@ -33,6 +33,14 @@ final class TypeChecker
     ];
 
     /**
+     * Each node's type, worked out once: asked again for a part of the tree (by the SQL compiler),
+     * it is not checked again, so the work stays linear in the size of the formula.
+     *
+     * @var \SplObjectStorage<Node, FormulaType>
+     */
+    private \SplObjectStorage $types;
+
+    /**
      * @param array<string, FormulaType> $fields the fields a formula may read, by name
      * @param string                     $source the formula's text, for where an error is
      */
@@ -40,12 +48,22 @@ final class TypeChecker
         private readonly array $fields,
         private readonly string $source,
     ) {
+        $this->types = new \SplObjectStorage();
     }
 
     /**
      * @throws FormulaError
      */
     public function type(Node $node): FormulaType
+    {
+        if (!$this->types->offsetExists($node)) {
+            $this->types->offsetSet($node, $this->check($node));
+        }
+
+        return $this->types->offsetGet($node);
+    }
+
+    private function check(Node $node): FormulaType
     {
         return match (true) {
             $node instanceof Literal => $node->type,

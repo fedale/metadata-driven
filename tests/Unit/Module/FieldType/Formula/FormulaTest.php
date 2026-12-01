@@ -144,6 +144,20 @@ final class FormulaTest extends TestCase
         }
     }
 
+    public function testNestedConditionsCompileInLinearTime(): void
+    {
+        // Each level's condition is the next level: compiled twice per level, this was 2^31.
+        $formula = str_repeat('if(', 31).'{price}'.str_repeat(', 1, 2)', 31);
+        $columns = ['price' => new FormulaColumn('"price"', FormulaType::Number)];
+
+        $started = hrtime(true);
+        $sql = (new SqlCompiler($columns, $formula))->compile((new Parser())->parse($formula));
+
+        self::assertLessThan(1_000_000_000, hrtime(true) - $started, 'under a second');
+        self::assertLessThan(10_000, \strlen($sql));
+        self::assertSame(1, substr_count($sql, '"price"'));
+    }
+
     public function testCompilesToSqlWithEveryValueWrittenByTheCompiler(): void
     {
         $columns = [

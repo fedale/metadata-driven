@@ -12,7 +12,10 @@ and `is_empty(x)`; `if`'s condition may be any value (whether it has one: a text
 empty); `&` reads null as empty; a comparison with `null` is refused (`is_empty()` instead); a
 formula has 2,000 characters at most and nests 32 levels at most. A text cannot be a bound
 parameter in a generated column's definition: it is written as a literal, its quotes doubled
-(PostgreSQL's standard strings, on since 9.1).
+(PostgreSQL's standard strings, on since 9.1). Then fixed on branch `formula_compile_once`
+(2026-12-01, a security review's finding): a condition (of `if`, `is_empty`) was compiled twice and
+the types worked out again for every part, so nested conditions took 2^depth steps; each node is now
+compiled and typed once (`TypeChecker`'s memo), tested on 31 nested `if`s.
 
 Chosen by the user on 2026-12-01 from "Proposed next" in [status.md](status.md): the last part of
 "an app in a package" (point 2 (d) of status.md's "Next" list: declarative rules, never code).
