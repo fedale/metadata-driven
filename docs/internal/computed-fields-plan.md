@@ -56,6 +56,13 @@ source is a field of the rollup's own object (its links, through a junction or n
 with a time cannot be rolled up (dates only); `lifecycle.md`'s line about formulas, written in
 phase 1 under the renames of an object by mistake, moved under the renames of a field.
 
+Then fixed on branch `rollup_read_permission` (2026-12-01, a security review's finding): a rollup
+read the related records whoever read it, so a user who may read the customers but not their
+tickets saw their count and sums, and could filter on them. `RecordTable` now gives the rollup no
+value (a typed NULL) when someone is signed in who may not read the related object, in the record,
+the grid's filters and its sorts; with no one signed in (a command, the system, a workflow in the
+worker, which checks its own permissions step by step) it is computed in full.
+
 Chosen by the user on 2026-12-01 from "Proposed next" in [status.md](status.md): the last part of
 "an app in a package" (point 2 (d) of status.md's "Next" list: declarative rules, never code).
 A package that builds an app needs values derived from others: an invoice's total from its

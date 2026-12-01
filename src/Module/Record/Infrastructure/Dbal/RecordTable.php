@@ -4,6 +4,8 @@ declare(strict_types=1);
 
 namespace App\Module\Record\Infrastructure\Dbal;
 
+use App\Module\Access\Contract\AccessCheckerInterface;
+use App\Module\Access\Contract\RecordAction;
 use App\Module\FieldType\Contract\FieldTypeRegistryInterface;
 use App\Module\Metadata\Contract\Dto\FieldDefinitionDto;
 use App\Module\Metadata\Contract\Dto\KeyType;
@@ -15,6 +17,7 @@ use App\Shared\Workspace\CurrentWorkspace;
 use Doctrine\DBAL\Connection;
 use Doctrine\DBAL\Types\Type;
 use Doctrine\DBAL\Types\Types;
+use Symfony\Bundle\SecurityBundle\Security;
 
 /**
  * SQL vocabulary of an object table: quoted identifiers, DBAL binding types, hydration.
@@ -28,6 +31,8 @@ final class RecordTable
         private readonly FieldTypeRegistryInterface $fieldTypes,
         private readonly MetadataRegistryInterface $metadata,
         private readonly CurrentWorkspace $workspace,
+        private readonly AccessCheckerInterface $access,
+        private readonly Security $security,
     ) {
     }
 
@@ -171,10 +176,24 @@ final class RecordTable
      * deleted, holding its conditions, correlated with the record read ($alias, or the table's own
      * name). Its identifiers come from the metadata; its conditions' values were checked against
      * their fields when the rollup was saved, and are written as quoted literals.
+     *
+     * The related records are read for whoever may read them only: for anyone else (the user, or
+     * whoever a workflow or an import acts as) the rollup has no value, in the record, the grid's
+     * filters and its sorts alike, so that nothing of records they may not read shows through a
+     * count or a sum (as the related records listed on a record's page). With no one signed in
+     * (a command, the system), no permission is checked, here as anywhere records are read.
      */
     private function rollup(ObjectDefinitionDto $object, FieldDefinitionDto $field, ?string $alias): string
     {
         $rollup = $field->rollup() ?? throw new \LogicException(\sprintf('Field "%s.%s" is no rollup.', $object->name, $field->name));
+        $relatedName = $rollup->throughRelation() ? (string) $rollup->sourceObject() : (string) $object->field($rollup->source)->manyToMany()?->target;
+        if (null !== $this->security->getUser() && !$this->access->canRecords($relatedName, RecordAction::Read)) {
+            return \sprintf('CAST(NULL AS %s)', match (true) {
+                'count' === $rollup->function => 'bigint',
+                'date' === $rollup->returns => 'date',
+                default => 'numeric',
+            });
+        }
         $outer = $this->column('id', $alias ?? $object->tableName);
         $records = $this->quote('rollup_'.$field->columnName);
         if ($rollup->throughRelation()) {

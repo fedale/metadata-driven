@@ -451,7 +451,9 @@ Things that are not obvious from a single file, and that are easy to break.
   merged into `main` on 2026-12-01. Phase 2 (the `rollup` field type: count, sum, avg, min, max of
   the related records with conditions, a subquery when read, sorted and filtered in the grid;
   renames and archives followed across objects; no migration; the package format 2.9.0, released
-  on 2026-12-01, for the type) merged into `main` on 2026-12-01: the plan is complete.
+  on 2026-12-01, for the type) merged into `main` on 2026-12-01: the plan is complete. Then the
+  rollups hidden from who may not read the related records (a security review's finding, branch
+  `rollup_read_permission`).
 
 ### Proposed next (2026-11-27, the user has not chosen yet)
 
