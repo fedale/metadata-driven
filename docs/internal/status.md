@@ -437,7 +437,7 @@ Things that are not obvious from a single file, and that are easy to break.
   migration; fedale/setting-bundle 1.2.0, released on 2026-12-01, for its administration API)
   merged into `main` on 2026-12-01: the plan is complete.
 
-### In progress: computed fields
+### Done: computed fields
 
 - **Computed fields** (chosen 2026-12-01 from "Proposed next"): a `formula` field type (a value
   from the same record's fields, a language of its own with `{field}` tokens, compiled to a
@@ -448,7 +448,10 @@ Things that are not obvious from a single file, and that are easy to break.
   FieldType's Domain; nothing visible yet) merged into `main` on 2026-12-01. Phase 1 (the `formula` field type: its
   generated column, the checks, Check in the admin, read-only in forms, refused as input, renames
   and archives; no migration; the package format 2.8.0, released on 2026-12-01, for the type)
-  merged into `main` on 2026-12-01.
+  merged into `main` on 2026-12-01. Phase 2 (the `rollup` field type: count, sum, avg, min, max of
+  the related records with conditions, a subquery when read, sorted and filtered in the grid;
+  renames and archives followed across objects; no migration; the package format 2.9.0, released
+  on 2026-12-01, for the type) merged into `main` on 2026-12-01: the plan is complete.
 
 ### Proposed next (2026-11-27, the user has not chosen yet)
 

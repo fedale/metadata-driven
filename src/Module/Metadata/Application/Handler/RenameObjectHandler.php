@@ -11,6 +11,7 @@ use App\Module\Metadata\Contract\Dto\TranslationKey;
 use App\Module\Metadata\Contract\Event\MetadataChanged;
 use App\Module\Metadata\Contract\Event\ObjectDefinitionRenamed;
 use App\Module\Metadata\Contract\Exception\ObjectDefinitionNotFound;
+use App\Module\Metadata\Contract\FieldTypeCatalogInterface;
 use App\Module\Metadata\Contract\MetadataDependentInterface;
 use App\Module\Metadata\Contract\MetadataRegistryInterface;
 use App\Module\Metadata\Domain\Exception\InvalidMetadataDefinition;
@@ -37,6 +38,7 @@ final class RenameObjectHandler
         private readonly FormRewrites $forms,
         private readonly EventDispatcherInterface $events,
         private readonly TransactionRunner $transactions,
+        private readonly FieldTypeCatalogInterface $fieldTypes,
         /** @var iterable<MetadataDependentInterface> */
         #[AutowireIterator('app.metadata_dependent')]
         private readonly iterable $dependents = [],
@@ -71,6 +73,13 @@ final class RenameObjectHandler
             $this->objects->save($object);
             foreach ($this->objects->findAll() as $other) {
                 $other->retargetRelations($old, $new);
+                // A rollup reading the renamed object's records through one of its relations.
+                foreach ($other->getFields() as $field) {
+                    $settings = $this->fieldTypes->renameComputedObject($field->getType(), $field->getSettings(), $old, $new);
+                    if ($settings !== $field->getSettings()) {
+                        $other->changeFieldSettings($field->getName(), $settings);
+                    }
+                }
                 $this->objects->save($other);
             }
             $this->translations->moveKeysUnder(array_combine(TranslationKey::objectPrefixes($old), TranslationKey::objectPrefixes($new)));

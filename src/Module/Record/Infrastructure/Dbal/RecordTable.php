@@ -145,13 +145,74 @@ final class RecordTable
     public function selectList(ObjectDefinitionDto $object, ?string $alias = null): string
     {
         $columns = ['id', 'created_at', 'updated_at'];
+        $rollups = [];
         foreach ($object->fields as $field) {
             if ($field->storesColumn() && !$this->isWriteOnly($field)) {
                 $columns[] = $field->columnName;
+            } elseif (null !== $field->rollup()) {
+                // No column: its subquery, under its name (hydrate() reads it there).
+                $rollups[] = $this->rollup($object, $field, $alias).' AS '.$this->quote($field->columnName);
             }
         }
 
-        return implode(', ', array_map(fn (string $column): string => $this->column($column, $alias), $columns));
+        return implode(', ', [...array_map(fn (string $column): string => $this->column($column, $alias), $columns), ...$rollups]);
+    }
+
+    /**
+     * What a field's value is in SQL, for a filter or a sort: its column, or a rollup's subquery.
+     */
+    public function valueExpression(ObjectDefinitionDto $object, FieldDefinitionDto $field, ?string $alias = null): string
+    {
+        return null !== $field->rollup() ? $this->rollup($object, $field, $alias) : $this->column($field->columnName, $alias);
+    }
+
+    /**
+     * A rollup's value (docs/field-types.md, "rollup"): a subquery on the related records, not
+     * deleted, holding its conditions, correlated with the record read ($alias, or the table's own
+     * name). Its identifiers come from the metadata; its conditions' values were checked against
+     * their fields when the rollup was saved, and are written as quoted literals.
+     */
+    private function rollup(ObjectDefinitionDto $object, FieldDefinitionDto $field, ?string $alias): string
+    {
+        $rollup = $field->rollup() ?? throw new \LogicException(\sprintf('Field "%s.%s" is no rollup.', $object->name, $field->name));
+        $outer = $this->column('id', $alias ?? $object->tableName);
+        $records = $this->quote('rollup_'.$field->columnName);
+        if ($rollup->throughRelation()) {
+            $related = $this->metadata->getObject((string) $rollup->sourceObject());
+            $from = $this->table($related).' '.$records;
+            $where = [\sprintf('%s.%s = %s', $records, $this->quote($related->field($rollup->sourceField())->columnName), $outer)];
+        } else {
+            $source = $object->field($rollup->source);
+            $related = $this->metadata->getObject((string) $source->manyToMany()?->target);
+            $links = $this->links($object, $source);
+            $link = $this->quote('rollup_link_'.$field->columnName);
+            $from = \sprintf('%s %s JOIN %s %s ON %s.%s = %s.%s%s', $links->table, $link, $links->targetTable, $records, $records, $this->quote('id'), $link, $links->targetColumn, $links->andLive($link));
+            $where = [\sprintf('%s.%s = %s', $link, $links->recordColumn, $outer)];
+        }
+        $where[] = $records.'.'.$this->quote('deleted_at').' IS NULL';
+        foreach ($rollup->conditions() as $condition) {
+            if (null === $condition) {
+                continue;
+            }
+            $column = $records.'.'.$this->quote($related->field($condition['field'])->columnName);
+            $where[] = match ($condition['op']) {
+                'is empty' => $column.' IS NULL',
+                'is not empty' => $column.' IS NOT NULL',
+                'contains' => \sprintf('CAST(%s AS TEXT) ILIKE %s', $column, $this->connection->quote('%'.self::escapeLike((string) $condition['value']).'%')),
+                default => \sprintf('%s %s %s', $column, $condition['op'], $this->connection->quote((string) $condition['value'])),
+            };
+        }
+        $value = null === $rollup->field ? null : $records.'.'.$this->quote($related->field($rollup->field)->columnName);
+        $aggregate = match ($rollup->function) {
+            'sum' => \sprintf('CAST(COALESCE(SUM(%s), 0) AS numeric(18,%d))', $value, $rollup->decimals),
+            'avg' => \sprintf('CAST(AVG(%s) AS numeric(18,%d))', $value, $rollup->decimals),
+            'min', 'max' => 'date' === $rollup->returns
+                ? \sprintf('%s(%s)', strtoupper($rollup->function), $value)
+                : \sprintf('CAST(%s(%s) AS numeric(18,%d))', strtoupper($rollup->function), $value, $rollup->decimals),
+            default => 'COUNT(*)',
+        };
+
+        return \sprintf('(SELECT %s FROM %s WHERE %s)', $aggregate, $from, implode(' AND ', $where));
     }
 
     /**
@@ -184,6 +245,10 @@ final class RecordTable
     {
         $values = [];
         foreach ($object->fields as $name => $field) {
+            if (null !== $field->rollup()) {
+                $values[$name] = $this->toPhp($row[$field->columnName] ?? null, $this->typeOf($field));
+                continue;
+            }
             if (!$field->storesColumn()) {
                 $values[$name] = $links[$name] ?? [];
                 continue;

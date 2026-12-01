@@ -389,7 +389,7 @@ final class DbalRecordGridSource implements RecordGridSourceInterface
                 $this->applyTagsCriterion($qb, $object, $field, $criterion, 'c'.$index);
                 continue;
             }
-            $this->applyCriterion($qb, $field, $criterion, 'c'.$index);
+            $this->applyCriterion($qb, $object, $field, $criterion, 'c'.$index);
         }
 
         $term = null !== $query->searchTerm ? trim($query->searchTerm) : '';
@@ -576,8 +576,20 @@ final class DbalRecordGridSource implements RecordGridSourceInterface
             ->setParameter($param, $labels, ArrayParameterType::STRING);
     }
 
-    private function applyCriterion(QueryBuilder $qb, FieldDefinitionDto $field, FilterCriterion $criterion, string $param): void
+    private function applyCriterion(QueryBuilder $qb, ObjectDefinitionDto $object, FieldDefinitionDto $field, FilterCriterion $criterion, string $param): void
     {
+        // A rollup: its subquery, compared as a number or a date.
+        if (null !== $field->rollup() && !$this->isText($criterion)) {
+            $type = $this->table->typeOf($field);
+            $value = $criterion->value;
+            if (\in_array($type, [Types::INTEGER, Types::DECIMAL], true)) {
+                $this->compare($qb, $this->table->valueExpression($object, $field, self::ALIAS), $criterion->operator, $param, \is_array($value) ? array_map($this->string(...), $value) : $this->string($value), 'CAST(:%s AS NUMERIC)', Types::STRING);
+            } else {
+                $this->compare($qb, $this->table->valueExpression($object, $field, self::ALIAS), $criterion->operator, $param, $value, ':%s', $type);
+            }
+
+            return;
+        }
         if ($this->isText($criterion)) {
             // Text comparison: the column (cast to text when needed) against a string.
             $this->applyTextCriterion($qb, $this->table->asText($field, self::ALIAS), $criterion, $param);
@@ -716,7 +728,7 @@ final class DbalRecordGridSource implements RecordGridSourceInterface
             return $this->table->column($attribute, self::ALIAS);
         }
 
-        return $this->table->column($this->columnField($object, $attribute)->columnName, self::ALIAS);
+        return $this->table->valueExpression($object, $this->columnField($object, $attribute), self::ALIAS);
     }
 
     /**

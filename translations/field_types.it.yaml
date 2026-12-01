@@ -182,6 +182,37 @@ relation:
         dependsVia:
             label: Tramite
             help: 'Con "Dipende da": il campo relazione dell''oggetto collegato che punta allo stesso oggetto, ad esempio "province" su un comune.'
+rollup:
+    label: Rollup
+    description: 'Un valore calcolato dai record collegati: quanti sono, la somma, la media, il minimo o il massimo di un loro campo.'
+    settings:
+        source:
+            label: Record collegati
+            help: 'Una relazione di un altro oggetto che punta qui, "ticket.customer"; o un campo molti-a-molti di questo oggetto, "tags".'
+        function:
+            label: Funzione
+            help: Cosa calcola da loro.
+            choices:
+                count: Quanti
+                sum: Somma
+                avg: Media
+                min: Minimo
+                max: Massimo
+        field:
+            label: Campo
+            help: 'Il campo dei record collegati che legge: un numero; per il minimo o il massimo, un numero o una data. Nessuno per contare.'
+        where:
+            label: Solo quelli dove
+            help: 'Condizioni sui record collegati, una per riga: status = open, amount > 100, closed_on is empty. Operatori: = <> < <= > >= contains, is empty, is not empty.'
+        returns:
+            label: Risultato
+            help: Un numero; una data per il minimo o il massimo di un campo data.
+            choices:
+                number: Un numero
+                date: Una data
+        decimals:
+            label: Decimali
+            help: 'Per un numero: i decimali che tiene, arrotondati.'
 select:
     label: Scelta
     description: Un valore tra una lista fissa di opzioni.

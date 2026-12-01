@@ -88,30 +88,41 @@ interface FieldTypeCatalogInterface
 
     /**
      * What is wrong with a computed field among the other fields of its object (a formula's
-     * fields, types, cycles); nothing for any other type.
+     * fields, types, cycles; a rollup's source, field and conditions); nothing for any other type.
      *
      * @param array<string, mixed>                                               $settings resolved
      * @param array<string, array{type: string, settings: array<string, mixed>}> $fields   the object's other active fields, by name
      *
      * @return list<Message>
      */
-    public function computedErrors(string $name, string $type, array $settings, array $fields): array;
+    public function computedErrors(string $objectName, string $name, string $type, array $settings, array $fields): array;
 
     /**
-     * The fields a computed field reads; none for any other type.
+     * The fields a computed field of $objectName reads: those of its own object plain, those of
+     * another one "<object>.<field>" (a rollup's); none for any other type.
      *
      * @param array<string, mixed> $settings
      *
      * @return list<string>
      */
-    public function computedReferences(string $type, array $settings): array;
+    public function computedReferences(string $objectName, string $type, array $settings): array;
 
     /**
-     * A computed field's settings with a field it reads renamed; any other type's as they are.
+     * A computed field's settings with a field it reads renamed ($old and $new plain for a field of
+     * its own object, "<object>.<field>" for another one's); any other type's as they are.
      *
      * @param array<string, mixed> $settings
      *
      * @return array<string, mixed>
      */
-    public function renameComputedReference(string $type, array $settings, string $old, string $new): array;
+    public function renameComputedReference(string $objectName, string $type, array $settings, string $old, string $new): array;
+
+    /**
+     * A computed field's settings with an object it reads renamed; any other type's as they are.
+     *
+     * @param array<string, mixed> $settings
+     *
+     * @return array<string, mixed>
+     */
+    public function renameComputedObject(string $type, array $settings, string $old, string $new): array;
 }

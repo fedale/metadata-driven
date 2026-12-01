@@ -27,7 +27,7 @@ Renaming an **object** renames everything named after it:
   `many_to_many` fields going through it (`through`);
 - the forms naming it (`object:`);
 - the [workflows](workflows.md) naming it (see [below](#the-definitions-written-by-hand));
-- the [formulas](field-types.md#formula) of its object reading it (`{old}` becomes `{new}`);
+- the [rollups](field-types.md#rollup) of other objects reading its records (their `source`);
 - its translations (`object.<name>.*`, `field.<name>.*`, `option.<name>.*`, ...);
 - its permissions `record.<name>.*`: the roles and users holding them keep them.
 
@@ -43,6 +43,8 @@ Renaming a **field** renames everything naming it:
   sort of a grid view;
 - the forms: `fields`, `required`, the `{field}` tokens of a `layout`, and `via`;
 - the [workflows](workflows.md) naming it (see [below](#the-definitions-written-by-hand));
+- the [formulas](field-types.md#formula) of its object reading it (`{old}` becomes `{new}`), and the
+  [rollups](field-types.md#rollup) reading it (their source, field and conditions);
 - its translations (`field.<object>.<field>`, its options, its inverse title, its pattern message).
 
 The search indexes and the unique-together indexes are built again under the new names. The table then matches the metadata: the
@@ -102,11 +104,13 @@ first. Archiving an object is refused while:
 - a relation or `many_to_many` field of another object points at it, or goes through it;
 - a form has a node on it;
 - an active [workflow](workflows.md) names it: its trigger, a step's `object`.
+- a [rollup](field-types.md#rollup) of another object reads its records.
 
 Archiving a field is refused while:
 
 - another field is shown depending on it (a [condition](field-types.md#conditions));
-- a [formula](field-types.md#formula) of its object reads it;
+- a [formula](field-types.md#formula) of its object reads it, or a [rollup](field-types.md#rollup)
+  (its relation, its field, a condition);
 - a relation depends on it, or filters through it (a cascade);
 - a view of its object places it: a `{field}` token, a grid column, a sort;
 - a form names it in `fields`, `required`, a `layout` or `via`. A node without

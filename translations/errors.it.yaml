@@ -5,6 +5,25 @@ csv:
     not_utf8: 'La riga %line% non è in UTF-8: salva il file come "CSV UTF-8".'
     unreadable: 'Il file "%path%" non si può leggere.'
 field_type:
+    rollup:
+        condition_field: 'Condizione n. %position%: "%object%" non ha un campo "%field%" che una condizione possa verificare.'
+        condition_invalid: 'La condizione n. %position% non è "<campo> <operatore> <valore>": operatori = <> < <= > >= contains, "is empty", "is not empty".'
+        condition_value: 'Condizione n. %position%: "%value%" non è un valore di "%field%".'
+        count_with_field: 'Un conteggio non legge nessun campo: lascia vuoto "field".'
+        date_field: '"%field%" è una data: solo il suo minimo o massimo, come data ("returns": date).'
+        date_needs_min_max: 'Solo il minimo o il massimo dei record collegati può essere una data.'
+        field_invalid: 'L''impostazione "field" deve essere il nome macchina di un campo.'
+        field_missing: 'Una somma, una media, un minimo o un massimo leggono un campo: indicalo in "field".'
+        field_not_readable: '"%field%" non è né un numero né una data: un rollup non può leggerlo.'
+        function_invalid: 'L''impostazione "function" deve essere una tra: %values%.'
+        not_many_to_many: '"%source%" non è un campo molti-a-molti di "%object%".'
+        not_pointing_here: '"%source%" non è una relazione che punta a "%object%".'
+        number_field: '"%field%" è un numero: il risultato è un numero ("returns": number).'
+        returns_invalid: 'L''impostazione "returns" deve essere una tra: %values%.'
+        source_invalid: 'L''impostazione "source" deve essere "<oggetto>.<campo relazione>" o "<campo molti-a-molti>".'
+        unknown_field: '"%object%" non ha un campo "%field%".'
+        unknown_object: 'Non esiste un oggetto "%object%".'
+        where_invalid: 'L''impostazione "where" deve essere una lista di condizioni.'
     formula:
         cycle: 'La formula legge se stessa: %path%.'
         expression_missing: 'Un campo formula ha bisogno di una formula.'
@@ -266,6 +285,7 @@ metadata:
         grid: 'L''oggetto "%object%" non ha una vista griglia "%view%".'
     unknown_view_field: 'Vista "%view%": l''oggetto "%object%" non ha un campo "%field%".'
     usage:
+        rollup: 'il rollup "%object%.%field%" lo legge'
         formula: 'la formula "%field%" lo legge'
         archived_many_to_many_points_at: 'il campo molti-a-molti "%object%.%field%" (archiviato) punta qui'
         archived_many_to_many_through: 'il campo molti-a-molti "%object%.%field%" (archiviato) passa di qui'
@@ -288,6 +308,7 @@ metadata:
         searched: 'Il campo "%field%" è di sola scrittura (il suo valore non viene mai riletto): non si può cercare.'
         unique: 'Il campo "%field%" è di sola scrittura (il suo valore non viene mai riletto): non può essere univoco.'
     rewritten:
+        rollup: 'il rollup "%object%.%field%"'
         formula: 'la formula "%field%"'
         form: 'form "%form%"'
         form_view: 'vista form "%view%"'
