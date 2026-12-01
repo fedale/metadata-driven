@@ -423,7 +423,7 @@ Things that are not obvious from a single file, and that are easy to break.
   phases. Phase 0 (theme and language: the Preference module, `/admin/settings` with the
   permission `admin.settings` (run `access:sync`), `/console/settings`, the account page's theme
   cards and language, `preferences:show` / `preferences:set`; guide [../settings.md](../settings.md);
-  no migration) done on branch `settings_appearance`, waiting for the user's review.
+  no migration) merged into `main` on 2026-12-01.
 
 ### Proposed next (2026-11-27, the user has not chosen yet)
 

@@ -2,7 +2,7 @@
 
 Status: **approved** on 2026-12-01 with the recommended option of every decision (the first one
 of each, "Decisions" below). Phase 0 (theme and language at three levels) done on branch
-`settings_appearance` on 2026-12-01, waiting for the user's review; no migration. Built as planned,
+`settings_appearance`, merged into `main` on 2026-12-01; no migration. Built as planned,
 with three differences: the dependency goes the other way (User sees Preference's Contract:
 Preference keeps the workspace's and the system's values and the chain, User passes the account's
 choice to it, through `AccountChoices` for the UI layer), so `preferences:show` has no `--account`
