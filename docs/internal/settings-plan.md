@@ -23,7 +23,7 @@ system's formats (the invited may have no account), the password reset's the acc
 account's `auto` language is sent to the emails as none (the sender's choice), as before phase 0;
 in English, the automatic time format is the 12-hour one (the grids used to write 24 hours).
 
-Phase 2 (branding) done on branch `settings_branding` on 2026-12-01, waiting for the user's review;
+Phase 2 (branding) done on branch `settings_branding`, merged into `main` on 2026-12-01;
 no migration. `enshrined/svg-sanitize` and `league/commonmark` required. Built as planned, with
 these differences: the note goes through `league/commonmark` directly (`PublicNote`: raw HTML
 escaped, unsafe links refused), not `twig/markdown-extra`; the colour's tokens are derived in CSS
