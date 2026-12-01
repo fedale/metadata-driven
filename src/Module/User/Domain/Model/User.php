@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 namespace App\Module\User\Domain\Model;
 
+use App\Module\User\Contract\Dto\Profile;
 use App\Module\User\Domain\Exception\InvalidUser;
 use Symfony\Component\Uid\Uuid;
 
@@ -189,6 +190,17 @@ class User
     public function getTheme(): ?string
     {
         return $this->profile?->getTheme();
+    }
+
+    /**
+     * The formats chosen in the profile (time zone, date, time, number, first day of the week),
+     * each null when inherited.
+     *
+     * @return array<string, string|null>
+     */
+    public function getFormats(): array
+    {
+        return $this->profile?->getFormats() ?? array_fill_keys(Profile::FORMATS, null);
     }
 
     /**

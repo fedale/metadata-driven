@@ -16,8 +16,8 @@ use Symfony\Component\Form\FormInterface;
 use Symfony\Component\HttpFoundation\Request;
 
 /**
- * The form of a level's preferences, the workspace's or the system's: a select per preference, its
- * first choice inheriting (the system's: automatic). The same on the admin and on the console.
+ * The form of a level's preferences, the workspace's or the system's: a select per preference (the
+ * appearance, then the formats), its first choice inheriting (the system's: automatic). The same on the admin and on the console.
  */
 final class PreferenceForm
 {
@@ -42,7 +42,8 @@ final class PreferenceForm
         foreach (Preference::cases() as $preference) {
             $builder->add($preference->value, ChoiceType::class, [
                 'label' => 'preference.'.$preference->value,
-                'help' => 'preference.'.$preference->value.'_help.'.$level->value,
+                // The appearance's help says who it applies to, at each level; a format's is one.
+                'help' => \in_array($preference, Preference::formats(), true) ? 'preference.'.$preference->value.'_help' : 'preference.'.$preference->value.'_help.'.$level->value,
                 'choices' => $this->choices->choices($preference, $level),
                 'choice_translation_domain' => false,
                 'required' => false,

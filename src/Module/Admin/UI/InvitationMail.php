@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 namespace App\Module\Admin\UI;
 
+use App\Module\Preference\Contract\FormatsInterface;
 use App\Module\User\Contract\UserManagerInterface;
 use App\Shared\Mail\Mail;
 use App\Shared\Mail\Mailer;
@@ -29,6 +30,7 @@ final class InvitationMail
         private readonly WorkspaceUrls $urls,
         // config/packages/rate_limiter.yaml
         private readonly RateLimiterFactoryInterface $invitationEmailLimiter,
+        private readonly FormatsInterface $formats,
     ) {
     }
 
@@ -70,6 +72,8 @@ final class InvitationMail
                 'workspace' => $workspace->name,
                 'link' => $this->link($workspace, $token),
                 'expires_at' => $invitation->expiresAt,
+                // The workspace's formats, or the system's: the invited may have no account yet.
+                'formats' => $this->formats->forAccount([], $locale),
             ],
             $locale,
             $workspace->name,

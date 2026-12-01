@@ -4,7 +4,7 @@
         <span class="md-notification__title">{{ notification.title }}</span>
         {% if notification.text %}<span class="md-notification__text">{{ notification.text }}</span>{% endif %}
         <span class="md-notification__meta">
-            <time datetime="{{ notification.createdAt|date('c') }}">{{ notification.createdAt|format_datetime('medium', 'short', locale: app.request.locale) }}</time>
+            <time datetime="{{ notification.createdAt|date('c') }}">{{ notification.createdAt|md_datetime }}</time>
             {% if notification.origin %} · {{ notification.origin }}{% endif %}
         </span>
     </a>

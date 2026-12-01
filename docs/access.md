@@ -265,6 +265,9 @@ read as the page scrolls. Each setting is a row: its title and description, then
   - **Language**: the default (the workspace's, else the system's), **Browser's**, or one of the
     enabled languages; the page comes back in it. The account menu sets it too. See
     [Settings](settings.md).
+  - **Formats**: the time zone, the date, time and number formats and the first day of the week,
+    each a select whose first choice inherits; the page comes back with them. When the time zone
+    in use is not the device's, **Use it** chooses the device's. See [Settings](settings.md#the-settings).
   - **Notifications**: **Also by email** sends every [notification](notifications.md) of every
     workspace to your email too, not only to the bell (off by default).
 - **Security**: the password, [two-factor authentication](#two-factor-authentication) and, while

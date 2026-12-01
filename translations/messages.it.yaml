@@ -105,6 +105,10 @@ account:
     language_help: "Quella predefinita è dello spazio di lavoro, altrimenti del sistema; quella del browser segue la lingua del tuo browser. La cambia anche il menu sotto il tuo avatar."
     save_language: Salva
     language_saved: 'Lingua salvata.'
+    save_formats: Salva
+    formats_saved: 'Formati salvati.'
+    device_timezone: 'Questo dispositivo è nel fuso %zone%.'
+    use_device_timezone: 'Usalo'
     theme_saved: 'Tema salvato.'
     password: Password
     password_intro: 'Quando cambia, le tue sessioni altrove, su altri dispositivi e altri spazi di lavoro, si chiudono.'
@@ -1031,6 +1035,20 @@ preference:
     locale_help:
         workspace: 'La lingua delle pagine; quella del browser segue la lingua del browser di ogni membro.'
         system: 'La lingua delle pagine; automatica segue la lingua del browser di ogni utente.'
+    formats: Formati
+    formats_intro: 'Come si scrivono date, ore e numeri: nelle griglie, nelle pagine, nelle email.'
+    timezone: Fuso orario
+    timezone_help: 'Le date con un''ora si vedono in questo fuso, e quelle digitate si leggono in questo fuso.'
+    timezone.auto: 'Di questo dispositivo · %zone%'
+    date_format: Formato della data
+    date_format_help: 'Come si scrive un giorno.'
+    time_format: Formato dell'ora
+    time_format_help: "Come si scrive un'ora del giorno."
+    number_format: Formato dei numeri
+    number_format_help: 'I separatori delle migliaia e dei decimali.'
+    week_start: Primo giorno della settimana
+    week_start_help: 'La prima colonna dei calendari.'
+    from_language: 'Dalla lingua · %example%'
     theme.light: Chiaro
     theme.dark: Scuro
     theme.auto: Del dispositivo

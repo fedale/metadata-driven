@@ -4,14 +4,21 @@ declare(strict_types=1);
 
 namespace App\Module\Record\UI\Grid\Renderer;
 
+use App\Module\Preference\Contract\FormatsInterface;
 use App\Shared\Message\Message;
 
 /**
- * Formats a date or a date and time with a PHP date "format" ("d/m/Y" by default).
+ * Formats a date or a date and time with a PHP date "format" ("d/m/Y" by default): the view's
+ * choice, over the user's date format. A date and time is moved to the user's time zone first; a
+ * day (a value without a time) is written as it is.
  */
 final class DateFormatRenderer implements CellRendererInterface
 {
     private const string DEFAULT_FORMAT = 'd/m/Y';
+
+    public function __construct(private readonly FormatsInterface $formats)
+    {
+    }
 
     public function name(): string
     {
@@ -33,7 +40,8 @@ final class DateFormatRenderer implements CellRendererInterface
     {
         if (\is_string($value) && '' !== $value) {
             try {
-                $value = new \DateTimeImmutable($value);
+                // "2024-03-12" is a day; "2024-03-12 14:30:00+00" a moment.
+                $value = \strlen($value) > 10 ? $this->formats->current()->inZone(new \DateTimeImmutable($value)) : new \DateTimeImmutable($value);
             } catch (\Exception) {
                 return htmlspecialchars($text, \ENT_QUOTES);
             }

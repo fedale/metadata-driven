@@ -4,7 +4,7 @@
   The account page: a menu of its sections on the side (above them on a narrow screen), the one
   in view marked as the page scrolls (scroll-spy controller), and in each section a card of
   settings, one per row: its title and description, then its controls.
-  The anchors #notifications (the account menu of the top bar), #photo, #theme, #language, #two-factor,
+  The anchors #notifications (the account menu of the top bar), #photo, #theme, #language, #formats, #two-factor,
   #sessions and #danger-zone are linked to and tested: keep them.
 #}
 
@@ -173,6 +173,53 @@
                         </div>
                     {{ form_end(notifications_form) }}
                 </div>
+
+                {# The formats: one form, a row per format, saving itself; the page comes back with
+                   them (the autosave controller's reload). #}
+                <h3 class="md-account__subtitle" id="formats-title">{{ 'preference.formats'|trans }}</h3>
+                {{ form_start(formats_form, {attr: {
+                    class: 'md-account__card',
+                    id: 'formats',
+                    novalidate: 'novalidate',
+                    'aria-labelledby': 'formats-title',
+                    'data-controller': 'autosave',
+                    'data-action': 'change->autosave#change submit->autosave#save',
+                    'data-autosave-reload-value': 'true',
+                    'data-autosave-saved-value': 'account.saved'|trans,
+                    'data-autosave-failed-value': 'account.not_saved'|trans,
+                }}) }}
+                    {{ form_errors(formats_form) }}
+                    {% for name in ['timezone', 'date_format', 'time_format', 'number_format', 'week_start'] %}
+                        {% set field = formats_form[name] %}
+                        <div class="md-setting">
+                            <div class="md-setting__label">
+                                <label class="md-setting__title" for="{{ field.vars.id }}">{{ field.vars.label|trans }}</label>
+                                <p class="md-setting__description">{{ field.vars.help|trans }}</p>
+                            </div>
+                            <div class="md-setting__controls">
+                                {{ form_widget(field) }}
+                                {{ form_errors(field) }}
+                                {% if name == 'timezone' and device_timezone %}
+                                    <p class="md-setting__status">
+                                        <span class="gv-muted">{{ 'account.device_timezone'|trans({'%zone%': device_timezone}) }}</span>
+                                        <button type="submit" form="device-timezone" class="gv-btn">{{ 'account.use_device_timezone'|trans }}</button>
+                                    </p>
+                                {% endif %}
+                            </div>
+                        </div>
+                    {% endfor %}
+                    {{ form_rest(formats_form) }}
+                    <div class="md-account__card-footer" data-autosave-target="submit">
+                        <button type="submit" class="gv-btn gv-btn-primary">{{ 'account.save_formats'|trans }}</button>
+                    </div>
+                    <span class="md-autosave md-account__autosave" role="status" data-autosave-target="status"></span>
+                {{ form_end(formats_form) }}
+                {% if device_timezone %}
+                    <form method="post" action="{{ path('app_account_timezone') }}" id="device-timezone" hidden>
+                        <input type="hidden" name="_token" value="{{ csrf_token('submit') }}" data-controller="csrf-protection">
+                        <input type="hidden" name="timezone" value="{{ device_timezone }}">
+                    </form>
+                {% endif %}
             </section>
 
             <section class="md-account__section" id="security" aria-labelledby="security-title">
@@ -206,7 +253,7 @@
                             {% if two_factor.enabled %}
                                 <p class="md-setting__status">
                                     <span class="md-badge md-badge--on">{{ 'account.two_factor.badge_on'|trans }}</span>
-                                    <span class="gv-muted">{{ 'account.two_factor.since'|trans({'%date%': two_factor.enabledAt|date('Y-m-d')}) }}
+                                    <span class="gv-muted">{{ 'account.two_factor.since'|trans({'%date%': two_factor.enabledAt|md_datetime}) }}
                                         · {{ 'account.two_factor.codes_left'|trans({'%count%': two_factor.backupCodesLeft}) }}</span>
                                 </p>
                                 <div class="md-setting__actions">
@@ -289,8 +336,8 @@
                                     }) }}</td>
                                     <td>{{ session.console ? 'account.sessions.console'|trans : (session.where ?? '—') }}</td>
                                     <td>{{ session.ip ?? '—' }}</td>
-                                    <td>{{ session.started|date('Y-m-d H:i') }}</td>
-                                    <td>{{ session.last_seen|date('Y-m-d H:i') }}</td>
+                                    <td>{{ session.started|md_datetime }}</td>
+                                    <td>{{ session.last_seen|md_datetime }}</td>
                                     <td class="md-sessions__action">
                                         {% if session.current %}
                                             <span class="md-badge">{{ 'account.sessions.this_session'|trans }}</span>

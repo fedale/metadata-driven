@@ -11,7 +11,7 @@
     {% if workflow %}
         <p>
             {% if active %}
-                {{ 'admin.workflow.active_since'|trans({'%number%': active.number, '%by%': active.activatedBy, '%at%': active.activatedAt|date('Y-m-d H:i')}) }}
+                {{ 'admin.workflow.active_since'|trans({'%number%': active.number, '%by%': active.activatedBy, '%at%': active.activatedAt|md_datetime}) }}
             {% else %}
                 <span class="gv-muted">{{ 'admin.workflow.not_running'|trans }}</span>
             {% endif %}

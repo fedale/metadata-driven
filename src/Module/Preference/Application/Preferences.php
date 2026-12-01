@@ -4,7 +4,6 @@ declare(strict_types=1);
 
 namespace App\Module\Preference\Application;
 
-use App\Module\Preference\Application\Definition\ThemeSetting;
 use App\Module\Preference\Contract\Dto\ResolvedPreference;
 use App\Module\Preference\Contract\Preference;
 use App\Module\Preference\Contract\PreferenceLevel;
@@ -13,7 +12,6 @@ use Fedale\SettingBundle\Contract\TenantProviderInterface;
 use Fedale\SettingBundle\Manager\SettingsManager;
 use Fedale\SettingBundle\Scoped\Scope;
 use Fedale\SettingBundle\Scoped\ScopedSettingsResolver;
-use Symfony\Component\DependencyInjection\Attribute\Autowire;
 
 /**
  * The workspace's and the system's values are fedale/setting-bundle's scoped settings, at the global
@@ -22,14 +20,10 @@ use Symfony\Component\DependencyInjection\Attribute\Autowire;
  */
 final class Preferences implements PreferencesInterface
 {
-    /**
-     * @param list<string> $enabledLocales
-     */
     public function __construct(
         private readonly ScopedSettingsResolver $settings,
         private readonly TenantProviderInterface $tenants,
-        #[Autowire('%kernel.enabled_locales%')]
-        private readonly array $enabledLocales,
+        private readonly PreferenceValues $values,
     ) {
     }
 
@@ -44,10 +38,7 @@ final class Preferences implements PreferencesInterface
 
     public function values(Preference $preference): array
     {
-        return match ($preference) {
-            Preference::Theme => ThemeSetting::THEMES,
-            Preference::Locale => $this->enabledLocales,
-        };
+        return $this->values->of($preference);
     }
 
     public function storedAt(Preference $preference, PreferenceLevel $level): ?string

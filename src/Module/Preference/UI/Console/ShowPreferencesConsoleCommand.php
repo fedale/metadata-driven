@@ -15,7 +15,7 @@ use Symfony\Component\Console\Style\SymfonyStyle;
  * The preferences of the workspace (--workspace, else the default one) and of the system: what each
  * level stores, and what a member who chooses nothing gets.
  */
-#[AsCommand(name: 'preferences:show', description: 'Show the theme and language of the workspace and of the system, and what a member inherits')]
+#[AsCommand(name: 'preferences:show', description: 'Show the preferences (theme, language, formats) of the workspace and of the system, and what a member inherits')]
 final class ShowPreferencesConsoleCommand
 {
     public function __construct(private readonly PreferencesInterface $preferences)

@@ -11,6 +11,7 @@ use App\Module\Metadata\Contract\Dto\FieldDefinitionDto;
 use App\Module\Metadata\Contract\Dto\KeyType;
 use App\Module\Metadata\Contract\Dto\ObjectDefinitionDto;
 use App\Module\Metadata\Contract\MetadataRegistryInterface;
+use App\Module\Preference\Contract\FormatsInterface;
 use App\Module\Record\Application\Grid\RecordGridSourceInterface;
 use App\Module\Record\Application\RecordLabels;
 use App\Module\Record\Infrastructure\Dbal\RecordTable;
@@ -58,6 +59,7 @@ final class DbalRecordGridSource implements RecordGridSourceInterface
         private readonly RecordLabels $labels,
         private readonly FieldTypeRegistryInterface $fieldTypes,
         private readonly FileStorageInterface $files,
+        private readonly FormatsInterface $formats,
     ) {
     }
 
@@ -606,7 +608,25 @@ final class DbalRecordGridSource implements RecordGridSourceInterface
             return;
         }
 
-        $this->compare($qb, $column, $criterion->operator, $param, $criterion->value, ':%s', $type);
+        // A date and time is compared in UTC, the database's time: the bounds picked in the
+        // filter ("from the 12th", "to the 14th, 23:59:59") are the user's days, in their zone.
+        $value = Types::DATETIME_IMMUTABLE === $type ? $this->fromUserZone($criterion->value) : $criterion->value;
+        $this->compare($qb, $column, $criterion->operator, $param, $value, ':%s', $type);
+    }
+
+    /**
+     * A filter's bound (or bounds), read on the user's clock and moved to UTC.
+     */
+    private function fromUserZone(mixed $value): mixed
+    {
+        if (\is_array($value)) {
+            return array_map($this->fromUserZone(...), $value);
+        }
+        if (!$value instanceof \DateTimeInterface) {
+            return $value;
+        }
+
+        return (new \DateTimeImmutable($value->format('Y-m-d H:i:s'), $this->formats->current()->zone()))->setTimezone(new \DateTimeZone('UTC'));
     }
 
     private function isText(FilterCriterion $criterion): bool

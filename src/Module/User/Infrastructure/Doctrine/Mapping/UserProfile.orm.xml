@@ -10,6 +10,11 @@
         <field name="lastName" length="100" nullable="true"/>
         <field name="locale" length="10" nullable="true"/>
         <field name="theme" length="10" nullable="true"/>
+        <field name="timezone" length="64" nullable="true"/>
+        <field name="dateFormat" column="date_format" length="16" nullable="true"/>
+        <field name="timeFormat" column="time_format" length="8" nullable="true"/>
+        <field name="numberFormat" column="number_format" length="16" nullable="true"/>
+        <field name="weekStart" column="week_start" length="10" nullable="true"/>
         <field name="photo" length="64" nullable="true"/>
         <field name="notifyByEmail" type="boolean">
             <options>

@@ -24,7 +24,7 @@
             <tbody>
                 {% for job in jobs %}
                     <tr>
-                        <td><a href="{{ path('record_import_job', {object: object.name, job: job.id}) }}">{{ job.createdAt|date('Y-m-d H:i') }}</a></td>
+                        <td><a href="{{ path('record_import_job', {object: object.name, job: job.id}) }}">{{ job.createdAt|md_datetime }}</a></td>
                         <td>{{ job.originalName }}</td>
                         <td class="md-import-job__status">{{ ('import.job.status.' ~ job.status.value)|trans }}</td>
                         <td>{{ 'import.job.processed'|trans({'%processed%': job.processed, '%rows%': job.totalRows}) }}</td>

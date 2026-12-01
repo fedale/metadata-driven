@@ -35,8 +35,8 @@
                     <tr>
                         <td><code>{{ installation.name }}</code></td>
                         <td>{{ installation.version }}</td>
-                        <td>{{ installation.installedAt|date('Y-m-d H:i') }}</td>
-                        <td>{{ installation.upgradedAt ? installation.upgradedAt|date('Y-m-d H:i') : '—' }}</td>
+                        <td>{{ installation.installedAt|md_datetime }}</td>
+                        <td>{{ installation.upgradedAt ? installation.upgradedAt|md_datetime : '—' }}</td>
                         <td class="md-file__name">{{ installation.source }}</td>
                     </tr>
                 {% endfor %}

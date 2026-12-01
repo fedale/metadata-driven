@@ -90,6 +90,17 @@ interface UserManagerInterface
     public function removePhoto(string $email): void;
 
     /**
+     * Sets formats of dates, times and numbers (Profile::FORMATS): a value of the preference of the
+     * same name, "auto", or null to inherit the workspace's, else the system's. The formats not
+     * passed are left as they are.
+     *
+     * @param array<string, string|null> $formats
+     *
+     * @throws UserException unknown user, format or value
+     */
+    public function changeFormats(string $email, array $formats): void;
+
+    /**
      * Whether the account's notifications come by email too, in every workspace (accounts are
      * global), not only to the bell.
      */

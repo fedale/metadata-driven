@@ -118,7 +118,7 @@
                         <tr>
                             <td>{{ row.invitation.email }}</td>
                             <td>{{ row.invitation.invitedBy }}</td>
-                            <td>{{ row.invitation.expiresAt|date('Y-m-d H:i') }}</td>
+                            <td>{{ row.invitation.expiresAt|md_datetime }}</td>
                             <td>
                                 {{ form_start(row.revoke_form, {attr: {'data-turbo-confirm': 'admin.members.revoke_confirm'|trans({'%email%': row.invitation.email})}}) }}
                                     <button type="submit" class="gv-btn">{{ 'admin.members.revoke'|trans }}</button>

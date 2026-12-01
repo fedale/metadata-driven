@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 namespace App\Module\User\UI\Controller;
 
+use App\Module\Preference\Contract\FormatsInterface;
 use App\Module\Preference\Contract\Preference;
 use App\Module\Preference\Contract\PreferenceChoicesInterface;
 use App\Module\Preference\Contract\PreferenceLevel;
@@ -73,6 +74,7 @@ final class AccountController extends AbstractController
         private readonly AccountDeletion $deletion,
         private readonly PreferencesInterface $preferences,
         private readonly PreferenceChoicesInterface $choices,
+        private readonly FormatsInterface $formats,
     ) {
     }
 
@@ -159,6 +161,30 @@ final class AccountController extends AbstractController
             return $this->saved($request, 'account.language_saved');
         }
 
+        // The formats: a select each, the first choice inheriting; saved, the page comes back
+        // with them (autosave's reload).
+        $builder = $this->forms->createNamedBuilder('formats', FormType::class, array_map(static fn (?string $value): string => $value ?? '', $profile->formats));
+        foreach (Preference::formats() as $preference) {
+            $builder->add($preference->value, ChoiceType::class, [
+                'label' => 'preference.'.$preference->value,
+                'help' => 'preference.'.$preference->value.'_help',
+                'choices' => $this->choices->choices($preference, PreferenceLevel::Account),
+                'choice_translation_domain' => false,
+                'placeholder' => false,
+                'required' => false,
+            ]);
+        }
+        $formatsForm = $builder->getForm()->handleRequest($request);
+        if ($formatsForm->isSubmitted() && $formatsForm->isValid()) {
+            $formats = [];
+            foreach (Preference::formats() as $preference) {
+                $formats[$preference->value] = self::nullable($formatsForm, $preference->value);
+            }
+            $this->users->changeFormats($email, $formats);
+
+            return $this->saved($request, 'account.formats_saved');
+        }
+
         $password = $this->forms->createNamedBuilder('password', FormType::class)
             ->add('current', PasswordType::class, ['label' => 'account.current_password'])
             ->add('new', RepeatedType::class, [
@@ -187,12 +213,15 @@ final class AccountController extends AbstractController
             'notifications_form' => $notifications->createView(),
             'appearance_form' => $appearance->createView(),
             'language_form' => $language->createView(),
+            'formats_form' => $formatsForm->createView(),
+            // The time zone of this device, offered when it is not the one in use.
+            'device_timezone' => $this->deviceTimezone($request),
             // What the theme's first choice gives, drawn in its card and applied when it is picked.
             'inherited_theme' => $this->preferences->inheritedBy(Preference::Theme, PreferenceLevel::Account)->value,
             'password_form' => $password->createView(),
             'sessions' => $this->sessionRows(),
             'two_factor' => $this->twoFactor->status($email),
-        ], new Response(status: ($profileForm->isSubmitted() || $notifications->isSubmitted() || $appearance->isSubmitted() || $language->isSubmitted() || $password->isSubmitted()) ? Response::HTTP_UNPROCESSABLE_ENTITY : Response::HTTP_OK));
+        ], new Response(status: ($profileForm->isSubmitted() || $notifications->isSubmitted() || $appearance->isSubmitted() || $language->isSubmitted() || $formatsForm->isSubmitted() || $password->isSubmitted()) ? Response::HTTP_UNPROCESSABLE_ENTITY : Response::HTTP_OK));
     }
 
     /**
@@ -305,6 +334,25 @@ final class AccountController extends AbstractController
     }
 
     /**
+     * Chooses this device's time zone, the one its browser told (FormatsInterface::TIMEZONE_COOKIE),
+     * from the account page.
+     */
+    #[Route('/account/timezone', name: 'app_account_timezone', methods: ['POST'])]
+    #[IsGranted('IS_AUTHENTICATED')]
+    #[IsCsrfTokenValid('submit', tokenKey: '_token')]
+    public function timezone(Request $request, MessageTranslator $messages): Response
+    {
+        try {
+            $this->users->changeFormats($this->getUser()?->getUserIdentifier() ?? '', ['timezone' => $request->getPayload()->getString('timezone')]);
+            $this->addFlash('success', $this->translator->trans('account.formats_saved'));
+        } catch (UserException $e) {
+            $this->addFlash('error', $messages->trans($e->text));
+        }
+
+        return $this->redirectToRoute('app_account', ['_fragment' => 'formats'], Response::HTTP_SEE_OTHER);
+    }
+
+    /**
      * Saves the theme chosen in the account menu or by the toggle of the top bar: light, dark, auto
      * (the device's), or "" to inherit the workspace's, else the system's. Sent in the background
      * (theme-toggle Stimulus controller), which has switched the page already.
@@ -337,6 +385,16 @@ final class AccountController extends AbstractController
         $this->addFlash('success', $this->translator->trans($message));
 
         return $this->redirectToRoute('app_account', [], Response::HTTP_SEE_OTHER);
+    }
+
+    /**
+     * The time zone the browser told, when it is a real one and not the one the page is in.
+     */
+    private function deviceTimezone(Request $request): ?string
+    {
+        $device = $request->cookies->getString(FormatsInterface::TIMEZONE_COOKIE);
+
+        return \in_array($device, \DateTimeZone::listIdentifiers(), true) && $device !== $this->formats->current()->timezone ? $device : null;
     }
 
     /**

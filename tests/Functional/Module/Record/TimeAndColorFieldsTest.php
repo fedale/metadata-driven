@@ -8,6 +8,8 @@ use App\Module\Metadata\Application\Command\CreateFieldCommand;
 use App\Module\Metadata\Application\Command\CreateObjectCommand;
 use App\Module\Metadata\Application\Handler\CreateFieldHandler;
 use App\Module\Metadata\Application\Handler\CreateObjectHandler;
+use App\Module\Preference\Application\PreferenceSettings;
+use App\Module\Preference\Contract\PreferenceLevel;
 use App\Module\Record\Contract\Dto\RecordInput;
 use App\Module\Record\Contract\RecordFinderInterface;
 use App\Module\Record\Contract\RecordManagerInterface;
@@ -92,8 +94,13 @@ final class TimeAndColorFieldsTest extends WebTestCase
         $records->create(new RecordInput('shop', ['name' => 'Centro', 'opens' => '09:30', 'brand' => '#1f6feb', 'accent' => '#e5534b']));
         $records->create(new RecordInput('shop', ['name' => 'Late', 'opens' => '12:30', 'brand' => '#222222']));
 
+        // The times in the user's format: the language's (English: 12 hours), or the one chosen.
         $crawler = $this->client->request('GET', '/o/shop', ['sort' => 'opens']);
         self::assertResponseIsSuccessful();
+        // ICU puts a narrow no-break space before AM and PM.
+        self::assertSame(["7:00\u{202F}AM", "9:30\u{202F}AM", "12:30\u{202F}PM"], $this->cells('opens'));
+        self::getContainer()->get(PreferenceSettings::class)->save(PreferenceLevel::Workspace, ['time_format' => '24h']);
+        $crawler = $this->client->request('GET', '/o/shop', ['sort' => 'opens']);
         self::assertSame(['07:00', '09:30', '12:30'], $this->cells('opens'));
         self::assertSame('time', $crawler->filter('input[name="fedaleForm[opens][from]"]')->attr('type'));
         self::assertCount(1, $crawler->filter('td[data-col-key="accent"] .gv-color-swatch'));

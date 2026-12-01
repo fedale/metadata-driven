@@ -4,4 +4,4 @@
 
 {{ 'invitation.accept'|trans({}, 'email') }}: {{ link }}
 
-{{ 'invitation.expires'|trans({'%date%': expires_at|format_datetime('long', 'short', locale: locale, timezone: 'UTC')}, 'email') }}{% endblock %}
+{{ 'invitation.expires'|trans({'%date%': expires_at|md_datetime(formats), '%zone%': formats.timezone}, 'email') }}{% endblock %}

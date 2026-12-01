@@ -4,7 +4,7 @@
         "Read more about it at https://getcomposer.org/doc/01-basic-usage.md#installing-dependencies",
         "This file is @generated automatically"
     ],
-    "content-hash": "cba669a7c4fcc217a21a1426b68c78fc",
+    "content-hash": "57fb9565b65d358cb47a6a8f01fe24be",
     "packages": [
         {
             "name": "bacon/bacon-qr-code",
@@ -1516,16 +1516,16 @@
         },
         {
             "name": "fedale/gridview-bundle",
-            "version": "v1.11.2",
+            "version": "v1.12.0",
             "source": {
                 "type": "git",
                 "url": "https://github.com/fedale/gridview-bundle.git",
-                "reference": "2d0c28f1f8cd549fc821cd95ab1975f497264e04"
+                "reference": "7c615acd5be73b4d92aeec58d324464cb2dd7611"
             },
             "dist": {
                 "type": "zip",
-                "url": "https://api.github.com/repos/fedale/gridview-bundle/zipball/2d0c28f1f8cd549fc821cd95ab1975f497264e04",
-                "reference": "2d0c28f1f8cd549fc821cd95ab1975f497264e04",
+                "url": "https://api.github.com/repos/fedale/gridview-bundle/zipball/7c615acd5be73b4d92aeec58d324464cb2dd7611",
+                "reference": "7c615acd5be73b4d92aeec58d324464cb2dd7611",
                 "shasum": ""
             },
             "require": {
@@ -1597,9 +1597,9 @@
             ],
             "support": {
                 "issues": "https://github.com/fedale/gridview-bundle/issues",
-                "source": "https://github.com/fedale/gridview-bundle/tree/v1.11.2"
+                "source": "https://github.com/fedale/gridview-bundle/tree/v1.12.0"
             },
-            "time": "2026-11-26T11:19:35+00:00"
+            "time": "2026-12-01T11:58:51+00:00"
         },
         {
             "name": "fedale/metadata-driven-package-format",

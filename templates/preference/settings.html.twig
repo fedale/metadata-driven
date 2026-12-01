@@ -14,27 +14,38 @@
     </div>
     <p class="gv-muted">{{ ('preference.intro.' ~ level)|trans }}</p>
 
-    <section class="md-account__section md-settings-page" id="appearance" aria-labelledby="appearance-title">
-        <h2 id="appearance-title">{{ 'preference.appearance'|trans }}</h2>
-        {{ form_start(form, {attr: {class: 'md-account__card', novalidate: 'novalidate'}}) }}
-            {{ form_errors(form) }}
-            {% for name in ['theme', 'locale'] %}
-                {% set field = form[name] %}
-                <div class="md-setting" id="{{ name }}">
-                    <div class="md-setting__label">
-                        <label class="md-setting__title" for="{{ field.vars.id }}">{{ field.vars.label|trans }}</label>
-                        <p class="md-setting__description">{{ field.vars.help|trans }}</p>
-                    </div>
-                    <div class="md-setting__controls">
-                        {{ form_widget(field) }}
-                        {{ form_errors(field) }}
-                    </div>
+    {# One form, two cards: the appearance, then the formats; one Save, at the end. #}
+    {{ form_start(form, {attr: {class: 'md-settings-page', novalidate: 'novalidate'}}) }}
+        {{ form_errors(form) }}
+        {% for section, names in {
+            appearance: ['theme', 'locale'],
+            formats: ['timezone', 'date_format', 'time_format', 'number_format', 'week_start'],
+        } %}
+            <section class="md-account__section" id="{{ section }}" aria-labelledby="{{ section }}-title">
+                <h2 id="{{ section }}-title">{{ ('preference.' ~ section)|trans }}</h2>
+                {% if section == 'formats' %}<p class="gv-muted">{{ 'preference.formats_intro'|trans }}</p>{% endif %}
+                <div class="md-account__card">
+                    {% for name in names %}
+                        {% set field = form[name] %}
+                        <div class="md-setting" id="{{ name }}">
+                            <div class="md-setting__label">
+                                <label class="md-setting__title" for="{{ field.vars.id }}">{{ field.vars.label|trans }}</label>
+                                <p class="md-setting__description">{{ field.vars.help|trans }}</p>
+                            </div>
+                            <div class="md-setting__controls">
+                                {{ form_widget(field) }}
+                                {{ form_errors(field) }}
+                            </div>
+                        </div>
+                    {% endfor %}
+                    {% if loop.last %}
+                        {{ form_rest(form) }}
+                        <div class="md-account__card-footer">
+                            <button type="submit" class="gv-btn gv-btn-primary">{{ 'preference.save'|trans }}</button>
+                        </div>
+                    {% endif %}
                 </div>
-            {% endfor %}
-            {{ form_rest(form) }}
-            <div class="md-account__card-footer">
-                <button type="submit" class="gv-btn gv-btn-primary">{{ 'preference.save'|trans }}</button>
-            </div>
-        {{ form_end(form) }}
-    </section>
+            </section>
+        {% endfor %}
+    {{ form_end(form) }}
 {% endblock %}

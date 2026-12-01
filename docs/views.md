@@ -181,7 +181,7 @@ so a view never carries code.
 |---|---|---|
 | `truncate` | `length` (1–1000, default 80) | The text cut to `length` characters with "…"; the whole text in the tooltip |
 | `badge` | `tones`: value → `neutral`, `info`, `success`, `warning` or `danger` | A badge (`gv-badge` of fedale/gridview-bundle) with the text shown (a select's label); the tone chosen by the stored value. Dark mode included |
-| `date` | `format` (PHP date format, default `d/m/Y`) | A date, or a date and time, formatted |
+| `date` | `format` (PHP date format, default `d/m/Y`) | A date, or a date and time, formatted: the view's format over the user's [date format](settings.md); a date and time in the user's time zone |
 
 A developer adds a renderer with a class implementing
 `App\Module\Record\UI\Grid\Renderer\CellRendererInterface` (`name()`, `optionErrors()`,

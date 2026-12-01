@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 namespace App\Module\User\UI\Controller;
 
+use App\Module\Preference\Contract\FormatsInterface;
 use App\Module\User\Contract\Exception\UserException;
 use App\Module\User\Contract\UserManagerInterface;
 use App\Shared\Mail\Mail;
@@ -48,6 +49,7 @@ final class PasswordResetController extends AbstractController
         private readonly WorkspaceUrls $urls,
         // config/packages/rate_limiter.yaml
         private readonly RateLimiterFactoryInterface $passwordResetRequestLimiter,
+        private readonly FormatsInterface $formats,
     ) {
     }
 
@@ -69,6 +71,7 @@ final class PasswordResetController extends AbstractController
         }
         $reset = $this->users->requestPasswordReset($email);
         if (null !== $reset) {
+            $locale = $reset->locale ?? $request->getLocale();
             try {
                 $this->mailer->send(new Mail(
                     $reset->email,
@@ -77,8 +80,10 @@ final class PasswordResetController extends AbstractController
                     context: [
                         'link' => $this->link($request, $reset->token),
                         'expires_at' => $reset->expiresAt,
+                        // The account's formats, in the workspace's and the system's.
+                        'formats' => $this->formats->forAccount($reset->formats, $locale),
                     ],
-                    locale: $reset->locale ?? $request->getLocale(),
+                    locale: $locale,
                 ));
             } catch (MailNotSent $e) {
                 // Told to no one asking: the answer stays the same. The operator finds it here.

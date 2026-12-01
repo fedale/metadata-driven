@@ -563,6 +563,7 @@ user:
         wrong_code: "Questo non è il codice che l'app mostra ora: prova il prossimo."
     unknown_locale: '"%locale%" non è una lingua dell''applicazione (%locales%).'
     unknown_theme: '"%theme%" non è un tema dell''applicazione (%themes%).'
+    unknown_format: '"%value%" non è un valore del formato %format%.'
     unreadable_photo: "Questa immagine non si può leggere: invia una foto JPEG, PNG o WebP."
     wrong_password: 'Questa non è la password dell''account.'
 workflow:

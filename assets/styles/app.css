@@ -342,6 +342,8 @@ a:hover { color: var(--gv-color-link-hover); }
 .md-account__section-header { display: flex; flex-wrap: wrap; align-items: baseline; justify-content: space-between; gap: .75rem 1rem; margin-bottom: 1rem; }
 .md-account__section-header h2 { margin-bottom: 0; }
 .md-account__hint { font-size: .8rem; }
+.md-account__subtitle { margin: 1.5rem 0 .75rem; font-size: 1rem; font-weight: 600; }
+.md-account__autosave:not(:empty) { display: block; padding: 0 1.5rem 1rem; }
 /* A card of settings: rows divided by a line, its footer (the form's button) shaded. */
 .md-account__card { background: var(--gv-color-bg); border: 1px solid var(--gv-color-border); border-radius: 12px; }
 .md-account__card-footer { display: flex; justify-content: flex-end; padding: .85rem 1.5rem; background: var(--gv-color-bg-subtle); border-top: 1px solid var(--gv-color-border); border-radius: 0 0 12px 12px; }
@@ -380,7 +382,7 @@ a:hover { color: var(--gv-color-link-hover); }
 .md-theme-card__input:checked ~ .md-theme-card__name { color: var(--gv-color-text); font-weight: 600; }
 .md-theme-card__input:focus-visible + .md-theme-card__preview { outline: 2px solid var(--gv-input-border-focus); outline-offset: 2px; }
 /* The settings of a workspace or of the system: the account page's cards, on a page of their own. */
-.md-settings-page { max-width: 56rem; margin-top: 1.5rem; }
+.md-settings-page { display: grid; gap: 2.5rem; max-width: 56rem; margin-top: 1.5rem; }
 /* The photo: the current one (or the one chosen, photo-picker), its file input hidden behind a
    button, which shows the focus of the input. */
 .md-photo-picker { display: flex; flex-wrap: wrap; align-items: center; gap: .75rem 1rem; }

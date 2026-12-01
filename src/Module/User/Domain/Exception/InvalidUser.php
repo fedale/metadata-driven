@@ -45,6 +45,11 @@ final class InvalidUser extends UserException
         return new self(new Message('user.unknown_theme', '"%theme%" is no theme of the application (%themes%).', ['theme' => $theme, 'themes' => implode(', ', $themes)]));
     }
 
+    public static function unknownFormat(string $format, string $value): self
+    {
+        return new self(new Message('user.unknown_format', '"%value%" is no value of the format %format%.', ['value' => $value, 'format' => $format]));
+    }
+
     public static function unreadablePhoto(): self
     {
         return new self(new Message('user.unreadable_photo', 'This image cannot be read: send a JPEG, PNG or WebP picture.'));

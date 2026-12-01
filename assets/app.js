@@ -26,3 +26,17 @@ document.addEventListener('autocomplete:pre-connect', (event) => {
         return (item) => ('' === term || String(item[labelField] ?? '').toLocaleLowerCase().includes(term) ? 1 : 0);
     };
 });
+
+// The browser's time zone, for the server: the automatic time zone of the dates with a time
+// (docs/settings.md). Written when it is missing or has changed (a trip); the page that first
+// sends it is still shown in UTC, the next ones in it.
+(() => {
+    const zone = Intl.DateTimeFormat().resolvedOptions().timeZone;
+    if (!zone) {
+        return;
+    }
+    const cookie = document.cookie.split('; ').find((part) => part.startsWith('md_tz='));
+    if (cookie !== `md_tz=${encodeURIComponent(zone)}`) {
+        document.cookie = `md_tz=${encodeURIComponent(zone)}; path=/; max-age=${60 * 60 * 24 * 365}; SameSite=Lax`;
+    }
+})();

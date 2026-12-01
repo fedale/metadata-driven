@@ -19,7 +19,7 @@ use Symfony\Component\Console\Style\SymfonyStyle;
  * Sets a preference of the workspace (--workspace, else the default one) or, with --system, of the
  * system; "inherit" clears it. The counterpart of /admin/settings and /console/settings.
  */
-#[AsCommand(name: 'preferences:set', description: 'Set the theme or the language of the workspace, or of the system with --system')]
+#[AsCommand(name: 'preferences:set', description: 'Set a preference (theme, language, a format) of the workspace, or of the system with --system')]
 final class SetPreferenceConsoleCommand
 {
     public function __construct(
@@ -30,8 +30,8 @@ final class SetPreferenceConsoleCommand
 
     public function __invoke(
         SymfonyStyle $io,
-        #[Argument('The preference: theme or locale')] string $preference,
-        #[Argument('A value of it (light, dark; en, it…), auto, or inherit to clear it')] string $value,
+        #[Argument('The preference: theme, locale, timezone, date_format, time_format, number_format or week_start')] string $preference,
+        #[Argument('A value of it (dark, it, Europe/Rome, iso…), auto, or inherit to clear it')] string $value,
         #[Option('Set the system\'s value, the default of every workspace and of the console')] bool $system = false,
     ): int {
         $key = Preference::tryFrom($preference);
@@ -50,7 +50,7 @@ final class SetPreferenceConsoleCommand
         try {
             $this->settings->save($level, [$key->value => $clear ? null : $value]);
         } catch (SettingValidationException $e) {
-            $io->error(\sprintf('"%s" is not a %s: %s (or auto, inherit).', $value, $key->value, implode(', ', $this->preferences->values($key))));
+            $io->error(\sprintf('"%s" is not a %s: %s (or auto, inherit).', $value, $key->value, Preference::Timezone === $key ? 'an IANA time zone, such as Europe/Rome' : implode(', ', $this->preferences->values($key))));
 
             return Command::FAILURE;
         }
