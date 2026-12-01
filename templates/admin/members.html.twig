@@ -33,7 +33,7 @@
                             {{ row.roles is empty ? '—' : row.roles|join(', ') }}
                         {% endif %}
                     </td>
-                    <td>{{ row.member.lastLoginAt ? row.member.lastLoginAt|date('Y-m-d H:i') : '—' }}</td>
+                    <td>{{ row.member.lastLoginAt ? row.member.lastLoginAt|md_datetime : '—' }}</td>
                     <td>
                         {% if row.remove_form %}
                             {{ form_start(row.remove_form, {attr: {'data-turbo-confirm': 'admin.members.remove_confirm'|trans({'%name%': row.member.displayName})}}) }}
@@ -70,7 +70,7 @@
                         <tr>
                             <td>{{ row.invitation.email }}</td>
                             <td>{{ row.invitation.invitedBy }}</td>
-                            <td>{{ row.invitation.expiresAt|date('Y-m-d H:i') }}</td>
+                            <td>{{ row.invitation.expiresAt|md_datetime }}</td>
                             <td>
                                 {{ form_start(row.revoke_form, {attr: {'data-turbo-confirm': 'admin.members.revoke_confirm'|trans({'%email%': row.invitation.email})}}) }}
                                     <button type="submit" class="gv-btn">{{ 'admin.members.revoke'|trans }}</button>

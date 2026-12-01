@@ -106,6 +106,10 @@ account:
     language_help: 'The default one is the workspace''s, else the system''s; the browser''s follows the language of your browser. The menu under your avatar changes it too.'
     save_language: Save
     language_saved: 'Language saved.'
+    save_formats: Save
+    formats_saved: 'Formats saved.'
+    device_timezone: 'This device is in %zone%.'
+    use_device_timezone: 'Use it'
     theme_saved: 'Theme saved.'
     password: Password
     password_intro: 'Your sessions elsewhere, on other devices and other workspaces, end when it changes.'
@@ -1036,6 +1040,20 @@ preference:
     locale_help:
         workspace: 'The language of the pages; the browser''s follows the language of each member''s browser.'
         system: 'The language of the pages; automatic follows the language of each user''s browser.'
+    formats: Formats
+    formats_intro: 'How dates, times and numbers are written: in the grids, on the pages, in the emails.'
+    timezone: Time zone
+    timezone_help: 'The dates with a time are shown in it, and the ones typed are read in it.'
+    timezone.auto: 'This device''s · %zone%'
+    date_format: Date format
+    date_format_help: 'How a day is written.'
+    time_format: Time format
+    time_format_help: 'How a time of day is written.'
+    number_format: Number format
+    number_format_help: 'The separators of the thousands and of the decimals.'
+    week_start: First day of the week
+    week_start_help: 'The first column of the calendars.'
+    from_language: 'From the language · %example%'
     theme.light: Light
     theme.dark: Dark
     theme.auto: Device's

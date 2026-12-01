@@ -19,7 +19,7 @@
                 <tr>
                     <td>{{ row.version.number }}</td>
                     <td>{{ ('admin.workflow.status_' ~ row.version.status.value)|trans }}</td>
-                    <td>{% if row.version.activatedAt %}{{ row.version.activatedAt|date('Y-m-d H:i') }} · {{ row.version.activatedBy }}{% else %}<span class="gv-muted">—</span>{% endif %}</td>
+                    <td>{% if row.version.activatedAt %}{{ row.version.activatedAt|md_datetime }} · {{ row.version.activatedBy }}{% else %}<span class="gv-muted">—</span>{% endif %}</td>
                     <td>
                         {% if row.reuse %}
                             {{ form_start(row.reuse, {attr: {class: 'md-inline-form'}}) }}

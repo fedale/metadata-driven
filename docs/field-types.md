@@ -205,6 +205,10 @@ A postal code is a text with a pattern, not a number: a number would drop the le
 - With time: `"2024-02-29T13:45"` (HTML input), `"2024-02-29 13:45[:00]"` or ISO 8601 with offset.
 - Impossible dates are refused ("2026-02-31" is not rolled over to March).
 - Grid filter: a date range picker (flatpickr); the upper bound includes the whole day.
+- Shown in the user's [date and time formats](settings.md). With time, the value is a moment,
+  stored in UTC: the grid and the form show it in the user's time zone, and a time typed in the
+  form is read in it. Values given without an offset elsewhere (the console, an import, a
+  workflow, a package's seeds) are UTC.
 
 ## `time`
 

@@ -16,7 +16,7 @@ final readonly class Member
         public string $email,
         public string $displayName,
         public ?\DateTimeImmutable $lastLoginAt,
-        /** The language chosen in the profile; null: none chosen. */
+        /** The language chosen in the profile, for its emails; null: none chosen, or the browser's. */
         public ?string $locale = null,
         /** Whether the notifications come by email too. */
         public bool $notifyByEmail = false,

@@ -16,6 +16,12 @@ final readonly class Profile
      */
     public const array THEMES = ['light', 'dark', 'auto'];
 
+    /**
+     * The formats an account chooses (docs/settings.md), the keys of $formats: values of the
+     * Preference module's preferences of the same names.
+     */
+    public const array FORMATS = ['timezone', 'date_format', 'time_format', 'number_format', 'week_start'];
+
     /** The language of an account that wants the browser's, whatever the workspace's or the system's. */
     public const string AUTO_LOCALE = 'auto';
 
@@ -32,6 +38,12 @@ final readonly class Profile
         public ?string $photo = null,
         /** The language, an enabled locale or AUTO_LOCALE; null: inherited from the workspace or the system. */
         public ?string $locale = null,
+        /**
+         * The formats, FORMATS => a value or "auto"; null: inherited.
+         *
+         * @var array<string, string|null>
+         */
+        public array $formats = [],
     ) {
     }
 }

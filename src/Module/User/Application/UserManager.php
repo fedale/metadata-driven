@@ -4,6 +4,8 @@ declare(strict_types=1);
 
 namespace App\Module\User\Application;
 
+use App\Module\Preference\Contract\Preference;
+use App\Module\Preference\Contract\PreferencesInterface;
 use App\Module\User\Application\Photo\AccountPhotos;
 use App\Module\User\Application\Session\RememberMeTokens;
 use App\Module\User\Application\Session\UserSessions;
@@ -60,6 +62,7 @@ final class UserManager implements UserManagerInterface
         private readonly UserSessions $sessions,
         private readonly AccountPhotos $photos,
         private readonly RememberMeTokens $rememberMeTokens,
+        private readonly PreferencesInterface $preferences,
     ) {
     }
 
@@ -120,6 +123,19 @@ final class UserManager implements UserManagerInterface
         $this->users->save($user);
     }
 
+    public function changeFormats(string $email, array $formats): void
+    {
+        foreach ($formats as $format => $value) {
+            $preference = \in_array($format, Profile::FORMATS, true) ? Preference::from($format) : throw InvalidUser::unknownFormat($format, (string) $value);
+            if (null !== $value && PreferencesInterface::AUTO !== $value && !\in_array($value, $this->preferences->values($preference), true)) {
+                throw InvalidUser::unknownFormat($format, $value);
+            }
+        }
+        $user = $this->user($email);
+        ($user->getProfile() ?? new UserProfile(Uuid::v7(), $user))->changeFormats($formats);
+        $this->users->save($user);
+    }
+
     public function chooseNotificationsByEmail(string $email, bool $byEmail): void
     {
         $user = $this->user($email);
@@ -157,7 +173,7 @@ final class UserManager implements UserManagerInterface
                 $row['email'],
                 '' !== $name ? $name : $row['email'],
                 null === $row['last_login_at'] ? null : new \DateTimeImmutable($row['last_login_at']),
-                $row['locale'],
+                self::mailLocale($row['locale']),
                 true === $row['notify_by_email'],
                 $row['is_active'],
                 $row['id'],
@@ -170,7 +186,7 @@ final class UserManager implements UserManagerInterface
     {
         $user = $this->user($email);
 
-        return new Profile($user->getEmail(), $user->getProfile()?->getFirstName(), $user->getProfile()?->getLastName(), $user->getProfile()?->notifiesByEmail() ?? false, $user->getTheme(), $user->getId()->toRfc4122(), $user->getPhoto(), $user->getLocale());
+        return new Profile($user->getEmail(), $user->getProfile()?->getFirstName(), $user->getProfile()?->getLastName(), $user->getProfile()?->notifiesByEmail() ?? false, $user->getTheme(), $user->getId()->toRfc4122(), $user->getPhoto(), $user->getLocale(), $user->getFormats());
     }
 
     public function changePhoto(string $email, string $path): void
@@ -239,7 +255,7 @@ final class UserManager implements UserManagerInterface
         $expiresAt = $now->modify(self::PASSWORD_RESET_LIFETIME);
         $this->passwordResets->replace($user->getId(), hash('sha256', $token), $now, $expiresAt);
 
-        return new PasswordReset($user->getEmail(), $token, $expiresAt, $user->getLocale());
+        return new PasswordReset($user->getEmail(), $token, $expiresAt, self::mailLocale($user->getLocale()), $user->getFormats());
     }
 
     public function openPasswordReset(string $token): ?string
@@ -400,6 +416,15 @@ final class UserManager implements UserManagerInterface
         } catch (InvalidUser) {
             return null;
         }
+    }
+
+    /**
+     * The language of the emails to an account: the one it chose; null (the sender's choice) when
+     * it inherits, or wants its browser's, which an email has not.
+     */
+    private static function mailLocale(?string $locale): ?string
+    {
+        return Profile::AUTO_LOCALE === $locale ? null : $locale;
     }
 
     private function user(string $email): User

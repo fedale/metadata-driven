@@ -50,7 +50,7 @@ symfony console <command> --help        # the same reference, from the command i
 | [`notifications:gc`](#notificationsgc) | Delete the notifications older than the days they are kept |
 | [`workspace:create`](#workspacecreate), [`workspace:list`](#workspacelist), [`workspace:rename`](#workspacerename), [`workspace:suspend`, `workspace:resume`](#workspacesuspend-workspaceresume), [`workspace:delete`](#workspacedelete), [`workspace:plan`](#workspaceplan), [`workspace:run`](#workspacerun) | Create, list, rename, suspend, resume and delete workspaces, put one on a plan; run a command for several of them |
 | [`workspace:files:move`](#workspacefilesmove) | Move the files stored before workspaces had directories into their workspace's directory, once |
-| [`preferences:show`, `preferences:set`](#preferencesshow-preferencesset) | Show or set the theme and the language of a workspace, or of the system with `--system` |
+| [`preferences:show`, `preferences:set`](#preferencesshow-preferencesset) | Show or set the theme, the language and the formats of a workspace, or of the system with `--system` |
 | `system:admin` | List, grant or revoke the system admins who may enter the system console — see [Workspaces](workspaces.md#the-system-console) |
 | `system:package:repo` | List, add or remove the package indexes offered to every workspace — see [Packages](packages.md#publishing-and-downloading) |
 | `user:create` | Create a user who can sign in, a member of the command's workspace — see [Users and permissions](access.md#usercreate) |
@@ -994,8 +994,9 @@ preferences:show
 preferences:set [--system] <preference> <value>
 ```
 
-The theme (`theme`: `light`, `dark`) and the language (`locale`: an enabled locale) of the
-command's workspace (`--workspace`, else the default one), or with `--system` of the system: the
+The theme (`theme`: `light`, `dark`), the language (`locale`: an enabled locale) and the formats
+(`timezone`: an IANA zone; `date_format`, `time_format`, `number_format`, `week_start`: see
+[the settings](settings.md#the-settings)) of the command's workspace (`--workspace`, else the default one), or with `--system` of the system: the
 default of every workspace that chooses none, and of the console (see [Settings](settings.md)).
 `auto` chooses the device's theme or the browser's language, even where the system chose one;
 `inherit` clears the workspace's value (the system's then applies). At the system's level `auto`

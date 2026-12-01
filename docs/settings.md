@@ -1,7 +1,7 @@
 # Settings: system, workspace and account
 
-The theme and the language can be chosen at three levels. Each level either chooses a value or
-inherits the one above it:
+The theme, the language and the formats (time zone, date, time, number, first day of the week)
+can be chosen at three levels. Each level either chooses a value or inherits the one above it:
 
 ```
 account (My account)  →  workspace (/admin/settings)  →  system (/console/settings)  →  automatic
@@ -13,8 +13,9 @@ account (My account)  →  workspace (/admin/settings)  →  system (/console/se
   page, the forgotten password). Changed on `/admin/settings` by whoever holds `admin.settings`.
 - **System**: the default for every workspace that chooses nothing, and for the
   [console](workspaces.md#the-system-console). Changed on `/console/settings` by the system admins.
-- **Automatic**: nobody chose. The theme follows the device's light or dark setting, and the
-  language is the best match of the browser's languages (see [Languages](i18n.md#languages-of-the-users)).
+- **Automatic**: nobody chose. The theme follows the device's light or dark setting, the language
+  is the best match of the browser's languages (see [Languages](i18n.md#languages-of-the-users)),
+  the time zone is the browser's, and the formats follow the language.
 
 Any level can also choose **automatic** explicitly. For example, a workspace can go back to the
 device's theme even though the system forces a dark one, and an account can do the same even
@@ -31,20 +32,61 @@ theme.
 |---|---|---|
 | Theme | Light, Dark | The device's light or dark setting |
 | Language | One of the enabled languages (`en`, `it`) | The browser's language, else English |
+| Time zone | Any IANA time zone (`Europe/Rome`) | The browser's, else UTC (see below) |
+| Date format | `medium` (12 Mar 2024), `dmy` (12/03/2024), `mdy` (03/12/2024), `dmy_dot` (12.03.2024), `iso` (2024-03-12) | The language's short date: 12/03/2024 in Italian, 3/12/2024 in English |
+| Time format | `24h` (14:30), `12h` (2:30 PM) | The language's: 14:30 in Italian, 2:30 PM in English |
+| Number format | `comma_dot` (1,234.56), `dot_comma` (1.234,56), `space_comma` (1 234,56), `apostrophe_dot` (1'234.56), `none_dot` (1234.56) | The language's |
+| First day of the week | `monday`, `sunday`, `saturday` | The language's: Monday in Italian, Sunday in English |
+
+### Where the formats apply
+
+- **The record grids**: the dates, the times, the dates with a time and the numbers of the cells
+  (and of the virtual columns that show them); the date filter's calendar, in the date format and
+  starting on the first day of the week. A view's `date` renderer keeps the `format` the view
+  gives it (see [Views](views.md)).
+- **The record forms**: a date with a time is shown and typed in the time zone. The date inputs
+  themselves are the browser's, drawn in its own language whatever the date format.
+- **The pages**: the members, the invitations, the packages, the workflows and their runs, the
+  imports, the notifications, the sessions and the second factor of the account page.
+- **The emails** of a password reset (the account's formats) and of an invitation (the
+  workspace's or the system's: the invited may have no account yet): the expiry, with its time
+  zone named.
+
+The CSV export follows the grid as it is shown, as before. The CSV import, the workflows, the
+webhooks and the packages keep reading and writing ISO dates in UTC.
+
+### Time zones
+
+A date with a time is a moment, stored in UTC (`TIMESTAMPTZ`). It is shown in the time zone, and
+one typed in a form is read in it: 10:00 typed in Rome is stored as 09:00 UTC in winter. A day (a
+date without a time) and a time of day have no time zone: they are shown as they are.
+
+Automatic means the browser's time zone. The pages tell it to the server in the `md_tz` cookie, so
+the first page a new browser opens is still in UTC. Where there is no browser (an email), automatic
+is UTC. On the account page, when the time zone in use is not the device's, **This device is in
+Europe/Rome. Use it** chooses the device's.
+
+The grid's date filter picks days in the time zone too: "from the 13th to the 13th" is the 13th in
+Rome, from 00:00 to 23:59:59 there.
 
 ## The pages
 
-Each select starts with the choice that inherits, and names what it would give:
+Each select starts with the choice that inherits, and names what it would give. Each format shows
+an example of what it writes: **Workspace's · 12/03/2024**, **From the language · 3/12/2024**,
+**1.234,56**; each time zone its offset and name, **(GMT+01:00) Central European Time (Rome)**, in
+the order of the offsets.
 
-- On **My account**, the theme is a row of cards (each one drawn in its theme): **Workspace's ·
-  Dark** (or **System's · …**, or **Default · Device's** when nobody above chose), **Device's**,
-  **Light**, **Dark**. The language is a select with the same kind of first choice. Both save
-  themselves as they change; the page comes back in the language chosen.
-- On **`/admin/settings`**, under **Appearance**: the workspace's theme and language, the first
-  choice being **System's · …** (or **Default · …**), then **Device's** / **Browser's**, then the
-  values. The page is linked as **Settings** in the top bar, for whoever holds `admin.settings`.
-- On **`/console/settings`**: the system's theme and language. Its first choice, **Device's** /
-  **Browser's**, is automatic, since there is nothing above it to inherit.
+- On **My account**, under **Preferences**: the theme is a row of cards (each one drawn in its
+  theme): **Workspace's · Dark** (or **System's · …**, or **Default · Device's** when nobody above
+  chose), **Device's**, **Light**, **Dark**. The language is a select with the same kind of first
+  choice. Then **Formats**, a select per format. They save themselves as they change; the page
+  comes back in the language and the formats chosen.
+- On **`/admin/settings`**: **Appearance** (the workspace's theme and language) and **Formats**,
+  the first choice being **System's · …** (or **Default · …**), then the automatic one, then the
+  values; one **Save**. The page is linked as **Settings** in the top bar, for whoever holds
+  `admin.settings`.
+- On **`/console/settings`**: the same for the system. Its first choice is the automatic one, since
+  there is nothing above it to inherit.
 
 The account menu under the avatar keeps **Light / Dark / Device** and marks the theme in use,
 whether chosen or inherited.
@@ -56,6 +98,8 @@ symfony console preferences:show                          # the default workspac
 symfony console preferences:show --workspace=acme
 symfony console preferences:set theme dark --workspace=acme
 symfony console preferences:set locale it --system        # every workspace that chooses none, and the console
+symfony console preferences:set timezone Europe/Rome --system
+symfony console preferences:set date_format iso --workspace=acme
 symfony console preferences:set theme inherit --workspace=acme   # back to the system's
 ```
 
@@ -63,18 +107,22 @@ See [Console commands](console.md#preferencesshow-preferencesset).
 
 ## Where the values are kept
 
-- The account's are in its profile, in `core.app_user_profile`: `theme` (`light`, `dark`, `auto`)
-  and `locale` (an enabled locale, or `auto`). Null means the account inherits. Accounts that
-  had chosen nothing before these settings existed simply inherit: as long as no workspace and no
-  system value is set, they get what they got before (the device's theme, the browser's language).
+- The account's are in its profile, in `core.app_user_profile`: `theme` (`light`, `dark`, `auto`),
+  `locale` (an enabled locale, or `auto`), `timezone`, `date_format`, `time_format`,
+  `number_format` and `week_start` (a value of the table above, or `auto`). Null means the account
+  inherits. Accounts that had chosen nothing before these settings existed simply inherit: as long
+  as no workspace and no system value is set, they get what they got before (the device's theme,
+  the browser's language).
 - The workspace's and the system's are scoped settings of `fedale/setting-bundle` in
   `core.setting_scoped`: namespace `app.preferences`, scope `global`, with the workspace's number
   as `tenant_id` (0 for the system's). A value that is no longer offered (a language removed from
   `enabled_locales`) is ignored, so the level inherits again.
 
+An account that inherits its language, or wants its browser's, gets its emails in the language of
+whoever sends them (the default language for a notification), as before these settings.
+
 ## Not yet
 
-The plan in [internal/settings-plan.md](internal/settings-plan.md) continues with the formats
-(time zone, date, time, number, first day of the week) at the same three levels, a workspace's
+The plan in [internal/settings-plan.md](internal/settings-plan.md) continues with a workspace's
 branding (colour, logo, pictures of the sign-in page, favicon, a public note), and a page on the
 console to list and change every stored setting of `fedale/setting-bundle`.

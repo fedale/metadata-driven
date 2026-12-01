@@ -17,6 +17,13 @@ final readonly class PasswordReset
         public \DateTimeImmutable $expiresAt,
         /** The language chosen in the account's profile; null: none chosen. */
         public ?string $locale,
+        /**
+         * The formats chosen in the profile (Profile::FORMATS => a value, null: inherited), for the
+         * expiry the email writes.
+         *
+         * @var array<string, string|null>
+         */
+        public array $formats = [],
     ) {
     }
 }

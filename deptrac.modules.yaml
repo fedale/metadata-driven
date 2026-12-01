@@ -174,7 +174,7 @@ deptrac:
     Search: [SearchContract, MetadataContract, FieldTypeContract, Shared]
     SearchContract: [MetadataContract, Shared]
 
-    Record: [RecordContract, MetadataContract, FieldTypeContract, ValidationContract, SearchContract, AccessContract, FileContract, UserContract, NotificationContract, Shared]
+    Record: [RecordContract, MetadataContract, FieldTypeContract, ValidationContract, SearchContract, AccessContract, FileContract, UserContract, NotificationContract, PreferenceContract, Shared]
     RecordContract: [MetadataContract, Shared]
 
     View: [ViewContract, MetadataContract, FieldTypeContract, RecordContract, SearchContract, AccessContract, Shared]
@@ -198,7 +198,7 @@ deptrac:
     Workflow: [WorkflowContract, MetadataContract, RecordContract, AccessContract, PackageContract, UserContract, FieldTypeContract, NotificationContract, Shared]
     WorkflowContract: [Shared]
 
-    Admin: [AdminContract, MetadataContract, FieldTypeContract, SchemaContract, ViewContract, SettingsContract, AccessContract, UserContract, WorkflowContract, Shared]
+    Admin: [AdminContract, MetadataContract, FieldTypeContract, SchemaContract, ViewContract, SettingsContract, AccessContract, UserContract, WorkflowContract, PreferenceContract, Shared]
     AdminContract: [Shared]
 
     Preference: [PreferenceContract, AccessContract, Shared]

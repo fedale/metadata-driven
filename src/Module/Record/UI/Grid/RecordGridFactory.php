@@ -12,6 +12,8 @@ use App\Module\Metadata\Contract\Dto\GridColumnDto;
 use App\Module\Metadata\Contract\Dto\GridViewDto;
 use App\Module\Metadata\Contract\Dto\ObjectDefinitionDto;
 use App\Module\Metadata\Contract\Dto\ViewDefinitionDto;
+use App\Module\Preference\Contract\Dto\Formats;
+use App\Module\Preference\Contract\FormatsInterface;
 use App\Module\Record\Application\Grid\RecordGridSourceInterface;
 use App\Module\Record\Application\RecordLabels;
 use App\Module\Record\Contract\Dto\RecordActionLink;
@@ -69,6 +71,7 @@ final class RecordGridFactory
         private readonly UrlGeneratorInterface $urls,
         private readonly GridRenderers $renderers,
         private readonly FileCell $fileCell,
+        private readonly FormatsInterface $formats,
     ) {
     }
 
@@ -192,10 +195,11 @@ final class RecordGridFactory
                 $field = $object->field($source);
                 $fields[$source] = [$field, $this->fieldTypes->get($field->type)->widget($field->settings)];
             }
-            $text = static function (array $row) use ($column, $fields): string {
+            $formats = $this->formats->current();
+            $text = static function (array $row) use ($column, $fields, $formats): string {
                 return trim((string) preg_replace_callback(
                     ViewDefinitionDto::TOKEN_PATTERN,
-                    static fn (array $token): string => isset($fields[$token[1]]) ? self::text($fields[$token[1]][0], $fields[$token[1]][1], $row) : '',
+                    static fn (array $token): string => isset($fields[$token[1]]) ? self::text($fields[$token[1]][0], $fields[$token[1]][1], $row, $formats) : '',
                     (string) $column->template,
                 ));
             };
@@ -206,7 +210,8 @@ final class RecordGridFactory
         } else {
             $field = $object->field($column->field);
             $widget = $this->fieldTypes->get($field->type)->widget($field->settings);
-            $text = static fn (array $row): string => self::text($field, $widget, $row);
+            $formats = $this->formats->current();
+            $text = static fn (array $row): string => self::text($field, $widget, $row, $formats);
             $config = $this->column($object, $field, $widget)->label($column->label ?? $field->label);
             if (!$column->filter) {
                 $config->filter(false);
@@ -254,7 +259,7 @@ final class RecordGridFactory
      *
      * @param array<mixed> $row
      */
-    private static function text(FieldDefinitionDto $field, Widget $widget, array $row): string
+    private static function text(FieldDefinitionDto $field, Widget $widget, array $row, Formats $formats): string
     {
         $value = $row[$field->name] ?? null;
 
@@ -266,14 +271,42 @@ final class RecordGridFactory
             WidgetKind::Tags === $widget->kind => self::tags($value),
             \is_string($value) && \in_array($widget->kind, [WidgetKind::Country, WidgetKind::Language, WidgetKind::Currency], true) => self::codeName($widget->kind, $value),
             \is_bool($value) => $value ? '✓' : '✗',
-            $value instanceof \DateTimeInterface => $value->format(match ($widget->kind) {
-                WidgetKind::DateTime => 'Y-m-d H:i',
-                WidgetKind::Time => true === ($widget->options['seconds'] ?? false) ? 'H:i:s' : 'H:i',
-                default => 'Y-m-d',
-            }),
+            \in_array($widget->kind, [WidgetKind::Date, WidgetKind::DateTime, WidgetKind::Time], true) => self::when($widget, $value, $formats),
+            \in_array($widget->kind, [WidgetKind::Integer, WidgetKind::Number], true) && is_numeric($value) => $formats->number($value, self::decimals($widget)),
             \is_scalar($value) => (string) $value,
             default => '',
         };
+    }
+
+    /**
+     * A date, a time or a date and time, in the user's formats: a moment (a date and time) in
+     * their time zone, a day or a time of day as it is. A value that is no date is written as it
+     * is.
+     */
+    private static function when(Widget $widget, mixed $value, Formats $formats): string
+    {
+        if (null === $value || '' === $value) {
+            return '';
+        }
+        if (!$value instanceof \DateTimeInterface) {
+            try {
+                $value = new \DateTimeImmutable(\is_scalar($value) ? (string) $value : '');
+            } catch (\Exception) {
+                return \is_scalar($value) ? (string) $value : '';
+            }
+        }
+
+        return match ($widget->kind) {
+            WidgetKind::DateTime => $formats->dateTime($value),
+            WidgetKind::Time => $formats->time($value, true === ($widget->options['seconds'] ?? false)),
+            default => $formats->date($value),
+        };
+    }
+
+    /** The decimals a number field shows: its scale (2 by default), none for an integer. */
+    private static function decimals(Widget $widget): int
+    {
+        return WidgetKind::Integer === $widget->kind ? 0 : (\is_int($widget->options['scale'] ?? null) ? $widget->options['scale'] : 2);
     }
 
     /**
@@ -348,6 +381,12 @@ final class RecordGridFactory
     private function column(ObjectDefinitionDto $object, FieldDefinitionDto $field, Widget $widget): AbstractColumnConfig
     {
         $name = $field->name;
+        // Dates, times and numbers in the user's formats (docs/settings.md); the date filter's
+        // calendar in their date format, starting on their first day of the week.
+        $formats = $this->formats->current();
+        $when = static fn (mixed $value): string => self::when($widget, $value, $formats);
+        $number = static fn (mixed $value): string => is_numeric($value) ? $formats->number($value, self::decimals($widget)) : '';
+        $dateFilter = ['type' => FilterType::Date->value, 'clientOptions' => ['altFormat' => $formats->pickerDateFormat(), 'firstDayOfWeek' => $formats->firstDayOfWeek()]];
 
         return match ($widget->kind) {
             WidgetKind::Text, WidgetKind::Textarea => TextColumn::new($name)->filterText(),
@@ -355,14 +394,11 @@ final class RecordGridFactory
             WidgetKind::Url => UrlColumn::new($name)->filterText(),
             WidgetKind::Tel => TelColumn::new($name)->filterText(),
             WidgetKind::Password => throw new \LogicException(\sprintf('Field "%s" is write-only: it has no grid column.', $name)),
-            WidgetKind::Integer => NumberColumn::new($name)->decimals(0)->filterNumber(),
-            WidgetKind::Number => NumberColumn::new($name)
-                ->decimals(\is_int($widget->options['scale'] ?? null) ? $widget->options['scale'] : 2)
-                ->filterNumber(),
+            WidgetKind::Integer, WidgetKind::Number => NumberColumn::new($name)->decimals(self::decimals($widget))->formatter($number)->filterNumber(),
             WidgetKind::Boolean => BooleanColumn::new($name)->filterBoolean(),
-            WidgetKind::Date => DateColumn::new($name)->filterDate(),
-            WidgetKind::DateTime => DatetimeColumn::new($name)->filterDate(),
-            WidgetKind::Time => TimeColumn::new($name)->pattern(true === ($widget->options['seconds'] ?? false) ? 'H:i:s' : 'H:i')->filterTime(),
+            WidgetKind::Date => DateColumn::new($name)->formatter($when)->filter($dateFilter),
+            WidgetKind::DateTime => DatetimeColumn::new($name)->formatter($when)->filter($dateFilter),
+            WidgetKind::Time => TimeColumn::new($name)->formatter($when)->filterTime(),
             WidgetKind::Color => ColorColumn::new($name)->filterText(),
             // Named in the user's language (a country with its flag); filtered by picking
             // names, not by typing a code. Sorted on the code.

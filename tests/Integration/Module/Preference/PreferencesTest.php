@@ -5,6 +5,7 @@ declare(strict_types=1);
 namespace App\Tests\Integration\Module\Preference;
 
 use App\Module\Preference\Application\PreferenceSettings;
+use App\Module\Preference\Contract\FormatsInterface;
 use App\Module\Preference\Contract\Preference;
 use App\Module\Preference\Contract\PreferenceLevel;
 use App\Module\Preference\Contract\PreferencesInterface;
@@ -54,6 +55,26 @@ final class PreferencesTest extends KernelTestCase
         $this->settings()->save(PreferenceLevel::Workspace, ['theme' => null]);
         self::assertNull($preferences->storedAt(Preference::Theme, PreferenceLevel::Workspace));
         self::assertSame(PreferenceLevel::System, $preferences->resolve(Preference::Theme, null)->level);
+    }
+
+    public function testTheFormatsFollowTheSameChain(): void
+    {
+        $formats = self::getContainer()->get(FormatsInterface::class);
+        self::assertSame(['auto', 'UTC'], [$formats->current()->dateFormat, $formats->current()->timezone]);
+
+        $this->settings()->save(PreferenceLevel::System, ['date_format' => 'iso', 'timezone' => 'Europe/Rome']);
+        $this->settings()->save(PreferenceLevel::Workspace, ['number_format' => 'dot_comma']);
+        $current = $formats->current();
+        self::assertSame(['iso', 'Europe/Rome', 'dot_comma'], [$current->dateFormat, $current->timezone, $current->numberFormat]);
+
+        // An email's recipient: their own choices over the workspace's and the system's.
+        $theirs = $formats->forAccount(['date_format' => 'dmy', 'timezone' => 'auto'], 'it');
+        self::assertSame(['dmy', 'dot_comma', 'it'], [$theirs->dateFormat, $theirs->numberFormat, $theirs->locale]);
+        // Automatic, with no browser to ask: UTC.
+        self::assertSame('UTC', $theirs->timezone);
+
+        self::assertSame(Command::SUCCESS, (new CommandTester((new Application(self::bootKernel()))->find('preferences:set')))->execute(['preference' => 'week_start', 'value' => 'sunday']));
+        self::assertSame(0, $formats->current()->firstDayOfWeek());
     }
 
     public function testRefusesAValueThatIsNoChoice(): void

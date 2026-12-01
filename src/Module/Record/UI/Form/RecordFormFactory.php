@@ -17,6 +17,7 @@ use App\Module\Metadata\Contract\Dto\ManyToManySettings;
 use App\Module\Metadata\Contract\Dto\ObjectDefinitionDto;
 use App\Module\Metadata\Contract\Dto\ServiceFieldDto;
 use App\Module\Metadata\Contract\MetadataRegistryInterface;
+use App\Module\Preference\Contract\FormatsInterface;
 use App\Module\Record\Application\CascadeTargets;
 use App\Module\Record\Contract\Dto\RecordOutput;
 use App\Module\Record\Contract\Exception\RecordValidationFailed;
@@ -62,6 +63,7 @@ final class RecordFormFactory
         private readonly AccessCheckerInterface $access,
         private readonly CascadeTargets $cascadeTargets,
         private readonly ControlBuilder $controls,
+        private readonly FormatsInterface $formats,
     ) {
     }
 
@@ -365,7 +367,10 @@ final class RecordFormFactory
             WidgetKind::Number => ['min' => $min, 'max' => $max, 'scale' => \is_int($widget->options['scale'] ?? null) ? $widget->options['scale'] : 0, 'options' => ['input' => 'string', 'html5' => true]],
             // A required checkbox would have to be checked: "required" only means "not null" here.
             WidgetKind::Boolean => ['required' => false, 'display' => 'switch' === ($widget->options['display'] ?? null) ? BooleanDisplay::Switch : BooleanDisplay::Checkbox],
-            WidgetKind::Date, WidgetKind::DateTime => ['options' => $dates],
+            WidgetKind::Date => ['options' => $dates],
+            // A moment: shown and typed on the user's clock (their time zone), kept in UTC. A day
+            // and a time of day have no zone.
+            WidgetKind::DateTime => ['options' => $dates + ['model_timezone' => 'UTC', 'view_timezone' => $this->formats->current()->timezone]],
             WidgetKind::Time => ['options' => $dates + ['with_seconds' => true === ($widget->options['seconds'] ?? false)]],
             // The browser's colour input always holds a colour: one that may be empty gets
             // gridview's "No color" beside it.

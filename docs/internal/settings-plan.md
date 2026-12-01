@@ -10,6 +10,19 @@ option (it would need the User module); the account menu's **System** button is 
 (`auto`), since "system" is a level now; the workspace's page is linked as **Settings** in the top
 bar. The settings' cache is off in the tests (`when@test`: the tests roll back the database).
 
+Phase 1 (formats) done on branch `settings_formats` on 2026-12-01, waiting for the user's review;
+migration `Version20261201110505` (five columns on `core.app_user_profile`). gridview's date
+filter takes `firstDayOfWeek` in its client options: gridview-bundle 1.12.0, released on
+2026-12-01 and required by the app. Built as planned, with these differences: the
+cells of the grids go through gridview's `formatter` (no `timezone` option needed in gridview);
+the Preference module reads the account's choices through a port of its own Contract,
+`AccountPreferencesInterface`, implemented by User (`SignedInAccountPreferences`); the formats are
+stored as codes (`dmy`, `dot_comma`…), labelled by examples; the CSV export follows the grid as
+shown, as it already did (the plan said ISO); the invitation's email uses the workspace's or the
+system's formats (the invited may have no account), the password reset's the account's; an
+account's `auto` language is sent to the emails as none (the sender's choice), as before phase 0;
+in English, the automatic time format is the 12-hour one (the grids used to write 24 hours).
+
 Asked by the user on 2026-12-01, with three screenshots as references (not as mock-ups to copy):
 
 1. **Branding**, for a workspace only: a project colour, a logo, the sign-in page's foreground and

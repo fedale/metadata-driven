@@ -9,7 +9,7 @@
         <dt>{{ 'admin.workflow.status'|trans }}</dt><dd>{{ ('admin.workflow.run_' ~ run.status)|trans }}{% if run.error %}: {{ run.error|message }}{% endif %}</dd>
         <dt>{{ 'admin.workflow.record'|trans }}</dt><dd><code>{{ run.object }}</code> {{ run.record_id ?? '—' }} · {{ run.action }}, {{ run.timing }}</dd>
         <dt>{{ 'admin.workflow.triggered_by'|trans }}</dt><dd>{{ run.triggered_by ?? '—' }}</dd>
-        <dt>{{ 'admin.workflow.started'|trans }}</dt><dd>{{ run.started_at }} → {{ run.finished_at }}</dd>
+        <dt>{{ 'admin.workflow.started'|trans }}</dt><dd>{{ run.started_at|md_datetime }} → {{ run.finished_at|md_datetime }}</dd>
     </dl>
 
     <h2>{{ 'admin.workflow.steps'|trans }}</h2>

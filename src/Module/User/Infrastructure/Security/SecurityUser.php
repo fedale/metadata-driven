@@ -62,7 +62,17 @@ final class SecurityUser implements UserInterface, PasswordAuthenticatedUserInte
     private int $trustedDeviceVersion = 0;
 
     /**
-     * @param list<string> $assignedRoles
+     * The formats chosen in the profile (Profile::FORMATS => a value, null: inherited). Not
+     * promoted, so that a user kept by a session of before them is unserialized with none. Not
+     * compared.
+     *
+     * @var array<string, string|null>
+     */
+    private array $formats = [];
+
+    /**
+     * @param list<string>               $assignedRoles
+     * @param array<string, string|null> $formats
      */
     public function __construct(
         private readonly string $id,
@@ -78,12 +88,14 @@ final class SecurityUser implements UserInterface, PasswordAuthenticatedUserInte
         #[\SensitiveParameter]
         ?string $totpSecret = null,
         int $trustedDeviceVersion = 0,
+        array $formats = [],
     ) {
         $this->workspaceId = $workspaceId;
         $this->photo = $photo;
         $this->totpEnabled = $totpEnabled;
         $this->totpSecret = $totpSecret;
         $this->trustedDeviceVersion = $trustedDeviceVersion;
+        $this->formats = $formats;
     }
 
     /**
@@ -91,7 +103,7 @@ final class SecurityUser implements UserInterface, PasswordAuthenticatedUserInte
      */
     public static function fromUser(User $user, array $assignedRoles, ?string $workspaceId = null, #[\SensitiveParameter] ?string $totpSecret = null): self
     {
-        return new self($user->getId()->toRfc4122(), $user->getEmail(), $user->getPasswordHash(), $user->getDisplayName(), $assignedRoles, $user->getLocale(), $workspaceId, $user->getTheme(), $user->getPhoto(), $user->isTotpEnabled(), $totpSecret, $user->getTrustedDeviceVersion());
+        return new self($user->getId()->toRfc4122(), $user->getEmail(), $user->getPasswordHash(), $user->getDisplayName(), $assignedRoles, $user->getLocale(), $workspaceId, $user->getTheme(), $user->getPhoto(), $user->isTotpEnabled(), $totpSecret, $user->getTrustedDeviceVersion(), $user->getFormats());
     }
 
     public function isTotpAuthenticationEnabled(): bool
@@ -233,6 +245,11 @@ final class SecurityUser implements UserInterface, PasswordAuthenticatedUserInte
     public function getTheme(): ?string
     {
         return $this->theme;
+    }
+
+    public function getFormats(): array
+    {
+        return $this->formats;
     }
 
     /**
