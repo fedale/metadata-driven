@@ -40,7 +40,7 @@ final class ComputedFields
                 $fields[$field->getName()] = ['type' => $field->getType(), 'settings' => $field->getSettings()];
             }
         }
-        $errors = $this->fieldTypes->computedErrors($name, $type, $settings, $fields);
+        $errors = $this->fieldTypes->computedErrors($object->getName(), $name, $type, $settings, $fields);
         if ([] !== $errors) {
             throw new InvalidFieldSettings($type, $errors);
         }

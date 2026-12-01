@@ -246,8 +246,9 @@ final class DbalSchemaSynchronizer implements SchemaSynchronizerInterface
     public function dropColumn(ObjectDefinitionDto $object, FieldDefinitionDto $field): SchemaPlan
     {
         if (!$field->storesColumn()) {
-            // A field going through a junction object owns no table: the junction keeps its records.
-            if (true === $field->manyToMany()?->goesThrough()) {
+            // A field going through a junction object owns no table: the junction keeps its
+            // records. A rollup owns nothing at all.
+            if (true === $field->manyToMany()?->goesThrough() || null !== $field->rollup()) {
                 return new SchemaPlan($object->name, $this->workspace->dataSchema().'.'.$object->tableName, false, [], []);
             }
             $plan = new SchemaPlan($object->name, $this->workspace->dataSchema().'.'.$object->tableName, false, [

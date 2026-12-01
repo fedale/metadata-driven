@@ -40,7 +40,7 @@ final class GeneratedColumnPlanner
     {
         $columns = [];
         foreach ([...$object->fields, ...$object->archivedFields] as $field) {
-            if ($field->isComputed()) {
+            if ($field->isFormula()) {
                 $columns[] = $field->columnName;
             }
         }
@@ -62,7 +62,7 @@ final class GeneratedColumnPlanner
         $table = $this->table($object);
         $statements = [];
         foreach ($object->fields as $field) {
-            if (!$field->isComputed()) {
+            if (!$field->isFormula()) {
                 continue;
             }
             $column = $this->connection->quoteSingleIdentifier($field->columnName);

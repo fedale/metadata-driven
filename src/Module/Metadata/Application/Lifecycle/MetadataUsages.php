@@ -58,6 +58,9 @@ final class MetadataUsages
         foreach ($this->throughFields($objectName) as [$object, $field]) {
             $usages[] = new Message('metadata.usage.many_to_many_through', 'many-to-many field "%object%.%field%" goes through it', ['object' => $object->name, 'field' => $field->name]);
         }
+        foreach ($this->rollupsReading($objectName, null) as [$object, $field]) {
+            $usages[] = new Message('metadata.usage.rollup', 'rollup "%object%.%field%" reads it', ['object' => $object, 'field' => $field]);
+        }
         foreach ($this->metadata->allForms() as $form) {
             $paths = [];
             foreach (self::nodes($form->root) as $path => $node) {
@@ -93,9 +96,14 @@ final class MetadataUsages
             if ($other->relation()?->dependsOn === $fieldName) {
                 $usages[] = new Message('metadata.usage.cascade_parent', 'relation field "%field%" depends on it (cascade)', ['field' => $other->name]);
             }
-            if (\in_array($fieldName, $this->fieldTypes->computedReferences($other->type, $other->settings), true)) {
-                $usages[] = new Message('metadata.usage.formula', 'formula "%field%" reads it', ['field' => $other->name]);
+            if (\in_array($fieldName, $this->fieldTypes->computedReferences($objectName, $other->type, $other->settings), true)) {
+                $usages[] = null !== $other->rollup()
+                    ? new Message('metadata.usage.rollup', 'rollup "%object%.%field%" reads it', ['object' => $objectName, 'field' => $other->name])
+                    : new Message('metadata.usage.formula', 'formula "%field%" reads it', ['field' => $other->name]);
             }
+        }
+        foreach ($this->rollupsReading($objectName, $fieldName) as [$owner, $field]) {
+            $usages[] = new Message('metadata.usage.rollup', 'rollup "%object%.%field%" reads it', ['object' => $owner, 'field' => $field]);
         }
         foreach ($object->uniqueTogether as $set) {
             if (\in_array($fieldName, $set, true)) {
@@ -187,5 +195,34 @@ final class MetadataUsages
         foreach ($node->sections as $section) {
             yield from self::nodes($section, ('' === $path ? '' : $path.'.').$section->name);
         }
+    }
+
+    /**
+     * The rollups of the other objects reading a field of $objectName (or any of its fields, with
+     * a null field): the ones whose related records are its.
+     *
+     * @return list<array{string, string}> each [object, field]
+     */
+    private function rollupsReading(string $objectName, ?string $fieldName): array
+    {
+        $found = [];
+        foreach ($this->metadata->allObjects() as $other) {
+            if ($other->name === $objectName) {
+                continue;
+            }
+            foreach ($other->fields as $field) {
+                if (null === $field->rollup()) {
+                    continue;
+                }
+                foreach ($this->fieldTypes->computedReferences($other->name, $field->type, $field->settings) as $reference) {
+                    if (null === $fieldName ? str_starts_with($reference, $objectName.'.') : $reference === $objectName.'.'.$fieldName) {
+                        $found[] = [$other->name, $field->name];
+                        break;
+                    }
+                }
+            }
+        }
+
+        return $found;
     }
 }

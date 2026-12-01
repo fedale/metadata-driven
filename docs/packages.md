@@ -123,8 +123,8 @@ it is written in, and offers the v1 and the v2 ones alike.
 ## Seeds
 
 A seed holds records of one object, written when the package is installed: reference data
-(countries, categories) or examples. It holds no value for a [formula](field-types.md#formula):
-the export leaves formulas out, and the install computes them. `metadata:package:export --seed` writes them from the
+(countries, categories) or examples. It holds no value for a [formula](field-types.md#formula)
+or a [rollup](field-types.md#rollup): the export leaves them out, and they are computed there. `metadata:package:export --seed` writes them from the
 records of the instance. To load a CSV file into an object outside packages, use
 [`record:import`](console.md#recordimport). One `Seed` document per object, in `seeds/`:
 

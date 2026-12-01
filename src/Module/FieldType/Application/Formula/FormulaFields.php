@@ -21,6 +21,7 @@ use App\Module\FieldType\Domain\Formula\TypeChecker;
 use App\Module\FieldType\Domain\Type\FormulaFieldType;
 use App\Module\Metadata\Contract\Dto\FieldDefinitionDto;
 use App\Module\Metadata\Contract\Dto\ObjectDefinitionDto;
+use App\Module\Metadata\Contract\Dto\RollupSettings;
 use App\Shared\Message\Message;
 
 /**
@@ -194,7 +195,7 @@ final class FormulaFields implements FormulaSqlInterface
             if (null === $type) {
                 continue;
             }
-            if ($other->isComputed()) {
+            if ($other->isFormula()) {
                 if (!\in_array($name, $this->references($field->settings), true)) {
                     continue;
                 }
@@ -223,6 +224,10 @@ final class FormulaFields implements FormulaSqlInterface
     {
         $types = [];
         foreach ($fields as $name => $field) {
+            // A rollup has no column: computed when read, a formula cannot read it.
+            if (RollupSettings::FIELD_TYPE === $field['type']) {
+                continue;
+            }
             $kind = $this->kindOf($field['type'], $field['settings']);
             if (null !== $kind) {
                 $types[$name] = $kind[0];

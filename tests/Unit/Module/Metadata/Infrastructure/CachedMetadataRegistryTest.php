@@ -177,17 +177,22 @@ final class CachedMetadataRegistryTest extends TestCase
                 return false;
             }
 
-            public function computedErrors(string $name, string $type, array $settings, array $fields): array
+            public function computedErrors(string $objectName, string $name, string $type, array $settings, array $fields): array
             {
                 return [];
             }
 
-            public function computedReferences(string $type, array $settings): array
+            public function computedReferences(string $objectName, string $type, array $settings): array
             {
                 return [];
             }
 
-            public function renameComputedReference(string $type, array $settings, string $old, string $new): array
+            public function renameComputedReference(string $objectName, string $type, array $settings, string $old, string $new): array
+            {
+                return $settings;
+            }
+
+            public function renameComputedObject(string $type, array $settings, string $old, string $new): array
             {
                 return $settings;
             }

@@ -53,7 +53,7 @@ your session only; a file left halfway is deleted after a day.
 
 Some fields are not offered, by the same rules as the record form:
 
-- [formula](field-types.md#formula) fields: computed, never written;
+- [formula](field-types.md#formula) and [rollup](field-types.md#rollup) fields: computed, never written;
 - file fields: a CSV file uploaded alone brings no files. Import them from the console, the
   files next to the CSV file;
 - many-to-many fields going through a junction object: their links are records of the

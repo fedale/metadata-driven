@@ -322,6 +322,10 @@ final class TableDefinitionFactory
     {
         $names = ['indexes' => [], 'constraints' => ['pkey' => $this->identifier($object->tableName.'_pkey')], 'links' => []];
         foreach ($this->allFields($object) as $field) {
+            // A rollup has neither a column nor a table: a subquery when read.
+            if (null !== $field->rollup()) {
+                continue;
+            }
             if (!$field->storesColumn()) {
                 if (!$field->manyToMany()?->goesThrough()) {
                     $names['links'][$field->id] = $this->linkNames($object, $field);

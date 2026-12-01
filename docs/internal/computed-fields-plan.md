@@ -37,6 +37,25 @@ each written where it stands) exceeds 20,000 characters is refused, against form
 other in a diamond; the preview runs in a savepoint, so a failure leaves the caller's transaction
 usable.
 
+Phase 2 (the `rollup` field type) done on branch `rollup_field`, merged into `main` on
+2026-12-01; no migration: the plan is complete. `RollupSettings` (Metadata Contract: `source`, `function`, `field`,
+`where` as lines "<field> <operator> <value>", `returns`, `decimals`), `FieldDefinitionDto::isFormula()`
+and `rollup()` (`isComputed()` covers both; a rollup stores no column); `RollupFieldType`
+(FieldType Domain) and `RollupFields` (FieldType Application: the checks against the metadata, a
+condition's value checked against its field's rules too; the references, the renames; the
+metadata registry reached through a service closure, the registry reading the catalog);
+`FieldTypeCatalogInterface`'s computed methods take the object's name, and `renameComputedObject()`
+is new; `MetadataUsages` refuses to archive what a rollup of another object reads (a field, the
+object); `RenameFieldHandler` and `RenameObjectHandler` rewrite them. `RecordTable::selectList()`
+reads a rollup as a correlated subquery (`valueExpression()` for the grid's sorts and filters),
+`hydrate()` types it. The Schema module leaves rollups out of the link tables (no table, nothing to
+drop or rename). The package format's `rollup` type, released as 2.9.0 and
+required. Differences from the plan: the conditions are lines of text
+(the admin's list editor, the format's `strings`), not `{field, op, value}` maps; a many-to-many
+source is a field of the rollup's own object (its links, through a junction or not); a date field
+with a time cannot be rolled up (dates only); `lifecycle.md`'s line about formulas, written in
+phase 1 under the renames of an object by mistake, moved under the renames of a field.
+
 Chosen by the user on 2026-12-01 from "Proposed next" in [status.md](status.md): the last part of
 "an app in a package" (point 2 (d) of status.md's "Next" list: declarative rules, never code).
 A package that builds an app needs values derived from others: an invoice's total from its

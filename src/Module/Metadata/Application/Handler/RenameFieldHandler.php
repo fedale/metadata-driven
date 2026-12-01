@@ -8,6 +8,7 @@ use App\Module\Metadata\Application\Command\RenameFieldCommand;
 use App\Module\Metadata\Application\Lifecycle\DefinitionRewriter;
 use App\Module\Metadata\Application\Lifecycle\FormRewrites;
 use App\Module\Metadata\Application\View\GridViewCompiler;
+use App\Module\Metadata\Contract\Dto\RollupSettings;
 use App\Module\Metadata\Contract\Dto\TranslationKey;
 use App\Module\Metadata\Contract\Dto\ViewKind;
 use App\Module\Metadata\Contract\Event\FieldDefinitionRenamed;
@@ -91,14 +92,34 @@ final class RenameFieldHandler
                         : new Message('metadata.rewritten.form_view', 'form view "%view%"', ['view' => $view->getName()]);
                 }
             }
-            // The formulas reading it: their text names it.
+            // The computed fields reading it: a formula's text names it, a rollup's settings too.
             foreach ($object->getFields() as $field) {
-                if (\in_array($old, $this->fieldTypes->computedReferences($field->getType(), $field->getSettings()), true)) {
-                    $object->changeFieldSettings($field->getName(), $this->fieldTypes->renameComputedReference($field->getType(), $field->getSettings(), $old, $new));
-                    $rewritten[] = new Message('metadata.rewritten.formula', 'formula "%field%"', ['field' => $field->getName()]);
+                if (\in_array($old, $this->fieldTypes->computedReferences($objectName, $field->getType(), $field->getSettings()), true)) {
+                    $object->changeFieldSettings($field->getName(), $this->fieldTypes->renameComputedReference($objectName, $field->getType(), $field->getSettings(), $old, $new));
+                    $rewritten[] = RollupSettings::FIELD_TYPE === $field->getType()
+                        ? new Message('metadata.rewritten.rollup', 'rollup "%object%.%field%"', ['object' => $objectName, 'field' => $field->getName()])
+                        : new Message('metadata.rewritten.formula', 'formula "%field%"', ['field' => $field->getName()]);
                 }
             }
             $this->objects->save($object);
+            // The rollups of the other objects reading it ("<object>.<field>").
+            foreach ($this->objects->findAll() as $other) {
+                if ($other->getName() === $objectName) {
+                    continue;
+                }
+                $changed = false;
+                foreach ($other->getFields() as $field) {
+                    if (RollupSettings::FIELD_TYPE !== $field->getType() || !\in_array($objectName.'.'.$old, $this->fieldTypes->computedReferences($other->getName(), $field->getType(), $field->getSettings()), true)) {
+                        continue;
+                    }
+                    $other->changeFieldSettings($field->getName(), $this->fieldTypes->renameComputedReference($other->getName(), $field->getType(), $field->getSettings(), $objectName.'.'.$old, $objectName.'.'.$new));
+                    $rewritten[] = new Message('metadata.rewritten.rollup', 'rollup "%object%.%field%"', ['object' => $other->getName(), 'field' => $field->getName()]);
+                    $changed = true;
+                }
+                if ($changed) {
+                    $this->objects->save($other);
+                }
+            }
             $this->translations->moveKeysUnder(array_combine(TranslationKey::fieldPrefixes($objectName, $old), TranslationKey::fieldPrefixes($objectName, $new)));
             $rewritten = [...$rewritten, ...$this->forms->apply(fn (string $source): string => $this->rewriter->formField($source, $objectName, $old, $new))];
             foreach ($this->dependents as $dependent) {
