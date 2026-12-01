@@ -445,8 +445,7 @@ Things that are not obvious from a single file, and that are easy to break.
   records, with conditions, computed when read). Plan in
   [computed-fields-plan.md](computed-fields-plan.md), approved on 2026-12-01 with every
   recommended option, three phases. Phase 0 (the language: parser, type checker, SQL compiler, in
-  FieldType's Domain; nothing visible yet) done on branch `formula_language`, waiting for the
-  user's review.
+  FieldType's Domain; nothing visible yet) merged into `main` on 2026-12-01.
 
 ### Proposed next (2026-11-27, the user has not chosen yet)
 

@@ -1,8 +1,8 @@
 # Plan: computed fields
 
 Status: **approved** on 2026-12-01 with the recommended option of every decision (the first one
-of each, "Decisions" below). Phase 0 (the language) done on branch `formula_language` on
-2026-12-01, waiting for the user's review: `Parser`, `TypeChecker`, `SqlCompiler`, `FormulaColumn`,
+of each, "Decisions" below). Phase 0 (the language) done on branch `formula_language`, merged into
+`main` on 2026-12-01: `Parser`, `TypeChecker`, `SqlCompiler`, `FormulaColumn`,
 `FormulaType`, `FormulaError` and the nodes in FieldType's Domain (`Formula\`), the errors' Italian
 texts under `formula.` in errors.it.yaml; `FormulaTest` (grammar, precedence, errors and their
 positions, types, SQL) and `FormulaSqlTest` (22 formulas in a generated column of PostgreSQL, the
