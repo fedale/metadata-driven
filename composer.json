@@ -13,7 +13,7 @@
         "dragonmantank/cron-expression": "^3.6.1",
         "endroid/qr-code": "^6.1.3",
         "enshrined/svg-sanitize": "^1.1",
-        "fedale/gridview-bundle": "^1.12.0",
+        "fedale/gridview-bundle": "^1.13.0",
         "fedale/metadata-driven-package-format": "^2.9.0",
         "fedale/rbac-bundle": "^1.2.2",
         "fedale/setting-bundle": "^1.2.0",
