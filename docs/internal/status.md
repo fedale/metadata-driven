@@ -467,8 +467,10 @@ The translations are done (see "Other open items"). What is left, from the items
   migration), phase 1 (the table and `/console/log`, migration `Version20261203100000`: run
   `make db` and `make db-test`) merged into `main` on 2026-12-03; phase 2 (the settings, the
   workflows, the refusals, the sign-ins and the `#[SystemCommand]` commands; no migration) on
-  branch `system_admin_log_coverage`, completing the plan. Then
-  [workspace-domains-plan.md](workspace-domains-plan.md).
+  branch `system_admin_log_coverage`, completing the plan, merged into `main`. Then
+  [workspace-domains-plan.md](workspace-domains-plan.md): phase 0 (storage, resolution, the
+  `workspace:domain:*` commands; migration `Version20261203120000`) on branch
+  `workspace_domains`; phases 1 (links) and 2 (the console, TLS, the notice) to follow.
 - `HostWorkspaceUrls`: the scheme and port of a link from `DEFAULT_URI` or
   `framework.trusted_hosts` rather than the request (the user's call).
 - Never tried by hand by the user: the members and roles pages, the invitations, the workflows'

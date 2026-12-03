@@ -4,6 +4,22 @@ Status: **approved** on 2026-12-03 with the recommended option of every decision
 of each, "Decisions" below); it starts once the system admins' log is done
 ([system-admin-log-plan.md](system-admin-log-plan.md)), whose lines it uses.
 
+Phase 0 (storage and resolution) done on branch `workspace_domains`: `core.workspace_domain`
+(migration `Version20261203120000`; run `make db` and `make db-test`); `Workspace::$domain` (the
+verified one, within the grace period) and `Workspaces::byDomain()`; `WorkspaceDomains`,
+`DomainVerifier` (`DnsDomainVerifier`, `FakeDomainVerifier` in the tests), `WorkspaceDomain`,
+`DomainState` and `InvalidDomain` in `App\Shared\Infrastructure\Workspace\Domain`;
+`HostWorkspaceListener` looks a host outside the base host up as a domain, and redirects a
+workspace's subdomain (and the base host, for the default workspace) to its domain;
+`workspace:domain:set|verify|remove` (system commands, in the log) and `workspace:domain:check`
+(cron, exits 1 when a domain has lapsed). One departure from decision 2: only `GET` and `HEAD`
+redirect; the other methods are still served on the subdomain rather than answering 404, so a
+webhook or a form posted to the old address keeps working (a redirect would turn a `POST` into a
+`GET`); and the redirect is a 302, not a 301, and stops while the domain's record is missing
+(within the grace period the domain still answers, the subdomain no longer sends there): it
+carries the links' tokens to a host the installation doesn't control, which a lapsed domain may
+have changed hands, and a browser would keep a 301 after the domain's removal.
+
 ## Goal
 
 A workspace answers on a domain of its own (`crm.acme.com`) as well as on `<slug>.<base host>`.

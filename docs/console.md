@@ -49,7 +49,7 @@ symfony console <command> --help        # the same reference, from the command i
 | [`mail:test`](#mailtest) | Send a test email, to check `MAILER_DSN` and `MAILER_FROM` |
 | [`notifications:gc`](#notificationsgc) | Delete the notifications older than the days they are kept |
 | [`system-log:gc`](#system-loggc) | Delete the lines of the system admins' log older than the days they are kept |
-| [`workspace:create`](#workspacecreate), [`workspace:list`](#workspacelist), [`workspace:rename`](#workspacerename), [`workspace:suspend`, `workspace:resume`](#workspacesuspend-workspaceresume), [`workspace:delete`](#workspacedelete), [`workspace:plan`](#workspaceplan), [`workspace:run`](#workspacerun) | Create, list, rename, suspend, resume and delete workspaces, put one on a plan; run a command for several of them |
+| [`workspace:create`](#workspacecreate), [`workspace:list`](#workspacelist), [`workspace:rename`](#workspacerename), [`workspace:suspend`, `workspace:resume`](#workspacesuspend-workspaceresume), [`workspace:delete`](#workspacedelete), [`workspace:plan`](#workspaceplan), [`workspace:domain:*`](#workspacedomainset-verify-remove-check), [`workspace:run`](#workspacerun) | Create, list, rename, suspend, resume and delete workspaces, put one on a plan, give one a domain of its own; run a command for several of them |
 | [`workspace:files:move`](#workspacefilesmove) | Move the files stored before workspaces had directories into their workspace's directory, once |
 | [`preferences:show`, `preferences:set`](#preferencesshow-preferencesset) | Show or set the theme, the language and the formats of a workspace, or of the system with `--system` |
 | [`branding:set`, `branding:clear`](#brandingset-brandingclear) | Set or remove the colour, the note or a file of a workspace's branding |
@@ -1159,6 +1159,22 @@ workspace:plan <slug> [<plan>]
 
 Puts the workspace on a plan of `config/packages/plans.yaml` (see [Plans](workspaces.md#plans)).
 Without one, shows its plan and what it allows.
+
+### `workspace:domain:set`, `verify`, `remove`, `check`
+
+```
+workspace:domain:set <slug> <domain>
+workspace:domain:verify <slug>
+workspace:domain:remove <slug>
+workspace:domain:check
+```
+
+Gives a workspace a domain of its own (see [A domain of its own](workspaces.md#a-domain-of-its-own)).
+`set` prints the TXT record that proves the domain, `_md-verify.<domain>`; setting another domain
+starts over with a new record. `verify` looks the record up and exits with `1` while it isn't
+found. `remove` takes the domain away, and the subdomain answers again. `check` looks every
+workspace's record up again: schedule it daily. It exits with `1` when a domain has stopped
+answering, its record missing for more than 7 days.
 
 ### `workspace:rename`
 

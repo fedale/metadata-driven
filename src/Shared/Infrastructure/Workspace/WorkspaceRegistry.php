@@ -14,7 +14,13 @@ use Doctrine\DBAL\Connection;
  */
 final class WorkspaceRegistry implements Workspaces
 {
-    private const string COLUMNS = 'id, slug, name, number, data_schema, rbac_schema, status, plan';
+    /**
+     * A workspace's columns, with its own domain while it answers: verified, and its TXT record not
+     * missing for longer than the grace period (WorkspaceDomains::GRACE_DAYS).
+     */
+    private const string SELECT = 'SELECT w.id, w.slug, w.name, w.number, w.data_schema, w.rbac_schema, w.status, w.plan, d.domain, d.failing_since IS NOT NULL AS domain_failing'
+        .' FROM core.workspace w LEFT JOIN core.workspace_domain d ON d.workspace_id = w.id AND d.verified_at IS NOT NULL'
+        ." AND (d.failing_since IS NULL OR d.failing_since > now() - INTERVAL '7 days')";
 
     /** What a schema name of the registry may be: it goes into SQL and the search_path unquoted. */
     private const string SCHEMA_NAME = '/^[a-z_][a-z0-9_]{0,62}$/';
@@ -25,14 +31,21 @@ final class WorkspaceRegistry implements Workspaces
 
     public function bySlug(string $slug): ?Workspace
     {
-        $row = $this->connection->fetchAssociative(\sprintf('SELECT %s FROM core.workspace WHERE slug = ?', self::COLUMNS), [$slug]);
+        $row = $this->connection->fetchAssociative(self::SELECT.' WHERE w.slug = ?', [$slug]);
 
         return false === $row ? null : self::workspace($row);
     }
 
     public function byId(string $id): ?Workspace
     {
-        $row = $this->connection->fetchAssociative(\sprintf('SELECT %s FROM core.workspace WHERE id::text = ?', self::COLUMNS), [$id]);
+        $row = $this->connection->fetchAssociative(self::SELECT.' WHERE w.id::text = ?', [$id]);
+
+        return false === $row ? null : self::workspace($row);
+    }
+
+    public function byDomain(string $domain): ?Workspace
+    {
+        $row = $this->connection->fetchAssociative(self::SELECT.' WHERE d.domain = ?', [strtolower(rtrim($domain, '.'))]);
 
         return false === $row ? null : self::workspace($row);
     }
@@ -44,7 +57,7 @@ final class WorkspaceRegistry implements Workspaces
     {
         return array_map(
             self::workspace(...),
-            $this->connection->fetchAllAssociative(\sprintf('SELECT %s FROM core.workspace ORDER BY slug', self::COLUMNS)),
+            $this->connection->fetchAllAssociative(self::SELECT.' ORDER BY w.slug'),
         );
     }
 
@@ -65,6 +78,6 @@ final class WorkspaceRegistry implements Workspaces
             throw new \UnexpectedValueException(\sprintf('The row of workspace "%s" in core.workspace is malformed.', \is_string($slug) ? $slug : '?'));
         }
 
-        return new Workspace($id, $slug, $name, (int) $number, $dataSchema, $rbacSchema, 'active' === $row['status'], \is_string($row['plan'] ?? null) ? $row['plan'] : null);
+        return new Workspace($id, $slug, $name, (int) $number, $dataSchema, $rbacSchema, 'active' === $row['status'], \is_string($row['plan'] ?? null) ? $row['plan'] : null, \is_string($row['domain'] ?? null) ? $row['domain'] : null, true === $row['domain_failing'] || 't' === $row['domain_failing']);
     }
 }

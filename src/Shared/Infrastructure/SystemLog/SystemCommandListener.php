@@ -65,7 +65,8 @@ final class SystemCommandListener
 
     /**
      * A secret's value is masked: an input named like one, and the value of a setting whose
-     * key is (setting:set app.mail_password …).
+     * key or namespace is (setting:set app.mail_password …). Every other value has the
+     * credentials of its URLs masked, the names being only a guess.
      *
      * @param array<string, mixed> $given
      *
@@ -73,11 +74,12 @@ final class SystemCommandListener
      */
     private static function masked(array $given): array
     {
-        $secretKey = \is_string($given['key'] ?? null) && SecretValue::isSecret($given['key']);
+        $settingNames = array_filter([$given['key'] ?? null, $given['namespace'] ?? null], \is_string(...));
+        $secretSetting = SecretValue::isSecret(...$settingNames);
         foreach ($given as $name => $value) {
-            if (SecretValue::isSecret($name) || ($secretKey && 'value' === $name)) {
-                $given[$name] = SecretValue::MASK;
-            }
+            $given[$name] = SecretValue::isSecret(ltrim($name, '-')) || ($secretSetting && 'value' === $name)
+                ? SecretValue::MASK
+                : SecretValue::scrubbed($value);
         }
 
         return $given;

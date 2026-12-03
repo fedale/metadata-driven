@@ -146,6 +146,9 @@ final class WorkspaceLifecycleCommandsTest extends KernelTestCase
             foreach ($slugs as $slug) {
                 $this->process(['workspace:delete', $slug, '--confirm='.$slug], mustSucceed: false);
             }
+            // The processes' commands are system commands: their lines in the system admins' log
+            // are committed too, and the log's own tests count the lines.
+            $this->process(['dbal:run-sql', \sprintf("DELETE FROM core.system_admin_log WHERE details->>'slug' IN ('%s')", implode("', '", $slugs))], mustSucceed: false);
         }
     }
 
