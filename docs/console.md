@@ -48,6 +48,7 @@ symfony console <command> --help        # the same reference, from the command i
 | [`schema:sync`](#schemasync) | Align the record tables with the metadata |
 | [`mail:test`](#mailtest) | Send a test email, to check `MAILER_DSN` and `MAILER_FROM` |
 | [`notifications:gc`](#notificationsgc) | Delete the notifications older than the days they are kept |
+| [`system-log:gc`](#system-loggc) | Delete the lines of the system admins' log older than the days they are kept |
 | [`workspace:create`](#workspacecreate), [`workspace:list`](#workspacelist), [`workspace:rename`](#workspacerename), [`workspace:suspend`, `workspace:resume`](#workspacesuspend-workspaceresume), [`workspace:delete`](#workspacedelete), [`workspace:plan`](#workspaceplan), [`workspace:run`](#workspacerun) | Create, list, rename, suspend, resume and delete workspaces, put one on a plan; run a command for several of them |
 | [`workspace:files:move`](#workspacefilesmove) | Move the files stored before workspaces had directories into their workspace's directory, once |
 | [`preferences:show`, `preferences:set`](#preferencesshow-preferencesset) | Show or set the theme, the language and the formats of a workspace, or of the system with `--system` |
@@ -902,6 +903,27 @@ Run it on a schedule, for every workspace:
 
 ```
 50 3 * * * cd /srv/app && php bin/console workspace:run --all -- notifications:gc --no-interaction
+```
+
+## `system-log:gc`
+
+Delete the lines of the [system admins' log](workspaces.md#the-system-console) older than
+`app.system_log.keep_days` (365 by default) from the database. The rotated files of
+`var/log/system_admin.log` keep their own count. The log is the system's: run it once, not per
+workspace.
+
+```
+system-log:gc [--days=DAYS]
+```
+
+| Option | Meaning |
+|---|---|
+| `--days` | Keep the lines of the last days instead, one at least |
+
+Run it on a schedule:
+
+```
+55 3 * * * cd /srv/app && php bin/console system-log:gc --no-interaction
 ```
 
 ## `user:deactivate`, `user:activate`

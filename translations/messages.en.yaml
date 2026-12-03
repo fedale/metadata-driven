@@ -19,6 +19,20 @@ console:
     indexes: Package indexes
     workflows: Workflows
     settings: Settings
+    log:
+        nav: Log
+        title: System admins' log
+        intro: 'Every change made on the console, with who made it, from where and how it ended. Lines older than a year are deleted.'
+        at: When
+        actor: Who
+        action: Action
+        workspace: Workspace
+        outcome: Outcome
+        details: Details
+        outcome_done: Done
+        outcome_refused: Refused
+        outcome_failed: Failed
+        workspace_link: Its log
     indexes_intro: 'Offered to every workspace, next to its own; no workspace removes them.'
     new: New workspace
     create: Create

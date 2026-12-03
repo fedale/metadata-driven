@@ -18,6 +18,20 @@ console:
     indexes: Indici dei pacchetti
     workflows: Workflow
     settings: Impostazioni
+    log:
+        nav: Log
+        title: Log degli admin di sistema
+        intro: "Ogni modifica fatta dalla console, con chi l'ha fatta, da dove e com'è andata. Le righe più vecchie di un anno vengono cancellate."
+        at: Quando
+        actor: Chi
+        action: Azione
+        workspace: Spazio di lavoro
+        outcome: Esito
+        details: Dettagli
+        outcome_done: Fatto
+        outcome_refused: Rifiutato
+        outcome_failed: Non riuscito
+        workspace_link: Il suo log
     indexes_intro: 'Offerti a tutti gli spazi di lavoro, accanto ai loro; nessuno spazio di lavoro li rimuove.'
     new: Nuovo spazio di lavoro
     create: Crea
