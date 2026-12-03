@@ -203,8 +203,8 @@ final class ConsoleSettingsAdminController extends AbstractController
                 $scope = $existing->scope ?? SettingsAdministration::scope(self::text($form, 'scope'));
                 $this->settings->saveScoped($tenant, $definition->namespace(), $scope, $definition->key(), self::text($form, 'value'));
                 $this->log->record('setting.scoped_saved', subject: ['tenant' => $tenant, 'namespace' => $definition->namespace(), 'key' => $definition->key(), 'scope' => (string) $scope], details: [
-                    'old' => null === $existing ? null : SecretValue::shown($definition->key(), SettingsAdministration::write($existing->value)),
-                    'new' => SecretValue::shown($definition->key(), self::text($form, 'value')),
+                    'old' => null === $existing ? null : SecretValue::shown([$definition->namespace(), $definition->key()], SettingsAdministration::write($existing->value)),
+                    'new' => SecretValue::shown([$definition->namespace(), $definition->key()], self::text($form, 'value')),
                 ]);
                 $this->addFlash('success', $this->translator->trans('setting.saved'));
 
@@ -234,7 +234,7 @@ final class ConsoleSettingsAdminController extends AbstractController
             $existing = $this->settings->scopedSetting($payload->getInt('tenant'), $payload->getString('namespace'), $scope, $payload->getString('key'));
             $this->settings->deleteScoped($payload->getInt('tenant'), $payload->getString('namespace'), $scope, $payload->getString('key'));
             $this->log->record('setting.scoped_deleted', subject: $subject, details: [
-                'old' => null === $existing ? null : SecretValue::shown($payload->getString('key'), SettingsAdministration::write($existing->value)),
+                'old' => null === $existing ? null : SecretValue::shown([$payload->getString('namespace'), $payload->getString('key')], SettingsAdministration::write($existing->value)),
             ]);
             $this->addFlash('success', $this->translator->trans('setting.deleted'));
         } catch (InvalidSetting $e) {
