@@ -117,14 +117,17 @@ symfony console workspace:domain:check                   # every domain, daily (
 2. `workspace:domain:verify` looks it up. Found, the domain answers. DNS changes can take a while
    to spread: try again later if it isn't found yet.
 3. From then on, the workspace's subdomain (`acme.example.com`) redirects `GET` and `HEAD` requests
-   to the domain, with a `301`, so a user has one session and one set of cookies. Other methods
+   to the domain, so a user has one session and one set of cookies. The redirect is temporary
+   (`302`): removing the domain takes effect at once, with no browser holding on to it. Other methods
    are still served on the subdomain, so a webhook or a form posted to the old address keeps
    working.
 
 Run `workspace:domain:check` every day. It looks every record up again. A pending domain whose
 record has been published since starts answering. A verified domain whose record is gone keeps
 answering for 7 days, so a DNS change gone wrong can be fixed before its links break; past that,
-it stops answering and the subdomain serves the workspace again. The command exits with `1` when a
+it stops answering. From the moment its record is found missing, though, the subdomain stops
+redirecting there and serves the workspace itself: the domain may have changed hands, and a
+redirect would hand the new owner the links' tokens (a password reset, an invitation). The command exits with `1` when a
 domain has lapsed, so cron mails you.
 
 ```cron

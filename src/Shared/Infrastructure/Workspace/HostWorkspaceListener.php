@@ -27,9 +27,15 @@ use Symfony\Component\HttpKernel\KernelEvents;
  *
  * A host outside the base host is first looked up as a workspace's own domain (crm.acme.com),
  * which answers only once verified (WorkspaceDomains), and never for the console. A workspace
- * that has one redirects its subdomain there (301), for GET and HEAD: one host, so one session and
- * one set of cookies. The other methods are still served on the subdomain, so that a webhook or a
+ * that has one redirects its subdomain there, for GET and HEAD: one host, so one session and one
+ * set of cookies. The other methods are still served on the subdomain, so that a webhook or a
  * form posted to the old address keeps working (a redirect would turn a POST into a GET).
+ *
+ * The redirect carries the request's path and query, a password reset's or an invitation's token
+ * included, to a host the installation doesn't control: so it is temporary (302), never cached by
+ * a browser past the domain's removal, and it stops as soon as the domain's TXT record is found
+ * missing (the domain may have changed hands), the grace period keeping only the domain itself
+ * answering.
  */
 #[AsEventListener(event: KernelEvents::REQUEST, priority: 40)]
 final class HostWorkspaceListener
@@ -89,8 +95,8 @@ final class HostWorkspaceListener
         if (null === $workspace || !$workspace->active) {
             throw new NotFoundHttpException(\sprintf('No workspace at "%s".', $request->getHost()));
         }
-        if ($ownHost && null !== $workspace->domain && \in_array($request->getMethod(), ['GET', 'HEAD'], true)) {
-            $event->setResponse(new RedirectResponse('https://'.$workspace->domain.$request->getRequestUri(), Response::HTTP_MOVED_PERMANENTLY));
+        if ($ownHost && null !== $workspace->domain && !$workspace->domainFailing && \in_array($request->getMethod(), ['GET', 'HEAD'], true)) {
+            $event->setResponse(new RedirectResponse('https://'.$workspace->domain.$request->getRequestUri(), Response::HTTP_FOUND));
 
             return;
         }

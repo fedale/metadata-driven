@@ -14,7 +14,11 @@ workspace's subdomain (and the base host, for the default workspace) to its doma
 `workspace:domain:set|verify|remove` (system commands, in the log) and `workspace:domain:check`
 (cron, exits 1 when a domain has lapsed). One departure from decision 2: only `GET` and `HEAD`
 redirect; the other methods are still served on the subdomain rather than answering 404, so a
-webhook or a form posted to the old address keeps working (a 301 would turn a `POST` into a `GET`).
+webhook or a form posted to the old address keeps working (a redirect would turn a `POST` into a
+`GET`); and the redirect is a 302, not a 301, and stops while the domain's record is missing
+(within the grace period the domain still answers, the subdomain no longer sends there): it
+carries the links' tokens to a host the installation doesn't control, which a lapsed domain may
+have changed hands, and a browser would keep a 301 after the domain's removal.
 
 ## Goal
 

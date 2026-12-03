@@ -18,7 +18,7 @@ final class WorkspaceRegistry implements Workspaces
      * A workspace's columns, with its own domain while it answers: verified, and its TXT record not
      * missing for longer than the grace period (WorkspaceDomains::GRACE_DAYS).
      */
-    private const string SELECT = 'SELECT w.id, w.slug, w.name, w.number, w.data_schema, w.rbac_schema, w.status, w.plan, d.domain'
+    private const string SELECT = 'SELECT w.id, w.slug, w.name, w.number, w.data_schema, w.rbac_schema, w.status, w.plan, d.domain, d.failing_since IS NOT NULL AS domain_failing'
         .' FROM core.workspace w LEFT JOIN core.workspace_domain d ON d.workspace_id = w.id AND d.verified_at IS NOT NULL'
         ." AND (d.failing_since IS NULL OR d.failing_since > now() - INTERVAL '7 days')";
 
@@ -78,6 +78,6 @@ final class WorkspaceRegistry implements Workspaces
             throw new \UnexpectedValueException(\sprintf('The row of workspace "%s" in core.workspace is malformed.', \is_string($slug) ? $slug : '?'));
         }
 
-        return new Workspace($id, $slug, $name, (int) $number, $dataSchema, $rbacSchema, 'active' === $row['status'], \is_string($row['plan'] ?? null) ? $row['plan'] : null, \is_string($row['domain'] ?? null) ? $row['domain'] : null);
+        return new Workspace($id, $slug, $name, (int) $number, $dataSchema, $rbacSchema, 'active' === $row['status'], \is_string($row['plan'] ?? null) ? $row['plan'] : null, \is_string($row['domain'] ?? null) ? $row['domain'] : null, true === $row['domain_failing'] || 't' === $row['domain_failing']);
     }
 }

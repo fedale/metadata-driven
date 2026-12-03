@@ -55,7 +55,7 @@ final class WorkspaceByDomainTest extends WebTestCase
 
         $this->client->request('GET', '/login?next=%2Fpets', server: ['HTTP_HOST' => 'globex.localhost']);
 
-        self::assertResponseStatusCodeSame(301);
+        self::assertResponseStatusCodeSame(302, 'Temporary: no browser keeps it past the domain\'s removal.');
         self::assertResponseRedirects('https://crm.globex.test/login?next=%2Fpets');
     }
 
@@ -65,7 +65,7 @@ final class WorkspaceByDomainTest extends WebTestCase
 
         $this->client->request('POST', '/login', server: ['HTTP_HOST' => 'globex.localhost']);
 
-        self::assertNotSame(301, $this->client->getResponse()->getStatusCode(), 'A webhook posted to the old address keeps working.');
+        self::assertNotSame(302, $this->client->getResponse()->getStatusCode(), 'A webhook posted to the old address keeps working.');
         self::assertNotSame(404, $this->client->getResponse()->getStatusCode());
     }
 
@@ -76,6 +76,21 @@ final class WorkspaceByDomainTest extends WebTestCase
         $this->client->request('GET', '/console', server: ['HTTP_HOST' => 'crm.globex.test']);
 
         self::assertResponseStatusCodeSame(404);
+    }
+
+    public function testAFailingDomainStillAnswersButNoLongerReceivesTheSubdomain(): void
+    {
+        $workspace = $this->verifiedDomain('crm.globex.test');
+        self::getContainer()->get(Connection::class)->executeStatement(
+            "UPDATE core.workspace_domain SET failing_since = now() - INTERVAL '1 day' WHERE workspace_id = ?",
+            [$workspace->id],
+        );
+
+        $this->client->request('GET', '/login', server: ['HTTP_HOST' => 'globex.localhost']);
+        self::assertResponseIsSuccessful('Its record missing, the domain may have changed hands: no token goes there.');
+
+        $this->client->request('GET', '/login', server: ['HTTP_HOST' => 'crm.globex.test']);
+        self::assertResponseIsSuccessful('Within the grace period, the domain itself still answers.');
     }
 
     public function testADomainLapsedPastTheGracePeriodNoLongerAnswers(): void

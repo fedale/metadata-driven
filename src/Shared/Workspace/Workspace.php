@@ -27,6 +27,11 @@ final readonly class Workspace
         public ?string $plan = null,
         /** Its own domain (crm.acme.com), once verified and while it is; null: <slug>.<base host> only. */
         public ?string $domain = null,
+        /**
+         * Its domain's TXT record missing at the last check, within the grace period: the domain
+         * still answers, but its subdomain no longer redirects there.
+         */
+        public bool $domainFailing = false,
     ) {
     }
 }
