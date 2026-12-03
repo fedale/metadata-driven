@@ -22,6 +22,9 @@ An unknown or suspended workspace answers 404. In development the base host is `
 browsers resolve every `*.localhost` to 127.0.0.1, so `http://acme.localhost:8000` works without
 any DNS.
 
+A workspace can also answer on a domain of its own, `crm.acme.com`: see
+[A domain of its own](#a-domain-of-its-own).
+
 | Setting | Default | What it does |
 |---|---|---|
 | `WORKSPACE_BASE_HOST` | `localhost` | The host the workspaces' hosts end with |
@@ -69,7 +72,9 @@ JSON to `var/log/system_admin.log` too, for your log tool (see
 and new values), what was refused and why, the sign-ins to the console, accepted and refused, and
 the commands that change the system (see
 [Console commands](console.md#the-commands-that-change-the-system-are-logged)). A setting whose
-name says it holds a secret (a password, a token, an API key) is logged as `***`.
+name or namespace says it holds a secret (a password, a token, an API key, a DSN, any `…_key`) is
+logged as `***`, and so are the user name and password of any URL in a logged value
+(`smtp://***@mail.example.com`). The names are a guess: give a secret setting a name that says so.
 
 The console is no workspace: a system admin has no power inside a workspace unless they're a member there,
 with a role. Only system admins sign in there, and only the command line makes system admins. The slug
@@ -92,6 +97,46 @@ symfony console workspace:delete acme              # asks for the slug again; ca
 The slug is lower case letters, digits and dashes. It becomes the first label of the workspace's
 host, so choose it as you would a subdomain. The default workspace can't be deleted. See
 [Console commands](console.md#workspaces) for every option.
+
+## A domain of its own
+
+A workspace can answer on a domain of its own, `crm.acme.com`, as well as on its subdomain. Its
+owner proves the domain is theirs with a DNS TXT record; once it's found, the domain answers and
+the subdomain redirects there.
+
+```bash
+symfony console workspace:domain:set acme crm.acme.com   # prints the TXT record to publish
+symfony console workspace:domain:verify acme             # looks the record up now
+symfony console workspace:domain:remove acme             # its subdomain answers again
+symfony console workspace:domain:check                   # every domain, daily (cron)
+```
+
+1. `workspace:domain:set` prints the record: a `TXT` record named `_md-verify.crm.acme.com`, holding
+   `md-verify=…`. Whoever controls the domain's DNS publishes it, and points the domain at the
+   server (a `CNAME` to the base host, or the server's address).
+2. `workspace:domain:verify` looks it up. Found, the domain answers. DNS changes can take a while
+   to spread: try again later if it isn't found yet.
+3. From then on, the workspace's subdomain (`acme.example.com`) redirects `GET` and `HEAD` requests
+   to the domain, with a `301`, so a user has one session and one set of cookies. Other methods
+   are still served on the subdomain, so a webhook or a form posted to the old address keeps
+   working.
+
+Run `workspace:domain:check` every day. It looks every record up again. A pending domain whose
+record has been published since starts answering. A verified domain whose record is gone keeps
+answering for 7 days, so a DNS change gone wrong can be fixed before its links break; past that,
+it stops answering and the subdomain serves the workspace again. The command exits with `1` when a
+domain has lapsed, so cron mails you.
+
+```cron
+30 4 * * *  cd /srv/metadata-driven && php bin/console workspace:domain:check --quiet
+```
+
+A domain is refused when it's the base host or under it, `localhost`, an IP address, or another
+workspace's. An international domain is stored in its ASCII form (`xn--…`), which needs PHP's
+`intl` extension. A domain never reaches the system console. The commands that change a domain
+are recorded in the system admins' log.
+
+Mail still goes out as `noreply@<base host>`.
 
 ## Plans
 
@@ -201,7 +246,10 @@ never share a stored file. `workspace:delete` deletes the workspace's directory,
 
 - **DNS and TLS.** Point a wildcard record, `*.example.com`, at the server, and serve a wildcard
   certificate: it covers the console's host, `console.example.com`, too. Pass the `Host` header through any proxy. If you set Symfony's
-  `framework.trusted_hosts`, allow the subdomains: `'^(.+\.)?example\.com$'`.
+  `framework.trusted_hosts`, allow the subdomains: `'^(.+\.)?example\.com$'`, and the
+  workspaces' own domains. A workspace's own domain needs a certificate of its own, which the wildcard
+  doesn't cover: add it to the web server once the domain is verified (see
+  [A domain of its own](#a-domain-of-its-own)).
 - **The database role.** Connect the application as an ordinary role that owns the tables, not
   as a superuser. Row-level security, the database's own check that no workspace reads another's
   rows, doesn't apply to superusers or to roles with `BYPASSRLS`. The Docker database of
@@ -252,6 +300,9 @@ never share a stored file. `workspace:delete` deletes the workspace's directory,
 ## Not yet
 
 - A second factor for signing in, system admins included: planned for every user at once.
+- A workspace's own domain on the console's pages, and in its links (emails, invitations, the
+  workspace switcher): they still carry its subdomain, which redirects. Nor an endpoint for
+  the web server to issue a domain's certificate on demand.
 - Signing up, and inviting a user to a workspace.
 - One sign-in for all the workspaces a user belongs to: you sign in to each host.
 - Moving a workspace to a database of its own.

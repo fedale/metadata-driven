@@ -154,6 +154,9 @@ services:
         factory: ['@App\Module\User\Infrastructure\SessionRegistryFactory', 'create']
         arguments: ['%env(SECURITY_SESSION_REGISTRY)%']
 
+    # The workspaces' own domains are proved by a TXT record, looked up in the DNS.
+    App\Shared\Infrastructure\Workspace\Domain\DomainVerifier: '@App\Shared\Infrastructure\Workspace\Domain\DnsDomainVerifier'
+
     # add more service definitions when explicit configuration is needed
     # please note that last definitions always *replace* previous ones
 
@@ -183,6 +186,13 @@ when@test:
             alias: record_files.storage
             public: true
         App\Tests\Support\FakePackageServer:
+            public: true
+        # The tests publish their TXT records here, and resolve nothing.
+        App\Tests\Support\FakeDomainVerifier:
+            public: true
+        App\Shared\Infrastructure\Workspace\Domain\DomainVerifier: '@App\Tests\Support\FakeDomainVerifier'
+        App\Shared\Infrastructure\Workspace\Domain\WorkspaceDomains:
+            autowire: true
             public: true
         # Used by no service yet (workspace:create will): kept for the tests creating workspaces.
         App\Shared\Infrastructure\Workspace\WorkspaceProvisioner:

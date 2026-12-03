@@ -14,6 +14,11 @@ interface Workspaces
     public function byId(string $id): ?Workspace;
 
     /**
+     * The workspace whose own domain this is, verified and answering; null for none.
+     */
+    public function byDomain(string $domain): ?Workspace;
+
+    /**
      * @return list<Workspace> by slug
      */
     public function all(): array;

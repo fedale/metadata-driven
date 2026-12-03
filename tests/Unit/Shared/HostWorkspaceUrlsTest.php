@@ -67,6 +67,11 @@ final class HostWorkspaceUrlsTest extends TestCase
                 return 'acme-id' === $id ? new Workspace('acme-id', 'acme', 'Acme', 2, 'data_acme', 'rbac_acme', true) : null;
             }
 
+            public function byDomain(string $domain): ?Workspace
+            {
+                return null;
+            }
+
             public function all(): array
             {
                 return [];

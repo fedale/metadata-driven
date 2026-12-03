@@ -25,6 +25,8 @@ final readonly class Workspace
         public bool $active,
         /** Its plan (Plans), null for the default one. */
         public ?string $plan = null,
+        /** Its own domain (crm.acme.com), once verified and while it is; null: <slug>.<base host> only. */
+        public ?string $domain = null,
     ) {
     }
 }

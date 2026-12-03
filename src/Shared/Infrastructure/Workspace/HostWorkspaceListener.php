@@ -8,6 +8,7 @@ use App\Shared\Workspace\SystemConsole;
 use Symfony\Component\DependencyInjection\Attribute\Autowire;
 use Symfony\Component\EventDispatcher\Attribute\AsEventListener;
 use Symfony\Component\HttpFoundation\RedirectResponse;
+use Symfony\Component\HttpFoundation\Response;
 use Symfony\Component\HttpKernel\Event\RequestEvent;
 use Symfony\Component\HttpKernel\Exception\NotFoundHttpException;
 use Symfony\Component\HttpKernel\KernelEvents;
@@ -23,6 +24,12 @@ use Symfony\Component\HttpKernel\KernelEvents;
  * The system console, <console label>.<base host>, is no workspace's: its requests run
  * in the system session. Its paths (/console…) answer there only, and the workspaces' paths
  * nowhere else than on a workspace's host.
+ *
+ * A host outside the base host is first looked up as a workspace's own domain (crm.acme.com),
+ * which answers only once verified (WorkspaceDomains), and never for the console. A workspace
+ * that has one redirects its subdomain there (301), for GET and HEAD: one host, so one session and
+ * one set of cookies. The other methods are still served on the subdomain, so that a webhook or a
+ * form posted to the old address keeps working (a redirect would turn a POST into a GET).
  */
 #[AsEventListener(event: KernelEvents::REQUEST, priority: 40)]
 final class HostWorkspaceListener
@@ -72,12 +79,30 @@ final class HostWorkspaceListener
             throw new NotFoundHttpException('The console is on a host of its own.');
         }
 
-        $slug = $this->slug($request->getHost());
-        $workspace = null === $slug ? null : $this->registry->bySlug($slug);
+        $host = strtolower($request->getHost());
+        $ownHost = $this->isOwnHost($host);
+        $workspace = $ownHost ? null : $this->registry->byDomain($host);
+        if (null === $workspace) {
+            $slug = $this->slug($host);
+            $workspace = null === $slug ? null : $this->registry->bySlug($slug);
+        }
         if (null === $workspace || !$workspace->active) {
-            throw new NotFoundHttpException(\sprintf('No workspace at "%s".', $event->getRequest()->getHost()));
+            throw new NotFoundHttpException(\sprintf('No workspace at "%s".', $request->getHost()));
+        }
+        if ($ownHost && null !== $workspace->domain && \in_array($request->getMethod(), ['GET', 'HEAD'], true)) {
+            $event->setResponse(new RedirectResponse('https://'.$workspace->domain.$request->getRequestUri(), Response::HTTP_MOVED_PERMANENTLY));
+
+            return;
         }
         $this->switcher->switchTo($workspace);
+    }
+
+    /** The base host, or a host under it: never a workspace's own domain. */
+    private function isOwnHost(string $host): bool
+    {
+        $baseHost = strtolower($this->baseHost);
+
+        return '' !== $baseHost && ($host === $baseHost || str_ends_with($host, '.'.$baseHost));
     }
 
     private function isConsoleHost(string $host): bool
