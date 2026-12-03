@@ -6,6 +6,7 @@ namespace App\Shared\Infrastructure\Workspace\Console;
 
 use App\Shared\Infrastructure\Workspace\WorkspaceProvisioner;
 use App\Shared\Infrastructure\Workspace\WorkspaceRegistry;
+use App\Shared\SystemLog\SystemCommand;
 use App\Shared\Workspace\Plan;
 use App\Shared\Workspace\Plans;
 use Symfony\Component\Console\Attribute\Argument;
@@ -17,6 +18,7 @@ use Symfony\Component\Console\Style\SymfonyStyle;
  * A workspace's plan (config/packages/plans.yaml): shown, or changed.
  */
 #[AsCommand(name: 'workspace:plan', description: 'Show a workspace\'s plan, or put it on another one')]
+#[SystemCommand]
 final class PlanWorkspaceConsoleCommand
 {
     public function __construct(

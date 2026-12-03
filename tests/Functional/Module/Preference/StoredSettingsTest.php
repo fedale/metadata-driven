@@ -11,6 +11,7 @@ use App\Module\Preference\Contract\PreferenceLevel;
 use App\Module\Preference\Contract\PreferencesInterface;
 use App\Module\User\Contract\UserManagerInterface;
 use App\Shared\Infrastructure\Workspace\WorkspaceSwitcher;
+use App\Tests\Support\ReadsSystemAdminLog;
 use App\Tests\Support\SignsIn;
 use Doctrine\DBAL\Connection;
 use Fedale\SettingBundle\Contract\SettingsManagerInterface;
@@ -25,6 +26,7 @@ use Symfony\Bundle\FrameworkBundle\Test\WebTestCase;
  */
 final class StoredSettingsTest extends WebTestCase
 {
+    use ReadsSystemAdminLog;
     use SignsIn;
 
     private KernelBrowser $client;
@@ -69,6 +71,9 @@ final class StoredSettingsTest extends WebTestCase
         self::assertSelectorTextContains('form[name="setting"]', 'This value is no int.');
         $this->client->submitForm('Save', ['setting[type]' => 'int', 'setting[value]' => '10']);
         self::assertSame(10, $this->settings()->get('general.limits', null, 0));
+        $line = self::systemAdminLine('setting.saved');
+        self::assertSame(['tenant' => 0, 'key' => 'general.limits'], $line->context['subject']);
+        self::assertSame(['old' => '{"users":10,"tags":["a"]}', 'new' => '10', 'active' => true], $line->context['details']);
 
         // Deactivated: kept, not read.
         $crawler = $this->client->request('GET', '/console/settings/stored');
@@ -81,6 +86,7 @@ final class StoredSettingsTest extends WebTestCase
 
         $crawler = $this->client->followRedirect();
         $this->client->submit($crawler->selectButton('Delete')->form());
+        self::assertSame(['old' => '10'], self::systemAdminLine('setting.deleted')->context['details']);
         $this->client->followRedirect();
         self::assertSelectorTextContains('.md-flash--success', 'Setting deleted.');
         self::assertSame('none', $this->settings()->get('general.limits', 'none', 0));

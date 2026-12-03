@@ -8,6 +8,7 @@ use App\Module\Preference\Application\PreferenceSettings;
 use App\Module\Preference\Contract\Preference;
 use App\Module\Preference\Contract\PreferenceLevel;
 use App\Module\Preference\Contract\PreferencesInterface;
+use App\Shared\SystemLog\SystemCommand;
 use Fedale\SettingBundle\Exception\SettingValidationException;
 use Symfony\Component\Console\Attribute\Argument;
 use Symfony\Component\Console\Attribute\AsCommand;
@@ -20,6 +21,7 @@ use Symfony\Component\Console\Style\SymfonyStyle;
  * system; "inherit" clears it. The counterpart of /admin/settings and /console/settings.
  */
 #[AsCommand(name: 'preferences:set', description: 'Set a preference (theme, language, a format) of the workspace, or of the system with --system')]
+#[SystemCommand]
 final class SetPreferenceConsoleCommand
 {
     public function __construct(

@@ -5,6 +5,7 @@ declare(strict_types=1);
 namespace App\Shared\Infrastructure\Workspace\Console;
 
 use App\Shared\Infrastructure\Workspace\WorkspaceProvisioner;
+use App\Shared\SystemLog\SystemCommand;
 use App\Shared\Workspace\Plans;
 use App\Shared\Workspace\WorkspaceCreated;
 use Doctrine\DBAL\Connection;
@@ -29,6 +30,7 @@ use Symfony\Contracts\EventDispatcher\EventDispatcherInterface;
  * A step that fails stops the command; the workspace stays, and the steps left can be run by hand.
  */
 #[AsCommand(name: 'workspace:create', description: 'Create a workspace: its schemas, its permissions, its first admin, a package if asked')]
+#[SystemCommand]
 final class CreateWorkspaceConsoleCommand extends Command
 {
     public function __construct(

@@ -7,6 +7,7 @@ namespace App\Module\Preference\UI\Console;
 use App\Module\Preference\Application\Branding\InvalidBranding;
 use App\Module\Preference\Application\Branding\WorkspaceBranding;
 use App\Module\Preference\Contract\BrandingFile;
+use App\Shared\SystemLog\SystemCommand;
 use Symfony\Component\Console\Attribute\Argument;
 use Symfony\Component\Console\Attribute\AsCommand;
 use Symfony\Component\Console\Command\Command;
@@ -17,6 +18,7 @@ use Symfony\Component\Console\Style\SymfonyStyle;
  * application's own look comes back for it.
  */
 #[AsCommand(name: 'branding:clear', description: 'Remove the colour, the note or a file of the workspace\'s branding')]
+#[SystemCommand]
 final class ClearBrandingConsoleCommand
 {
     public function __construct(private readonly WorkspaceBranding $branding)

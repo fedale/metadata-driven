@@ -7,10 +7,9 @@ namespace App\Tests\Functional\Shared;
 use App\Module\User\Contract\UserManagerInterface;
 use App\Shared\Infrastructure\Workspace\WorkspaceRegistry;
 use App\Shared\Workspace\Workspace;
+use App\Tests\Support\ReadsSystemAdminLog;
 use App\Tests\Support\SignsIn;
 use Doctrine\DBAL\Connection;
-use Monolog\Handler\TestHandler;
-use Monolog\LogRecord;
 use Psr\Cache\CacheItemPoolInterface;
 use Symfony\Bundle\FrameworkBundle\KernelBrowser;
 use Symfony\Bundle\FrameworkBundle\Test\WebTestCase;
@@ -22,6 +21,7 @@ use Symfony\Component\Mime\Email;
  */
 final class SystemConsoleTest extends WebTestCase
 {
+    use ReadsSystemAdminLog;
     use SignsIn;
 
     private KernelBrowser $client;
@@ -206,11 +206,12 @@ final class SystemConsoleTest extends WebTestCase
         $crawler = $this->client->request('GET', '/console/log');
         self::assertResponseIsSuccessful();
         $rows = $crawler->filter('tbody tr')->each(static fn ($row): string => $row->text());
-        self::assertCount(2, $rows);
+        self::assertCount(3, $rows);
         self::assertStringContainsString('workspace.renamed', $rows[0], 'The newest first.');
         self::assertStringContainsString('olga@example.com', $rows[0]);
         self::assertStringContainsString('name: Acme Corp', $rows[0]);
         self::assertStringContainsString('workspace.created', $rows[1]);
+        self::assertStringContainsString('console.signed_in', $rows[2]);
 
         $crawler = $this->client->request('GET', '/console/workspaces/beta');
         $this->client->click($crawler->selectLink('Its log')->link());
@@ -218,6 +219,42 @@ final class SystemConsoleTest extends WebTestCase
         $rows = $this->client->getCrawler()->filter('tbody tr')->each(static fn ($row): string => $row->text());
         self::assertCount(1, $rows);
         self::assertStringContainsString('workspace.created', $rows[0]);
+    }
+
+    public function testRecordsTheSignInsToTheConsoleAcceptedAndRefused(): void
+    {
+        $this->systemAdmin('olga@example.com');
+        $this->client->setServerParameter('HTTP_HOST', 'console.localhost');
+        $this->client->request('GET', '/login');
+        $this->client->submitForm('Sign in', ['email' => 'olga@example.com', 'password' => 'not-the-password']);
+        $refused = self::systemAdminLine('console.signed_in');
+        self::assertSame('refused', $refused->context['outcome']);
+        self::assertSame(['email' => 'olga@example.com'], $refused->context['subject']);
+
+        $this->signInOnTheConsole('olga@example.com');
+        $accepted = self::systemAdminLine('console.signed_in');
+        self::assertSame('done', $accepted->context['outcome']);
+        self::assertSame('olga@example.com', $accepted->context['actor']);
+    }
+
+    public function testRecordsARefusalWithItsReason(): void
+    {
+        $this->signedInSystemAdmin();
+        $this->client->request('GET', '/console/workspaces/default');
+        $this->client->submitForm('Rename', ['rename_workspace[name]' => '   ']);
+
+        $line = self::systemAdminLine('workspace.renamed');
+        self::assertSame('refused', $line->context['outcome']);
+        self::assertSame(['name' => '', 'reason' => 'name_invalid'], $line->context['details']);
+    }
+
+    public function testAWorkspacesSignInIsNotTheSystems(): void
+    {
+        self::createUser('anna@example.com');
+        $this->client->request('GET', '/login', server: ['HTTP_HOST' => 'localhost']);
+        $this->client->submitForm('Sign in', ['email' => 'anna@example.com', 'password' => self::PASSWORD]);
+
+        self::assertSame([], self::systemAdminLines('console.signed_in'));
     }
 
     public function testTheLogIsTheSystemAdminsOnly(): void
@@ -235,15 +272,12 @@ final class SystemConsoleTest extends WebTestCase
      */
     private static function assertSystemAdminLogged(string $action, string $slug, array $details): void
     {
-        $handler = self::getContainer()->get('monolog.handler.system_admin');
-        self::assertInstanceOf(TestHandler::class, $handler);
-        $records = array_values(array_filter($handler->getRecords(), static fn (LogRecord $r): bool => $action === $r->context['action']));
-        self::assertCount(1, $records, \sprintf('One "%s" line in the system admins\' log.', $action));
-        self::assertSame('olga@example.com', $records[0]->context['actor']);
-        $workspace = $records[0]->context['workspace'];
+        $line = self::systemAdminLine($action);
+        self::assertSame('olga@example.com', $line->context['actor']);
+        $workspace = $line->context['workspace'];
         self::assertIsArray($workspace);
         self::assertSame($slug, $workspace['slug']);
-        self::assertSame($details, $records[0]->context['details']);
+        self::assertSame($details, $line->context['details']);
     }
 
     public function testListsThePendingInvitationsAndRevokesOneWithTheRoleItGave(): void

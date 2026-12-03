@@ -107,6 +107,7 @@ abstract class AbstractWorkflowController extends AbstractController
         if ($form->isSubmitted() && $form->isValid()) {
             try {
                 $workflow = $this->manager->create($this->text($form, 'name'), $this->text($form, 'description'), $this->text($form, 'definition'));
+                $this->recorded('created', $workflow);
                 $this->addFlash('success', $this->translator->trans('admin.workflow.created', ['%name%' => $workflow->getName()]));
 
                 return $this->redirectToRoute($this->routes().'edit', ['id' => $workflow->getId()->toRfc4122()], Response::HTTP_SEE_OTHER);
@@ -141,8 +142,10 @@ abstract class AbstractWorkflowController extends AbstractController
                 } else {
                     if (self::clicked($form, 'activate')) {
                         $version = $this->manager->activate($workflow);
+                        $this->recorded('activated', $workflow, ['version' => $version->getNumber()]);
                         $this->addFlash('success', $this->translator->trans('admin.workflow.activated', ['%number%' => $version->getNumber()]));
                     } else {
+                        $this->recorded('draft_saved', $workflow);
                         $this->addFlash('success', $this->translator->trans('admin.workflow.draft_saved'));
                     }
 
@@ -150,6 +153,9 @@ abstract class AbstractWorkflowController extends AbstractController
                 }
             } catch (InvalidWorkflowDefinition $e) {
                 $problems = $this->errors($form, $e);
+                if (self::clicked($form, 'activate')) {
+                    $this->recorded('activated', $workflow, ['problems' => \count($problems)], refused: true);
+                }
             }
         }
 
@@ -178,6 +184,7 @@ abstract class AbstractWorkflowController extends AbstractController
         // Valid: its token checked, as every form that changes something.
         if ($form->isSubmitted() && $form->isValid()) {
             $this->manager->deactivate($workflow);
+            $this->recorded('deactivated', $workflow);
             $this->addFlash('success', $this->translator->trans('admin.workflow.deactivated'));
         }
 
@@ -192,6 +199,7 @@ abstract class AbstractWorkflowController extends AbstractController
         $form = $this->actionForm('delete', $workflow)->handleRequest($request);
         if ($form->isSubmitted() && $form->isValid()) {
             $this->manager->delete($workflow);
+            $this->recorded('deleted', $workflow);
             $this->addFlash('success', $this->translator->trans('admin.workflow.deleted', ['%name%' => $workflow->getName()]));
         }
 
@@ -215,6 +223,7 @@ abstract class AbstractWorkflowController extends AbstractController
             if (\is_int($at) && isset($ordered[$to])) {
                 [$ordered[$at], $ordered[$to]] = [$ordered[$to], $ordered[$at]];
                 $this->manager->reorder(array_values($ordered));
+                $this->recorded('moved', $workflow, ['position' => $to + 1]);
             }
         }
 
@@ -244,6 +253,7 @@ abstract class AbstractWorkflowController extends AbstractController
         $form = $this->reuseForm($version)->handleRequest($request);
         if ($form->isSubmitted() && $form->isValid()) {
             $this->manager->useAsDraft($version);
+            $this->recorded('version_reused', $version->getWorkflow(), ['version' => $version->getNumber()]);
             $this->addFlash('success', $this->translator->trans('admin.workflow.reused', ['%number%' => $version->getNumber()]));
         }
 
@@ -289,6 +299,16 @@ abstract class AbstractWorkflowController extends AbstractController
     abstract protected function isConsole(): bool;
 
     abstract protected function denyUnlessAllowed(): void;
+
+    /**
+     * A change made on a workflow, for a page that keeps a record of them: the console's go to the
+     * system admins' log. Nothing on a workspace's pages, which have no log yet.
+     *
+     * @param array<string, mixed> $details
+     */
+    protected function recorded(string $action, Workflow $workflow, array $details = [], bool $refused = false): void
+    {
+    }
 
     /**
      * A new workflow's definition, to start from.

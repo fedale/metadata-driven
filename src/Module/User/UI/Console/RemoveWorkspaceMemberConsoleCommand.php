@@ -6,6 +6,7 @@ namespace App\Module\User\UI\Console;
 
 use App\Module\User\Contract\Exception\UserException;
 use App\Module\User\Contract\UserManagerInterface;
+use App\Shared\SystemLog\SystemCommand;
 use App\Shared\Workspace\Workspaces;
 use Symfony\Component\Console\Attribute\Argument;
 use Symfony\Component\Console\Attribute\AsCommand;
@@ -17,6 +18,7 @@ use Symfony\Component\Console\Style\SymfonyStyle;
  * at its next request. A workspace command: it runs in the system session.
  */
 #[AsCommand(name: 'workspace:member:remove', description: 'Take a user out of a workspace')]
+#[SystemCommand]
 final class RemoveWorkspaceMemberConsoleCommand
 {
     public function __construct(

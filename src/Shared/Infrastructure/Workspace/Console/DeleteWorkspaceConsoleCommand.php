@@ -6,6 +6,7 @@ namespace App\Shared\Infrastructure\Workspace\Console;
 
 use App\Shared\Infrastructure\Workspace\WorkspaceProvisioner;
 use App\Shared\Infrastructure\Workspace\WorkspaceRegistry;
+use App\Shared\SystemLog\SystemCommand;
 use Symfony\Component\Console\Attribute\Argument;
 use Symfony\Component\Console\Attribute\AsCommand;
 use Symfony\Component\Console\Attribute\Option;
@@ -18,6 +19,7 @@ use Symfony\Component\DependencyInjection\Attribute\Autowire;
  * --confirm, without a terminal). Irreversible: back the database up first.
  */
 #[AsCommand(name: 'workspace:delete', description: 'Delete a workspace with its records, roles and definitions: irreversible')]
+#[SystemCommand]
 final class DeleteWorkspaceConsoleCommand
 {
     public function __construct(

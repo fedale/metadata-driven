@@ -6,6 +6,7 @@ namespace App\Module\User\UI\Console;
 
 use App\Module\User\Contract\Exception\UserException;
 use App\Module\User\Contract\UserManagerInterface;
+use App\Shared\SystemLog\SystemCommand;
 use App\Shared\Workspace\Workspaces;
 use Symfony\Component\Console\Attribute\Argument;
 use Symfony\Component\Console\Attribute\AsCommand;
@@ -17,6 +18,7 @@ use Symfony\Component\Console\Style\SymfonyStyle;
  * workspace named by its argument.
  */
 #[AsCommand(name: 'workspace:member:add', description: 'Let a user sign in to a workspace')]
+#[SystemCommand]
 final class AddWorkspaceMemberConsoleCommand
 {
     public function __construct(

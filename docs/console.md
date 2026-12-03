@@ -67,6 +67,18 @@ symfony console <command> --help        # the same reference, from the command i
 | `access:sync` | Create the permissions of every object, the admin permission and the super admin role — see [Users and permissions](access.md#permissions) |
 | `rbac:*` | Roles, permissions and assignments (`fedale/rbac-bundle`) — see [Users and permissions](access.md#roles) |
 
+## The commands that change the system are logged
+
+A command that changes the system, rather than a workspace's data, is recorded in the
+[system admins' log](workspaces.md#the-system-console), as the console's pages are: the
+`workspace:*` commands that change a workspace, `system:admin`, `user:create`, `user:activate`,
+`user:deactivate`, `user:delete`, `user:2fa:disable`, `workspace:member:add` and `remove`, the
+`setting:*` and `setting:scoped:*` commands that write, `preferences:set`, `branding:set` and
+`clear`, `system:package:repo` and `workspace:files:move`. Each run is one line, `command.<name>`,
+with the arguments and options you typed (a secret's value shown as `***`), the shell's user and
+machine, and its outcome: done, refused (exit code 2, invalid input) or failed. The commands that
+only read, and the routine `*:gc` ones, aren't logged.
+
 ## Which workspace a command works for
 
 Every command takes a global `--workspace=<slug>` option. The application's commands (`metadata:*`,

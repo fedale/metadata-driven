@@ -6,6 +6,7 @@ namespace App\Module\User\UI\Console;
 
 use App\Module\User\Application\Deletion\AccountDeletion;
 use App\Module\User\Contract\Exception\UserException;
+use App\Shared\SystemLog\SystemCommand;
 use Symfony\Component\Console\Attribute\Argument;
 use Symfony\Component\Console\Attribute\AsCommand;
 use Symfony\Component\Console\Attribute\Option;
@@ -18,6 +19,7 @@ use Symfony\Component\Console\Style\SymfonyStyle;
  * of a workspace, the only system admin). Without --force it says what it would do, and does nothing.
  */
 #[AsCommand(name: 'user:delete', description: 'Delete an account for good, in every workspace (--force to do it)')]
+#[SystemCommand]
 final class DeleteUserConsoleCommand
 {
     public function __construct(

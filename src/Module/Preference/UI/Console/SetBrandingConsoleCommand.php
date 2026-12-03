@@ -7,6 +7,7 @@ namespace App\Module\Preference\UI\Console;
 use App\Module\Preference\Application\Branding\InvalidBranding;
 use App\Module\Preference\Application\Branding\WorkspaceBranding;
 use App\Module\Preference\Contract\BrandingFile;
+use App\Shared\SystemLog\SystemCommand;
 use Fedale\SettingBundle\Exception\SettingValidationException;
 use Symfony\Component\Console\Attribute\Argument;
 use Symfony\Component\Console\Attribute\AsCommand;
@@ -18,6 +19,7 @@ use Symfony\Component\Console\Style\SymfonyStyle;
  * note, or one of its files from a path. The counterpart of /admin/settings, "Branding".
  */
 #[AsCommand(name: 'branding:set', description: 'Set the colour, the note or a file (logo, foreground, background, favicon) of the workspace\'s branding')]
+#[SystemCommand]
 final class SetBrandingConsoleCommand
 {
     public function __construct(private readonly WorkspaceBranding $branding)

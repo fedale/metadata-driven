@@ -6,6 +6,7 @@ namespace App\Module\Preference\UI\Console;
 
 use App\Module\Preference\Application\InvalidSetting;
 use App\Module\Preference\Application\SettingsAdministration;
+use App\Shared\SystemLog\SystemCommand;
 use Fedale\SettingBundle\Contract\TenantProviderInterface;
 use Fedale\SettingBundle\Scoped\Scope;
 use Symfony\Component\Console\Attribute\Argument;
@@ -19,6 +20,7 @@ use Symfony\Component\Console\Style\SymfonyStyle;
  * again.
  */
 #[AsCommand(name: 'setting:scoped:delete', description: 'Remove a scoped setting of fedale/setting-bundle')]
+#[SystemCommand]
 final class DeleteScopedSettingConsoleCommand
 {
     public function __construct(

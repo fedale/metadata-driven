@@ -5,6 +5,7 @@ declare(strict_types=1);
 namespace App\Module\Preference\UI\Console;
 
 use App\Module\Preference\Application\SettingsAdministration;
+use App\Shared\SystemLog\SystemCommand;
 use Fedale\SettingBundle\Contract\TenantProviderInterface;
 use Symfony\Component\Console\Attribute\Argument;
 use Symfony\Component\Console\Attribute\AsCommand;
@@ -17,6 +18,7 @@ use Symfony\Component\Console\Style\SymfonyStyle;
  * applies again.
  */
 #[AsCommand(name: 'setting:delete', description: 'Delete a free-form setting of fedale/setting-bundle')]
+#[SystemCommand]
 final class DeleteSettingConsoleCommand
 {
     public function __construct(

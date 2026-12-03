@@ -64,9 +64,12 @@ which address, on which workspace, and how it ended. Read it under **Log**, the 
 filter it by date, by who, by action, by workspace or by outcome, or search it; a workspace's page
 links to its own lines (**Its log**). Each line is kept a year (`system-log:gc`), and written as
 JSON to `var/log/system_admin.log` too, for your log tool (see
-[Running in production](#running-in-production)). For now it covers the workspaces, their members
-and invitations, and the package indexes; the console's settings and workflows, the sign-ins and
-the commands come next.
+[Running in production](#running-in-production)). It covers every change made on the console
+(workspaces, members, invitations, accounts, package indexes, workflows, settings with their old
+and new values), what was refused and why, the sign-ins to the console, accepted and refused, and
+the commands that change the system (see
+[Console commands](console.md#the-commands-that-change-the-system-are-logged)). A setting whose
+name says it holds a secret (a password, a token, an API key) is logged as `***`.
 
 The console is no workspace: a system admin has no power inside a workspace unless they're a member there,
 with a role. Only system admins sign in there, and only the command line makes system admins. The slug

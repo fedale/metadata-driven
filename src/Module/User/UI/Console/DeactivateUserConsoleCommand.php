@@ -6,6 +6,7 @@ namespace App\Module\User\UI\Console;
 
 use App\Module\User\Contract\Exception\UserException;
 use App\Module\User\Contract\UserManagerInterface;
+use App\Shared\SystemLog\SystemCommand;
 use Symfony\Component\Console\Attribute\Argument;
 use Symfony\Component\Console\Attribute\AsCommand;
 use Symfony\Component\Console\Command\Command;
@@ -17,6 +18,7 @@ use Symfony\Component\Console\Style\SymfonyStyle;
  * (user:delete does that): user:activate brings it back.
  */
 #[AsCommand(name: 'user:deactivate', description: 'Stop an account from signing in anywhere; its data stays')]
+#[SystemCommand]
 final class DeactivateUserConsoleCommand
 {
     public function __construct(

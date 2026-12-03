@@ -6,6 +6,7 @@ namespace App\Module\User\UI\Console;
 
 use App\Module\User\Application\TwoFactor\TwoFactorManager;
 use App\Module\User\Contract\Exception\UserException;
+use App\Shared\SystemLog\SystemCommand;
 use Symfony\Component\Console\Attribute\Argument;
 use Symfony\Component\Console\Attribute\AsCommand;
 use Symfony\Component\Console\Command\Command;
@@ -17,6 +18,7 @@ use Symfony\Component\Console\Style\SymfonyStyle;
  * then signs it in, and it can turn 2FA on again.
  */
 #[AsCommand(name: 'user:2fa:disable', description: 'Turn an account\'s two-factor authentication off (a lost phone and backup codes)')]
+#[SystemCommand]
 final class DisableTwoFactorConsoleCommand
 {
     public function __construct(

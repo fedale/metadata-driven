@@ -6,6 +6,7 @@ namespace App\Module\User\UI\Console;
 
 use App\Module\User\Contract\Exception\UserException;
 use App\Module\User\Contract\UserManagerInterface;
+use App\Shared\SystemLog\SystemCommand;
 use Symfony\Component\Console\Attribute\Argument;
 use Symfony\Component\Console\Attribute\AsCommand;
 use Symfony\Component\Console\Command\Command;
@@ -17,6 +18,7 @@ use Symfony\Component\Console\Style\SymfonyStyle;
  * more of them. A system command: it runs as the system.
  */
 #[AsCommand(name: 'system:admin', description: 'List, grant or revoke the system admins who may enter the system console')]
+#[SystemCommand]
 final class SystemAdminConsoleCommand
 {
     public function __construct(

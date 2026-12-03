@@ -5,6 +5,7 @@ declare(strict_types=1);
 namespace App\Module\File\UI\Console;
 
 use App\Module\File\Application\LegacyFileMoverInterface;
+use App\Shared\SystemLog\SystemCommand;
 use League\Flysystem\FilesystemException;
 use Symfony\Component\Console\Attribute\AsCommand;
 use Symfony\Component\Console\Attribute\Option;
@@ -16,6 +17,7 @@ use Symfony\Component\Console\Style\SymfonyStyle;
  * command: it runs as the system, for every workspace. Running it again does nothing.
  */
 #[AsCommand(name: 'workspace:files:move', description: 'Move the files stored before workspaces had directories of their own into their workspace\'s directory')]
+#[SystemCommand]
 final class MoveFilesToWorkspacesConsoleCommand
 {
     public function __construct(

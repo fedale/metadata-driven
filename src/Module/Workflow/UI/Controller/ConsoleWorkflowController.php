@@ -4,8 +4,12 @@ declare(strict_types=1);
 
 namespace App\Module\Workflow\UI\Controller;
 
+use App\Module\Workflow\Domain\Model\Workflow;
+use App\Shared\SystemLog\SystemAdminLog;
+use App\Shared\SystemLog\SystemAdminOutcome;
 use App\Shared\Workspace\SystemConsole;
 use Symfony\Component\Routing\Attribute\Route;
+use Symfony\Contracts\Service\Attribute\Required;
 
 /**
  * The system admin's workflows, on the platform's events, in the system console: the system
@@ -22,6 +26,27 @@ final class ConsoleWorkflowController extends AbstractWorkflowController
             type: install_package             # or assign_role: { email: '{{ $trigger.member.email }}', role: ROLE_CLERK }
             package: fedale/registration
         YAML;
+
+    private SystemAdminLog $log;
+
+    /**
+     * A setter: the parent's constructor is the workspace pages' too, which keep no log.
+     */
+    #[Required]
+    public function setSystemAdminLog(SystemAdminLog $log): void
+    {
+        $this->log = $log;
+    }
+
+    protected function recorded(string $action, Workflow $workflow, array $details = [], bool $refused = false): void
+    {
+        $this->log->record(
+            'workflow.'.$action,
+            subject: ['workflow' => $workflow->getName(), 'id' => $workflow->getId()->toRfc4122()],
+            outcome: $refused ? SystemAdminOutcome::Refused : SystemAdminOutcome::Done,
+            details: $details,
+        );
+    }
 
     protected function routes(): string
     {
