@@ -59,6 +59,13 @@ symfony console system:admin revoke olga@example.com  # their console session en
   `fedale/setting-bundle`, of the system and of every workspace (see
   [Every stored setting](settings.md#every-stored-setting)).
 
+Every change made on the console is recorded in the **system admins' log**: who made it, from
+which address, on which workspace, and how it ended. It's one JSON line per action in
+`var/log/system_admin.log`, a file of its own, rotated every day and kept a year (see
+[Running in production](#running-in-production)). For now it covers the workspaces, their members
+and invitations, and the package indexes; the console's settings and workflows, the sign-ins and
+the commands come next, with a page to read it on the console.
+
 The console is no workspace: a system admin has no power inside a workspace unless they're a member there,
 with a role. Only system admins sign in there, and only the command line makes system admins. The slug
 `console`, and `admin`, `www`, `api`, `mail`, `static`, are reserved: no workspace takes them.
@@ -214,6 +221,11 @@ never share a stored file. `workspace:delete` deletes the workspace's directory,
 - **The workflows' secrets** are encrypted with `WORKFLOW_SECRETS_KEY` (`workflow:secrets:key`),
   one key for the installation, kept as a real secret (the vault, the environment), never in
   `.env`: losing it loses every workspace's secrets; changing it, too.
+- **Logs.** The application logs to `stderr` in production, for a container's log collector;
+  set `LOG_TARGET` to a file path to write there instead. The system admins' log goes to
+  `var/log/system_admin.log` (`system_admin.log-YYYY-MM-DD`, one file a day, the last 366 kept),
+  one JSON object per line: ship it to your log tool, or back it up with the database, since a
+  container's `var/` is gone with the container.
 - **The storages of files** (`RECORD_FILES_DIR`, `ACCOUNT_PHOTOS_DIR`, `BRANDING_DIR`) live outside
   the releases and are backed up with the database (see [Architecture](architecture.md)).
 - **Several web servers** must share the cache of roles and permissions (the `rbac.cache` pool,

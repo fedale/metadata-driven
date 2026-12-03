@@ -9,6 +9,8 @@ use App\Shared\Infrastructure\Workspace\WorkspaceRegistry;
 use App\Shared\Workspace\Workspace;
 use App\Tests\Support\SignsIn;
 use Doctrine\DBAL\Connection;
+use Monolog\Handler\TestHandler;
+use Monolog\LogRecord;
 use Psr\Cache\CacheItemPoolInterface;
 use Symfony\Bundle\FrameworkBundle\KernelBrowser;
 use Symfony\Bundle\FrameworkBundle\Test\WebTestCase;
@@ -178,6 +180,8 @@ final class SystemConsoleTest extends WebTestCase
 
         $this->client->submitForm('Rename', ['rename_workspace[name]' => ' Acme Corp ']);
         self::assertResponseRedirects('/console/workspaces/default', 303);
+        // Read before the next request, which boots a new kernel with an empty log.
+        self::assertSystemAdminLogged('workspace.renamed', 'default', ['name' => 'Acme Corp']);
         $this->client->followRedirect();
         self::assertSame('Acme Corp', $this->workspace('default')->name);
         self::assertSelectorTextContains('h1', 'Acme Corp');
@@ -186,6 +190,22 @@ final class SystemConsoleTest extends WebTestCase
         $this->client->followRedirect();
         self::assertSelectorTextContains('.md-flash--error', '1 to 255 characters');
         self::assertSame('Acme Corp', $this->workspace('default')->name);
+    }
+
+    /**
+     * @param array<string, mixed> $details
+     */
+    private static function assertSystemAdminLogged(string $action, string $slug, array $details): void
+    {
+        $handler = self::getContainer()->get('monolog.handler.system_admin');
+        self::assertInstanceOf(TestHandler::class, $handler);
+        $records = array_values(array_filter($handler->getRecords(), static fn (LogRecord $r): bool => $action === $r->context['action']));
+        self::assertCount(1, $records, \sprintf('One "%s" line in the system admins\' log.', $action));
+        self::assertSame('olga@example.com', $records[0]->context['actor']);
+        $workspace = $records[0]->context['workspace'];
+        self::assertIsArray($workspace);
+        self::assertSame($slug, $workspace['slug']);
+        self::assertSame($details, $records[0]->context['details']);
     }
 
     public function testListsThePendingInvitationsAndRevokesOneWithTheRoleItGave(): void

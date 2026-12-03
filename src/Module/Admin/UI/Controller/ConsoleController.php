@@ -14,6 +14,7 @@ use App\Module\User\Contract\UserManagerInterface;
 use App\Module\Workflow\Contract\WorkflowUsageInterface;
 use App\Shared\Mail\MailNotSent;
 use App\Shared\Message\MessageTranslator;
+use App\Shared\SystemLog\SystemAdminLog;
 use App\Shared\Workspace\Plan;
 use App\Shared\Workspace\Plans;
 use App\Shared\Workspace\Workspace;
@@ -22,7 +23,6 @@ use App\Shared\Workspace\WorkspaceCreated;
 use App\Shared\Workspace\Workspaces;
 use App\Shared\Workspace\WorkspaceSessions;
 use App\Shared\Workspace\WorkspaceUrls;
-use Psr\Log\LoggerInterface;
 use Symfony\Bundle\FrameworkBundle\Controller\AbstractController;
 use Symfony\Component\DependencyInjection\Attribute\Autowire;
 use Symfony\Component\Form\Extension\Core\Type\ChoiceType;
@@ -59,7 +59,7 @@ final class ConsoleController extends AbstractController
         private readonly UserManagerInterface $users,
         private readonly FormFactoryInterface $forms,
         private readonly TranslatorInterface $translator,
-        private readonly LoggerInterface $logger,
+        private readonly SystemAdminLog $log,
         private readonly EventDispatcherInterface $events,
         #[Autowire('%app.workspace.default%')]
         private readonly string $default,
@@ -94,7 +94,7 @@ final class ConsoleController extends AbstractController
             if (isset($workspace)) {
                 // Its permissions and super admin role, as access:sync makes them.
                 $this->sessions->within($workspace, fn () => $this->accessSetup->syncAll());
-                $this->log('created workspace', $workspace);
+                $this->log->record('workspace.created', $workspace);
                 $email = self::text($form, 'admin_email');
                 if ('' !== $email) {
                     $this->inviteAdmin($workspace, $email, $request, $messages);
@@ -170,7 +170,7 @@ final class ConsoleController extends AbstractController
             $name = self::text($form, 'name');
             try {
                 $this->administration->rename($workspace, $name);
-                $this->log(\sprintf('named "%s" workspace', $name), $workspace);
+                $this->log->record('workspace.renamed', $workspace, details: ['name' => $name]);
                 $this->addFlash('success', $this->translator->trans('console.renamed', ['%slug%' => $workspace->slug, '%name%' => $name]));
             } catch (\InvalidArgumentException) {
                 $this->addFlash('error', $this->translator->trans('console.name_invalid'));
@@ -188,7 +188,7 @@ final class ConsoleController extends AbstractController
         if ($form->isSubmitted() && $form->isValid()) {
             $plan = self::text($form, 'plan');
             $this->administration->assignPlan($workspace, $plan);
-            $this->log('put on the plan '.$plan, $workspace);
+            $this->log->record('workspace.plan_changed', $workspace, details: ['plan' => $plan]);
             $this->addFlash('success', $this->translator->trans('console.plan_changed', ['%slug%' => $workspace->slug, '%plan%' => $this->plans->get($plan)->label ?? $plan]));
         }
 
@@ -201,7 +201,7 @@ final class ConsoleController extends AbstractController
         $workspace = $this->workspaceOr404($slug);
         if ($this->isValidSubmission($this->actionForm('status', 'console_workspace_status', $workspace), $request)) {
             $workspace->active ? $this->administration->suspend($workspace) : $this->administration->resume($workspace);
-            $this->log($workspace->active ? 'suspended workspace' : 'resumed workspace', $workspace);
+            $this->log->record($workspace->active ? 'workspace.suspended' : 'workspace.resumed', $workspace);
             $this->addFlash('success', $this->translator->trans($workspace->active ? 'console.suspended' : 'console.resumed', ['%slug%' => $workspace->slug]));
         }
 
@@ -224,7 +224,7 @@ final class ConsoleController extends AbstractController
                 return $this->redirectToRoute('console_workspace_show', ['slug' => $workspace->slug], Response::HTTP_SEE_OTHER);
             }
             $this->administration->delete($workspace);
-            $this->log('deleted workspace', $workspace);
+            $this->log->record('workspace.deleted', $workspace);
             $this->addFlash('success', $this->translator->trans('console.deleted', ['%slug%' => $workspace->slug]));
         }
 
@@ -270,7 +270,7 @@ final class ConsoleController extends AbstractController
                     }
                 });
             }
-            $this->log('revoked the invitation', $workspace, $invitation->email);
+            $this->log->record('invitation.revoked', $workspace, ['email' => $invitation->email]);
             $this->addFlash('success', $this->translator->trans('admin.members.invitation_revoked'));
         }
 
@@ -292,7 +292,7 @@ final class ConsoleController extends AbstractController
         if ($this->isValidSubmission($this->actionForm('activation_'.$key, 'console_member_activation', $workspace, ['key' => $key]), $request)) {
             try {
                 $member->active ? $this->users->deactivate($member->email) : $this->users->activate($member->email);
-                $this->log($member->active ? 'deactivated an account of' : 'activated an account of', $workspace, $member->email);
+                $this->log->record($member->active ? 'account.deactivated' : 'account.activated', $workspace, ['email' => $member->email]);
                 $this->addFlash('success', $this->translator->trans($member->active ? 'console.account_deactivated' : 'console.account_activated', ['%name%' => $member->displayName]));
             } catch (UserException $e) {
                 $this->addFlash('error', $messages->trans($e->text));
@@ -319,7 +319,7 @@ final class ConsoleController extends AbstractController
 
                 return !$admin;
             });
-            $this->log($made ? 'gave the super admin role' : 'took the super admin role', $workspace, $member->email);
+            $this->log->record($made ? 'member.super_admin_given' : 'member.super_admin_taken', $workspace, ['email' => $member->email]);
         }
 
         return $this->redirectToRoute('console_workspace_show', ['slug' => $workspace->slug], Response::HTTP_SEE_OTHER);
@@ -332,7 +332,7 @@ final class ConsoleController extends AbstractController
         $member = $this->memberOr404($workspace, $key);
         if ($this->isValidSubmission($this->actionForm('remove_'.$key, 'console_member_remove', $workspace, ['key' => $key]), $request)) {
             $this->users->removeFromWorkspace($member->email, $workspace->id);
-            $this->log('removed member', $workspace, $member->email);
+            $this->log->record('member.removed', $workspace, ['email' => $member->email]);
             $this->addFlash('success', $this->translator->trans('admin.members.removed', ['%name%' => $member->displayName]));
         }
 
@@ -364,7 +364,7 @@ final class ConsoleController extends AbstractController
             $this->accessSetup->syncAll();
             $this->roles->setRoles($email, array_values(array_unique([...$this->roles->rolesOf($email), Permissions::SUPER_ADMIN_ROLE])));
         });
-        $this->log('invited an admin', $workspace, $email);
+        $this->log->record('admin.invited', $workspace, ['email' => $email]);
         // The link is shown once whatever the email does: for an address that receives no mail.
         $this->addFlash('invitation', $this->invitationMail->link($workspace, $token));
         try {
@@ -455,19 +455,6 @@ final class ConsoleController extends AbstractController
     private function systemAdmin(): string
     {
         return $this->getUser()?->getUserIdentifier() ?? '';
-    }
-
-    /**
-     * Every action of the console, logged: who, what, which workspace.
-     */
-    private function log(string $action, Workspace $workspace, ?string $email = null): void
-    {
-        $this->logger->notice('System admin {admin} {action} {workspace}{email}', [
-            'admin' => $this->systemAdmin(),
-            'action' => $action,
-            'workspace' => $workspace->slug,
-            'email' => null === $email ? '' : ' ('.$email.')',
-        ]);
     }
 
     private static function key(Member $member): string
