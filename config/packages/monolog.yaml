@@ -1,0 +1,78 @@
+monolog:
+    channels: # To see all channels, run bin/console debug:autowiring logger
+        - deprecation # Deprecations are logged in the dedicated "deprecation" channel when it exists
+        # The system admins' log (SystemAdminLog): one JSON line per action, in a file of its own,
+        # rotated daily and kept a year, for shipping to an external tool.
+        - system_admin
+
+when@dev:
+    monolog:
+        handlers:
+            system_admin:
+                type: rotating_file
+                path: "%kernel.logs_dir%/system_admin.log"
+                max_files: 366
+                level: notice
+                channels: [system_admin]
+                formatter: monolog.formatter.json
+            main:
+                type: stream
+                path: "%kernel.logs_dir%/%kernel.environment%.log"
+                level: debug
+                channels: ["!event"]
+            console:
+                type: console
+                process_psr_3_messages: false
+                channels: ["!event", "!doctrine", "!console"]
+
+when@test:
+    monolog:
+        handlers:
+            # Kept in memory, for the tests to read; never written.
+            system_admin:
+                type: test
+                level: notice
+                channels: [system_admin]
+            main:
+                type: fingers_crossed
+                action_level: error
+                handler: nested
+                excluded_http_codes: [404, 405]
+                channels: ["!event"]
+            nested:
+                type: stream
+                path: "%kernel.logs_dir%/%kernel.environment%.log"
+                level: debug
+
+when@prod:
+    monolog:
+        handlers:
+            system_admin:
+                type: rotating_file
+                path: "%kernel.logs_dir%/system_admin.log"
+                max_files: 366
+                level: notice
+                channels: [system_admin]
+                formatter: monolog.formatter.json
+            main:
+                type: fingers_crossed
+                action_level: error
+                handler: nested
+                excluded_http_codes: [404, 405]
+                channels: ["!deprecation"]
+                buffer_size: 50 # How many messages should be saved? Prevent memory leaks
+            nested:
+                type: stream
+                # php://stderr (the default) in a container, a file elsewhere.
+                path: '%env(LOG_TARGET)%'
+                level: debug
+                formatter: monolog.formatter.json
+            console:
+                type: console
+                process_psr_3_messages: false
+                channels: ["!event", "!doctrine"]
+            deprecation:
+                type: stream
+                channels: [deprecation]
+                path: php://stderr
+                formatter: monolog.formatter.json

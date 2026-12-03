@@ -6,7 +6,7 @@ namespace App\Module\Package\UI\Controller;
 
 use App\Module\Package\Application\Source\PackageSources;
 use App\Module\Package\Domain\Exception\PackageSourceFailed;
-use Psr\Log\LoggerInterface;
+use App\Shared\SystemLog\SystemAdminLog;
 use Symfony\Bundle\FrameworkBundle\Controller\AbstractController;
 use Symfony\Component\Form\Extension\Core\Type\CheckboxType;
 use Symfony\Component\Form\Extension\Core\Type\FormType;
@@ -31,7 +31,7 @@ final class ConsoleIndexController extends AbstractController
         private readonly PackageSources $sources,
         private readonly FormFactoryInterface $forms,
         private readonly TranslatorInterface $translator,
-        private readonly LoggerInterface $logger,
+        private readonly SystemAdminLog $log,
     ) {
     }
 
@@ -44,7 +44,7 @@ final class ConsoleIndexController extends AbstractController
             $key = self::text($add, 'key');
             try {
                 $this->sources->add($name, self::text($add, 'url'), '' === $key ? null : $key, true === $add->get('unsigned')->getData());
-                $this->logger->notice('System admin {admin} added the shared index {name}', ['admin' => $this->getUser()?->getUserIdentifier(), 'name' => $name]);
+                $this->log->record('index.added', subject: ['name' => $name]);
                 $this->addFlash('success', $this->translator->trans('admin.package_admin.index_added', ['%name%' => $name]));
 
                 return $this->redirectToRoute('console_indexes', [], Response::HTTP_SEE_OTHER);
@@ -77,7 +77,7 @@ final class ConsoleIndexController extends AbstractController
         if ($this->isValidSubmission($this->removeForm($name), $request)) {
             try {
                 $this->sources->remove($name);
-                $this->logger->notice('System admin {admin} removed the shared index {name}', ['admin' => $this->getUser()?->getUserIdentifier(), 'name' => $name]);
+                $this->log->record('index.removed', subject: ['name' => $name]);
                 $this->addFlash('success', $this->translator->trans('admin.package_admin.index_removed', ['%name%' => $name]));
             } catch (PackageSourceFailed $e) {
                 $this->addFlash('error', $e->getMessage());

@@ -461,7 +461,11 @@ The translations are done (see "Other open items"). What is left, from the items
 
 - **Field-level permissions**, from the roadmap ideas (with audit/timeline, a REST API).
 - After the system console's finishing touches (done, see "In progress"): a domain per workspace,
-  the system admins' log. (The second factor is done: account-plan.md, phase 1.)
+  the system admins' log. (The second factor is done: account-plan.md, phase 1.) Both chosen by
+  the user on 2026-12-03, proposed and approved the same day with every recommended option:
+  [system-admin-log-plan.md](system-admin-log-plan.md) first (phase 0, Monolog and the port, on
+  branch `system_admin_log`, no migration), then
+  [workspace-domains-plan.md](workspace-domains-plan.md).
 - `HostWorkspaceUrls`: the scheme and port of a link from `DEFAULT_URI` or
   `framework.trusted_hosts` rather than the request (the user's call).
 - Never tried by hand by the user: the members and roles pages, the invitations, the workflows'
