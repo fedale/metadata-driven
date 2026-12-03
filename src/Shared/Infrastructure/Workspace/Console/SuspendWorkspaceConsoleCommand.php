@@ -6,6 +6,7 @@ namespace App\Shared\Infrastructure\Workspace\Console;
 
 use App\Shared\Infrastructure\Workspace\WorkspaceProvisioner;
 use App\Shared\Infrastructure\Workspace\WorkspaceRegistry;
+use App\Shared\SystemLog\SystemCommand;
 use Symfony\Component\Console\Attribute\Argument;
 use Symfony\Component\Console\Attribute\AsCommand;
 use Symfony\Component\Console\Command\Command;
@@ -15,6 +16,7 @@ use Symfony\Component\Console\Style\SymfonyStyle;
  * Suspends a workspace: its requests answer 404, its commands refuse to run, its data stays.
  */
 #[AsCommand(name: 'workspace:suspend', description: 'Suspend a workspace: its requests answer 404, its data stays')]
+#[SystemCommand]
 final class SuspendWorkspaceConsoleCommand
 {
     public function __construct(

@@ -6,6 +6,7 @@ namespace App\Shared\Infrastructure\Workspace\Console;
 
 use App\Shared\Infrastructure\Workspace\WorkspaceProvisioner;
 use App\Shared\Infrastructure\Workspace\WorkspaceRegistry;
+use App\Shared\SystemLog\SystemCommand;
 use Symfony\Component\Console\Attribute\Argument;
 use Symfony\Component\Console\Attribute\AsCommand;
 use Symfony\Component\Console\Command\Command;
@@ -15,6 +16,7 @@ use Symfony\Component\Console\Style\SymfonyStyle;
  * Brings a suspended workspace back.
  */
 #[AsCommand(name: 'workspace:resume', description: 'Bring a suspended workspace back')]
+#[SystemCommand]
 final class ResumeWorkspaceConsoleCommand
 {
     public function __construct(

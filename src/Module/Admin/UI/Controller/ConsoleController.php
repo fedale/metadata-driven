@@ -15,6 +15,7 @@ use App\Module\Workflow\Contract\WorkflowUsageInterface;
 use App\Shared\Mail\MailNotSent;
 use App\Shared\Message\MessageTranslator;
 use App\Shared\SystemLog\SystemAdminLog;
+use App\Shared\SystemLog\SystemAdminOutcome;
 use App\Shared\Workspace\Plan;
 use App\Shared\Workspace\Plans;
 use App\Shared\Workspace\Workspace;
@@ -173,6 +174,7 @@ final class ConsoleController extends AbstractController
                 $this->log->record('workspace.renamed', $workspace, details: ['name' => $name]);
                 $this->addFlash('success', $this->translator->trans('console.renamed', ['%slug%' => $workspace->slug, '%name%' => $name]));
             } catch (\InvalidArgumentException) {
+                $this->log->record('workspace.renamed', $workspace, outcome: SystemAdminOutcome::Refused, details: ['name' => $name, 'reason' => 'name_invalid']);
                 $this->addFlash('error', $this->translator->trans('console.name_invalid'));
             }
         }
@@ -219,6 +221,7 @@ final class ConsoleController extends AbstractController
         if ($form->isSubmitted() && $form->isValid()) {
             // Irreversible: confirmed by typing the slug back, as workspace:delete.
             if (self::text($form, 'confirm') !== $workspace->slug) {
+                $this->log->record('workspace.deleted', $workspace, outcome: SystemAdminOutcome::Refused, details: ['reason' => 'not_confirmed']);
                 $this->addFlash('error', $this->translator->trans('console.not_confirmed'));
 
                 return $this->redirectToRoute('console_workspace_show', ['slug' => $workspace->slug], Response::HTTP_SEE_OTHER);
@@ -295,6 +298,7 @@ final class ConsoleController extends AbstractController
                 $this->log->record($member->active ? 'account.deactivated' : 'account.activated', $workspace, ['email' => $member->email]);
                 $this->addFlash('success', $this->translator->trans($member->active ? 'console.account_deactivated' : 'console.account_activated', ['%name%' => $member->displayName]));
             } catch (UserException $e) {
+                $this->log->record($member->active ? 'account.deactivated' : 'account.activated', $workspace, ['email' => $member->email], SystemAdminOutcome::Refused, ['reason' => $e->text->key]);
                 $this->addFlash('error', $messages->trans($e->text));
             }
         }
@@ -346,6 +350,7 @@ final class ConsoleController extends AbstractController
     {
         $email = $this->users->canonicalEmail($email) ?? mb_strtolower(trim($email));
         if (!$this->invitationMail->allow($this->systemAdmin())) {
+            $this->log->record('admin.invited', $workspace, ['email' => $email], SystemAdminOutcome::Refused, ['reason' => 'invitation_limit']);
             $this->addFlash('error', $this->translator->trans('admin.members.invitation_limit'));
 
             return;
@@ -354,6 +359,7 @@ final class ConsoleController extends AbstractController
             // The system admin is above every admin: their invitation replaces a pending one.
             $token = $this->users->invite($email, $workspace->id, $this->systemAdmin(), true, true);
         } catch (UserException $e) {
+            $this->log->record('admin.invited', $workspace, ['email' => $email], SystemAdminOutcome::Refused, ['reason' => $e->text->key]);
             $this->addFlash('error', $messages->trans($e->text));
 
             return;
@@ -371,6 +377,8 @@ final class ConsoleController extends AbstractController
             $this->invitationMail->send($workspace, $email, $token, $this->systemAdmin(), $request->getLocale());
             $this->addFlash('success', $this->translator->trans('admin.members.invited', ['%email%' => $email]));
         } catch (MailNotSent) {
+            // Invited all the same (the link is on the page): the email alone failed.
+            $this->log->record('admin.invitation_email', $workspace, ['email' => $email], SystemAdminOutcome::Failed);
             $this->addFlash('error', $this->translator->trans('admin.members.invitation_not_sent', ['%email%' => $email]));
         }
     }

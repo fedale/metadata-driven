@@ -8,6 +8,9 @@ use App\Module\Preference\Application\InvalidSetting;
 use App\Module\Preference\Application\SettingsAdministration;
 use App\Shared\Message\Message;
 use App\Shared\Message\MessageTranslator;
+use App\Shared\SystemLog\SecretValue;
+use App\Shared\SystemLog\SystemAdminLog;
+use App\Shared\SystemLog\SystemAdminOutcome;
 use Fedale\SettingBundle\Scoped\Scope;
 use Symfony\Bundle\FrameworkBundle\Controller\AbstractController;
 use Symfony\Component\Form\Extension\Core\Type\CheckboxType;
@@ -36,6 +39,7 @@ final class ConsoleSettingsAdminController extends AbstractController
         private readonly SettingsAdministration $settings,
         private readonly FormFactoryInterface $forms,
         private readonly TranslatorInterface $translator,
+        private readonly SystemAdminLog $log,
     ) {
     }
 
@@ -93,13 +97,14 @@ final class ConsoleSettingsAdminController extends AbstractController
 
         if ($form->isSubmitted() && $form->isValid()) {
             try {
-                $this->settings->saveFree(
-                    $existing->tenantId ?? self::tenant($form),
-                    $existing->name ?? self::text($form, 'key'),
-                    self::text($form, 'type'),
-                    self::text($form, 'value'),
-                    true === $form->get('active')->getData(),
-                );
+                $tenant = $existing->tenantId ?? self::tenant($form);
+                $key = $existing->name ?? self::text($form, 'key');
+                $this->settings->saveFree($tenant, $key, self::text($form, 'type'), self::text($form, 'value'), true === $form->get('active')->getData());
+                $this->log->record('setting.saved', subject: ['tenant' => $tenant, 'key' => $key], details: [
+                    'old' => null === $existing ? null : SecretValue::shown($key, SettingsAdministration::write($existing->value)),
+                    'new' => SecretValue::shown($key, self::text($form, 'value')),
+                    'active' => true === $form->get('active')->getData(),
+                ]);
                 $this->addFlash('success', $this->translator->trans('setting.saved'));
 
                 return $this->redirectToRoute('console_settings_stored', ['tab' => 'free'], Response::HTTP_SEE_OTHER);
@@ -123,6 +128,7 @@ final class ConsoleSettingsAdminController extends AbstractController
         if (!$this->settings->setFreeActive($payload->getInt('tenant'), $payload->getString('key'), $payload->getBoolean('active'))) {
             throw $this->createNotFoundException('No such setting.');
         }
+        $this->log->record($payload->getBoolean('active') ? 'setting.activated' : 'setting.deactivated', subject: ['tenant' => $payload->getInt('tenant'), 'key' => $payload->getString('key')]);
         $this->addFlash('success', $this->translator->trans('setting.saved'));
 
         return $this->redirectToRoute('console_settings_stored', ['tab' => 'free'], Response::HTTP_SEE_OTHER);
@@ -133,9 +139,13 @@ final class ConsoleSettingsAdminController extends AbstractController
     public function freeDelete(Request $request): Response
     {
         $payload = $request->getPayload();
+        $existing = $this->settings->freeSetting($payload->getInt('tenant'), $payload->getString('key'));
         if (!$this->settings->deleteFree($payload->getInt('tenant'), $payload->getString('key'))) {
             throw $this->createNotFoundException('No such setting.');
         }
+        $this->log->record('setting.deleted', subject: ['tenant' => $payload->getInt('tenant'), 'key' => $payload->getString('key')], details: [
+            'old' => null === $existing ? null : SecretValue::shown($payload->getString('key'), SettingsAdministration::write($existing->value)),
+        ]);
         $this->addFlash('success', $this->translator->trans('setting.deleted'));
 
         return $this->redirectToRoute('console_settings_stored', ['tab' => 'free'], Response::HTTP_SEE_OTHER);
@@ -189,13 +199,13 @@ final class ConsoleSettingsAdminController extends AbstractController
                 if (null === $definition) {
                     throw new InvalidSetting(new Message('setting.unknown', 'No such setting is declared.'));
                 }
-                $this->settings->saveScoped(
-                    $existing->tenantId ?? self::tenant($form),
-                    $definition->namespace(),
-                    $existing->scope ?? SettingsAdministration::scope(self::text($form, 'scope')),
-                    $definition->key(),
-                    self::text($form, 'value'),
-                );
+                $tenant = $existing->tenantId ?? self::tenant($form);
+                $scope = $existing->scope ?? SettingsAdministration::scope(self::text($form, 'scope'));
+                $this->settings->saveScoped($tenant, $definition->namespace(), $scope, $definition->key(), self::text($form, 'value'));
+                $this->log->record('setting.scoped_saved', subject: ['tenant' => $tenant, 'namespace' => $definition->namespace(), 'key' => $definition->key(), 'scope' => (string) $scope], details: [
+                    'old' => null === $existing ? null : SecretValue::shown($definition->key(), SettingsAdministration::write($existing->value)),
+                    'new' => SecretValue::shown($definition->key(), self::text($form, 'value')),
+                ]);
                 $this->addFlash('success', $this->translator->trans('setting.saved'));
 
                 return $this->redirectToRoute('console_settings_stored', ['tab' => 'scoped'], Response::HTTP_SEE_OTHER);
@@ -218,10 +228,17 @@ final class ConsoleSettingsAdminController extends AbstractController
     public function scopedDelete(Request $request, MessageTranslator $messages): Response
     {
         $payload = $request->getPayload();
+        $subject = ['tenant' => $payload->getInt('tenant'), 'namespace' => $payload->getString('namespace'), 'key' => $payload->getString('key'), 'scope' => $payload->getString('scope')];
         try {
-            $this->settings->deleteScoped($payload->getInt('tenant'), $payload->getString('namespace'), SettingsAdministration::scope($payload->getString('scope')), $payload->getString('key'));
+            $scope = SettingsAdministration::scope($payload->getString('scope'));
+            $existing = $this->settings->scopedSetting($payload->getInt('tenant'), $payload->getString('namespace'), $scope, $payload->getString('key'));
+            $this->settings->deleteScoped($payload->getInt('tenant'), $payload->getString('namespace'), $scope, $payload->getString('key'));
+            $this->log->record('setting.scoped_deleted', subject: $subject, details: [
+                'old' => null === $existing ? null : SecretValue::shown($payload->getString('key'), SettingsAdministration::write($existing->value)),
+            ]);
             $this->addFlash('success', $this->translator->trans('setting.deleted'));
         } catch (InvalidSetting $e) {
+            $this->log->record('setting.scoped_deleted', subject: $subject, outcome: SystemAdminOutcome::Refused, details: ['reason' => $e->text->key]);
             $this->addFlash('error', $messages->trans($e->text));
         }
 

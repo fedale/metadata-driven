@@ -6,6 +6,7 @@ namespace App\Shared\Infrastructure\Workspace\Console;
 
 use App\Shared\Infrastructure\Workspace\WorkspaceProvisioner;
 use App\Shared\Infrastructure\Workspace\WorkspaceRegistry;
+use App\Shared\SystemLog\SystemCommand;
 use Symfony\Component\Console\Attribute\Argument;
 use Symfony\Component\Console\Attribute\AsCommand;
 use Symfony\Component\Console\Command\Command;
@@ -16,6 +17,7 @@ use Symfony\Component\Console\Style\SymfonyStyle;
  * invitations and webhooks carry.
  */
 #[AsCommand(name: 'workspace:rename', description: 'Change a workspace\'s name; its slug, so its address, stays')]
+#[SystemCommand]
 final class RenameWorkspaceConsoleCommand
 {
     public function __construct(

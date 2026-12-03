@@ -9,6 +9,7 @@ use App\Module\Preference\Contract\Preference;
 use App\Module\Preference\Contract\PreferenceLevel;
 use App\Module\Preference\Contract\PreferencesInterface;
 use App\Module\User\Contract\UserManagerInterface;
+use App\Tests\Support\ReadsSystemAdminLog;
 use App\Tests\Support\SignsIn;
 use Psr\Cache\CacheItemPoolInterface;
 use Symfony\Bundle\FrameworkBundle\KernelBrowser;
@@ -21,6 +22,7 @@ use Symfony\Component\BrowserKit\Cookie;
  */
 final class PreferenceSettingsTest extends WebTestCase
 {
+    use ReadsSystemAdminLog;
     use SignsIn;
 
     private KernelBrowser $client;
@@ -139,6 +141,10 @@ final class PreferenceSettingsTest extends WebTestCase
 
         $this->client->submitForm('Save', ['preferences[theme]' => 'dark', 'preferences[locale]' => 'it']);
         self::assertResponseRedirects('/console/settings', 303);
+        // Read before the next request: what changed, from what to what.
+        $changes = self::systemAdminLine('settings.system_changed')->context['details'];
+        self::assertSame(['old' => null, 'new' => 'dark'], \is_array($changes) ? $changes['theme'] : null);
+        self::assertSame(['old' => null, 'new' => 'it'], \is_array($changes) ? $changes['locale'] : null);
         $this->client->followRedirect();
         self::assertSelectorExists('html[lang="it"][data-gv-theme="dark"]');
         self::assertSame('dark', $this->preferences()->storedAt(Preference::Theme, PreferenceLevel::System));

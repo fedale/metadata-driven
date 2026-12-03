@@ -6,6 +6,7 @@ namespace App\Module\User\UI\Console;
 
 use App\Module\User\Contract\Exception\UserException;
 use App\Module\User\Contract\UserManagerInterface;
+use App\Shared\SystemLog\SystemCommand;
 use Symfony\Component\Console\Attribute\Argument;
 use Symfony\Component\Console\Attribute\AsCommand;
 use Symfony\Component\Console\Command\Command;
@@ -16,6 +17,7 @@ use Symfony\Component\Console\Style\SymfonyStyle;
  * the roles it had.
  */
 #[AsCommand(name: 'user:activate', description: 'Let a deactivated account sign in again')]
+#[SystemCommand]
 final class ActivateUserConsoleCommand
 {
     public function __construct(

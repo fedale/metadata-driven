@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 namespace App\Module\Package\UI\Console;
 
+use App\Shared\SystemLog\SystemCommand;
 use Symfony\Component\Console\Attribute\Argument;
 use Symfony\Component\Console\Attribute\AsCommand;
 use Symfony\Component\Console\Attribute\Option;
@@ -15,6 +16,7 @@ use Symfony\Component\Console\Style\SymfonyStyle;
  * not remove it.
  */
 #[AsCommand(name: 'system:package:repo', description: 'List, add or remove the package indexes offered to every workspace')]
+#[SystemCommand]
 final class SharedPackageRepoConsoleCommand
 {
     public function __construct(

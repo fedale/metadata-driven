@@ -1,6 +1,6 @@
 # Plan: the system admins' log
 
-Status: **approved** on 2026-12-03 with the recommended option of every decision (the first one
+Status: **done** on 2026-12-03; approved with the recommended option of every decision (the first one
 of each, "Decisions" below). Phase 0 (Monolog and the port) done on branch `system_admin_log`:
 `symfony/monolog-bundle` 4.1, the `system_admin` channel (a rotated JSON file in dev and prod, a
 `test` handler in the tests, `monolog.handler.system_admin`), `LOG_TARGET` for the production
@@ -21,7 +21,19 @@ gridview data source) with **Its log** on a workspace's page; `system-log:gc` an
 connection, not one of its own: a line saying an action was done must go with a rollback that
 undoes it, refusals are recorded after their rollback, and a second connection would hide the
 lines from the tests' transaction (DAMA); and `system-log:gc` is scheduled by cron, as the other
-`*:gc` commands, not by the Scheduler.
+`*:gc` commands, not by the Scheduler. Merged into `main` on 2026-12-03.
+
+Phase 2 (everything else) done on branch `system_admin_log_coverage`: the console's settings
+(`settings.system_changed`, each preference's old and new value), the stored settings
+(`setting.*`, old and new value), its workflows (`workflow.*`, through a `recorded()` hook of
+`AbstractWorkflowController` that only `ConsoleWorkflowController` fills, its log given by a
+`#[Required]` setter, the parent's constructor being the workspaces' pages' too), the refusals of
+`ConsoleController` with their reason, a failed invitation email, the console's sign-ins
+(`ConsoleSignInListener`: `console.signed_in`, accepted or refused, `twoFactorPending` when a code
+is still due); the commands marked `#[SystemCommand]` (`App\Shared\SystemLog`), recorded by
+`SystemCommandListener` on `ConsoleEvents::TERMINATE` as `command.<name>`, their outcome from the
+exit code. Secrets: `SecretValue` masks a value whose setting's name (or input's name) says
+secret, password, token, API key, private key or credential. No migration. The plan is complete.
 
 ## Goal
 

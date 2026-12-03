@@ -6,6 +6,7 @@ namespace App\Tests\Functional\Module\Workflow;
 
 use App\Module\User\Contract\UserManagerInterface;
 use App\Shared\Infrastructure\Workspace\WorkspaceSwitcher;
+use App\Tests\Support\ReadsSystemAdminLog;
 use App\Tests\Support\SignsIn;
 use Symfony\Bundle\FrameworkBundle\KernelBrowser;
 use Symfony\Bundle\FrameworkBundle\Test\WebTestCase;
@@ -16,6 +17,7 @@ use Symfony\Bundle\FrameworkBundle\Test\WebTestCase;
  */
 final class ConsoleWorkflowControllerTest extends WebTestCase
 {
+    use ReadsSystemAdminLog;
     use SignsIn;
 
     private KernelBrowser $client;
@@ -48,6 +50,9 @@ final class ConsoleWorkflowControllerTest extends WebTestCase
 
         $this->client->request('GET', $this->client->getRequest()->getUri().'?mode=yaml');
         $this->client->submitForm('Save and activate', ['workflow[definition]' => "trigger: { on: member_added }\nsteps: [{ key: clerk, type: assign_role, email: '{{ \$trigger.member.email }}', role: ROLE_CLERK }]"]);
+        $line = self::systemAdminLine('workflow.activated');
+        self::assertSame('olga@example.com', $line->context['actor']);
+        self::assertSame(['version' => 1], $line->context['details']);
         $this->client->followRedirect();
         self::assertSelectorTextContains('.md-flash--success', 'Version 1 is active.');
         $this->client->request('GET', '/console/workflows');

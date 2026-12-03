@@ -6,6 +6,7 @@ namespace App\Module\Preference\UI\Console;
 
 use App\Module\Preference\Application\InvalidSetting;
 use App\Module\Preference\Application\SettingsAdministration;
+use App\Shared\SystemLog\SystemCommand;
 use Fedale\SettingBundle\Contract\TenantProviderInterface;
 use Fedale\SettingBundle\Scoped\Scope;
 use Symfony\Component\Console\Attribute\Argument;
@@ -19,6 +20,7 @@ use Symfony\Component\Console\Style\SymfonyStyle;
  * choices, its rules, the scopes it may be set at).
  */
 #[AsCommand(name: 'setting:scoped:set', description: 'Set a scoped setting of fedale/setting-bundle')]
+#[SystemCommand]
 final class SetScopedSettingConsoleCommand
 {
     public function __construct(
