@@ -13,7 +13,9 @@
     <p>
         <a href="{{ url }}">{{ url }}</a> ·
         {{ (workspace.active ? 'console.active' : 'console.suspended_status')|trans }} ·
-        <code>{{ workspace.dataSchema }}</code>, <code>{{ workspace.rbacSchema }}</code>
+        <code>{{ workspace.dataSchema }}</code>, <code>{{ workspace.rbacSchema }}</code> ·
+        {# The log grid's workspace filter, filled in (its filter form is the bundle's fedaleForm). #}
+        <a href="{{ path('console_log', {fedaleForm: {workspace: workspace.slug}}) }}">{{ 'console.log.workspace_link'|trans }}</a>
     </p>
 
     <section class="md-admin__section">

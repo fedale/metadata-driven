@@ -1,0 +1,16 @@
+{% extends 'base.html.twig' %}
+
+{% block title %}{{ 'console.log.title'|trans }} · {{ 'console.title'|trans }}{% endblock %}
+
+{% block body %}
+    <p class="gv-muted">{{ 'console.log.intro'|trans }}</p>
+
+    {# The grid renders its own title (display.title), toolbar, filters and pagination. #}
+    {% include '@FedaleGridview/gridview/_grid.html.twig' with {
+        gridview: gridview,
+        columns: columns,
+        models: models,
+        pagination: pagination,
+        form: form is defined ? form : null,
+    } %}
+{% endblock %}

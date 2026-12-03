@@ -15,6 +15,16 @@ when@dev:
                 level: notice
                 channels: [system_admin]
                 formatter: monolog.formatter.json
+            # The same lines in core.system_admin_log, for the console's log page. A database that
+            # fails to take one never fails the action: the file above has it.
+            system_admin_table:
+                type: whatfailuregroup
+                members: [system_admin_table_writer]
+                channels: [system_admin]
+            system_admin_table_writer:
+                type: service
+                id: App\Shared\Infrastructure\SystemLog\SystemAdminLogTableHandler
+                nested: true
             main:
                 type: stream
                 path: "%kernel.logs_dir%/%kernel.environment%.log"
@@ -28,10 +38,14 @@ when@dev:
 when@test:
     monolog:
         handlers:
-            # Kept in memory, for the tests to read; never written.
+            # Kept in memory, for the tests to read, and in the table, failing loudly.
             system_admin:
                 type: test
                 level: notice
+                channels: [system_admin]
+            system_admin_table:
+                type: service
+                id: App\Shared\Infrastructure\SystemLog\SystemAdminLogTableHandler
                 channels: [system_admin]
             main:
                 type: fingers_crossed
@@ -54,6 +68,16 @@ when@prod:
                 level: notice
                 channels: [system_admin]
                 formatter: monolog.formatter.json
+            # The same lines in core.system_admin_log, for the console's log page. A database that
+            # fails to take one never fails the action: the file above has it.
+            system_admin_table:
+                type: whatfailuregroup
+                members: [system_admin_table_writer]
+                channels: [system_admin]
+            system_admin_table_writer:
+                type: service
+                id: App\Shared\Infrastructure\SystemLog\SystemAdminLogTableHandler
+                nested: true
             main:
                 type: fingers_crossed
                 action_level: error

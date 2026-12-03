@@ -463,8 +463,10 @@ The translations are done (see "Other open items"). What is left, from the items
 - After the system console's finishing touches (done, see "In progress"): a domain per workspace,
   the system admins' log. (The second factor is done: account-plan.md, phase 1.) Both chosen by
   the user on 2026-12-03, proposed and approved the same day with every recommended option:
-  [system-admin-log-plan.md](system-admin-log-plan.md) first (phase 0, Monolog and the port, on
-  branch `system_admin_log`, no migration), then
+  [system-admin-log-plan.md](system-admin-log-plan.md) first (phase 0, Monolog and the port,
+  merged into `main` on 2026-12-03, no migration; phase 1, the table and `/console/log`, on branch
+  `system_admin_log_page`, migration `Version20261203100000`: run `make db` and `make db-test`),
+  then
   [workspace-domains-plan.md](workspace-domains-plan.md).
 - `HostWorkspaceUrls`: the scheme and port of a link from `DEFAULT_URI` or
   `framework.trusted_hosts` rather than the request (the user's call).

@@ -193,6 +193,44 @@ final class SystemConsoleTest extends WebTestCase
     }
 
     /**
+     * The log's page: the console's actions, the newest first, filtered from a workspace's page.
+     */
+    public function testShowsTheLogAndFiltersItByWorkspace(): void
+    {
+        $this->signedInSystemAdmin();
+        $crawler = $this->client->request('GET', '/console/workspaces/new');
+        $this->client->submitForm('Create', ['new_workspace[slug]' => 'beta', 'new_workspace[name]' => 'Beta']);
+        $this->client->request('GET', '/console/workspaces/default');
+        $this->client->submitForm('Rename', ['rename_workspace[name]' => 'Acme Corp']);
+
+        $crawler = $this->client->request('GET', '/console/log');
+        self::assertResponseIsSuccessful();
+        $rows = $crawler->filter('tbody tr')->each(static fn ($row): string => $row->text());
+        self::assertCount(2, $rows);
+        self::assertStringContainsString('workspace.renamed', $rows[0], 'The newest first.');
+        self::assertStringContainsString('olga@example.com', $rows[0]);
+        self::assertStringContainsString('name: Acme Corp', $rows[0]);
+        self::assertStringContainsString('workspace.created', $rows[1]);
+
+        $crawler = $this->client->request('GET', '/console/workspaces/beta');
+        $this->client->click($crawler->selectLink('Its log')->link());
+        self::assertResponseIsSuccessful();
+        $rows = $this->client->getCrawler()->filter('tbody tr')->each(static fn ($row): string => $row->text());
+        self::assertCount(1, $rows);
+        self::assertStringContainsString('workspace.created', $rows[0]);
+    }
+
+    public function testTheLogIsTheSystemAdminsOnly(): void
+    {
+        self::createUser('anna@example.com');
+        $this->client->request('GET', '/console/log', server: ['HTTP_HOST' => 'console.localhost']);
+        self::assertResponseRedirects();
+
+        $this->client->request('GET', '/console/log', server: ['HTTP_HOST' => 'localhost']);
+        self::assertResponseStatusCodeSame(404, 'The console\'s paths answer on its host only.');
+    }
+
+    /**
      * @param array<string, mixed> $details
      */
     private static function assertSystemAdminLogged(string $action, string $slug, array $details): void

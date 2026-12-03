@@ -7,7 +7,21 @@ of each, "Decisions" below). Phase 0 (Monolog and the port) done on branch `syst
 log; the `SystemAdminLog` port and `SystemAdminOutcome` in `App\Shared\SystemLog`,
 `MonologSystemAdminLog` in Shared Infrastructure; the console's actions and the package indexes
 recorded through it, under dotted ids (`workspace.renamed`, `member.removed`, `index.added`…).
-No migration.
+No migration. Merged into `main` on 2026-12-03.
+
+Phase 1 (the table and the console's page) done on branch `system_admin_log_page`:
+`core.system_admin_log` (migration `Version20261203100000`; run `make db` and `make db-test`),
+with the workspace's slug kept next to its id and no foreign key, so a deleted workspace's lines
+stay readable; `SystemAdminLogTable` and `SystemAdminLogTableHandler` (Shared Infrastructure),
+behind a `whatfailuregroup` in dev and prod (a database that refuses a line never fails the
+action; the file has it), direct in the tests; `/console/log` (`ConsoleLogController`, Admin UI,
+on `SystemAdminLogSource`, implemented by `DbalSystemAdminLogSource` in Admin Infrastructure, a
+gridview data source) with **Its log** on a workspace's page; `system-log:gc` and
+`app.system_log.keep_days`. Two departures from the plan: the handler writes on the application's
+connection, not one of its own: a line saying an action was done must go with a rollback that
+undoes it, refusals are recorded after their rollback, and a second connection would hide the
+lines from the tests' transaction (DAMA); and `system-log:gc` is scheduled by cron, as the other
+`*:gc` commands, not by the Scheduler.
 
 ## Goal
 
