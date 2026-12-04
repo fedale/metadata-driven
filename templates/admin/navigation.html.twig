@@ -1,0 +1,112 @@
+{% extends 'base.html.twig' %}
+
+{% macro action(name, fields, label, csrf, class = 'gv-btn') %}
+    <form method="post" action="{{ path('admin_navigation_change') }}" class="md-inline-form">
+        <input type="hidden" name="_token" value="{{ csrf_token(csrf) }}">
+        <input type="hidden" name="action" value="{{ name }}">
+        {% for key, value in fields %}<input type="hidden" name="{{ key }}" value="{{ value }}">{% endfor %}
+        <button type="submit" class="{{ class }}">{{ label }}</button>
+    </form>
+{% endmacro %}
+
+{% block title %}{{ 'admin.navigation.title'|trans }} · {{ 'admin.title'|trans }}{% endblock %}
+
+{% block body %}
+    {% import _self as nav %}
+    <p><a href="{{ path('admin_index') }}">&larr; {{ 'admin.title'|trans }}</a></p>
+    <h1>{{ 'admin.navigation.title'|trans }}</h1>
+    <p class="gv-muted">{{ 'admin.navigation.help'|trans }}</p>
+
+    {% for section in sections %}
+        {% set position = loop.index0 %}
+        <section class="md-card" aria-labelledby="section-{{ section.id }}">
+            <h2 id="section-{{ section.id }}">{{ section.label }} <code>{{ section.name }}</code></h2>
+            <div class="md-page__actions">
+                <form method="post" action="{{ path('admin_navigation_change') }}" class="md-inline-form">
+                    <input type="hidden" name="_token" value="{{ csrf_token(csrf) }}">
+                    <input type="hidden" name="action" value="relabel_section">
+                    <input type="hidden" name="section" value="{{ section.id }}">
+                    <label for="label-{{ section.id }}">{{ 'admin.navigation.label'|trans }}</label>
+                    <input id="label-{{ section.id }}" name="label" value="{{ section.label }}" maxlength="100" required>
+                    <button type="submit" class="gv-btn">{{ 'admin.navigation.relabel'|trans }}</button>
+                </form>
+                {% if not loop.first %}{{ nav.action('move_section', {section: section.id, position: position - 1}, 'admin.navigation.up'|trans, csrf) }}{% endif %}
+                {% if not loop.last %}{{ nav.action('move_section', {section: section.id, position: position + 1}, 'admin.navigation.down'|trans, csrf) }}{% endif %}
+                {{ nav.action('delete_section', {section: section.id}, 'admin.navigation.delete_section'|trans, csrf, 'gv-btn gv-btn-danger') }}
+            </div>
+
+            {% if section.items is empty %}
+                <p class="gv-muted">{{ 'admin.navigation.no_items'|trans }}</p>
+            {% else %}
+                <ol class="md-link-list">
+                    {% for item in section.items %}
+                        {% set target = targets[item.kind.value ~ ':' ~ item.targetId] ?? null %}
+                        <li>
+                            {{ target ? target.label : 'admin.navigation.archived'|trans }}
+                            {% if not loop.first %}{{ nav.action('move_item', {item: item.id, section: section.id, position: loop.index0 - 1}, 'admin.navigation.up'|trans, csrf) }}{% endif %}
+                            {% if not loop.last %}{{ nav.action('move_item', {item: item.id, section: section.id, position: loop.index0 + 1}, 'admin.navigation.down'|trans, csrf) }}{% endif %}
+                            {% if sections|length > 1 %}
+                                <form method="post" action="{{ path('admin_navigation_change') }}" class="md-inline-form">
+                                    <input type="hidden" name="_token" value="{{ csrf_token(csrf) }}">
+                                    <input type="hidden" name="action" value="move_item">
+                                    <input type="hidden" name="item" value="{{ item.id }}">
+                                    <input type="hidden" name="position" value="999999">
+                                    <label for="move-{{ item.id }}" class="md-visually-hidden">{{ 'admin.navigation.move_to'|trans }}</label>
+                                    <select id="move-{{ item.id }}" name="section">
+                                        {% for other in sections %}{% if other.id != section.id %}<option value="{{ other.id }}">{{ other.label }}</option>{% endif %}{% endfor %}
+                                    </select>
+                                    <button type="submit" class="gv-btn">{{ 'admin.navigation.move_to'|trans }}</button>
+                                </form>
+                            {% endif %}
+                            {{ nav.action('remove_item', {item: item.id}, 'admin.navigation.remove_item'|trans, csrf) }}
+                        </li>
+                    {% endfor %}
+                </ol>
+            {% endif %}
+
+            {% if available is not empty %}
+                <form method="post" action="{{ path('admin_navigation_change') }}" class="md-inline-form">
+                    <input type="hidden" name="_token" value="{{ csrf_token(csrf) }}">
+                    <input type="hidden" name="action" value="add_item">
+                    <input type="hidden" name="section" value="{{ section.id }}">
+                    <label for="add-{{ section.id }}">{{ 'admin.navigation.add_item'|trans }}</label>
+                    <select id="add-{{ section.id }}" name="target">
+                        {% for key, target in available %}<option value="{{ key }}">{{ target.label }}</option>{% endfor %}
+                    </select>
+                    <button type="submit" class="gv-btn">{{ 'admin.navigation.add'|trans }}</button>
+                </form>
+            {% endif %}
+        </section>
+    {% endfor %}
+
+    <section class="md-card" aria-labelledby="new-section">
+        <h2 id="new-section">{{ 'admin.navigation.new_section'|trans }}</h2>
+        <form method="post" action="{{ path('admin_navigation_change') }}" class="md-form">
+            <input type="hidden" name="_token" value="{{ csrf_token(csrf) }}">
+            <input type="hidden" name="action" value="create_section">
+            <label for="new-name">{{ 'admin.machine_name'|trans }}</label>
+            <input id="new-name" name="name" pattern="[a-z][a-z0-9]*(_[a-z0-9]+)*" maxlength="50" required>
+            <label for="new-label">{{ 'admin.navigation.label'|trans }}</label>
+            <input id="new-label" name="label" maxlength="100" required>
+            <button type="submit" class="gv-btn gv-btn-primary">{{ 'admin.navigation.create_section'|trans }}</button>
+        </form>
+    </section>
+
+    {% if objects is not empty %}
+        <section class="md-card" aria-labelledby="other">
+            <h2 id="other">{{ 'home.other'|trans }}</h2>
+            <p class="gv-muted">{{ 'admin.navigation.hidden_help'|trans }}</p>
+            <form method="post" action="{{ path('admin_navigation_change') }}" class="md-form">
+                <input type="hidden" name="_token" value="{{ csrf_token(csrf) }}">
+                <input type="hidden" name="action" value="hide">
+                <fieldset>
+                    <legend>{{ 'admin.navigation.hidden'|trans }}</legend>
+                    {% for object in objects %}
+                        <label><input type="checkbox" name="hidden[]" value="{{ object.id }}" {{ object.hidden ? 'checked' }}> {{ object.label }} <code>{{ object.name }}</code></label>
+                    {% endfor %}
+                </fieldset>
+                <button type="submit" class="gv-btn">{{ 'admin.navigation.save_hidden'|trans }}</button>
+            </form>
+        </section>
+    {% endif %}
+{% endblock %}

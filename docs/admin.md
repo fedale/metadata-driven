@@ -72,6 +72,26 @@ from an example definition (YAML) and lists every object with its fields and rel
 next to the editor; saving reports every error of the definition at once, those of the
 `layout`s included. See [Forms](forms.md) and its [Layouts](forms.md#layouts).
 
+## Navigation — `/admin/navigation`
+
+The sections of the home page, linked from the admin as **Navigation**. Each section has a name
+(lowercase, `shop`, fixed once created) and a label, and lists objects (their records), grid
+views of an object and forms, in an order you choose:
+
+- **New section**: its name and label; it goes last. **Up** and **Down** reorder the sections,
+  **Rename** changes a label, **Delete the section** removes it with its items (what they open
+  stays, an object back under **Other**).
+- **Add to this section** offers what no section holds yet; each item can go up, down, to
+  another section, or out.
+- **Hidden from the home page**: the objects in no section, ticked to leave them out of
+  **Other**: a junction, a lookup list nobody opens on their own. A hidden object can't go into
+  a section, and an object in a section can't be hidden.
+
+An item points at its object, view or form by id: a rename keeps it in place, a deletion takes it
+out. A section's label is translated like the other labels, under `navigation.<name>` on the
+**Metadata** tab of the translations. Without sections the home page lists every object, as
+before. See [the home page](getting-started.md#the-home-page).
+
 ## Translations — `/admin/translations`
 
 Two tabs, one per kind of text (see [Languages](i18n.md#the-admin-pages)):

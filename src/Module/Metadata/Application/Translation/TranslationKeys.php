@@ -9,6 +9,7 @@ use App\Module\Metadata\Contract\Dto\TranslationKey;
 use App\Module\Metadata\Contract\Dto\ViewDefinitionDto;
 use App\Module\Metadata\Contract\Dto\ViewKind;
 use App\Module\Metadata\Contract\MetadataRegistryInterface;
+use App\Module\Metadata\Domain\Repository\NavigationRepository;
 
 /**
  * The keys derived from the metadata, with their text in the default language (the metadata
@@ -18,6 +19,7 @@ final class TranslationKeys
 {
     public function __construct(
         private readonly MetadataRegistryInterface $metadata,
+        private readonly NavigationRepository $navigation,
     ) {
     }
 
@@ -50,6 +52,9 @@ final class TranslationKeys
             $group = 'Form '.$form->name;
             $keys[TranslationKey::form($form->name)] = ['group' => $group, 'source' => $form->label];
             $this->node($keys, $group, $form->name, $form->root, []);
+        }
+        foreach ($this->navigation->sections() as $section) {
+            $keys[TranslationKey::navigation($section['name'])] = ['group' => 'Navigation', 'source' => $section['label']];
         }
 
         return $keys;
