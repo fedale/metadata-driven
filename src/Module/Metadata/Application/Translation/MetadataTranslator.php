@@ -100,6 +100,8 @@ final class MetadataTranslator
             $field->position,
             $field->isSystem,
             $field->condition,
+            $field->restriction,
+            $field->readGuards,
         );
     }
 

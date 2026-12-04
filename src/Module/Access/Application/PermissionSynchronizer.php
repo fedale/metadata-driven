@@ -5,8 +5,13 @@ declare(strict_types=1);
 namespace App\Module\Access\Application;
 
 use App\Module\Access\Contract\AccessSetupInterface;
+use App\Module\Access\Contract\FieldAction;
 use App\Module\Access\Contract\Permissions;
 use App\Module\Access\Contract\RecordAction;
+use App\Module\Metadata\Contract\Dto\FieldRestriction;
+use App\Module\Metadata\Contract\Event\FieldDefinitionPurged;
+use App\Module\Metadata\Contract\Event\FieldDefinitionRenamed;
+use App\Module\Metadata\Contract\Event\FieldRestrictionChanged;
 use App\Module\Metadata\Contract\Event\ObjectDefinitionCreated;
 use App\Module\Metadata\Contract\Event\ObjectDefinitionPurged;
 use App\Module\Metadata\Contract\Event\ObjectDefinitionRenamed;
@@ -18,8 +23,10 @@ use Symfony\Component\EventDispatcher\Attribute\AsEventListener;
 
 /**
  * Keeps the RBAC items the application checks: the four record permissions of every
- * object, the admin permission and the super admin role. The permissions of an object follow
- * it: renamed with it (the roles and users holding them keep them), removed when it is purged.
+ * object, the read and write permissions of every restricted field, the admin permission and
+ * the super admin role. The permissions of an object or a field follow it: renamed with it (the
+ * roles and users holding them keep them), removed when it is purged. A field's are made when
+ * it is restricted and removed when its restriction is lifted: only a restricted field has any.
  */
 final class PermissionSynchronizer implements AccessSetupInterface
 {
@@ -43,9 +50,11 @@ final class PermissionSynchronizer implements AccessSetupInterface
     public function onObjectRenamed(ObjectDefinitionRenamed $event): void
     {
         foreach (RecordAction::cases() as $action) {
-            $old = Permissions::record($event->before->name, $action);
-            if (null !== $this->items->getItem($old)) {
-                $this->rbac->renameItem($old, Permissions::record($event->newName, $action));
+            $this->rename(Permissions::record($event->before->name, $action), Permissions::record($event->newName, $action));
+        }
+        foreach ([...$event->before->fields, ...$event->before->archivedFields] as $field) {
+            foreach (FieldAction::cases() as $action) {
+                $this->rename(Permissions::field($event->before->name, $field->name, $action), Permissions::field($event->newName, $field->name, $action));
             }
         }
         $this->syncObject($event->newName);
@@ -55,9 +64,45 @@ final class PermissionSynchronizer implements AccessSetupInterface
     public function onObjectPurged(ObjectDefinitionPurged $event): void
     {
         foreach (RecordAction::cases() as $action) {
-            if (null !== $this->items->getItem(Permissions::record($event->object->name, $action))) {
-                $this->rbac->removeItem(Permissions::record($event->object->name, $action));
+            $this->removePermission(Permissions::record($event->object->name, $action));
+        }
+        foreach ([...$event->object->fields, ...$event->object->archivedFields] as $field) {
+            foreach (FieldAction::cases() as $action) {
+                $this->removePermission(Permissions::field($event->object->name, $field->name, $action));
             }
+        }
+    }
+
+    /**
+     * Runs in the transaction restricting the field: its permissions exist as soon as the
+     * restriction does, and go with it.
+     */
+    #[AsEventListener]
+    public function onFieldRestrictionChanged(FieldRestrictionChanged $event): void
+    {
+        foreach (self::fieldActions($event->restriction) as $action => $wanted) {
+            $name = Permissions::field($event->objectName, $event->fieldName, FieldAction::from($action));
+            if ($wanted) {
+                $this->ensure($name, AuthItemType::PERMISSION, self::fieldDescription($event->objectName, $event->fieldName, FieldAction::from($action)));
+            } else {
+                $this->removePermission($name);
+            }
+        }
+    }
+
+    #[AsEventListener]
+    public function onFieldRenamed(FieldDefinitionRenamed $event): void
+    {
+        foreach (FieldAction::cases() as $action) {
+            $this->rename(Permissions::field($event->before->name, $event->fieldName, $action), Permissions::field($event->before->name, $event->newName, $action));
+        }
+    }
+
+    #[AsEventListener]
+    public function onFieldPurged(FieldDefinitionPurged $event): void
+    {
+        foreach (FieldAction::cases() as $action) {
+            $this->removePermission(Permissions::field($event->object->name, $event->field->name, $action));
         }
     }
 
@@ -105,8 +150,43 @@ final class PermissionSynchronizer implements AccessSetupInterface
                 $created[] = $name;
             }
         }
+        $object = $this->metadata->allObjects()[$objectName] ?? null;
+        foreach (null === $object ? [] : $object->fields as $field) {
+            foreach (self::fieldActions($field->restriction) as $action => $wanted) {
+                $name = $wanted ? $this->ensure(Permissions::field($objectName, $field->name, FieldAction::from($action)), AuthItemType::PERMISSION, self::fieldDescription($objectName, $field->name, FieldAction::from($action))) : null;
+                if (null !== $name) {
+                    $created[] = $name;
+                }
+            }
+        }
 
         return $created;
+    }
+
+    /**
+     * The field's permissions a restriction calls for: write when it is restricted at all, read
+     * when it is restricted for reading.
+     *
+     * @return array<string, bool> action => wanted
+     */
+    private static function fieldActions(?FieldRestriction $restriction): array
+    {
+        return [
+            FieldAction::Read->value => FieldRestriction::Read === $restriction,
+            FieldAction::Write->value => null !== $restriction,
+        ];
+    }
+
+    private static function fieldDescription(string $objectName, string $fieldName, FieldAction $action): string
+    {
+        return \sprintf('%s the restricted field "%s" of "%s"', ucfirst($action->value), $fieldName, $objectName);
+    }
+
+    private function rename(string $old, string $new): void
+    {
+        if (null !== $this->items->getItem($old)) {
+            $this->rbac->renameItem($old, $new);
+        }
     }
 
     public function ensurePermission(string $name, string $description): void

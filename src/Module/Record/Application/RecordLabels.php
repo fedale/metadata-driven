@@ -21,7 +21,9 @@ final class RecordLabels
 
     /**
      * The configured label field, or the first text field, or null (records are then
-     * named by a short form of their id).
+     * named by a short form of their id). The default is never a field restricted for reading:
+     * a record's name is seen by everyone reading its object (a configured label field can't
+     * be restricted so, RestrictFieldHandler).
      */
     public function fieldFor(ObjectDefinitionDto $object): ?FieldDefinitionDto
     {
@@ -29,6 +31,9 @@ final class RecordLabels
             return $object->field($object->labelField);
         }
         foreach ($object->fields as $field) {
+            if ([] !== $field->readGuards) {
+                continue;
+            }
             $kind = $this->fieldTypes->get($field->type)->widget($field->settings)->kind;
             if (\in_array($kind, [WidgetKind::Text, WidgetKind::Email], true)) {
                 return $field;

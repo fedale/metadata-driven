@@ -11,6 +11,13 @@ interface AccessCheckerInterface
 {
     public function canRecords(string $objectName, RecordAction $action): bool;
 
+    /**
+     * Whether the user holds a restricted field's permission. The field's own rule (restricted
+     * or not, for what, and what a formula reading it inherits) is the Record module's: this
+     * answers for the permission alone.
+     */
+    public function canField(string $objectName, string $fieldName, FieldAction $action): bool;
+
     public function canAdminister(): bool;
 
     /**

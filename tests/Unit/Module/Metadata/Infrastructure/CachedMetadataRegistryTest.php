@@ -162,6 +162,11 @@ final class CachedMetadataRegistryTest extends TestCase
                 return ['boolean'];
             }
 
+            public function defaultValue(string $type, array $settings): mixed
+            {
+                return null;
+            }
+
             public function defaultSettings(string $type): array
             {
                 return 'boolean' === $type ? $this->booleanDefaults : [];

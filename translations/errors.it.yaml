@@ -221,6 +221,7 @@ metadata:
     invalid_dependency: 'Il campo "%field%" non può dipendere da questo: %reason%.'
     invalid_field_settings: 'Impostazioni non valide per il tipo di campo "%type%": %errors%'
     invalid_junction: 'Il campo "%field%" non può passare per un oggetto di collegamento: %reason%.'
+    invalid_restriction: 'Il campo "%field%" non si può restringere: %reason%.'
     invalid_name: 'Nome "%name%" non valido: usa da 2 a %max_length% lettere minuscole, cifre e trattini bassi singoli, iniziando con una lettera.'
     invalid_unique_together: 'I campi (%fields%) di "%object%" non possono essere univoci insieme: %reason%.'
     inverse_name_taken: 'L''oggetto "%object%" ha già un campo o una relazione inversa chiamati "%name%".'
@@ -256,6 +257,13 @@ metadata:
         named_by_condition: 'la condizione di "%field%" la nomina'
     option_still_used: 'L''opzione "%value%" del campo "%field%" non può essere rimossa: %reason%.'
     reserved_field_name: 'Il nome di campo "%name%" è riservato a una colonna di sistema.'
+    restricted_label_field: 'Il campo "%field%" di "%object%" è riservato in lettura: non può dare il nome ai record, che vede chiunque legga l''oggetto. Togli prima la restrizione.'
+    restriction:
+        computed_write: 'è calcolato, nessuno lo scrive: restringilo in lettura'
+        default_removed: 'è obbligatorio e riservato: chi può creare record ma non scriverlo prende il suo valore predefinito. Togli la restrizione prima di togliere il predefinito'
+        label_field: 'dà il nome ai record di "%object%" ovunque una relazione li indichi: scegli prima un altro campo per il nome'
+        required: 'è obbligatorio: chi può creare record deve poterlo compilare. Dagli prima un valore predefinito'
+        system: 'appartiene al sistema'
     restore:
         cascade_parent_archived: 'la sua cascata dipende da "%field%", che è archiviato'
         cascade_via_archived: 'la sua cascata filtra tramite "%object%.%field%", che è archiviato'
@@ -548,6 +556,7 @@ record:
         transitions_only: 'Cambia solo con le sue transizioni.'
     value:
         computed: 'Questo campo è calcolato: non si può scrivere.'
+        restricted: 'Non puoi modificare questo campo.'
         checked: 'La casella deve essere spuntata.'
         conflict: 'Il record è in conflitto con uno esistente: riprova.'
         foreign_file: 'Uno dei file non è un file di questo record.'

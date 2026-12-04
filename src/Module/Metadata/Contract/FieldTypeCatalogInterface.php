@@ -28,6 +28,13 @@ interface FieldTypeCatalogInterface
     public function defaultSettings(string $type): array;
 
     /**
+     * The value a new record takes when the field is not given; null when none.
+     *
+     * @param array<string, mixed> $settings
+     */
+    public function defaultValue(string $type, array $settings): mixed;
+
+    /**
      * The settings that shape the column (or the foreign key) of a field of this type: they
      * cannot change once the field exists.
      *

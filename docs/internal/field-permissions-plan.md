@@ -10,6 +10,27 @@ join, the many-to-many label list and the search on a related label in
 read is named by its id, as a record without a label, rather than "—": no second way of showing
 the same thing.
 
+Phase 1 (the model and the storage) done on branch `field_restrictions`:
+`FieldRestriction` (`write`, `read`) on `core.metadata_field.restriction` (migration
+`Version20261204180000`; run `make db` and `make db-test`), `MetadataManager::restrictField()`
+(`RestrictFieldHandler`, its rules: no system field, no computed field for writing, no required
+field without a default, no label field for reading; `useAsLabel()` and the settings keep them),
+`FieldDefinitionDto::$readGuards` computed by `MetadataSnapshotLoader` (a formula or a rollup
+inherits its sources'), `field.<object>.<field>.<read|write>` made and kept by
+`PermissionSynchronizer`, `AccessCheckerInterface::canField()`, and `FieldAccess` in the Record
+module. The default label field skips a field restricted for reading. Two departures:
+
+- **One column, not two booleans**: reading is never restricted without writing (decision 2), so
+  the two booleans had a combination with no meaning; `FieldRestriction` has the two that do.
+- **At the user's boundaries, not in every read of the storage** (decision 3): the record
+  manager itself works on whole records (the conditions read the deciding fields of the stored
+  record, the validation and the workflows run after a write need every value), so hiding a
+  field there would empty it on the next update. The fields are taken out where a record
+  leaves for a user (`RecordManager`'s reads and the records it returns, the grid, which doesn't
+  even select them) and refused where a user's input enters (`RecordManager::create()`,
+  `update()`, `check()`, before a workflow adds its own values). One service, `FieldAccess`,
+  for both; a path added later reads through one of them.
+
 ## Goal
 
 Today a role gives rights on an object's records as a whole: `record.<object>.<read|create|

@@ -73,6 +73,11 @@ final class MetadataFieldTypeCatalog implements FieldTypeCatalogInterface
         return array_keys($this->registry->all());
     }
 
+    public function defaultValue(string $type, array $settings): mixed
+    {
+        return $this->registry->has($type) ? $this->registry->get($type)->defaultValue($settings) : null;
+    }
+
     public function defaultSettings(string $type): array
     {
         return $this->registry->has($type) ? $this->registry->get($type)->defaultSettings() : [];

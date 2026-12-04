@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 namespace App\Module\Metadata\Contract;
 
+use App\Module\Metadata\Contract\Dto\FieldRestriction;
 use App\Module\Metadata\Contract\Dto\KeyType;
 use App\Module\Metadata\Contract\Dto\ViewKind;
 use App\Module\Metadata\Contract\Exception\InvalidFieldSettings;
@@ -102,6 +103,12 @@ interface MetadataManagerInterface
      * @param string|null $field null for the default (the first text-like field)
      */
     public function configureLabel(string $objectName, ?string $field): void;
+
+    /**
+     * Restricts a field for reading or writing beyond its object's rights, or lifts its
+     * restriction (null). See docs/access.md, "Restricting a field".
+     */
+    public function restrictField(string $objectName, string $fieldName, ?FieldRestriction $restriction): void;
 
     /**
      * @param string|null       $handler null for the default handler
