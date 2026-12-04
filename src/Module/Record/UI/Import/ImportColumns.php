@@ -9,6 +9,7 @@ use App\Module\Access\Contract\RecordAction;
 use App\Module\Metadata\Contract\Dto\FieldDefinitionDto;
 use App\Module\Metadata\Contract\Dto\ObjectDefinitionDto;
 use App\Module\Metadata\Contract\MetadataRegistryInterface;
+use App\Module\Record\Application\FieldAccess;
 use App\Module\Record\Application\Import\ImportMapping;
 use Symfony\Component\DependencyInjection\Attribute\Target;
 
@@ -24,6 +25,7 @@ final class ImportColumns
         #[Target('localizedMetadata')]
         private readonly MetadataRegistryInterface $metadata,
         private readonly AccessCheckerInterface $access,
+        private readonly FieldAccess $fieldAccess,
     ) {
     }
 
@@ -35,15 +37,17 @@ final class ImportColumns
      *   written with their own permissions and cascades (the form's rows);
      * - a relation or many-to-many field only when the user may read the related records, as
      *   picking one in the form needs (its lookup): matching cells against them otherwise
-     *   tells which values exist.
+     *   tells which values exist;
+     * - no field the user may not write (FieldAccess): the record manager would refuse it, nor,
+     *   so, a key the user may not write.
      *
      * @return array<string, FieldDefinitionDto> by name, in the order of the object
      */
     public function fields(ObjectDefinitionDto $object): array
     {
-        return array_filter($object->fields, function (FieldDefinitionDto $field): bool {
+        return array_filter($object->fields, function (FieldDefinitionDto $field) use ($object): bool {
             // A formula is computed: nothing of the file goes in it.
-            if ('file' === $field->type || $field->isComputed() || true === $field->manyToMany()?->goesThrough()) {
+            if ('file' === $field->type || $field->isComputed() || true === $field->manyToMany()?->goesThrough() || !$this->fieldAccess->canWrite($object, $field)) {
                 return false;
             }
             $target = $field->target();
@@ -83,17 +87,22 @@ final class ImportColumns
 
     /**
      * The unique fields of the target of a relation or many-to-many field: what its cells may
-     * hold instead of record ids.
+     * hold instead of record ids. Not one the user may not read: the matches would tell its
+     * values.
      *
      * @return array<string, FieldDefinitionDto> by name
      */
     public function matchableFields(FieldDefinitionDto $field): array
     {
         $target = $field->target();
+        if (null === $target) {
+            return [];
+        }
+        $object = $this->metadata->getObject($target);
 
-        return null === $target ? [] : array_filter(
-            $this->metadata->getObject($target)->fields,
-            static fn (FieldDefinitionDto $candidate): bool => $candidate->isUnique,
+        return array_filter(
+            $object->fields,
+            fn (FieldDefinitionDto $candidate): bool => $candidate->isUnique && $this->fieldAccess->canRead($object, $candidate),
         );
     }
 

@@ -8,6 +8,7 @@ use App\Module\Metadata\Contract\Dto\FormDefinitionDto;
 use App\Module\Metadata\Contract\Dto\FormNodeDto;
 use App\Module\Metadata\Contract\Dto\FormNodeMode;
 use App\Module\Metadata\Contract\MetadataRegistryInterface;
+use App\Module\Record\Application\FieldAccess;
 use App\Module\Record\Contract\Dto\FormNodeInput;
 use App\Module\Record\Contract\Dto\FormRecord;
 use App\Module\Record\Contract\Exception\FormValidationFailed;
@@ -33,6 +34,7 @@ final class FormDefinitionFormFactory
         #[Target('localizedMetadata')]
         private readonly MetadataRegistryInterface $metadata,
         private readonly RecordFormFactory $forms,
+        private readonly FieldAccess $fieldAccess,
     ) {
     }
 
@@ -106,9 +108,12 @@ final class FormDefinitionFormFactory
         $values = \is_array($data['values'] ?? null) ? $data['values'] : [];
         // The rows of a junction object the user may only read are shown, not input.
         $object = $this->metadata->getObject($node->object);
+        // Neither are the fields the user may not write (their controls are disabled, a new
+        // record's data still holds their defaults), nor those they may not read (no control).
         $values = array_filter(
             $values,
-            fn (string $name): bool => !$object->hasField($name) || null === $object->field($name)->manyToMany()?->through || $this->forms->editsRows($object->field($name)),
+            fn (string $name): bool => !$object->hasField($name)
+                || ($this->fieldAccess->canWrite($object, $object->field($name)) && (null === $object->field($name)->manyToMany()?->through || $this->forms->editsRows($object->field($name)))),
             \ARRAY_FILTER_USE_KEY,
         );
         /** @var array<string, mixed> $service keyed by service field name */

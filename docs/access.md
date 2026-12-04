@@ -317,6 +317,8 @@ The application checks these RBAC items:
 | `admin.roles` | permission | The roles page, `/admin/roles`: which permissions each role gives |
 | `admin.settings` | permission | The settings page, `/admin/settings`: the theme, the language, the formats and the branding of the workspace (see [Settings](settings.md)) |
 | `admin.workflows` | permission | The workflows page, `/admin/workflows`: the workflows of the workspace, their versions and their runs (see [Workflows](workflows.md#permissions)) |
+| `field.<object>.<field>.read` | permission | Reading a field restricted for reading, on top of `record.<object>.read`; made when the field is restricted, removed when its restriction is lifted (see [Restricting a field](#restricting-a-field)) |
+| `field.<object>.<field>.write` | permission | Writing a restricted field, on top of `record.<object>.create` or `update` (and its `read`, when it is restricted for reading) |
 | `workflow.<workflow id>.run` | permission | Running a manual workflow, from a record's page; calling a workflow on `called` from another one, for whoever activates it (see [Sub-workflows](workflows.md#sub-workflows)); created when a manual or called version of it is activated, removed with the workflow (see [Manual workflows](workflows.md#manual-workflows)) |
 | `ROLE_SUPER_ADMIN` | role | Everything, now and in the future |
 
@@ -341,13 +343,51 @@ Where objects meet:
   (`set_null`) is part of the deletion and needs no extra permission.
 - The grid UI settings modal changes the grids of every user: it needs `admin.metadata`.
 
+### Restricting a field
+
+A field follows its object's rights: whoever reads the records reads it, whoever creates or
+changes them writes it. An admin may **restrict** it, on the field's page in the admin
+(**Who reads and writes it**) or with `metadata:field:restrict`:
+
+- **For writing**: everyone reading the records reads it; only a holder of
+  `field.<object>.<field>.write` writes it. "Anyone reads the order, only the managers change
+  its discount."
+- **For reading and writing**: only a holder of `field.<object>.<field>.read` reads it, and of
+  both permissions writes it. "The clerks see the employees, not their salary."
+
+The permissions are made with the restriction, and given on [the roles
+page](#the-roles-page--adminroles), under their object. Without them:
+
+- **A field you may not read** is nowhere: no column in the grids (a grid view naming it, joining
+  it in a virtual column or sorting on it opens without it), no filter, sort or search on it, no
+  value in an export, no control in a record's form or in a form of several objects (its token in a
+  layout is dropped), no column of an import to fill it, no download of a file it holds. A formula
+  or a rollup reading it is restricted for reading as much, automatically: `salary * 12` is no
+  way round a hidden salary. The record's other values, and the "related records" through a
+  relation you may not read, are left out the same way.
+- **A field you may not write** is shown disabled ("Only some roles may change it.") and keeps its
+  value: a new record takes its default. A value for it is refused by name ("You may not change
+  this field."), and so is a change that would empty it through a [condition](field-types.md#conditions)
+  ("This change would empty a field you may not change."). A status you may not write offers no
+  transition.
+
+Refused, with their reason: a system field; a computed field for writing (nobody writes it); a
+required field without a default (whoever may create records must fill it in: give it a default
+first); for reading, a field any label field reads, itself or through a formula or a rollup (a
+label names its record wherever a relation points at it: choose another label field first).
+
+Commands, the workflows run after a write and package installs act as no one: nothing is
+restricted for them. The admins of the model (`admin.metadata`) still see the field and its
+definition: a restriction hides values, not the field's existence.
+
 ## Roles
 
 ### The roles page — `/admin/roles`
 
 Whoever holds `admin.roles` (or the super admin role) defines the workspace's roles from the admin,
 linked from the top bar as **Roles**: a new role (`ROLE_` and capitals, a description, its
-permissions, grouped by object), a role's permissions changed, a role deleted. Members get roles on
+permissions, grouped by object: an object's [restricted fields](#restricting-a-field) under it,
+"Employees: Salary, read"), a role's permissions changed, a role deleted. Members get roles on
 [the members page](#the-members-page--adminmembers). Defining roles never gives more than you have:
 
 - a role gets only **permissions you hold**;
@@ -429,6 +469,7 @@ Turning the setting on signs no one out; the first sign-in after it does.
 ## Not yet available
 
 - Defining roles, and managing users beyond the members of a workspace, from the admin UI (console only).
-- Permissions per field (hidden or read-only fields per role).
+- Field restrictions in the workflows a user runs (a manual run's form, `search_records`,
+  `set_values`) and in packages: the next phases of the plan.
 - Rules on single records (e.g. "only the records I created"): the bundle supports them
   (`auth_rule`), the application does not use them yet.

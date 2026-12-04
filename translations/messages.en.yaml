@@ -312,6 +312,7 @@ form:
     save_and_new: Save and new
     cancel: Cancel
     computed: 'Computed from the other fields: its formula.'
+    restricted: 'Only some roles may change it.'
     changed_by_transitions: 'Changed by its transitions only: the buttons at the top.'
     add: '%label%'
     remove: Remove
@@ -479,6 +480,10 @@ admin:
         administration: Administration
         workflows: Workflows
         run_workflow: 'Run "%name%"'
+        field: '%object%: %field%, %action%'
+        field_action:
+            read: read
+            write: write
         action:
             read: read
             create: create
@@ -709,6 +714,22 @@ admin:
         save_condition: Save condition
         condition_saved: Condition saved.
         always_applies: The field always applies.
+        access: Who reads and writes it
+        access_help: 'By default a field follows its object: whoever reads the records reads it, whoever creates or changes them writes it. Restricted, it takes a permission of its own too, which a role gives on the roles page. The admins of the model still see the field and its definition.'
+        who_reads: Reads it
+        who_writes: Writes it
+        whoever_reads: 'Whoever reads %objects%'
+        whoever_writes: 'Whoever creates or changes %objects%'
+        nobody_writes: 'Nobody: it is computed'
+        roles_giving: 'The roles giving it: %roles%'
+        no_role_gives: 'No role gives it yet: give it on the roles page.'
+        derived: 'Computed from %fields%, restricted for reading: whoever may read them.'
+        restriction: Restriction
+        restriction_none: 'None: as its object'
+        restriction_write: 'For writing: read by all, written with its permission'
+        restriction_read: 'For reading and writing: read and written with its permissions'
+        save_restriction: Save restriction
+        restriction_saved: Restriction saved.
         rename_help: 'Lowercase letters, digits and single underscores. The column, the views, the forms, the conditions, the cascades and the translations follow.'
         archive_help: 'Takes the field out of the forms, the grids and the validation. The column and its values are kept, and it can be restored from the page of the object. Refused while a view, a form, a condition or a cascade uses it.'
         archive_confirm: 'Archive the field %field%? Its values are kept.'

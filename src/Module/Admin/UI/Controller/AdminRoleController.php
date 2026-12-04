@@ -165,7 +165,8 @@ final class AdminRoleController extends AbstractController
 
     private function permissionGroup(string $permission): string
     {
-        $object = self::objectOf($permission);
+        // A field's permissions under its object.
+        $object = self::objectOf($permission) ?? Permissions::fieldOf($permission)[0] ?? null;
         if (null !== Permissions::workflowOf($permission)) {
             return $this->translator->trans('admin.roles.workflows');
         }
@@ -183,6 +184,17 @@ final class AdminRoleController extends AbstractController
             $text = $this->translator->trans('admin.roles.action.'.$action);
 
             return $this->metadata->hasObject($object) ? $this->metadata->getObject($object)->labelPlural.': '.$text : $object.': '.$text;
+        }
+        $field = Permissions::fieldOf($permission);
+        if (null !== $field) {
+            [$objectName, $fieldName, $action] = $field;
+            $definition = $this->metadata->hasObject($objectName) ? $this->metadata->getObject($objectName) : null;
+
+            return $this->translator->trans('admin.roles.field', [
+                '%object%' => $definition->labelPlural ?? $objectName,
+                '%field%' => null !== $definition && $definition->hasField($fieldName) ? $definition->field($fieldName)->label : $fieldName,
+                '%action%' => $this->translator->trans('admin.roles.field_action.'.$action->value),
+            ]);
         }
         if (null !== Permissions::workflowOf($permission)) {
             // Its description: the workflow's name when it was made.

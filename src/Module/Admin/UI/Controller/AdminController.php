@@ -5,6 +5,9 @@ declare(strict_types=1);
 namespace App\Module\Admin\UI\Controller;
 
 use App\Module\Access\Contract\AccessCheckerInterface;
+use App\Module\Access\Contract\FieldAction;
+use App\Module\Access\Contract\Permissions;
+use App\Module\Access\Contract\WorkspaceRolesInterface;
 use App\Module\Admin\UI\Form\FieldSettingsForm;
 use App\Module\Admin\UI\Form\LifecycleForms;
 use App\Module\FieldType\Contract\Dto\WidgetKind;
@@ -13,6 +16,7 @@ use App\Module\FieldType\Contract\FieldTypeInterface;
 use App\Module\FieldType\Contract\FieldTypeRegistryInterface;
 use App\Module\FieldType\Contract\FormulaPreviewInterface;
 use App\Module\Metadata\Contract\Dto\FieldDefinitionDto;
+use App\Module\Metadata\Contract\Dto\FieldRestriction;
 use App\Module\Metadata\Contract\Dto\KeyType;
 use App\Module\Metadata\Contract\Dto\ObjectDefinitionDto;
 use App\Module\Metadata\Contract\Dto\ViewDefinitionDto;
@@ -82,6 +86,7 @@ final class AdminController extends AbstractController
         private readonly DatabaseTablesInterface $tables,
         private readonly CurrentWorkspace $workspace,
         private readonly FormulaPreviewInterface $formulaPreview,
+        private readonly WorkspaceRolesInterface $roles,
     ) {
     }
 
@@ -391,6 +396,8 @@ final class AdminController extends AbstractController
             'type' => $this->fieldTypes->get($field->type),
             'form' => $labelForm,
             'condition_form' => $this->conditionForm($object, $field)->createView(),
+            'restriction_form' => $this->restrictionForm($object, $field)->createView(),
+            'access' => $this->access($object, $field),
             // A FormInterface: render() answers 422 when it was submitted and refused.
             'settings_form' => $settingsForm,
             'rename_form' => $this->lifecycle->rename($this->generateUrl('admin_field_rename', ['object' => $object->name, 'field' => $field->name]), $field->name, 'admin.field.rename_help')->createView(),
@@ -438,6 +445,26 @@ final class AdminController extends AbstractController
             $this->applyAndFlash(
                 fn () => $this->manager->configureFieldCondition($definition->name, $field, \is_string($when) ? $when : null, $values),
                 $this->translator->trans(\is_string($when) ? 'admin.field.condition_saved' : 'admin.field.always_applies'),
+            );
+        }
+
+        return $this->redirectToRoute('admin_field_edit', ['object' => $definition->name, 'field' => $field], Response::HTTP_SEE_OTHER);
+    }
+
+    #[Route('/objects/{object}/fields/{field}/restriction', name: 'field_restriction', methods: ['POST'])]
+    public function restrictField(string $object, string $field, Request $request): Response
+    {
+        $this->denyUnlessAdministrator();
+        $definition = $this->objectOr404($object);
+        if (!$definition->hasField($field)) {
+            throw $this->createNotFoundException(\sprintf('Object "%s" has no field "%s".', $object, $field));
+        }
+        $form = $this->restrictionForm($definition, $definition->field($field))->handleRequest($request);
+        if ($form->isSubmitted() && $form->isValid()) {
+            $restriction = $form->get('restriction')->getData();
+            $this->applyAndFlash(
+                fn () => $this->manager->restrictField($definition->name, $field, \is_string($restriction) ? FieldRestriction::tryFrom($restriction) : null),
+                $this->translator->trans('admin.field.restriction_saved'),
             );
         }
 
@@ -777,6 +804,63 @@ final class AdminController extends AbstractController
                 'help' => [] === $help ? 'admin.field.no_deciding_field' : $this->translator->trans('admin.field.values_help', ['%values%' => implode(' · ', $help)]),
             ])
             ->getForm();
+    }
+
+    /**
+     * @return FormInterface<mixed>
+     */
+    private function restrictionForm(ObjectDefinitionDto $object, FieldDefinitionDto $field): FormInterface
+    {
+        return $this->forms->createNamedBuilder('restriction', FormType::class, ['restriction' => $field->restriction->value ?? ''], [
+            'action' => $this->generateUrl('admin_field_restriction', ['object' => $object->name, 'field' => $field->name]),
+        ])
+            ->add('restriction', ChoiceType::class, [
+                'label' => 'admin.field.restriction',
+                'choices' => [
+                    'admin.field.restriction_none' => '',
+                    'admin.field.restriction_write' => FieldRestriction::Write->value,
+                    'admin.field.restriction_read' => FieldRestriction::Read->value,
+                ],
+                'expanded' => true,
+                'required' => false,
+                'placeholder' => false,
+            ])
+            ->getForm();
+    }
+
+    /**
+     * Who reads and who writes a field: whoever reads or writes its object, or the roles
+     * giving its permissions; a formula or a rollup restricted by its sources says so.
+     *
+     * @return array{readers: string, writers: string, derived: string|null}
+     */
+    private function access(ObjectDefinitionDto $object, FieldDefinitionDto $field): array
+    {
+        $self = $object->name.'.'.$field->name;
+        $derived = array_values(array_diff($field->readGuards, [$self]));
+        $readers = FieldRestriction::Read === $field->restriction
+            ? $this->rolesGiving(Permissions::field($object->name, $field->name, FieldAction::Read))
+            : ([] === $derived ? $this->translator->trans('admin.field.whoever_reads', ['%objects%' => $object->labelPlural]) : null);
+        $writers = match (true) {
+            $field->isComputed() => $this->translator->trans('admin.field.nobody_writes'),
+            null === $field->restriction => $this->translator->trans('admin.field.whoever_writes', ['%objects%' => $object->labelPlural]),
+            default => $this->rolesGiving(Permissions::field($object->name, $field->name, FieldAction::Write)),
+        };
+
+        return [
+            'readers' => $readers ?? $this->translator->trans('admin.field.derived', ['%fields%' => implode(', ', $derived)]),
+            'writers' => $writers,
+            'derived' => null !== $readers && [] !== $derived ? $this->translator->trans('admin.field.derived', ['%fields%' => implode(', ', $derived)]) : null,
+        ];
+    }
+
+    private function rolesGiving(string $permission): string
+    {
+        $roles = array_values(array_filter(array_keys($this->roles->roles()), fn (string $role): bool => \in_array($permission, $this->roles->permissionsOf($role), true)));
+
+        return [] === $roles
+            ? $this->translator->trans('admin.field.no_role_gives')
+            : $this->translator->trans('admin.field.roles_giving', ['%roles%' => implode(', ', $roles)]);
     }
 
     /**

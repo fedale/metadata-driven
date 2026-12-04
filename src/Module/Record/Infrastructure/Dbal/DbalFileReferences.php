@@ -21,15 +21,14 @@ final class DbalFileReferences implements FileReferences
     ) {
     }
 
-    public function objectsHolding(string $fileId): array
+    public function fieldsHolding(string $fileId): array
     {
-        $objects = [];
+        $fields = [];
         foreach ($this->metadata->allObjects() as $object) {
-            $conditions = [];
             foreach ($object->fields as $field) {
                 // A field holding several files keeps them in a link table of its own.
                 if (null !== $field->fileList()) {
-                    $conditions[] = \sprintf(
+                    $condition = \sprintf(
                         '%s IN (SELECT %s FROM %s WHERE %s = :file)',
                         $this->table->column('id'),
                         $this->table->quote('record_id'),
@@ -37,25 +36,24 @@ final class DbalFileReferences implements FileReferences
                         $this->table->quote('target_id'),
                     );
                 } elseif (WidgetKind::Media === $this->fieldTypes->get($field->type)->widget($field->settings)->kind) {
-                    $conditions[] = \sprintf('%s = :file', $this->table->column($field->columnName));
+                    $condition = \sprintf('%s = :file', $this->table->column($field->columnName));
+                } else {
+                    continue;
                 }
-            }
-            if ([] === $conditions) {
-                continue;
-            }
-            // Every file column, and the target_id of every file list, is indexed (as the
-            // foreign key to core.file).
-            $sql = \sprintf(
-                'SELECT 1 FROM %s WHERE (%s) AND %s IS NULL LIMIT 1',
-                $this->table->table($object),
-                implode(' OR ', $conditions),
-                $this->table->column('deleted_at'),
-            );
-            if (false !== $this->connection->fetchOne($sql, ['file' => $fileId], ['file' => Types::GUID])) {
-                $objects[] = $object->name;
+                // Every file column, and the target_id of every file list, is indexed (as the
+                // foreign key to core.file).
+                $sql = \sprintf(
+                    'SELECT 1 FROM %s WHERE %s AND %s IS NULL LIMIT 1',
+                    $this->table->table($object),
+                    $condition,
+                    $this->table->column('deleted_at'),
+                );
+                if (false !== $this->connection->fetchOne($sql, ['file' => $fileId], ['file' => Types::GUID])) {
+                    $fields[] = [$object, $field];
+                }
             }
         }
 
-        return $objects;
+        return $fields;
     }
 }

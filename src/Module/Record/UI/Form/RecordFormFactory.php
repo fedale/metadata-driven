@@ -19,6 +19,7 @@ use App\Module\Metadata\Contract\Dto\ServiceFieldDto;
 use App\Module\Metadata\Contract\MetadataRegistryInterface;
 use App\Module\Preference\Contract\FormatsInterface;
 use App\Module\Record\Application\CascadeTargets;
+use App\Module\Record\Application\FieldAccess;
 use App\Module\Record\Application\RecordLabels;
 use App\Module\Record\Contract\Dto\RecordOutput;
 use App\Module\Record\Contract\Exception\RecordValidationFailed;
@@ -65,6 +66,7 @@ final class RecordFormFactory
         private readonly CascadeTargets $cascadeTargets,
         private readonly ControlBuilder $controls,
         private readonly FormatsInterface $formats,
+        private readonly FieldAccess $fieldAccess,
     ) {
     }
 
@@ -97,7 +99,12 @@ final class RecordFormFactory
     {
         foreach ($fieldNames as $name) {
             $field = $object->field($name);
-            $requiredHere = \in_array($name, $required, true);
+            // A field the user may not read has no control: a form layout drops its token.
+            if (!$this->fieldAccess->canRead($object, $field)) {
+                continue;
+            }
+            $writable = $this->fieldAccess->canWrite($object, $field);
+            $requiredHere = $writable && \in_array($name, $required, true);
             if ($requiredHere) {
                 $field = new FieldDefinitionDto($field->id, $field->name, $field->columnName, $field->type, $field->label, true, $field->isUnique, $field->settings, $field->position, $field->isSystem);
             }
@@ -112,6 +119,10 @@ final class RecordFormFactory
             // A formula: computed, shown only (a disabled control is not submitted).
             if (true === ($widget->options['computed'] ?? false)) {
                 $options = ['disabled' => true, 'required' => false, 'help' => 'form.computed'] + $options;
+            }
+            // Restricted for writing: shown, not submitted (a disabled control is not).
+            if (!$writable) {
+                $options = ['disabled' => true, 'required' => false, 'help' => 'form.restricted'] + $options;
             }
             // A Status: its transitions change it, the buttons of the record's page.
             if (true === ($widget->options['locked'] ?? false)) {

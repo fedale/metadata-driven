@@ -18,8 +18,12 @@ use App\Module\Record\Contract\Dto\RecordFilter;
 use App\Module\Record\Contract\Dto\RecordInput;
 use App\Module\Record\Contract\Dto\RecordOutput;
 use App\Module\Record\Contract\Exception\RecordValidationFailed;
+use App\Module\Record\Contract\Exception\TransitionRefused;
 use App\Module\Record\Contract\RecordFinderInterface;
+use App\Module\Record\Contract\RecordLookupInterface;
 use App\Module\Record\Contract\RecordManagerInterface;
+use App\Module\Record\Contract\RecordTransitionsInterface;
+use App\Module\Record\UI\Import\ImportColumns;
 use App\Module\User\Contract\UserManagerInterface;
 use App\Module\User\Infrastructure\Security\UserProvider;
 use App\Shared\Message\Message;
@@ -261,6 +265,56 @@ final class FieldRestrictionTest extends KernelTestCase
         $this->rbac()->assign('bruno@example.com', Permissions::field('employee', 'department', FieldAction::Read));
         self::assertCount(2, $finder->findReferencing('employee', 'department', $salesId));
         self::assertSame(['employee.department'], array_map(static fn ($group): string => $group->objectName.'.'.$group->fieldName, $finder->referencing('department', $salesId)));
+    }
+
+    public function testTheImportOffersNoFieldTheUserMayNotWriteNorMatchesOnOneTheyMayNotRead(): void
+    {
+        $this->metadata()->createField('department', 'code', 'text', 'Code', unique: true);
+        $this->metadata()->restrictField('employee', 'salary', FieldRestriction::Read);
+        $this->metadata()->restrictField('employee', 'active', FieldRestriction::Write);
+        $this->metadata()->restrictField('department', 'code', FieldRestriction::Read);
+        $this->signInWith([...self::READER, 'record.employee.create']);
+        $columns = self::getContainer()->get(ImportColumns::class);
+        $employee = $this->registry()->getObject('employee');
+
+        self::assertSame(['name', 'department'], array_keys($columns->fields($employee)));
+        // Matching the cells against the codes would tell which codes exist.
+        self::assertArrayNotHasKey('code', $columns->matchableFields($employee->field('department')));
+    }
+
+    public function testALookupFiltersOnNoRelationTheUserMayNotRead(): void
+    {
+        $this->metadata()->restrictField('employee', 'department', FieldRestriction::Read);
+        $sales = self::getContainer()->get(RecordFinderInterface::class)->findBy('department', 'name', 'Sales')->id ?? self::fail('No Sales.');
+        $this->signInWith(self::READER);
+        $lookup = self::getContainer()->get(RecordLookupInterface::class);
+
+        $this->assertGridRefused(fn () => $lookup->search('employee', '', 20, ['department' => $sales]));
+        self::assertCount(2, $lookup->search('employee', ''));
+    }
+
+    public function testATransitionChangesNoStatusTheUserMayNotWrite(): void
+    {
+        $this->metadata()->createField('employee', 'state', 'status', 'State', settings: [
+            'states' => [['value' => 'hired', 'label' => 'Hired'], ['value' => 'left', 'label' => 'Left']],
+            'transitions' => [['name' => 'leave', 'label' => 'Leave', 'from' => ['hired'], 'to' => 'left', 'roles' => []]],
+        ]);
+        // Created with the status: in its first state.
+        $dora = $this->records()->create(new RecordInput('employee', ['name' => 'Dora']));
+        $this->metadata()->restrictField('employee', 'state', FieldRestriction::Write);
+        $this->signInWith([...self::READER, 'record.employee.update']);
+        $transitions = self::getContainer()->get(RecordTransitionsInterface::class);
+
+        self::assertSame([], $transitions->available('employee', $dora));
+        try {
+            $transitions->apply('employee', $dora->id, 'state', 'leave');
+            self::fail('The transition was taken.');
+        } catch (TransitionRefused) {
+        }
+
+        $this->rbac()->assign('bruno@example.com', Permissions::field('employee', 'state', FieldAction::Write));
+        self::assertSame(['leave'], array_column($transitions->available('employee', $dora), 'name'));
+        self::assertSame('left', $transitions->apply('employee', $dora->id, 'state', 'leave')->get('state'));
     }
 
     public function testTheDefaultLabelIsNeverARestrictedField(): void

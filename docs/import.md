@@ -29,12 +29,14 @@ whoever may create the records of the object (`record.<object>.create`).
 2. **Columns**: each column of the file, with its first values, and the field it fills. The
    wizard proposes the field whose machine name or label (in your language) the header holds,
    case, accents, spaces and underscores aside: a column `Chip code` or `chip_code` fills the
-   field `chip_code`. Leave a column on **Ignore** to skip it. A field fills one column only.
+   field `chip_code`. Leave a column on **Ignore** to skip it. A field fills one column only. A
+   field you may not write ([restricted](access.md#restricting-a-field)) is offered to no column.
    - **Key**: a unique field. A row whose value a record already holds updates that record, the
      others create one; an empty cell then clears the field of the record. Without a key every
      row creates a record. Updating records needs `record.<object>.update` too.
    - **Relations**: for each relation or many-to-many field, what its cells hold: the ids of the
-     records, or the values of a unique field of the related object (a code, an email). Several
+     records, or the values of a unique field of the related object (a code, an email) that you
+     may read. Several
      values in one cell of a many-to-many field are separated by `|`, and so are the labels of a
      `tags` field (`urgent|client x`).
    - **Codes**: a `country`, `language` or `currency` cell holds the code (`IT`, `it`, `EUR`, in

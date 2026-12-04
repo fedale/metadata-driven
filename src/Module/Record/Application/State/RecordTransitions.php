@@ -9,6 +9,7 @@ use App\Module\Access\Contract\RecordAction;
 use App\Module\FieldType\Contract\Dto\StatusMachine;
 use App\Module\FieldType\Contract\Dto\StatusTransition;
 use App\Module\Metadata\Contract\MetadataRegistryInterface;
+use App\Module\Record\Application\FieldAccess;
 use App\Module\Record\Contract\Dto\RecordInput;
 use App\Module\Record\Contract\Dto\RecordOutput;
 use App\Module\Record\Contract\Dto\TransitionOption;
@@ -27,6 +28,7 @@ final class RecordTransitions implements RecordTransitionsInterface
         private readonly RecordManagerInterface $records,
         private readonly AccessCheckerInterface $access,
         private readonly TransitionContext $context,
+        private readonly FieldAccess $fields,
     ) {
     }
 
@@ -36,8 +38,11 @@ final class RecordTransitions implements RecordTransitionsInterface
             return [];
         }
         $options = [];
-        foreach ($this->metadata->getObject($objectName)->fields as $name => $field) {
-            if (StateGuard::FIELD_TYPE !== $field->type) {
+        $object = $this->metadata->getObject($objectName);
+        foreach ($object->fields as $name => $field) {
+            // A status the user may not write is changed by no transition of theirs; one they may
+            // not read has no state to show (the record leaves it out).
+            if (StateGuard::FIELD_TYPE !== $field->type || !$this->fields->canWrite($object, $field)) {
                 continue;
             }
             $state = $record->get($name);
@@ -66,7 +71,7 @@ final class RecordTransitions implements RecordTransitionsInterface
         if (!\in_array($state, $taken->from, true)) {
             throw new TransitionRefused(\sprintf('"%s" is not taken from "%s".', $taken->label, $machine->states[$state ?? ''] ?? (string) $state));
         }
-        if (!$asRole && (!$this->access->canRecords($objectName, RecordAction::Update) || !$this->hasARole($taken))) {
+        if (!$asRole && (!$this->access->canRecords($objectName, RecordAction::Update) || !$this->fields->canWrite($object, $definition) || !$this->hasARole($taken))) {
             throw new TransitionRefused(\sprintf('You may not take "%s".', $taken->label));
         }
 
