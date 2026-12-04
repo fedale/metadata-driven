@@ -261,6 +261,14 @@ final class InvalidMetadataDefinition extends MetadataException
         return new self(new Message('metadata.restricted_label_field', 'Field "%field%" of "%object%" is restricted for reading: it cannot name the records, which everyone reading the object sees. Lift its restriction first.', ['object' => $objectName, 'field' => $fieldName]));
     }
 
+    /**
+     * A label field reading, through a formula or a rollup, a field restricted for reading.
+     */
+    public static function labelReadsRestricted(string $objectName, string $fieldName, string $restricted): self
+    {
+        return new self(new Message('metadata.label_reads_restricted', 'Field "%field%" of "%object%" names the records and would read "%restricted%", which is restricted for reading: everyone reading the object sees the label. Choose another label field, or lift the restriction first.', ['object' => $objectName, 'field' => $fieldName, 'restricted' => $restricted]));
+    }
+
     public static function unknownView(string $objectName, ViewKind $kind, string $name): self
     {
         $parameters = ['object' => $objectName, 'view' => $name];

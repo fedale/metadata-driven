@@ -4,12 +4,14 @@ declare(strict_types=1);
 
 namespace App\Module\Metadata\Application\Registry;
 
+use App\Module\Metadata\Application\FieldReach;
 use App\Module\Metadata\Contract\Dto\FieldConditionDto;
 use App\Module\Metadata\Contract\Dto\FieldDefinitionDto;
 use App\Module\Metadata\Contract\Dto\FieldRestriction;
 use App\Module\Metadata\Contract\Dto\GridColumnDto;
 use App\Module\Metadata\Contract\Dto\GridViewDto;
 use App\Module\Metadata\Contract\Dto\ObjectDefinitionDto;
+use App\Module\Metadata\Contract\Dto\RollupSettings;
 use App\Module\Metadata\Contract\Dto\ViewDefinitionDto;
 use App\Module\Metadata\Contract\FieldTypeCatalogInterface;
 use App\Module\Metadata\Domain\Model\FieldDefinition;
@@ -25,6 +27,7 @@ final class MetadataSnapshotLoader
     public function __construct(
         private readonly ObjectDefinitionRepository $objects,
         private readonly FieldTypeCatalogInterface $fieldTypes,
+        private readonly FieldReach $reach,
     ) {
     }
 
@@ -70,47 +73,41 @@ final class MetadataSnapshotLoader
      */
     private function withReadGuards(array $snapshot): array
     {
-        $guards = [];
+        $references = function (string $objectName, string $fieldName) use ($snapshot): ?array {
+            $field = $snapshot[$objectName]->fields[$fieldName] ?? null;
+            if (null === $field) {
+                return null;
+            }
+            // A rollup through a many-to-many field reads the fields of its target, which the
+            // catalog would find in the metadata registry: loading it again, from here, without
+            // end. The snapshot being built has it.
+            if (RollupSettings::FIELD_TYPE === $field->type) {
+                $rollup = RollupSettings::fromSettings($field->settings);
+                $related = $rollup->sourceObject() ?? ($snapshot[$objectName]->fields[$rollup->source] ?? null)?->manyToMany()?->target;
+
+                return null === $related ? [$rollup->source] : $rollup->references($related);
+            }
+
+            return $this->fieldTypes->computedReferences($objectName, $field->type, $field->settings);
+        };
         foreach ($snapshot as $objectName => $object) {
             $fields = [];
             foreach ($object->fields as $fieldName => $field) {
-                $fields[$fieldName] = $field->withReadGuards($this->guardsOf($snapshot, $objectName, $fieldName, $guards, []));
+                $guards = array_values(array_filter(
+                    $this->reach->of($objectName, $fieldName, $references),
+                    static function (string $key) use ($snapshot): bool {
+                        [$object, $field] = explode('.', $key, 2);
+
+                        return FieldRestriction::Read === $snapshot[$object]->fields[$field]->restriction;
+                    },
+                ));
+                sort($guards);
+                $fields[$fieldName] = $field->withReadGuards($guards);
             }
             $snapshot[$objectName] = $object->withFields($fields);
         }
 
         return $snapshot;
-    }
-
-    /**
-     * @param array<string, ObjectDefinitionDto> $snapshot
-     * @param array<string, list<string>>        $guards   found so far, by "<object>.<field>"
-     * @param array<string, true>                $visiting the fields on the way here
-     *
-     * @return list<string>
-     */
-    private function guardsOf(array $snapshot, string $objectName, string $fieldName, array &$guards, array $visiting): array
-    {
-        $key = $objectName.'.'.$fieldName;
-        if (isset($guards[$key])) {
-            return $guards[$key];
-        }
-        $field = $snapshot[$objectName]->fields[$fieldName] ?? null;
-        // A field of an object not loaded with these (archived), or a cycle the formulas' own
-        // checks refuse: nothing more to add.
-        if (null === $field || isset($visiting[$key])) {
-            return [];
-        }
-        $visiting[$key] = true;
-        $found = FieldRestriction::Read === $field->restriction ? [$key] : [];
-        foreach ($this->fieldTypes->computedReferences($objectName, $field->type, $field->settings) as $reference) {
-            [$referenced, $name] = str_contains($reference, '.') ? explode('.', $reference, 2) : [$objectName, $reference];
-            array_push($found, ...$this->guardsOf($snapshot, $referenced, $name, $guards, $visiting));
-        }
-        $found = array_values(array_unique($found));
-        sort($found);
-
-        return $guards[$key] = $found;
     }
 
     private function mapObject(ObjectDefinition $object): ObjectDefinitionDto

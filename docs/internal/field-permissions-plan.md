@@ -31,24 +31,33 @@ module. The default label field skips a field restricted for reading. Two depart
   `update()`, `check()`, before a workflow adds its own values). One service, `FieldAccess`,
   for both; a path added later reads through one of them.
 
-**Known gaps in phase 1**, found by a security review after the merge; fix them before phase 2:
+**Known gaps in phase 1**, found by a security review after the merge, fixed on branch
+`field_restriction_gaps` before phase 2 (no migration):
 
-1. **Conditions write a restricted field.** `assertWritable()` checks the keys of the user's
-   input only. Changing a field that decides a condition makes `applyConditions` empty a field
-   the user may not write: an indirect write. Check the final set of changed values (after the
-   conditions) instead of the input's keys.
-2. **`check()` tells about a field the user can't read.** It returns the "restricted" error
-   together with the validation errors, so a uniqueness error on that field says the value
-   exists. Return `writeErrors()` at once, without validating, as `create()` and `update()` fail
-   before validation.
-3. **A label derived from a restricted field.** `ObjectDefinition::useAsLabel()` refuses a field
-   restricted directly only: a formula or a rollup over a read-restricted field (of another
-   object too) can still become the label, and `RestrictFieldHandler` doesn't see the rollups of
-   other objects used as labels. Use the transitive `readGuards` in both checks.
-4. **`findReferencing()` reads a restricted relation.** `RecordManager::findReferencing()`
-   doesn't check the relation field it follows, so on a field restricted for reading it still
-   tells which records point at a target. Call `assertReadable()` there, and skip the relations
-   the user can't read in `referencing()`.
+1. **Conditions wrote a restricted field.** `assertWritable()` checked the keys of the user's
+   input only, so changing a deciding field made `applyConditions` empty a field the user may
+   not write. `RecordManager::emptiedByConditions()` refuses it on the deciding field ("This
+   change would empty a field you may not change."), on update only, for a field that applied
+   before and is not among the input's values. It doesn't ask whether the field holds a value:
+   the answer would tell a value the user may not read. A workflow run before the write that
+   changes the deciding field is refused the same way (the user's write empties the field).
+2. **`check()` told about a field the user can't read.** It returned the "restricted" error with
+   the validation's errors (a uniqueness error said the value existed). It now returns the
+   refusal alone, without validating, as `create()` and `update()` fail before validation.
+3. **A label derived from a restricted field.** `FieldReach` (the fields reading a field
+   reaches, through formulas and rollups, transitively; the snapshot's `readGuards` are computed
+   with it too) and `RestrictedLabels` (the label fields a change would make read a field
+   restricted for reading, the ones that did already left out) are checked when a label field is
+   chosen (`metadata.label_reads_restricted`), when a field is restricted for reading (any
+   object's label: `metadata.restriction.label_field`) and when a computed field's settings
+   change (`metadata.label_reads_restricted`).
+4. **`findReferencing()` read a restricted relation.** It now refuses a relation the user may
+   not read (`assertReadable()`), and `referencing()` leaves out the groups of such relations.
+5. **Found on the way: the metadata loaded without end.** Computing `readGuards` asked the
+   catalog for a rollup's references, and a rollup through a many-to-many field finds its target
+   in the metadata registry, which, in a transaction (or on a cache miss), loads the snapshot
+   again: any write with such a rollup in the workspace never ended. `MetadataSnapshotLoader`
+   now finds a rollup's references in the snapshot it builds.
 
 ## Goal
 

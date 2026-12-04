@@ -140,14 +140,19 @@ final class RecordManager implements RecordManagerInterface, RecordFinderInterfa
         $object = $this->metadata->getObject($input->objectName);
         // An id that is not one of the object's can be no record's: nothing to leave out.
         $id = null === $id ? null : $object->keyType->normalize($id);
+        // Refused before validating, as create() and update() are: an error of the validation on a
+        // field the user may not read (a value already taken) would tell its values.
         $restricted = $this->fields->writeErrors($object, $input);
+        if ([] !== $restricted) {
+            return $restricted;
+        }
         try {
             $this->validValues($object, $input, $id);
         } catch (RecordValidationFailed $e) {
-            return $restricted + $e->errors;
+            return $e->errors;
         }
 
-        return $restricted;
+        return [];
     }
 
     public function delete(string $objectName, string $id): void
@@ -172,6 +177,10 @@ final class RecordManager implements RecordManagerInterface, RecordFinderInterfa
             // The records of a junction object are links: the rows of the field going through
             // it, and the list of its many-to-many inverse side, show them already.
             if (isset($junctionSides[$reference->object->name.'.'.$reference->field->name]) && null !== $reference->field->relation()) {
+                continue;
+            }
+            // A relation the user may not read: which records point here is its value.
+            if (!$this->fields->canRead($reference->object, $reference->field)) {
                 continue;
             }
             $total = $this->store->countReferencing($reference->object, $reference->field, $id);
@@ -216,6 +225,8 @@ final class RecordManager implements RecordManagerInterface, RecordFinderInterfa
         $object = $this->metadata->getObject($objectName);
         $records = [];
         $field = $object->field($fieldName);
+        // Which records point at the target is the relation's value, read by elimination.
+        $this->assertReadable($object, [$fieldName]);
         $target = $field->relation()->target ?? $field->manyToMany()?->target;
         $targetId = null === $target ? null : $this->metadata->getObject($target)->keyType->normalize($targetId);
         if (null === $targetId) {
@@ -266,6 +277,7 @@ final class RecordManager implements RecordManagerInterface, RecordFinderInterfa
     {
         ['values' => $values, 'errors' => $errors] = $this->denormalizer->denormalize($object, $input, complete: null === $recordId);
         $values = $this->applyConditions($object, $values, $recordId);
+        $errors += $this->emptiedByConditions($object, $input, $values, $recordId);
         $errors += $this->checkHeldFiles($object, array_diff_key($values, $errors), $recordId);
 
         // Fields that could not be converted are already reported: validate the others only.
@@ -320,6 +332,43 @@ final class RecordManager implements RecordManagerInterface, RecordFinderInterfa
         }
 
         return $values;
+    }
+
+    /**
+     * A change making a condition empty a field the user may not write is an indirect write of
+     * it: refused, on the deciding field, which the user changes. Only on update (a new record
+     * has no value to lose), only for a field that applied before (one that did not holds no
+     * value), and only when the field is not among the input's values (the user's are checked
+     * already, a workflow's may set any field). Whether the field holds a value is not asked:
+     * the answer would tell a value the user may not read.
+     *
+     * @param array<string, mixed> $values denormalized, after the conditions
+     *
+     * @return array<string, list<Message>> errors by deciding field
+     */
+    private function emptiedByConditions(ObjectDefinitionDto $object, RecordInput $input, array $values, ?string $recordId): array
+    {
+        if (null === $recordId) {
+            return [];
+        }
+        $emptied = [];
+        foreach ($object->fields as $name => $field) {
+            if (null !== $field->condition && !$input->has($name) && !$field->appliesTo($values) && !$this->fields->canWrite($object, $field)) {
+                $emptied[$name] = [$field, $field->condition->field];
+            }
+        }
+        if ([] === $emptied) {
+            return [];
+        }
+        $current = $this->store->find($object, $recordId)->values ?? [];
+        $errors = [];
+        foreach ($emptied as [$field, $deciding]) {
+            if ($field->appliesTo($current)) {
+                $errors[$deciding] = [new Message('record.value.empties_restricted', 'This change would empty a field you may not change.')];
+            }
+        }
+
+        return $errors;
     }
 
     /**

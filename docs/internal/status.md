@@ -4,7 +4,7 @@ Internal notes for whoever (human or agent) picks the work up, on any machine. R
 starting a task; update it in the same branch whenever a decision is taken, a feature lands or the
 work queue changes. The user-facing documentation is in [../README.md](../README.md).
 
-Last updated: 2026-11-30.
+Last updated: 2026-12-04.
 
 ## Setting up on a new machine
 
@@ -461,7 +461,12 @@ The translations are done (see "Other open items"). What is left, from the items
 
 - **Field-level permissions**, from the roadmap ideas (with audit/timeline, a REST API):
   planned in [field-permissions-plan.md](field-permissions-plan.md), approved on 2026-12-04 with
-  every recommended option.
+  every recommended option. Phase 0 (related labels behind their object's right, branch
+  `related_labels_access`) and phase 1 (the model and the storage, branch `field_restrictions`,
+  migration `Version20261204180000`) merged into `main` on 2026-12-04; the four gaps a security
+  review found in phase 1 fixed on branch `field_restriction_gaps` (no migration), with a fifth found on the
+  way (the metadata loaded without end with a rollup through a many-to-many field). Next: phase 2,
+  the screens.
 - After the system console's finishing touches (done, see "In progress"): a domain per workspace,
   the system admins' log. (The second factor is done: account-plan.md, phase 1.) Both chosen by
   the user on 2026-12-03, proposed and approved the same day with every recommended option:
