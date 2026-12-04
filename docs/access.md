@@ -332,6 +332,10 @@ button. Every action is checked on the server as well (403).
 Where objects meet:
 
 - The "related records" lists of a record only show the objects the user may read.
+- A related record's label is its own data: the grid, a many-to-many list and a record's form
+  show it to whom may read its object. Anyone else sees the record named by its id
+  (`#0190a1b2`), as a record without a label, and searching on that relation finds nothing. A
+  rollup over records they may not read has no value.
 - A deletion that cascades (a relation with `onDelete: cascade`) needs the `delete` permission of
   every object it can reach; otherwise it is refused, and nothing is deleted. Clearing references
   (`set_null`) is part of the deletion and needs no extra permission.

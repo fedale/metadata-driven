@@ -172,6 +172,17 @@ final class RecordTable
     }
 
     /**
+     * Whether the records of an object may be read by whoever reads now: the user, or whoever a
+     * workflow or an import acts as. With no one signed in (a command, the system), no permission
+     * is checked, here as anywhere records are read. What a record shows of records it points at
+     * (a rollup, a related record's label) goes through it.
+     */
+    public function mayRead(string $objectName): bool
+    {
+        return null === $this->security->getUser() || $this->access->canRecords($objectName, RecordAction::Read);
+    }
+
+    /**
      * A rollup's value (docs/field-types.md, "rollup"): a subquery on the related records, not
      * deleted, holding its conditions, correlated with the record read ($alias, or the table's own
      * name). Its identifiers come from the metadata; its conditions' values were checked against
@@ -187,7 +198,7 @@ final class RecordTable
     {
         $rollup = $field->rollup() ?? throw new \LogicException(\sprintf('Field "%s.%s" is no rollup.', $object->name, $field->name));
         $relatedName = $rollup->throughRelation() ? (string) $rollup->sourceObject() : (string) $object->field($rollup->source)->manyToMany()?->target;
-        if (null !== $this->security->getUser() && !$this->access->canRecords($relatedName, RecordAction::Read)) {
+        if (!$this->mayRead($relatedName)) {
             return \sprintf('CAST(NULL AS %s)', match (true) {
                 'count' === $rollup->function => 'bigint',
                 'date' === $rollup->returns => 'date',

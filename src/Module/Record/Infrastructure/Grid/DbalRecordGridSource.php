@@ -91,7 +91,8 @@ final class DbalRecordGridSource implements RecordGridSourceInterface
             ->setFirstResult($query->offset)
             ->setMaxResults($query->limit ?? $this->atMost);
 
-        // Each relation brings the label of the related record ("<field>__label").
+        // Each relation brings the label of the related record ("<field>__label"), when its
+        // object may be read: else none, and the grid names the record by its id.
         $labels = [];
         foreach ($this->relationJoins($object) as $fieldName => [$alias, $target, $labelField]) {
             $qb->leftJoin($this->table->quote(self::ALIAS), $this->table->table($target), $this->table->quote($alias), \sprintf(
@@ -290,14 +291,15 @@ final class DbalRecordGridSource implements RecordGridSourceInterface
      * The correlated subqueries listing the live records linked to the row by a many-to-many
      * field: their labels joined by ", " and their ids joined by ",", both in the order of the
      * labels (then of the ids); NULL when there are none. A record whose label is empty is named
-     * as RecordLabels::fallback() names it.
+     * as RecordLabels::fallback() names it, and so is every record of an object the user may not
+     * read: its label is its own data.
      *
      * @return array{string, string} [labels, ids]
      */
     private function linkLists(ObjectDefinitionDto $object, FieldDefinitionDto $field): array
     {
         $target = $this->metadata->getObject((string) $field->target());
-        $labelField = $this->labels->fieldFor($target);
+        $labelField = $this->table->mayRead($target->name) ? $this->labels->fieldFor($target) : null;
         $id = $this->table->column('id', self::LINKED_ALIAS);
         $fallback = \sprintf("'#' || LEFT(CAST(%s AS TEXT), 8)", $id);
         $label = null === $labelField
@@ -345,7 +347,7 @@ final class DbalRecordGridSource implements RecordGridSourceInterface
             $relation = $field->relation();
             if (null !== $relation) {
                 $target = $this->metadata->getObject($relation->target);
-                $joins[$name] = ['r'.\count($joins), $target, $this->labels->fieldFor($target)];
+                $joins[$name] = ['r'.\count($joins), $target, $this->table->mayRead($target->name) ? $this->labels->fieldFor($target) : null];
             }
         }
 
@@ -423,7 +425,8 @@ final class DbalRecordGridSource implements RecordGridSourceInterface
     /**
      * The condition "the field matches the bound pattern". A relation or a many-to-many field
      * matches through the label of a live record it points at (an EXISTS on the target); a
-     * target without a label field has only "#<id>" names, which are never searched.
+     * target without a label field has only "#<id>" names, which are never searched, and so has
+     * a target the user may not read (a match would tell its labels).
      */
     private function searchMatch(ObjectDefinitionDto $object, string $attribute, string $param): string
     {
@@ -436,7 +439,7 @@ final class DbalRecordGridSource implements RecordGridSourceInterface
             return \sprintf('LOWER(%s) LIKE :%s', $this->table->asText($this->columnField($object, $attribute), self::ALIAS), $param);
         }
         $targetObject = $this->metadata->getObject($target);
-        $labelField = $this->labels->fieldFor($targetObject);
+        $labelField = $this->table->mayRead($targetObject->name) ? $this->labels->fieldFor($targetObject) : null;
         if (null === $labelField) {
             return 'FALSE';
         }
