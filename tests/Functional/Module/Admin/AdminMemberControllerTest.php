@@ -131,6 +131,22 @@ final class AdminMemberControllerTest extends WebTestCase
         self::assertStringNotContainsString('Carla', $text($carla));
     }
 
+    /**
+     * The port of a request is its Host header's, which the client chooses: the link takes
+     * DEFAULT_URI's, or an invitation could lead wherever its sender wanted.
+     */
+    public function testTheLinkIgnoresThePortTheRequestCameOn(): void
+    {
+        self::signInAsSuperAdmin($this->client);
+        $this->client->setServerParameter('HTTP_HOST', 'localhost:6666');
+
+        $this->client->request('GET', '/admin/members');
+        $this->client->submitForm('Invite', ['add_member[email]' => 'dora@example.com']);
+
+        $link = (string) $this->client->followRedirect()->filter('input[readonly]')->attr('value');
+        self::assertStringStartsWith('http://localhost/invitation/', $link);
+    }
+
     public function testAnAdminSendsSoManyInvitationsAnHour(): void
     {
         self::signInAsSuperAdmin($this->client);

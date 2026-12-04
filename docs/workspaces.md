@@ -181,7 +181,7 @@ for the same; without one, add each domain's certificate by hand once it's verif
 
 The workspace's links use its domain once it's verified: the invitations, the password resets,
 the notifications' emails and the workspace switcher of the top bar. They're built as
-`https://<domain>/…`, with no port, whatever the request's scheme and port; the web server serves
+`https://<domain>/…`, with no port, whatever `DEFAULT_URI`'s scheme and port; the web server serves
 the domain over TLS. While the domain's record is missing, the links go back to the subdomain.
 Links sent earlier on the subdomain keep working, through the redirect. A webhook's address is
 shown on the host you're on: it keeps working on the subdomain too, since a `POST` isn't

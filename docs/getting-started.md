@@ -41,7 +41,9 @@ Symfony CLI points `MAILER_DSN` at it by itself (`symfony var:export MAILER_DSN`
 In production, set both in `.env.local` (or the vault), and give the sender's domain an SPF
 record and DKIM keys for the server or provider that sends: without them, most mailboxes put the
 application's emails in spam. Links in an email name the workspace's host, with the scheme and
-port of the request that sent it, or of `DEFAULT_URI` from a command or the worker.
+port of `DEFAULT_URI` (`https://app.example.com` in production, `http://localhost:8000` with the
+development server), whoever sends them: never the request's, whose port is what the browser
+put in its `Host` header. Set it in `.env.local` to the address the application is reached at.
 
 ### Sessions
 

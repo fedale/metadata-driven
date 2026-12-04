@@ -9,16 +9,16 @@ use App\Shared\Workspace\Workspace;
 use App\Shared\Workspace\Workspaces;
 use App\Shared\Workspace\WorkspaceUrls;
 use Symfony\Component\DependencyInjection\Attribute\Autowire;
-use Symfony\Component\HttpFoundation\RequestStack;
 
 /**
- * The scheme and the port come from the request when there is one (the host it came on tells
- * how the installation is reached), from DEFAULT_URI in a command or in the worker: the request
- * is read per call, never kept (the service lives across requests in a worker).
+ * The host comes from the configuration, the scheme and the port from DEFAULT_URI, in a request
+ * as in a command or the worker: nothing a client sends shapes a link. The request's port is its
+ * Host header's, which the client chooses: a link built from it, in an invitation's email, would
+ * lead wherever the sender wanted.
  *
  * A workspace with a domain of its own, verified and its TXT record found at the last check, is
  * linked there, as https://<domain>/ with no port: the request's port is the installation's
- * (localhost:8000), not the domain's, and the domain answers behind the web server's TLS. While
+ * (DEFAULT_URI's, localhost:8000), not the domain's, and the domain answers behind the web server's TLS. While
  * its record is missing, the links go back to the subdomain, as the redirect does
  * (HostWorkspaceListener).
  */
@@ -27,7 +27,6 @@ final class HostWorkspaceUrls implements WorkspaceUrls
     public function __construct(
         private readonly CurrentWorkspace $current,
         private readonly Workspaces $workspaces,
-        private readonly RequestStack $requests,
         #[Autowire('%app.workspace.base_host%')]
         private readonly string $baseHost,
         #[Autowire('%app.workspace.default%')]
@@ -62,15 +61,9 @@ final class HostWorkspaceUrls implements WorkspaceUrls
 
     private function url(string $host, string $path): string
     {
-        $request = $this->requests->getCurrentRequest();
-        if (null !== $request) {
-            $scheme = $request->getScheme();
-            $port = $request->getPort();
-        } else {
-            $scheme = parse_url($this->defaultUri, \PHP_URL_SCHEME) ?: 'http';
-            $port = parse_url($this->defaultUri, \PHP_URL_PORT);
-        }
-        $port = null === $port || \in_array((int) $port, [80, 443], true) ? '' : ':'.$port;
+        $scheme = parse_url($this->defaultUri, \PHP_URL_SCHEME) ?: 'http';
+        $port = parse_url($this->defaultUri, \PHP_URL_PORT);
+        $port = null === $port || false === $port || \in_array($port, [80, 443], true) ? '' : ':'.$port;
 
         return \sprintf('%s://%s%s/%s', $scheme, $host, $port, ltrim($path, '/'));
     }
