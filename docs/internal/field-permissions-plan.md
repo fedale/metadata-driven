@@ -79,6 +79,21 @@ Phase 2 (the screens) done on branch `field_restriction_screens` (no migration):
   write.
 - Docs: access.md ("Restricting a field"), admin.md, console.md, import.md, views.md.
 
+Phase 3 (workflows) done on branch `field_restriction_workflows` (no migration):
+
+- **Reads**: a manual run's record, the editor's test and `search_records` already read through
+  the finder as the user; a filter, a sort or an upsert's match on a field they may not read now
+  fails the step with its reason: `RecordManager::assertReadable()` throws `InvalidRecordSearch`
+  (it threw `\InvalidArgumentException`, which the engine let through and broke the run).
+- **Writes**: `set_values` refuses a field the writer may not write, by name, and needs its
+  permissions held by the activator; the write steps need them held by the triggerer and the
+  activator (`WorkflowEngine::allowFields()`, `allow()`'s rule: a queued run has no one signed in
+  to check). A step with `act_as` reads and writes the fields as the role:
+  `FieldAccessInterface::asRole()` (Record contract, implemented by `FieldAccess`), where the
+  role's permissions (`roleGives()`) decide instead of the user's, signed in or not.
+- A run after a write still sees every field, and its log stays for `admin.workflows`.
+- Docs: workflows.md ("Permissions"), access.md.
+
 ## Goal
 
 Today a role gives rights on an object's records as a whole: `record.<object>.<read|create|

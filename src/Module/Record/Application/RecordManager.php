@@ -23,6 +23,7 @@ use App\Module\Record\Contract\Dto\ReferencingGroup;
 use App\Module\Record\Contract\Event\RecordWriteAction;
 use App\Module\Record\Contract\Event\RecordWriting;
 use App\Module\Record\Contract\Event\RecordWritten;
+use App\Module\Record\Contract\Exception\InvalidRecordSearch;
 use App\Module\Record\Contract\Exception\RecordDeleteRestricted;
 use App\Module\Record\Contract\Exception\RecordNotFound;
 use App\Module\Record\Contract\Exception\RecordValidationFailed;
@@ -585,7 +586,7 @@ final class RecordManager implements RecordManagerInterface, RecordFinderInterfa
     {
         foreach ($fieldNames as $name) {
             if ($object->hasField($name) && !$this->fields->canRead($object, $object->field($name))) {
-                throw new \InvalidArgumentException(\sprintf('Field "%s" of "%s" cannot be read.', $name, $object->name));
+                throw new InvalidRecordSearch(\sprintf('Field "%s" of "%s" cannot be read.', $name, $object->name));
             }
         }
     }

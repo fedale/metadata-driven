@@ -17,6 +17,7 @@ use App\Module\Record\Application\RecordLabels;
 use App\Module\Record\Contract\Dto\RecordFilter;
 use App\Module\Record\Contract\Dto\RecordInput;
 use App\Module\Record\Contract\Dto\RecordOutput;
+use App\Module\Record\Contract\Exception\InvalidRecordSearch;
 use App\Module\Record\Contract\Exception\RecordValidationFailed;
 use App\Module\Record\Contract\Exception\TransitionRefused;
 use App\Module\Record\Contract\RecordFinderInterface;
@@ -364,7 +365,8 @@ final class FieldRestrictionTest extends KernelTestCase
         try {
             $query();
             self::fail('The query was not refused.');
-        } catch (\InvalidArgumentException $e) {
+        } catch (\InvalidArgumentException|InvalidRecordSearch $e) {
+            // The grid's source refuses it as a wrong query, the finder as a search that cannot run.
             self::assertStringContainsString('cannot be read', $e->getMessage());
         }
     }

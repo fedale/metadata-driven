@@ -43,9 +43,10 @@ interface RecordFinderInterface
 
     /**
      * The live record whose field holds the value, compared as text; with a unique field, the
-     * one there is.
+     * one there is. A field the user may not read is refused: the answer would tell its value.
      *
      * @throws ObjectDefinitionNotFound
+     * @throws InvalidRecordSearch      a field the user may not read
      *
      * @phpstan-impure the result changes after every write
      */
@@ -55,7 +56,8 @@ interface RecordFinderInterface
      * The live records every filter holds for, sorted on a field (or the oldest first), the
      * first $limit of them, and how many there are in all. Text compares as written, contains and
      * the like ignore case; a field searched on holds a column (no many-to-many, file or
-     * password).
+     * password). A filter or a sort on a field the user may not read is refused: the result
+     * would tell its value by elimination.
      *
      * @param list<RecordFilter> $filters
      *
@@ -72,6 +74,7 @@ interface RecordFinderInterface
      * @return list<RecordOutput>
      *
      * @throws ObjectDefinitionNotFound
+     * @throws InvalidRecordSearch      a relation the user may not read
      */
     public function findReferencing(string $objectName, string $fieldName, string $targetId): array;
 
