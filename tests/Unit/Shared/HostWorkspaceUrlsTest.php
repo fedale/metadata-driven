@@ -38,6 +38,24 @@ final class HostWorkspaceUrlsTest extends TestCase
         self::assertSame('https://acme.app.example.com/', self::urls(new RequestStack(), 'https://localhost:443')->ofWorkspace(self::workspace('acme')));
     }
 
+    public function testAVerifiedDomainIsLinkedOverHttpsWithoutThePort(): void
+    {
+        $requests = new RequestStack();
+        $requests->push(Request::create('http://localhost:8000/admin/members'));
+        $urls = self::urls($requests, 'https://app.example.com');
+        $acme = new Workspace('acme-id', 'acme', 'Acme', 1, 'data_acme', 'rbac_acme', true, domain: 'crm.acme.com');
+
+        self::assertSame('https://crm.acme.com/invitation/abc', $urls->ofWorkspace($acme, '/invitation/abc'));
+        self::assertSame('http://console.app.example.com:8000/', $urls->ofConsole(), 'The console keeps the request\'s scheme and port.');
+    }
+
+    public function testAFailingDomainIsNotLinked(): void
+    {
+        $acme = new Workspace('acme-id', 'acme', 'Acme', 1, 'data_acme', 'rbac_acme', true, domain: 'crm.acme.com', domainFailing: true);
+
+        self::assertSame('https://acme.app.example.com/', self::urls(new RequestStack(), 'https://app.example.com')->ofWorkspace($acme), 'Its record missing, the domain may have changed hands.');
+    }
+
     public function testTheCurrentWorkspaces(): void
     {
         $current = new class implements CurrentWorkspace {

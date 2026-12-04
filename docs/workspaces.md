@@ -139,6 +139,14 @@ workspace's. An international domain is stored in its ASCII form (`xn--…`), wh
 `intl` extension. A domain never reaches the system console. The commands that change a domain
 are recorded in the system admins' log.
 
+The workspace's links use its domain once it's verified: the invitations, the password resets,
+the notifications' emails and the workspace switcher of the top bar. They're built as
+`https://<domain>/…`, with no port, whatever the request's scheme and port; the web server serves
+the domain over TLS. While the domain's record is missing, the links go back to the subdomain.
+Links sent earlier on the subdomain keep working, through the redirect. A webhook's address is
+shown on the host you're on: it keeps working on the subdomain too, since a `POST` isn't
+redirected.
+
 Mail still goes out as `noreply@<base host>`.
 
 ## Plans
@@ -303,9 +311,8 @@ never share a stored file. `workspace:delete` deletes the workspace's directory,
 ## Not yet
 
 - A second factor for signing in, system admins included: planned for every user at once.
-- A workspace's own domain on the console's pages, and in its links (emails, invitations, the
-  workspace switcher): they still carry its subdomain, which redirects. Nor an endpoint for
-  the web server to issue a domain's certificate on demand.
+- A workspace's own domain on the console's pages, and an endpoint for the web server to issue a
+  domain's certificate on demand.
 - Signing up, and inviting a user to a workspace.
 - One sign-in for all the workspaces a user belongs to: you sign in to each host.
 - Moving a workspace to a database of its own.
