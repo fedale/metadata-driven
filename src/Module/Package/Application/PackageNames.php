@@ -22,6 +22,9 @@ final class PackageNames
     /** @var array<string, string> field id => name */
     private array $fields = [];
 
+    /** @var array<string, string> field id => the id of its object */
+    private array $fieldObjects = [];
+
     /** @var array<string, string> workflow id => name */
     private array $workflows = [];
 
@@ -34,6 +37,7 @@ final class PackageNames
             foreach (\is_array($object->spec['fields'] ?? null) ? $object->spec['fields'] : [] as $field) {
                 if (\is_array($field) && \is_string($field['id'] ?? null) && \is_string($field['name'] ?? null)) {
                     $this->fields[$field['id']] = $field['name'];
+                    $this->fieldObjects[$field['id']] = $object->id;
                 }
             }
         }
@@ -55,6 +59,20 @@ final class PackageNames
     public function field(string $id): string
     {
         return $this->fields[$id] ?? $this->required->field($id) ?? throw new \LogicException(\sprintf('No field has the id "%s": the package was not checked.', $id));
+    }
+
+    /**
+     * A field's object's name and its own, of the package or of a package it requires.
+     *
+     * @return array{string, string}
+     */
+    public function fieldOf(string $id): array
+    {
+        if (isset($this->fieldObjects[$id])) {
+            return [$this->object($this->fieldObjects[$id]), $this->fields[$id]];
+        }
+
+        return $this->required->fieldOf($id) ?? throw new \LogicException(\sprintf('No field has the id "%s": the package was not checked.', $id));
     }
 
     /**

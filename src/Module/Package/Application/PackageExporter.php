@@ -160,6 +160,7 @@ final class PackageExporter
             $documents = [...$documents, ...$this->roles->documents(
                 $roleIds,
                 $objectIds + $requiredItems->objectIds(),
+                $fieldIds + $requiredItems->fieldIds(),
                 $exportedWorkflows + $requiredItems->workflowIdsByUuid(),
                 $roleIds + $requiredItems->roleIds(),
             )];
@@ -286,6 +287,7 @@ final class PackageExporter
             $documents = [...$documents, ...$this->roles->documents(
                 $ownedRoles,
                 $objectIds + $required->objectIds(),
+                $fieldIds + $required->fieldIds(),
                 $ownedWorkflows + $required->workflowIdsByUuid(),
                 $ownedRoles + $required->roleIds(),
             )];
@@ -355,7 +357,7 @@ final class PackageExporter
 
     /**
      * The roles named, by name: each a role of the workspace, none another installed package's,
-     * every right it gives on an object or a workflow exported or of another package (which
+     * every right it gives on an object, a restricted field or a workflow exported or of another package (which
      * the export then requires), every role it includes exported or another package's. A right
      * no package can give (an admin.* permission, one on a local item) refuses it: an export
      * leaving it out would give less than the role does here, silently.
@@ -398,6 +400,14 @@ final class PackageExporter
                     }
                     $owner = $workflowOwners[$workflow] ?? null;
                     $requires[null === $owner || $owner === $command->name ? throw InvalidExport::roleOutsideTheExport($name, \sprintf('the run of workflow "%s"', $workflow)) : $owner] = true;
+                    continue;
+                }
+                $field = Permissions::fieldOf($permission);
+                if (null !== $field) {
+                    // A restricted field's: its object exported, or another package's.
+                    if (!isset($objects[$field[0]])) {
+                        $requires[$requirement($field[0]) ?? throw InvalidExport::roleOutsideTheExport($name, \sprintf('"%s" on field "%s" of object "%s"', $field[2]->value, $field[1], $field[0]))] = true;
+                    }
                     continue;
                 }
                 if (1 === preg_match('/^record\.(.+)\.(read|create|update|delete)$/', $permission, $match)) {
@@ -587,6 +597,9 @@ final class PackageExporter
         }
         if ($field->isUnique) {
             $spec['unique'] = true;
+        }
+        if (null !== $field->restriction) {
+            $spec['restricted'] = $field->restriction->value;
         }
         $settings = $this->fieldTypes->withoutDefaults($field->type, $this->settings($object, $field, $refs));
         if ([] !== $settings) {

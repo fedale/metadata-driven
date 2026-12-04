@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 namespace App\Module\Package\Application;
 
+use App\Module\Metadata\Contract\Dto\FieldRestriction;
 use App\Module\Metadata\Contract\Dto\KeyType;
 use App\Module\Metadata\Contract\Dto\TextDto;
 use App\Module\Metadata\Contract\Dto\TranslationKey;
@@ -277,6 +278,15 @@ final class PackageInstaller
         foreach ($objects as $object) {
             $this->configureObject($object, $names);
         }
+        // Once every label field is chosen: restricting one for reading is refused.
+        foreach ($objects as $object) {
+            foreach (self::map($object->spec['fields'] ?? []) as $position => $field) {
+                $field = self::map($field);
+                if (\is_string($field['restricted'] ?? null)) {
+                    $this->step($object->path, \sprintf('spec.fields.%d.restricted', $position), fn () => $this->metadata->restrictField($names->object($object->id), self::string($field['name'] ?? null), FieldRestriction::from($field['restricted'])));
+                }
+            }
+        }
 
         $enabled = $this->translations->locales();
         $default = $this->translations->defaultLocale();
@@ -391,6 +401,7 @@ final class PackageInstaller
         }
         $targets = new RoleTargets(
             $names->object(...),
+            $names->fieldOf(...),
             static fn (string $id): array => $workflowIds[$id] ?? [
                 $requiredItems->workflowUuid($id) ?? throw new \LogicException(\sprintf('No workflow has the id "%s".', $id)),
                 $requiredItems->workflow($id) ?? throw new \LogicException(\sprintf('No workflow has the id "%s".', $id)),

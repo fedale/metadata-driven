@@ -5,6 +5,7 @@ declare(strict_types=1);
 namespace App\Module\Package\Application;
 
 use App\Module\Access\Contract\AccessSetupInterface;
+use App\Module\Access\Contract\FieldAction;
 use App\Module\Access\Contract\Permissions;
 use App\Module\Access\Contract\RecordAction;
 use App\Module\Access\Contract\WorkspaceRolesInterface;
@@ -18,7 +19,8 @@ use Fedale\PackageFormat\DocumentKind;
  * A role of a package is an RBAC role like any other: an admin may give it more (an admin.*
  * permission, rights on a local object, a local child role), and an upgrade keeps all of that.
  * Only what a package can say (rights on the records of its objects and of those of the packages
- * it requires, the run permission of their workflows, their roles as children) is the package's,
+ * it requires, on their restricted fields, the run permission of their workflows, their roles as
+ * children) is the package's,
  * compared and changed: an upgrade takes away what the installed version gave and the new one no
  * longer does, nothing else.
  *
@@ -108,14 +110,15 @@ final class PackageRoles
      * The roles, as Role documents: what a package can say of each, under the ids given. An
      * item named here by no id (an admin.* permission, a local object or role) is left out.
      *
-     * @param array<string, string> $roles     role name => its id; those the workspace no longer has are skipped
-     * @param array<string, string> $objects   object name => its id
-     * @param array<string, string> $workflows workflow id in the app => its id
-     * @param array<string, string> $children  role name => its id, the roles above and those of the packages required
+     * @param array<string, string>                $roles     role name => its id; those the workspace no longer has are skipped
+     * @param array<string, string>                $objects   object name => its id
+     * @param array<string, array<string, string>> $fields    object name => field name => its id
+     * @param array<string, string>                $workflows workflow id in the app => its id
+     * @param array<string, string>                $children  role name => its id, the roles above and those of the packages required
      *
      * @return list<Document>
      */
-    public function documents(array $roles, array $objects, array $workflows, array $children): array
+    public function documents(array $roles, array $objects, array $fields, array $workflows, array $children): array
     {
         $all = $this->roles->roles();
         $documents = [];
@@ -123,7 +126,7 @@ final class PackageRoles
             if (!\array_key_exists($name, $all)) {
                 continue;
             }
-            $documents[] = $this->document($name, $id, $all[$name], $objects, $workflows, $children);
+            $documents[] = $this->document($name, $id, $all[$name], $objects, $fields, $workflows, $children);
         }
 
         return $documents;
@@ -132,19 +135,21 @@ final class PackageRoles
     /**
      * What the role gives that no id names: the export refuses it, rather than leaving out a right.
      *
-     * @param array<string, string> $objects   object name => its id
-     * @param array<string, string> $workflows workflow id in the app => its id
-     * @param array<string, string> $children  role name => its id
+     * @param array<string, string>                $objects   object name => its id
+     * @param array<string, array<string, string>> $fields    object name => field name => its id
+     * @param array<string, string>                $workflows workflow id in the app => its id
+     * @param array<string, string>                $children  role name => its id
      *
      * @return list<string> permissions and child roles, by name
      */
-    public function unnamed(string $role, array $objects, array $workflows, array $children): array
+    public function unnamed(string $role, array $objects, array $fields, array $workflows, array $children): array
     {
         $unnamed = [];
         foreach ($this->roles->permissionsOf($role) as $permission) {
             $record = self::record($permission);
+            $field = Permissions::fieldOf($permission);
             $workflow = Permissions::workflowOf($permission);
-            if ((null === $record || !isset($objects[$record[0]])) && (null === $workflow || !isset($workflows[$workflow]))) {
+            if ((null === $record || !isset($objects[$record[0]])) && (null === $field || !isset($fields[$field[0]][$field[1]])) && (null === $workflow || !isset($workflows[$workflow]))) {
                 $unnamed[] = $permission;
             }
         }
@@ -174,7 +179,8 @@ final class PackageRoles
     }
 
     /**
-     * A Role document's spec as its item's value (ItemStates): the records keyed by object.
+     * A Role document's spec as its item's value (ItemStates): the records keyed by object, the
+     * fields by field.
      *
      * @param array<string, mixed> $spec
      *
@@ -187,8 +193,13 @@ final class PackageRoles
             $grant = self::map($grant);
             $records[self::string($grant['object'] ?? null)] = self::list($grant['actions'] ?? null);
         }
+        $fields = [];
+        foreach (self::map($spec['fields'] ?? null) as $grant) {
+            $grant = self::map($grant);
+            $fields[self::string($grant['field'] ?? null)] = self::list($grant['actions'] ?? null);
+        }
 
-        return ['records' => $records] + $spec;
+        return ['records' => $records, 'fields' => $fields] + $spec;
     }
 
     /**
@@ -200,19 +211,25 @@ final class PackageRoles
     }
 
     /**
-     * @param array<string, string> $objects
-     * @param array<string, string> $workflows
-     * @param array<string, string> $children
+     * @param array<string, string>                $objects
+     * @param array<string, array<string, string>> $fields
+     * @param array<string, string>                $workflows
+     * @param array<string, string>                $children
      */
-    private function document(string $name, string $id, ?string $text, array $objects, array $workflows, array $children): Document
+    private function document(string $name, string $id, ?string $text, array $objects, array $fields, array $workflows, array $children): Document
     {
         [$label, $description] = self::labelAndDescription($text, $name);
         $records = [];
+        $restricted = [];
         $runs = [];
         foreach ($this->roles->permissionsOf($name) as $permission) {
             $record = self::record($permission);
             if (null !== $record && isset($objects[$record[0]])) {
                 $records[$objects[$record[0]]][] = $record[1];
+            }
+            $field = Permissions::fieldOf($permission);
+            if (null !== $field && isset($fields[$field[0]][$field[1]])) {
+                $restricted[$fields[$field[0]][$field[1]]][] = $field[2]->value;
             }
             $workflow = Permissions::workflowOf($permission);
             if (null !== $workflow && isset($workflows[$workflow])) {
@@ -233,6 +250,15 @@ final class PackageRoles
                 static fn (string $object, array $granted): array => ['object' => $object, 'actions' => array_values(array_intersect($actions, $granted))],
                 array_keys($records),
                 $records,
+            );
+        }
+        if ([] !== $restricted) {
+            ksort($restricted);
+            $spec['fields'] = array_map(
+                // read, then write.
+                static fn (string $field, array $granted): array => ['field' => $field, 'actions' => array_values(array_intersect([FieldAction::Read->value, FieldAction::Write->value], $granted))],
+                array_keys($restricted),
+                $restricted,
             );
         }
         if ([] !== $runs) {
@@ -261,6 +287,12 @@ final class PackageRoles
             $name = ($targets->object)((string) $object);
             foreach (self::list($actions) as $action) {
                 $permissions[] = Permissions::record($name, RecordAction::from($action));
+            }
+        }
+        foreach (self::map($value['fields'] ?? null) as $field => $actions) {
+            [$object, $name] = ($targets->field)((string) $field);
+            foreach (self::list($actions) as $action) {
+                $permissions[] = Permissions::field($object, $name, FieldAction::from($action));
             }
         }
         foreach (self::list($value['workflows'] ?? null) as $workflow) {
