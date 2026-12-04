@@ -31,6 +31,21 @@ module. The default label field skips a field restricted for reading. Two depart
   `update()`, `check()`, before a workflow adds its own values). One service, `FieldAccess`,
   for both; a path added later reads through one of them.
 
+**Known gaps in phase 1**, found by a security review after the merge; fix them before phase 2:
+
+1. **Conditions write a restricted field.** `assertWritable()` checks the keys of the user's
+   input only. Changing a field that decides a condition makes `applyConditions` empty a field
+   the user may not write: an indirect write. Check the final set of changed values (after the
+   conditions) instead of the input's keys.
+2. **`check()` tells about a field the user can't read.** It returns the "restricted" error
+   together with the validation errors, so a uniqueness error on that field says the value
+   exists. Return `writeErrors()` at once, without validating, as `create()` and `update()` fail
+   before validation.
+3. **A label derived from a restricted field.** `ObjectDefinition::useAsLabel()` refuses a field
+   restricted directly only: a formula or a rollup over a read-restricted field (of another
+   object too) can still become the label, and `RestrictFieldHandler` doesn't see the rollups of
+   other objects used as labels. Use the transitive `readGuards` in both checks.
+
 ## Goal
 
 Today a role gives rights on an object's records as a whole: `record.<object>.<read|create|
