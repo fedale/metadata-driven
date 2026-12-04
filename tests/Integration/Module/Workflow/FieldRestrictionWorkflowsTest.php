@@ -58,9 +58,14 @@ final class FieldRestrictionWorkflowsTest extends KernelTestCase
         $metadata->createField('employee', 'bonus', 'number', 'Bonus');
         $metadata->createField('employee', 'note', 'text', 'Note');
         $metadata->createField('employee', 'code', 'text', 'Code', unique: true);
+        $metadata->createField('employee', 'stage', 'status', 'Stage', settings: [
+            'states' => [['value' => 'trial', 'label' => 'Trial'], ['value' => 'hired', 'label' => 'Hired']],
+            'transitions' => [['name' => 'hire', 'label' => 'Hire', 'from' => ['trial'], 'to' => 'hired', 'roles' => []]],
+        ]);
         $metadata->restrictField('employee', 'salary', FieldRestriction::Read);
         $metadata->restrictField('employee', 'bonus', FieldRestriction::Write);
         $metadata->restrictField('employee', 'code', FieldRestriction::Read);
+        $metadata->restrictField('employee', 'stage', FieldRestriction::Write);
         $container->get(PermissionSynchronizer::class)->syncAll();
 
         $rbac = $container->get(RbacManagerInterface::class);
@@ -70,7 +75,7 @@ final class FieldRestrictionWorkflowsTest extends KernelTestCase
             $rbac->addChild('ROLE_CLERK', 'record.employee.'.$action);
         }
         $rbac->addChild('ROLE_PAYROLL', 'ROLE_CLERK');
-        foreach ([['salary', FieldAction::Read], ['salary', FieldAction::Write], ['bonus', FieldAction::Write], ['code', FieldAction::Read], ['code', FieldAction::Write]] as [$field, $action]) {
+        foreach ([['salary', FieldAction::Read], ['salary', FieldAction::Write], ['bonus', FieldAction::Write], ['code', FieldAction::Read], ['code', FieldAction::Write], ['stage', FieldAction::Write]] as [$field, $action]) {
             $rbac->addChild('ROLE_PAYROLL', Permissions::field('employee', $field, $action));
         }
         foreach (['clerk@example.com' => 'ROLE_CLERK', 'payroll@example.com' => 'ROLE_PAYROLL'] as $email => $role) {
@@ -93,8 +98,8 @@ final class FieldRestrictionWorkflowsTest extends KernelTestCase
         $this->signIn('clerk@example.com');
         $run = $this->runManually($workflow);
         self::assertSame(RunLog::COMPLETED, $run->status, (string) RunErrors::english($run->error));
-        self::assertSame(['id', 'name', 'bonus', 'note'], array_keys($this->triggerRecord($run)));
-        self::assertSame(['id', 'name', 'bonus', 'note'], array_keys($this->found($run, 'all')));
+        self::assertSame(['id', 'name', 'bonus', 'note', 'stage'], array_keys($this->triggerRecord($run)));
+        self::assertSame(['id', 'name', 'bonus', 'note', 'stage'], array_keys($this->found($run, 'all')));
 
         // A filter on it would tell the salary by elimination: the step fails, with its reason.
         $run = $this->runManually($paid);
@@ -229,6 +234,31 @@ final class FieldRestrictionWorkflowsTest extends KernelTestCase
         $run = $this->runManually($paidAsClerk);
         self::assertSame([RunLog::FAILED, 'Field "salary" of "employee" cannot be read.'], [$run->status, RunErrors::english($run->error)]);
         self::assertEquals(300, $this->employee()->get('bonus'));
+    }
+
+    public function testATransitionStepTakesAStatusAsWhoeverTriggeredItOrTheRole(): void
+    {
+        $hire = $this->manual('Hire', <<<'YAML'
+            - { key: hire, type: transition, object: employee, id: '{{ $trigger.record.id }}', field: stage, name: hire }
+            YAML);
+        $hireAsClerk = $this->manual('Hire as clerk', <<<'YAML'
+            - { key: hire, type: transition, object: employee, id: '{{ $trigger.record.id }}', field: stage, name: hire, act_as: ROLE_CLERK }
+            YAML);
+
+        $this->signIn('clerk@example.com');
+        $run = $this->runManually($hire);
+        self::assertSame([RunLog::FAILED, 'clerk@example.com does not hold field.employee.stage.write.'], [$run->status, RunErrors::english($run->error)]);
+
+        // Payroll may; the role the step acts as may not, whoever runs it.
+        $this->signIn('payroll@example.com');
+        $run = $this->runManually($hireAsClerk);
+        self::assertSame([RunLog::FAILED, 'stage: You may not change this field.'], [$run->status, RunErrors::english($run->error)]);
+        self::assertSame('trial', $this->employee()->get('stage'));
+
+        $this->signIn('payroll@example.com');
+        $run = $this->runManually($hire);
+        self::assertSame(RunLog::COMPLETED, $run->status, (string) RunErrors::english($run->error));
+        self::assertSame('hired', $this->employee()->get('stage'));
     }
 
     private function signIn(string $email): void
