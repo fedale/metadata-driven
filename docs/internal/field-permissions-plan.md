@@ -93,6 +93,10 @@ Phase 3 (workflows) done on branch `field_restriction_workflows` (no migration):
   role's permissions (`roleGives()`) decide instead of the user's, signed in or not.
 - A run after a write still sees every field, and its log stays for `admin.workflows`.
 - Docs: workflows.md ("Permissions"), access.md.
+- Found after the merge by a security review, fixed on branch
+  `field_restriction_transition_step`: the `transition` step took a status restricted for
+  writing without its permission (`RecordTransitions::apply(asRole: true)` skips the user's
+  checks, the field's included). It now checks the field as a write step does.
 
 ## Goal
 

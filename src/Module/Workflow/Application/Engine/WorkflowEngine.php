@@ -1070,9 +1070,19 @@ final class WorkflowEngine implements ResetInterface
                 throw new StepFailed(new Message('workflow.run.activator_without_roles', '%user%, who activated it, holds none of %roles%.', ['user' => $run->workflow->activatedBy ?? 'No one', 'roles' => implode(', ', $transition->roles)]));
             }
         }
+        // A status restricted for writing: as for a write step, whoever triggered it and its
+        // activator hold its permissions, or the role it acts as gives them (apply() checks no
+        // field as a role).
+        if (null === $step->actAs()) {
+            $this->allowFields($object, [$field], $run->triggeredBy, $run);
+        }
+        $objectDefinition = $this->metadata->getObject($object);
+        if (!$this->asStep($step, fn (): bool => $this->fields->canWrite($objectDefinition, $definition))) {
+            throw new StepFailed(new Message('workflow.run.field_error', '%field%: %errors%', ['field' => $field, 'errors' => new Message('record.value.restricted', 'You may not change this field.')]));
+        }
         $input = ['object' => $object, 'id' => $id, 'field' => $field, 'name' => $name];
         try {
-            $record = $this->recordEvents->asRun($run->id, $run->depth, $step->emitsEvents() && !$this->dryRun, fn () => $this->transitions->apply($object, $id, $field, $name, asRole: true));
+            $record = $this->recordEvents->asRun($run->id, $run->depth, $step->emitsEvents() && !$this->dryRun, fn () => $this->asStep($step, fn () => $this->transitions->apply($object, $id, $field, $name, asRole: true)));
         } catch (TransitionRefused|RecordValidationFailed|\DomainException $e) {
             throw new StepFailed(self::reason($e), 0, $e);
         }

@@ -496,12 +496,12 @@ the user; what runs on its own sees every field.
   whoever writes). The record a manual run or a test starts from, a `search_records`, and the
   records a write step returns leave out the fields the user may not read; a search filtering or
   sorting on one, or an upsert matching on one, fails ("Field "salary" of "employee" cannot be
-  read."), as the result would tell its value. `set_values` and the write steps refuse a field the
-  user may not write, by name ("bonus: You may not change this field.").
+  read."), as the result would tell its value. `set_values`, the write steps and `transition`
+  refuse a field the user may not write, by name ("bonus: You may not change this field.").
 - **On its own**: a run after a write, in the worker, sees every field of the record it ran on,
   as it sees every record; so do scheduled and webhook runs.
 - **No way to more power**, as for the records: a write step setting a field restricted for
-  writing needs its permissions (`field.<object>.<field>.write`, and `.read` for one restricted
+  writing, or a `transition` step taking a status restricted for writing, needs its permissions (`field.<object>.<field>.write`, and `.read` for one restricted
   for reading) held by whoever triggered the event and by the person who activated the workflow,
   at each run, whether or not someone is signed in; `set_values` needs them held by the person
   who activated it. A step with `act_as` reads and writes the fields as the role, whoever runs it:
