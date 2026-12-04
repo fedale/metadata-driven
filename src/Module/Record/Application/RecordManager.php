@@ -14,6 +14,7 @@ use App\Module\Metadata\Contract\Dto\OnDelete;
 use App\Module\Metadata\Contract\MetadataRegistryInterface;
 use App\Module\Record\Application\State\StateGuard;
 use App\Module\Record\Application\State\TransitionContext;
+use App\Module\Record\Contract\Dto\RecordFilter;
 use App\Module\Record\Contract\Dto\RecordInput;
 use App\Module\Record\Contract\Dto\RecordLabel;
 use App\Module\Record\Contract\Dto\RecordOutput;
@@ -65,12 +66,14 @@ final class RecordManager implements RecordManagerInterface, RecordFinderInterfa
         private readonly FieldTypeRegistryInterface $fieldTypes,
         private readonly EventDispatcherInterface $events,
         private readonly RecordEventScopeInterface $scope,
+        private readonly FieldAccess $fields,
     ) {
     }
 
     public function create(RecordInput $input): RecordOutput
     {
         $object = $this->metadata->getObject($input->objectName);
+        $this->assertWritable($object, $input);
         // A UUID is made here; an integer key by the database, when the record is written.
         $id = KeyType::Uuid === $object->keyType ? Uuid::v7()->toRfc4122() : null;
 
@@ -93,13 +96,14 @@ final class RecordManager implements RecordManagerInterface, RecordFinderInterfa
         });
         $this->afterWrite($object, RecordWriteAction::Create, $record, null);
 
-        return $record;
+        return $this->visible($object, $record);
     }
 
     public function update(string $id, RecordInput $input): RecordOutput
     {
         $object = $this->metadata->getObject($input->objectName);
         $id = $object->keyType->normalize($id) ?? throw RecordNotFound::withId($object->name, $id);
+        $this->assertWritable($object, $input);
         $found = $this->store->find($object, $id) ?? throw RecordNotFound::withId($object->name, $id);
         $before = $this->withRows($object, $found);
 
@@ -128,7 +132,7 @@ final class RecordManager implements RecordManagerInterface, RecordFinderInterfa
             $this->afterWrite($object, RecordWriteAction::Update, $record, $before);
         }
 
-        return $record;
+        return $this->visible($object, $record);
     }
 
     public function check(RecordInput $input, ?string $id = null): array
@@ -136,13 +140,14 @@ final class RecordManager implements RecordManagerInterface, RecordFinderInterfa
         $object = $this->metadata->getObject($input->objectName);
         // An id that is not one of the object's can be no record's: nothing to leave out.
         $id = null === $id ? null : $object->keyType->normalize($id);
+        $restricted = $this->fields->writeErrors($object, $input);
         try {
             $this->validValues($object, $input, $id);
         } catch (RecordValidationFailed $e) {
-            return $e->errors;
+            return $restricted + $e->errors;
         }
 
-        return [];
+        return $restricted;
     }
 
     public function delete(string $objectName, string $id): void
@@ -193,13 +198,14 @@ final class RecordManager implements RecordManagerInterface, RecordFinderInterfa
         }
         $record = $this->store->find($object, $id);
 
-        return null === $record ? null : $this->withRows($object, $record);
+        return null === $record ? null : $this->visible($object, $this->withRows($object, $record));
     }
 
     public function findBy(string $objectName, string $fieldName, string $value): ?RecordOutput
     {
         $object = $this->metadata->getObject($objectName);
         $field = $object->fields[$fieldName] ?? throw new \InvalidArgumentException(\sprintf('Object "%s" has no field "%s".', $objectName, $fieldName));
+        $this->assertReadable($object, [$fieldName]);
         $id = $this->store->idsByValues($object, $field, [$value])[$value] ?? null;
 
         return null === $id ? null : $this->find($objectName, $id);
@@ -220,7 +226,7 @@ final class RecordManager implements RecordManagerInterface, RecordFinderInterfa
             $record = $this->store->find($object, $id);
             if (null !== $record) {
                 // A form's rows: they carry their own junction rows, as their form edits them.
-                $records[] = $this->withRows($object, $record);
+                $records[] = $this->visible($object, $this->withRows($object, $record));
             }
         }
 
@@ -229,17 +235,26 @@ final class RecordManager implements RecordManagerInterface, RecordFinderInterfa
 
     public function search(string $objectName, array $filters, ?string $sortField = null, bool $descending = false, int $limit = 50): RecordSearchResult
     {
-        return $this->store->search($this->metadata->getObject($objectName), $filters, $sortField, $descending, $limit);
+        $object = $this->metadata->getObject($objectName);
+        $this->assertReadable($object, [...array_map(static fn (RecordFilter $filter): string => $filter->field, $filters), ...(null === $sortField ? [] : [$sortField])]);
+        $result = $this->store->search($object, $filters, $sortField, $descending, $limit);
+
+        return new RecordSearchResult(array_map(fn (RecordOutput $record): RecordOutput => $this->fields->readable($object, $record), $result->records), $result->total);
     }
 
     public function latest(string $objectName, int $limit = 50): array
     {
-        return $this->store->latest($this->metadata->getObject($objectName), $limit);
+        $object = $this->metadata->getObject($objectName);
+
+        return array_map(fn (RecordOutput $record): RecordOutput => $this->fields->readable($object, $record), $this->store->latest($object, $limit));
     }
 
     public function each(string $objectName): iterable
     {
-        return $this->store->each($this->metadata->getObject($objectName));
+        $object = $this->metadata->getObject($objectName);
+        foreach ($this->store->each($object) as $record) {
+            yield $this->fields->readable($object, $record);
+        }
     }
 
     /**
@@ -489,6 +504,57 @@ final class RecordManager implements RecordManagerInterface, RecordFinderInterfa
     /**
      * The rows of the fields going through a junction object, for a record read by itself.
      */
+    /**
+     * The record as it leaves the manager for whoever asked: the fields they may not read left
+     * out (FieldAccess), its junction rows' too. Inside, the manager works on whole records: the
+     * conditions, the validation and the workflows run after a write need every value.
+     */
+    private function visible(ObjectDefinitionDto $object, RecordOutput $record): RecordOutput
+    {
+        $record = $this->fields->readable($object, $record);
+        if ([] === $record->rows) {
+            return $record;
+        }
+        $rows = [];
+        foreach ($record->rows as $name => $list) {
+            $settings = $object->field($name)->manyToMany();
+            $junction = null === $settings ? null : $this->junction($settings)[0];
+            $rows[$name] = null === $junction ? $list : array_map(fn (RecordOutput $row): RecordOutput => $this->fields->readable($junction, $row), $list);
+        }
+
+        return $record->withRows($rows);
+    }
+
+    /**
+     * A filter, a sort or a lookup by value on a field the user may not read is refused, as the
+     * grid refuses it: which records come back would tell its values by elimination, although
+     * the records themselves leave it out.
+     *
+     * @param list<string> $fieldNames "id" and unknown names are the store's to judge
+     */
+    private function assertReadable(ObjectDefinitionDto $object, array $fieldNames): void
+    {
+        foreach ($fieldNames as $name) {
+            if ($object->hasField($name) && !$this->fields->canRead($object, $object->field($name))) {
+                throw new \InvalidArgumentException(\sprintf('Field "%s" of "%s" cannot be read.', $name, $object->name));
+            }
+        }
+    }
+
+    /**
+     * A user's input naming a field they may not write is refused, before any workflow adds its
+     * own values (which a workflow run before the write may set on any field).
+     *
+     * @throws RecordValidationFailed
+     */
+    private function assertWritable(ObjectDefinitionDto $object, RecordInput $input): void
+    {
+        $errors = $this->fields->writeErrors($object, $input);
+        if ([] !== $errors) {
+            throw new RecordValidationFailed($object->name, $errors);
+        }
+    }
+
     private function withRows(ObjectDefinitionDto $object, RecordOutput $record): RecordOutput
     {
         $rows = [];

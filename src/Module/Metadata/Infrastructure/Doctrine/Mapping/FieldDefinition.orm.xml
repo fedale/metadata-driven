@@ -26,6 +26,7 @@
                 <option name="jsonb">true</option>
             </options>
         </field>
+        <field name="restriction" length="10" nullable="true"/>
         <field name="position" type="integer"/>
         <field name="isSystem" type="boolean"/>
         <field name="isArchived" type="boolean">

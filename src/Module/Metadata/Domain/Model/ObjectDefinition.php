@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 namespace App\Module\Metadata\Domain\Model;
 
+use App\Module\Metadata\Contract\Dto\FieldRestriction;
 use App\Module\Metadata\Contract\Dto\KeyType;
 use App\Module\Metadata\Contract\Dto\RelationSettings;
 use App\Module\Metadata\Contract\Dto\ViewDefinitionDto;
@@ -297,12 +298,26 @@ class ObjectDefinition
     }
 
     /**
+     * @internal the rules are RestrictFieldHandler's: they need the field types
+     */
+    public function restrictField(string $fieldName, ?FieldRestriction $restriction): void
+    {
+        $this->getField($fieldName)->restrict($restriction);
+        $this->updatedAt = new \DateTimeImmutable();
+    }
+
+    /**
      * @param string|null $field null for the default (the first text-like field)
      */
     public function useAsLabel(?string $field): void
     {
         if (null !== $field && !$this->hasField($field)) {
             throw InvalidMetadataDefinition::unknownLabelField($this->name, $field);
+        }
+        // It names a record wherever a relation points at it: everyone who reads the object
+        // must read it.
+        if (null !== $field && FieldRestriction::Read === $this->getField($field)->getRestriction()) {
+            throw InvalidMetadataDefinition::restrictedLabelField($this->name, $field);
         }
 
         $this->labelField = $field;

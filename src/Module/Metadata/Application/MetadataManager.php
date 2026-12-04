@@ -15,6 +15,7 @@ use App\Module\Metadata\Application\Command\DeleteFormCommand;
 use App\Module\Metadata\Application\Command\DeleteViewCommand;
 use App\Module\Metadata\Application\Command\RenameFieldCommand;
 use App\Module\Metadata\Application\Command\RenameObjectCommand;
+use App\Module\Metadata\Application\Command\RestrictFieldCommand;
 use App\Module\Metadata\Application\Command\SaveFormCommand;
 use App\Module\Metadata\Application\Command\SaveViewCommand;
 use App\Module\Metadata\Application\Command\TranslateCommand;
@@ -31,9 +32,11 @@ use App\Module\Metadata\Application\Handler\DeleteViewHandler;
 use App\Module\Metadata\Application\Handler\PurgeHandler;
 use App\Module\Metadata\Application\Handler\RenameFieldHandler;
 use App\Module\Metadata\Application\Handler\RenameObjectHandler;
+use App\Module\Metadata\Application\Handler\RestrictFieldHandler;
 use App\Module\Metadata\Application\Handler\SaveFormHandler;
 use App\Module\Metadata\Application\Handler\SaveViewHandler;
 use App\Module\Metadata\Application\Handler\TranslateHandler;
+use App\Module\Metadata\Contract\Dto\FieldRestriction;
 use App\Module\Metadata\Contract\Dto\KeyType;
 use App\Module\Metadata\Contract\Dto\ViewKind;
 use App\Module\Metadata\Contract\Event\MetadataChanged;
@@ -62,6 +65,7 @@ final class MetadataManager implements MetadataManagerInterface
         private readonly ConfigureObjectSearchHandler $configureSearch,
         private readonly ConfigureUniqueTogetherHandler $configureUniqueTogether,
         private readonly ConfigureFieldConditionHandler $configureCondition,
+        private readonly RestrictFieldHandler $restrict,
         private readonly ConfigureFieldSettingsHandler $configureSettings,
         private readonly SaveViewHandler $saveView,
         private readonly DeleteViewHandler $deleteView,
@@ -153,6 +157,11 @@ final class MetadataManager implements MetadataManagerInterface
     public function configureLabel(string $objectName, ?string $field): void
     {
         ($this->configureLabel)($this->valid(new ConfigureObjectLabelCommand($objectName, $field)));
+    }
+
+    public function restrictField(string $objectName, string $fieldName, ?FieldRestriction $restriction): void
+    {
+        ($this->restrict)($this->valid(new RestrictFieldCommand($objectName, $fieldName, $restriction)));
     }
 
     public function configureSearch(string $objectName, ?string $handler, ?array $fields): void

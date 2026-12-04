@@ -145,13 +145,19 @@ final class RecordTable
     }
 
     /**
+     * @param array<string, true> $hidden fields left out too, by name: those the user may not
+     *                                    read (FieldAccess), which a grid doesn't fetch
+     *
      * @return string comma separated, quoted list of the columns read by hydrate(), write-only ones left out
      */
-    public function selectList(ObjectDefinitionDto $object, ?string $alias = null): string
+    public function selectList(ObjectDefinitionDto $object, ?string $alias = null, array $hidden = []): string
     {
         $columns = ['id', 'created_at', 'updated_at'];
         $rollups = [];
-        foreach ($object->fields as $field) {
+        foreach ($object->fields as $name => $field) {
+            if (isset($hidden[$name])) {
+                continue;
+            }
             if ($field->storesColumn() && !$this->isWriteOnly($field)) {
                 $columns[] = $field->columnName;
             } elseif (null !== $field->rollup()) {

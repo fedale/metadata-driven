@@ -6,6 +6,7 @@ namespace App\Module\Metadata\Application\Registry;
 
 use App\Module\Metadata\Contract\Dto\FieldConditionDto;
 use App\Module\Metadata\Contract\Dto\FieldDefinitionDto;
+use App\Module\Metadata\Contract\Dto\FieldRestriction;
 use App\Module\Metadata\Contract\Dto\GridColumnDto;
 use App\Module\Metadata\Contract\Dto\GridViewDto;
 use App\Module\Metadata\Contract\Dto\ObjectDefinitionDto;
@@ -55,7 +56,61 @@ final class MetadataSnapshotLoader
             }
         }
 
+        return $this->withReadGuards($snapshot);
+    }
+
+    /**
+     * Each field with the fields whose read permission reading it takes: itself when restricted
+     * for reading, and, for a formula or a rollup, the guards of every field it reads, so that
+     * salary * 12, or the sum of the salaries, is no way round a restricted salary.
+     *
+     * @param array<string, ObjectDefinitionDto> $snapshot
+     *
+     * @return array<string, ObjectDefinitionDto>
+     */
+    private function withReadGuards(array $snapshot): array
+    {
+        $guards = [];
+        foreach ($snapshot as $objectName => $object) {
+            $fields = [];
+            foreach ($object->fields as $fieldName => $field) {
+                $fields[$fieldName] = $field->withReadGuards($this->guardsOf($snapshot, $objectName, $fieldName, $guards, []));
+            }
+            $snapshot[$objectName] = $object->withFields($fields);
+        }
+
         return $snapshot;
+    }
+
+    /**
+     * @param array<string, ObjectDefinitionDto> $snapshot
+     * @param array<string, list<string>>        $guards   found so far, by "<object>.<field>"
+     * @param array<string, true>                $visiting the fields on the way here
+     *
+     * @return list<string>
+     */
+    private function guardsOf(array $snapshot, string $objectName, string $fieldName, array &$guards, array $visiting): array
+    {
+        $key = $objectName.'.'.$fieldName;
+        if (isset($guards[$key])) {
+            return $guards[$key];
+        }
+        $field = $snapshot[$objectName]->fields[$fieldName] ?? null;
+        // A field of an object not loaded with these (archived), or a cycle the formulas' own
+        // checks refuse: nothing more to add.
+        if (null === $field || isset($visiting[$key])) {
+            return [];
+        }
+        $visiting[$key] = true;
+        $found = FieldRestriction::Read === $field->restriction ? [$key] : [];
+        foreach ($this->fieldTypes->computedReferences($objectName, $field->type, $field->settings) as $reference) {
+            [$referenced, $name] = str_contains($reference, '.') ? explode('.', $reference, 2) : [$objectName, $reference];
+            array_push($found, ...$this->guardsOf($snapshot, $referenced, $name, $guards, $visiting));
+        }
+        $found = array_values(array_unique($found));
+        sort($found);
+
+        return $guards[$key] = $found;
     }
 
     private function mapObject(ObjectDefinition $object): ObjectDefinitionDto
@@ -104,6 +159,7 @@ final class MetadataSnapshotLoader
             $field->getPosition(),
             $field->isSystem(),
             null === $field->getCondition() ? null : new FieldConditionDto($field->getCondition()['field'], $field->getCondition()['values']),
+            $field->getRestriction(),
         );
     }
 

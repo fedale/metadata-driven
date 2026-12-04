@@ -251,6 +251,16 @@ final class InvalidMetadataDefinition extends MetadataException
         return new self(new Message('metadata.invalid_condition', 'Field "%field%" cannot get this condition: %reason%.', ['field' => $fieldName, 'reason' => $reason]));
     }
 
+    public static function invalidRestriction(string $fieldName, Message $reason): self
+    {
+        return new self(new Message('metadata.invalid_restriction', 'Field "%field%" cannot be restricted: %reason%.', ['field' => $fieldName, 'reason' => $reason]));
+    }
+
+    public static function restrictedLabelField(string $objectName, string $fieldName): self
+    {
+        return new self(new Message('metadata.restricted_label_field', 'Field "%field%" of "%object%" is restricted for reading: it cannot name the records, which everyone reading the object sees. Lift its restriction first.', ['object' => $objectName, 'field' => $fieldName]));
+    }
+
     public static function unknownView(string $objectName, ViewKind $kind, string $name): self
     {
         $parameters = ['object' => $objectName, 'view' => $name];

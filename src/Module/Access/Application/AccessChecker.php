@@ -5,6 +5,7 @@ declare(strict_types=1);
 namespace App\Module\Access\Application;
 
 use App\Module\Access\Contract\AccessCheckerInterface;
+use App\Module\Access\Contract\FieldAction;
 use App\Module\Access\Contract\Permissions;
 use App\Module\Access\Contract\RecordAction;
 use Fedale\RbacBundle\Contract\AccessManagerInterface;
@@ -26,6 +27,11 @@ final class AccessChecker implements AccessCheckerInterface
     public function canRecords(string $objectName, RecordAction $action): bool
     {
         return $this->access->can(Permissions::record($objectName, $action));
+    }
+
+    public function canField(string $objectName, string $fieldName, FieldAction $action): bool
+    {
+        return $this->access->can(Permissions::field($objectName, $fieldName, $action));
     }
 
     public function canAdminister(): bool

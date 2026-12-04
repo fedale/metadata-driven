@@ -33,6 +33,15 @@ final class Permissions
     }
 
     /**
+     * Reading or writing a restricted field, on top of its object's record permissions: made
+     * when the field is restricted, removed when its restriction is lifted.
+     */
+    public static function field(string $objectName, string $fieldName, FieldAction $action): string
+    {
+        return \sprintf('field.%s.%s.%s', $objectName, $fieldName, $action->value);
+    }
+
+    /**
      * Running a manual workflow: created when a manual version of it is activated.
      */
     public static function workflowRun(string $workflowId): string

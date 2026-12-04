@@ -13,8 +13,13 @@ final readonly class FieldDefinitionDto
     public const string FORMULA_TYPE = 'formula';
 
     /**
-     * @param array<string, mixed>   $settings  type specific settings, already resolved with defaults
-     * @param FieldConditionDto|null $condition when the field applies; null: always
+     * @param array<string, mixed>   $settings    type specific settings, already resolved with defaults
+     * @param FieldConditionDto|null $condition   when the field applies; null: always
+     * @param FieldRestriction|null  $restriction who may read or write it beyond its object's rights; null: no one more
+     * @param list<string>           $readGuards  the fields whose read permission reading it takes, each
+     *                                            "<object>.<field>": itself when restricted for reading, and
+     *                                            those restricted for reading that a formula or a rollup
+     *                                            reads, so that a value computed from one doesn't show it
      */
     public function __construct(
         public string $id,
@@ -28,7 +33,25 @@ final readonly class FieldDefinitionDto
         public int $position,
         public bool $isSystem,
         public ?FieldConditionDto $condition = null,
+        public ?FieldRestriction $restriction = null,
+        public array $readGuards = [],
     ) {
+    }
+
+    /**
+     * @param list<string> $readGuards
+     */
+    public function withReadGuards(array $readGuards): self
+    {
+        return new self($this->id, $this->name, $this->columnName, $this->type, $this->label, $this->isRequired, $this->isUnique, $this->settings, $this->position, $this->isSystem, $this->condition, $this->restriction, $readGuards);
+    }
+
+    /**
+     * Whether writing it takes its write permission: restricted, for writing or reading.
+     */
+    public function isWriteRestricted(): bool
+    {
+        return null !== $this->restriction;
     }
 
     /**

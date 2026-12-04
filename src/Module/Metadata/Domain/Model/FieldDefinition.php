@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 namespace App\Module\Metadata\Domain\Model;
 
+use App\Module\Metadata\Contract\Dto\FieldRestriction;
 use App\Module\Metadata\Contract\Dto\ManyToManySettings;
 use App\Module\Metadata\Contract\Dto\RelationSettings;
 use App\Module\Metadata\Domain\Exception\InvalidMetadataDefinition;
@@ -26,6 +27,7 @@ class FieldDefinition
     private bool $isArchived = false;
     /** @var array{field: string, values: list<string>}|null */
     private ?array $condition = null;
+    private ?string $restriction = null;
     private \DateTimeImmutable $createdAt;
     private \DateTimeImmutable $updatedAt;
 
@@ -101,6 +103,20 @@ class FieldDefinition
     {
         $this->condition = $condition;
         $this->updatedAt = new \DateTimeImmutable();
+    }
+
+    /**
+     * @internal checked by RestrictFieldHandler, use ObjectDefinition::restrictField()
+     */
+    public function restrict(?FieldRestriction $restriction): void
+    {
+        $this->restriction = $restriction?->value;
+        $this->updatedAt = new \DateTimeImmutable();
+    }
+
+    public function getRestriction(): ?FieldRestriction
+    {
+        return null === $this->restriction ? null : FieldRestriction::from($this->restriction);
     }
 
     /**

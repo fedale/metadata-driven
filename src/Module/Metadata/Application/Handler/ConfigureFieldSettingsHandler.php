@@ -61,6 +61,11 @@ final class ConfigureFieldSettingsHandler
             }
             $this->assertNoValueIsOrphaned($object, $command->fieldName, $type, $current, $settings);
             $this->computed->assertValid($object, $command->fieldName, $type, $settings, $field->isRequired());
+            // Restricted, a required field keeps a default: whoever may create records but not
+            // write it must get a value for it (RestrictFieldHandler).
+            if (null !== $field->getRestriction() && $field->isRequired() && !$this->fieldTypes->isComputed($type) && null === $this->fieldTypes->defaultValue($type, $settings)) {
+                throw InvalidMetadataDefinition::invalidRestriction($command->fieldName, new Message('metadata.restriction.default_removed', 'it is required and restricted: whoever may create records but not write it takes its default. Lift the restriction before taking the default away'));
+            }
 
             $object->changeFieldSettings($command->fieldName, $settings);
             $this->objects->save($object);

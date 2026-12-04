@@ -12,6 +12,7 @@ use App\Module\Metadata\Contract\Dto\KeyType;
 use App\Module\Metadata\Contract\Dto\ObjectDefinitionDto;
 use App\Module\Metadata\Contract\MetadataRegistryInterface;
 use App\Module\Preference\Contract\FormatsInterface;
+use App\Module\Record\Application\FieldAccess;
 use App\Module\Record\Application\Grid\RecordGridSourceInterface;
 use App\Module\Record\Application\RecordLabels;
 use App\Module\Record\Infrastructure\Dbal\RecordTable;
@@ -60,6 +61,7 @@ final class DbalRecordGridSource implements RecordGridSourceInterface
         private readonly FieldTypeRegistryInterface $fieldTypes,
         private readonly FileStorageInterface $files,
         private readonly FormatsInterface $formats,
+        private readonly FieldAccess $fieldAccess,
     ) {
     }
 
@@ -86,15 +88,18 @@ final class DbalRecordGridSource implements RecordGridSourceInterface
     public function fetch(GridQuery $query): iterable
     {
         $object = $this->object($query);
+        // What the user may not read is not even fetched (FieldAccess); filters, sorts and the
+        // search refuse it (readableField()).
+        $hidden = $this->fieldAccess->unreadable($object);
         $qb = $this->filtered($object, $query)
-            ->select($this->table->selectList($object, self::ALIAS))
+            ->select($this->table->selectList($object, self::ALIAS, $hidden))
             ->setFirstResult($query->offset)
             ->setMaxResults($query->limit ?? $this->atMost);
 
         // Each relation brings the label of the related record ("<field>__label"), when its
         // object may be read: else none, and the grid names the record by its id.
         $labels = [];
-        foreach ($this->relationJoins($object) as $fieldName => [$alias, $target, $labelField]) {
+        foreach (array_diff_key($this->relationJoins($object), $hidden) as $fieldName => [$alias, $target, $labelField]) {
             $qb->leftJoin($this->table->quote(self::ALIAS), $this->table->table($target), $this->table->quote($alias), \sprintf(
                 '%s = %s AND %s IS NULL',
                 $this->table->column('id', $alias),
@@ -110,7 +115,7 @@ final class DbalRecordGridSource implements RecordGridSourceInterface
         // Each many-to-many field brings the labels of the linked records, joined, in the order
         // of the labels, and their ids in the same order.
         $linkFields = [];
-        foreach ($object->fields as $fieldName => $field) {
+        foreach (array_diff_key($object->fields, $hidden) as $fieldName => $field) {
             if (null !== $field->manyToMany()) {
                 [$labelList, $idList] = $this->linkLists($object, $field);
                 $qb->addSelect($labelList.' AS '.$this->table->quote($fieldName.self::LABEL_SUFFIX))
@@ -120,7 +125,7 @@ final class DbalRecordGridSource implements RecordGridSourceInterface
         }
         // Each file list brings the ids of its files, in their order; withFiles() names them.
         $fileListFields = [];
-        foreach ($object->fields as $fieldName => $field) {
+        foreach (array_diff_key($object->fields, $hidden) as $fieldName => $field) {
             if (null !== $field->fileList()) {
                 $qb->addSelect($this->fileIdList($object, $field).' AS '.$this->table->quote($fieldName.self::LINK_IDS_SUFFIX));
                 $fileListFields[] = $fieldName;
@@ -147,7 +152,7 @@ final class DbalRecordGridSource implements RecordGridSourceInterface
                 $links[$fieldName] = \is_string($ids) && '' !== $ids ? explode(',', $ids) : [];
             }
             $record = $this->table->hydrate($object, $row, $links);
-            $values = ['id' => $record->id] + $record->values;
+            $values = ['id' => $record->id] + array_diff_key($record->values, $hidden);
             foreach ([...array_keys($labels), ...$linkFields] as $fieldName) {
                 $label = $row[$fieldName.self::LABEL_SUFFIX] ?? null;
                 $values[$fieldName.self::LABEL_SUFFIX] = \is_string($label) ? $label : null;
@@ -155,7 +160,7 @@ final class DbalRecordGridSource implements RecordGridSourceInterface
             $page[] = $values;
         }
 
-        yield from $this->withFiles($object, $page);
+        yield from $this->withFiles($object, $page, $hidden);
     }
 
     /**
@@ -165,12 +170,13 @@ final class DbalRecordGridSource implements RecordGridSourceInterface
      * ids.
      *
      * @param list<array<string, mixed>> $rows
+     * @param array<string, true>        $hidden the fields the user may not read
      *
      * @return list<array<string, mixed>>
      */
-    private function withFiles(ObjectDefinitionDto $object, array $rows): array
+    private function withFiles(ObjectDefinitionDto $object, array $rows, array $hidden): array
     {
-        $fileFields = array_keys(array_filter($object->fields, $this->isFile(...)));
+        $fileFields = array_keys(array_filter(array_diff_key($object->fields, $hidden), $this->isFile(...)));
         if ([] === $fileFields || [] === $rows) {
             return $rows;
         }
@@ -414,7 +420,15 @@ final class DbalRecordGridSource implements RecordGridSourceInterface
             $param = 'q'.$index;
             $matches = [];
             foreach ($clause->fields as $attribute) {
+                // The search's fields are the object's, for everyone: one the user may not read
+                // is left out of theirs, not refused (the whole grid would be).
+                if ($object->hasField($attribute) && !$this->fieldAccess->canRead($object, $object->field($attribute))) {
+                    continue;
+                }
                 $matches[] = $this->searchMatch($object, $attribute, $param);
+            }
+            if ([] === $matches) {
+                $matches[] = 'FALSE';
             }
             $pattern = RecordTable::escapeLike($clause->value).'%';
             $qb->andWhere('('.implode(' OR ', $matches).')')
@@ -753,10 +767,14 @@ final class DbalRecordGridSource implements RecordGridSourceInterface
      * A field the grid may filter, search or sort on: a write-only one (a password hash)
      * would leak through the order or a LIKE, so it is refused like an unknown field.
      */
+    /**
+     * A field a filter, a sort or the search may use: one that is read. A password never is; a
+     * field the user may not read isn't either, or a filter would tell its value by elimination.
+     */
     private function readableField(ObjectDefinitionDto $object, string $attribute): FieldDefinitionDto
     {
         $field = $object->field($attribute);
-        if ($this->table->isWriteOnly($field)) {
+        if ($this->table->isWriteOnly($field) || !$this->fieldAccess->canRead($object, $field)) {
             throw new \InvalidArgumentException(\sprintf('Field "%s" of "%s" cannot be read.', $attribute, $object->name));
         }
 
