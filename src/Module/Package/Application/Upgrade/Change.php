@@ -79,6 +79,7 @@ final readonly class Change
             'form' => new Message('package.upgrade.kind.form', 'form'),
             'translation' => new Message('package.upgrade.kind.translation', 'translation'),
             'workflow' => new Message('package.upgrade.kind.workflow', 'workflow'),
+            'role' => new Message('package.upgrade.kind.role', 'role'),
             default => $kind,
         };
     }

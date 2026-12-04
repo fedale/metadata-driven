@@ -328,11 +328,13 @@ package:
         of: '%package% %version%: %reason%'
         refused: 'Il pacchetto non si può installare: %reason%'
         refused_many: 'Il pacchetto non si può installare (%count% motivi): %reasons%'
+        role_taken: 'Questa istanza ha già un ruolo "%name%".'
         seed_cycle: 'I suoi record e quelli di un altro seed puntano gli uni agli altri: uno dei due riferimenti va lasciato vuoto.'
         seed_key_missing: 'Nessun record di "%object%" ha la chiave "%key%".'
         text_taken: 'Questa istanza ha già il testo "%name%".'
         workflow_taken: 'Questa istanza ha già un workflow "%name%".'
     located: '%path%: %at%: %message%'
+    navigation_unsupported: 'Questa istanza non installa ancora una navigazione.'
     problem:
         document: '%path%: %message%'
         package: '%at%: %message%'
@@ -390,6 +392,7 @@ package:
         kind:
             field: campo
             form: modulo
+            role: ruolo
             object: oggetto
             translation: traduzione
             view: vista
@@ -403,6 +406,7 @@ package:
         record_refused: '%record%: %message%'
         refused: 'Il pacchetto non si può aggiornare: %reason%'
         refused_many: 'Il pacchetto non si può aggiornare (%count% motivi): %reasons%'
+        role_taken: 'questa istanza ha già un ruolo "%name%".'
         seed:
             added_exists_here: 'il record %key%, nuovo in questa versione, esiste già qui'
             changed_changed_here: 'il record %key%, cambiato in questa versione, è stato cambiato anche qui'
@@ -443,6 +447,8 @@ package_format:
     field_type_unknown: 'Tipo di campo sconosciuto "%type%" (quelli noti: %known%).'
     form_object_required: 'Deve essere l''id di un oggetto del package.'
     form_object_unknown: 'Deve essere l''id di un oggetto del package, e "%object%" non lo è.'
+    hidden_foreign_object: '"%object%" è un oggetto di %package%: un package nasconde solo i propri oggetti.'
+    hidden_in_section: 'L''oggetto è in una sezione, in %at%: non può anche essere nascosto.'
     format_invalid: 'Deve essere "%format%".'
     id_invalid: 'Segmenti in minuscolo separati da punti, almeno due, il primo con il nome del vendor: ad esempio acme.product.'
     id_of_required: 'È già l''id di un elemento di %package%, che questo package richiede.'
@@ -455,10 +461,15 @@ package_format:
     manifest_kind: 'Il manifest è di tipo Package.'
     manifest_twice: 'Un package ha un solo manifest, %manifest%.'
     name_twice: 'Uguale a quello in %document%.'
+    navigation_item_twice: 'È già nella navigazione, in %at%.'
+    navigation_view_not_grid: '"%view%" è una vista form: una sezione elenca record, con una vista griglia.'
     no_field: 'Nessun campo del package ha l''id "%id%".'
+    no_form: 'Nessun modulo del package ha l''id "%id%".'
     no_file: 'Nel package non c''è il file "%file%".'
     no_manifest: 'Nessun manifest in "%directory%".'
     no_object: 'Nessun oggetto del package ha l''id "%id%".'
+    no_role: 'Nessun ruolo del package ha l''id "%id%".'
+    no_view: 'Nessuna vista del package ha l''id "%id%".'
     no_workflow: 'Nessun workflow del package ha l''id "%id%".'
     not_a_file: 'Non è un file normale.'
     not_a_map: 'Deve essere una mappa.'
@@ -472,7 +483,12 @@ package_format:
     requirement_missing: '%package% è richiesto: deve essere installato, o dato per il controllo.'
     requires_itself: 'Un package non richiede se stesso.'
     resource_outside: 'Una risorsa resta dentro il package.'
+    role_cycle: 'I ruoli si includono a vicenda in un cerchio: %roles%.'
+    role_includes_itself: 'Un ruolo non include se stesso.'
+    role_object_twice: 'Il ruolo indica già "%object%": elenca tutte le sue azioni una volta sola.'
+    role_workflow_not_manual: '"%workflow%" non si avvia a mano (il suo trigger non è manuale): nessuno lo esegue, non c''è niente da permettere.'
     section_invalid: 'Una sezione è una mappa.'
+    section_twice: 'Un''altra sezione ha %key% "%value%".'
     section_via_required: 'Deve essere l''id del campo relazione dell''oggetto della sezione che punta al suo genitore.'
     seed_foreign_object: '"%object%" è un oggetto di %package%: un package fa il seed solo dei propri oggetti.'
     seed_source: 'Un seed ha i suoi record nel documento (records) o in un file CSV (source): uno dei due.'

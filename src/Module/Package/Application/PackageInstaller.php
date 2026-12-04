@@ -47,7 +47,9 @@ use Symfony\Component\Yaml\Yaml;
  * another field after it (a cascade, a junction); conditions, record label, search and unique
  * sets; the {t:name} texts, before the layouts placing them; views and forms; the other
  * translations, whose keys name the items; the workflows, as drafts (an admin activates them, and
- * their steps then act with that admin's permissions); the records of the seeds (SeedWriter).
+ * their steps then act with that admin's permissions); the roles, whose permissions name the
+ * objects and the workflows (assigned to no one: an admin does); the records of the seeds
+ * (SeedWriter).
  */
 final class PackageInstaller
 {
@@ -67,6 +69,7 @@ final class PackageInstaller
         private readonly SeedFingerprints $fingerprints,
         private readonly RequiredPackages $required,
         private readonly PackagedWorkflowsInterface $workflows,
+        private readonly PackageRoles $roles,
     ) {
     }
 
@@ -141,6 +144,10 @@ final class PackageInstaller
         if ([] !== $problems) {
             throw InstallRefused::invalid(array_map(strval(...), $problems));
         }
+        foreach ($package->documentsOf(DocumentKind::Navigation) as $navigation) {
+            // Until the workspace has a navigation of its own to add it to.
+            throw InstallRefused::at($navigation->path, 'spec', new Message('package.navigation_unsupported', 'This instance does not install a navigation yet.'));
+        }
         $installed = $this->installations->findByName($package->name());
         if (null !== $installed) {
             throw InstallRefused::alreadyInstalled($installed->getName(), $installed->getVersion());
@@ -198,6 +205,13 @@ final class PackageInstaller
             $name = self::string($workflow->spec['name'] ?? null);
             if (isset($localWorkflows[$name])) {
                 $collisions[] = InstallRefused::located($workflow->path, 'spec.name', new Message('package.install.workflow_taken', 'This instance already has a workflow "%name%".', ['name' => $name]));
+            }
+        }
+        $localRoles = $this->roles->all();
+        foreach ($package->documentsOf(DocumentKind::Role) as $role) {
+            $name = self::string($role->spec['name'] ?? null);
+            if (\array_key_exists($name, $localRoles)) {
+                $collisions[] = InstallRefused::located($role->path, 'spec.name', new Message('package.install.role_taken', 'This instance already has a role "%name%".', ['name' => $name]));
             }
         }
 
@@ -295,6 +309,7 @@ final class PackageInstaller
 
         // The workflows, as drafts: nothing of theirs runs until an admin activates them.
         $workflows = [];
+        $workflowIds = [];
         foreach ($package->documentsOf(DocumentKind::Workflow) as $workflow) {
             $name = self::string($workflow->spec['name'] ?? null);
             $definition = WorkflowReferences::map(self::map($workflow->spec['definition'] ?? []), $names->object(...), $names->workflow(...));
@@ -305,6 +320,12 @@ final class PackageInstaller
             }
             $items[] = $this->item($package, ItemKind::Workflow, $workflow->id, $localId);
             $workflows[] = $name;
+            $workflowIds[$workflow->id] = [$localId, $name];
+        }
+
+        $roles = $this->createRoles($package, $names, $requiredItems, $workflowIds);
+        foreach ($roles as $id => $name) {
+            $items[] = $this->item($package, ItemKind::Role, $id, $name);
         }
 
         // The records last: their tables, fields and forms all exist by now.
@@ -328,7 +349,53 @@ final class PackageInstaller
             $records,
             array_values(array_unique($skipped)),
             $workflows,
+            array_values($roles),
         );
+    }
+
+    /**
+     * The roles, their permissions first, their children once every role exists.
+     *
+     * @param array<string, array{string, string}> $workflowIds the package's workflows: id => [id in the app, name]
+     *
+     * @return array<string, string> role id => name
+     */
+    private function createRoles(Package $package, PackageNames $names, RequiredItems $requiredItems, array $workflowIds): array
+    {
+        $documents = $package->documentsOf(DocumentKind::Role);
+        $roles = [];
+        foreach ($documents as $role) {
+            $roles[$role->id] = self::string($role->spec['name'] ?? null);
+        }
+        $targets = new RoleTargets(
+            $names->object(...),
+            static fn (string $id): array => $workflowIds[$id] ?? [
+                $requiredItems->workflowUuid($id) ?? throw new \LogicException(\sprintf('No workflow has the id "%s".', $id)),
+                $requiredItems->workflow($id) ?? throw new \LogicException(\sprintf('No workflow has the id "%s".', $id)),
+            ],
+            static fn (string $id): string => $roles[$id] ?? $requiredItems->role($id) ?? throw new \LogicException(\sprintf('No role has the id "%s".', $id)),
+        );
+        foreach ($documents as $role) {
+            $this->roleStep($role->path, fn () => $this->roles->save(null, [], PackageRoles::value($role->spec), $targets));
+        }
+        foreach ($documents as $role) {
+            $this->roleStep($role->path, fn () => $this->roles->saveIncludes([], PackageRoles::value($role->spec), $targets));
+        }
+
+        return $roles;
+    }
+
+    /**
+     * Runs one step on a role; a refusal of the app's roles is reported on the document.
+     */
+    private function roleStep(string $path, callable $step): void
+    {
+        try {
+            $step();
+        } catch (\InvalidArgumentException $e) {
+            // The roles' messages are English only.
+            throw InstallRefused::at($path, 'spec', $e->getMessage());
+        }
     }
 
     /**

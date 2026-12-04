@@ -1,7 +1,7 @@
 # Packages
 
 A package packages a model: objects with their fields, their form and grid views, forms,
-their translations, records to start with (seeds), and workflows. You write one from the objects you built, keep it in version
+their translations, records to start with (seeds), workflows and roles. You write one from the objects you built, keep it in version
 control, share it, validate it without a database, and install it on another instance.
 
 **Today** a package can be exported, validated, packed, published in a signed index, and
@@ -45,6 +45,8 @@ packages/shop/
 | `--label`, `--description` | The title of the package (default: from its name) and a line about it |
 | `--license` | An SPDX identifier such as `MIT` (default `proprietary`) |
 | `--seed` | Export the records of an object as a seed: `category`, or `category:title` to name its key (default: its first unique field). Repeat it for each object |
+| `--workflow` | A workflow to export, by name (see [Workflows](#workflows)). Repeat it for each workflow |
+| `--role` | A role to export, by name (see [Roles](#roles)). Repeat it for each role |
 
 With `--seed`, the records of the object go into `seeds/<object>.csv`, each relation written as
 the key of its record and each file copied into `files/<object>/<file id>/<name>`. Every object
@@ -231,6 +233,59 @@ spec:
 - The platform's events (`workspace_created`, `member_added`) are the system admin's: no package
   carries a workflow on them. Its `$secrets` are the workspace's: set them there.
 
+## Roles
+
+```bash
+symfony console metadata:package:export acme/shop 1.2.0 packages/shop --object=category --object=product \
+  --workflow="Discontinue" --role=ROLE_SHOP_VIEWER --role=ROLE_SHOP_CLERK
+```
+
+A role goes into `roles/<name>.yaml`: its name, its label and description, what it may do with
+the records of each object, the manual workflows it may run, and the roles it includes, all
+named by id:
+
+```yaml
+format: metadata-driven/v2
+kind: Role
+id: acme.role.shop_clerk
+spec:
+  name: ROLE_SHOP_CLERK
+  label: Clerk
+  description: Keeps the catalogue.
+  records:
+    - { object: acme.product, actions: [read, create, update] }
+  workflows: [acme.workflow.discontinue]      # the run permission of a manual workflow
+  includes: [acme.role.shop_viewer]           # its child roles
+```
+
+- **What a package's role can give**: the record permissions (`read`, `create`, `update`,
+  `delete`) of its objects and of those of the packages it requires, the run permission of
+  their manual workflows, and their roles as children. Never an `admin.*` permission: a
+  package gives rights on data and workflows, not the administration of a workspace. An admin
+  adds one by hand if they want.
+- **Exported** when every right it gives is on an item exported, or on one of another installed
+  package, which the export then requires; a role it includes is exported too, or another
+  package's. Anything else refuses the export rather than leaving a right out (`Role
+  "ROLE_MANAGER" gives permission "admin.members", which a package exporting these items can't
+  give: add it to the export, or take it from the role first.`). A role of another installed
+  package is exported with that one.
+- **Installed assigned to no one**, after the workflows: give it to members on the members page
+  (see [Roles](access.md#roles)). The run permission of a workflow it names is made at once,
+  although the workflow is a draft. Its label goes into the role's description on the roles
+  page, followed by its description after " — ". An install is refused when this instance has a
+  role of the same name (`roles/clerk.yaml: spec.name: This instance already has a role
+  "ROLE_SHOP_CLERK".`): rename yours first.
+- **Upgraded three-way**, its label, description, rights and children compared as the other
+  items. What an admin gave a package's role that no package can say (an `admin.*` permission,
+  rights on an object of their own, a child role of their own) is kept and never compared: an
+  upgrade only takes away what the installed version gave and the new one doesn't. A rename
+  keeps the role's members and the roles including it.
+- **A role the new version drops stays**, with its permissions and its members, no longer the
+  package's: removing it would take access away from people in the middle of an upgrade. Delete
+  it on the roles page if nobody needs it.
+- **Version numbers**: a role added, or its rights changed, needs a minor version; its label and
+  description change in a patch; removing or renaming one needs a major.
+
 ## Validating a package
 
 ```bash
@@ -282,8 +337,8 @@ It is refused, before anything is written, when:
 - the package does not follow the format (the same checks as `metadata:package:validate`);
 - it is already installed (`acme/shop is already installed, in version 1.0.0.`): upgrading
   comes later;
-- this instance already has an object or a form with one of its names, archived ones included:
-  an install never touches items it did not create;
+- this instance already has an object, a form, a workflow or a role with one of its names,
+  archived objects included: an install never touches items it did not create;
 - a translation names something the package does not bring: the label of a local object
   (`Names no object or form of the package.`), or a `{t:name}` text this instance already has
   (`This instance already has the text "identity".`);
@@ -450,7 +505,7 @@ instance holds now.
 | did not | changed it | keeps this instance's |
 | changed it | changed it too, differently | stops: a **conflict** |
 | added an item | — | creates it |
-| removed an item | did not change it | removes it: a view or form is deleted, a field or object archived (its data kept) |
+| removed an item | did not change it | removes it: a view or form is deleted, a field or object archived (its data kept), a workflow deactivated, a role left to this instance |
 
 - **Renames keep the data.** Items are matched by their id, not their name: a field renamed in
   the new version is renamed here, its column, values and every reference following.
@@ -518,8 +573,8 @@ The new version's number must fit what it changed since the version installed:
 | Version | May |
 |---|---|
 | Major (`2.0.0` after `1.4.2`) | change anything: remove, rename, carry migration steps |
-| Minor (`1.5.0`) | add items, change settings, conditions, search, unique sets, a workflow's definition |
-| Patch (`1.4.3`) | change labels, layouts, forms, translations and a workflow's description only |
+| Minor (`1.5.0`) | add items, change settings, conditions, search, unique sets, a workflow's definition, a role's rights |
+| Patch (`1.4.3`) | change labels, layouts, forms, translations, a workflow's description and a role's label and description only |
 
 `objects/tag.yaml: field acme.tag.colour: an addition needs a new minor version, 1.0.1 is not
 one.` Who installs a minor version expects to lose nothing.
@@ -669,6 +724,11 @@ A `README.md` in the package's directory is copied too: the catalog shows it on 
 package's page.
 
 ## Not yet
+
+- **Navigation**: the format has a `Navigation` document (sections grouping a package's objects,
+  forms and views on the home page), but this instance doesn't install one yet: a package
+  carrying it is refused (`navigation/shop.yaml: spec: This instance does not install a
+  navigation yet.`).
 
 - **Packages requiring packages**: an upgrade never brings in a missing requirement (install
   it first); extensions (adding fields to a required object), optional requirements, and

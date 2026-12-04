@@ -20,7 +20,22 @@ final class InvalidExport extends PackageException
 
     public static function nothingToExport(): self
     {
-        return new self('Nothing to export: name at least one object, form or workflow.');
+        return new self('Nothing to export: name at least one object, form, workflow or role.');
+    }
+
+    public static function noRole(string $role): self
+    {
+        return new self(\sprintf('There is no role "%s".', $role));
+    }
+
+    public static function roleOwnedByAnother(string $role, string $package): self
+    {
+        return new self(\sprintf('Role "%s" belongs to the installed package %s: export it with that one. A package requiring %s can include it.', $role, $package, $package));
+    }
+
+    public static function roleOutsideTheExport(string $role, string $what): self
+    {
+        return new self(\sprintf('Role "%s" gives %s, which a package exporting these items can\'t give: add it to the export, or take it from the role first.', $role, $what));
     }
 
     public static function noWorkflow(string $workflow): self

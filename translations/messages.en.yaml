@@ -994,6 +994,7 @@ admin:
         export_seeds: Their records too
         export_seeds_help: 'The records of these objects go as seeds, installed with the package, named by their first unique field: an object without one cannot be exported with its records.'
         export_workflows_help: 'Each as its draft reads, else its active version; installed as a draft.'
+        export_roles_help: 'Every right a role gives must be on an exported item, or on one of another installed package; installed assigned to no one.'
         export_button: Download the archive
         upload_file: A package archive (.tar.gz)
         upload_help: 'Exported from another instance, or packed with metadata:package:pack. A trial install comes first.'
@@ -1038,6 +1039,7 @@ admin:
         from_source: 'From %source%'
         skipped_locales: 'Left out, this instance not having them: the languages %locales%.'
         workflows_drafts: 'Workflows (drafts, to activate on the workflows page)'
+        roles_unassigned: 'Roles (assigned to no one: give them on the members page)'
         install_button: 'Install %name% %version%'
         install_button_many: 'Install %name% %version% and what it requires'
         installed_one: 'Package %packages% installed.'

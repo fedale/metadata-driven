@@ -15,6 +15,7 @@
         <field name="package" length="100"/>
         <field name="kind" length="20" enum-type="App\Module\Package\Domain\Model\ItemKind"/>
         <field name="itemId" length="200"/>
-        <field name="localId" type="guid"/>
+        <!-- A UUID for most kinds; a role's name for a role, which the RBAC keys by its name. -->
+        <field name="localId" length="200"/>
     </entity>
 </doctrine-mapping>

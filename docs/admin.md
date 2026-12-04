@@ -116,10 +116,11 @@ that does not fit its changes, is shown instead of the button.
 
 **Export a package…** (`/admin/packages/export`) asks the package's name (`vendor/name`), its
 version, title, description and license, then the objects (with their fields and views), the
-objects whose **records** go too (as seeds, named by their first unique field), the forms and the
-workflows. **Download the archive** writes it as `metadata:package:export` would, packed as
+objects whose **records** go too (as seeds, named by their first unique field), the forms, the
+workflows and the roles. **Download the archive** writes it as `metadata:package:export` would, packed as
 `<vendor>-<name>-<version>.tar.gz`; an export the format refuses (an object pointing at one not
-exported, an object without a unique field to name its records by) is shown on the page instead.
+exported, an object without a unique field to name its records by, a role giving a right the package can't
+carry) is shown on the page instead.
 
 **Upload and try it** takes an archive (`.tar.gz`, exported from another instance or packed with
 `metadata:package:pack`): it is unpacked and checked (the limits of a download: 50 MB, 200 MB

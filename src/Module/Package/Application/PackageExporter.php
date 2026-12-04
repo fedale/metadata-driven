@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 namespace App\Module\Package\Application;
 
+use App\Module\Access\Contract\Permissions;
 use App\Module\Metadata\Contract\Dto\FieldDefinitionDto;
 use App\Module\Metadata\Contract\Dto\FormDefinitionDto;
 use App\Module\Metadata\Contract\Dto\KeyType;
@@ -31,8 +32,8 @@ use Fedale\PackageFormat\PackageChecker;
 use Symfony\Component\Yaml\Yaml;
 
 /**
- * Writes objects, their fields and views, forms and their translations, and workflows, as a
- * package.
+ * Writes objects, their fields and views, forms and their translations, workflows and roles, as
+ * a package.
  *
  * Inside the app items point at each other by name; in a package, by id. The ids recorded by a
  * previous export of the same package are kept, so that an object or a field renamed since keeps
@@ -53,6 +54,7 @@ final class PackageExporter
         private readonly SeedExporter $seedExporter,
         private readonly RequiredPackages $required,
         private readonly PackagedWorkflowsInterface $workflows,
+        private readonly PackageRoles $roles,
     ) {
     }
 
@@ -68,7 +70,7 @@ final class PackageExporter
         if (1 !== preg_match(Format::VERSION_PATTERN, $command->version)) {
             throw InvalidExport::invalidVersion($command->version);
         }
-        if ([] === $command->objects && [] === $command->forms && [] === $command->workflows) {
+        if ([] === $command->objects && [] === $command->forms && [] === $command->workflows && [] === $command->roles) {
             throw InvalidExport::nothingToExport();
         }
 
@@ -103,6 +105,7 @@ final class PackageExporter
             }
         }
         [$workflows, $calledElsewhere] = $this->exportedWorkflows($command, $objects, $requirement, $requires);
+        $roles = $this->exportedRoles($command, $objects, $workflows, $requirement, $requires);
         $requires = array_keys($requires);
         sort($requires);
         $requiredItems = $this->required->items($requires);
@@ -141,6 +144,22 @@ final class PackageExporter
         foreach ($workflows as $name => $workflow) {
             $documents[] = $this->workflowDocument($workflow, $workflowIds[$name], $refs, $workflowIds);
         }
+        if ([] !== $roles) {
+            $roleIds = [];
+            foreach ($roles as $name) {
+                $roleIds[$name] = $ids->of(ItemKind::Role, $name, $prefix.'.role.'.self::roleSlug($name));
+            }
+            $exportedWorkflows = [];
+            foreach ($workflows as $name => $workflow) {
+                $exportedWorkflows[$workflow->id] = $workflowIds[$name];
+            }
+            $documents = [...$documents, ...$this->roles->documents(
+                $roleIds,
+                $objectIds + $requiredItems->objectIds(),
+                $exportedWorkflows + $requiredItems->workflowIdsByUuid(),
+                $roleIds + $requiredItems->roleIds(),
+            )];
+        }
         $documents = [...$documents, ...$this->translationDocuments($prefix, $objects, $forms)];
         [$seeds, $files] = $this->seedExporter->export($prefix, $objects, $command->seeds, $refs, [] === $command->seeds ? [] : $this->required->seededKeys($required, $requiredItems));
         $documents = [...$documents, ...$seeds];
@@ -157,9 +176,10 @@ final class PackageExporter
 
     /**
      * What this instance holds of an installed package, written as the package would be: the
-     * objects, fields, views and forms it owns, under the ids recorded when it was installed, and
-     * their translations. Nothing is recorded. A field the user added to one of its objects is
-     * left out; a reference the user pointed at an item it does not own is "local:<name>", which
+     * objects, fields, views, forms, workflows and roles it owns, under the ids recorded when it
+     * was installed, and their translations. Nothing is recorded. A field the user added to one of
+     * its objects is left out, and so is a right an admin gave one of its roles that no id names
+     * (PackageRoles); a reference the user pointed at an item it does not own is "local:<name>", which
      * no id of a package equals. A reference to an item of a package it requires is written with
      * that item's id, as the package itself writes it.
      *
@@ -219,6 +239,16 @@ final class PackageExporter
         }
         foreach ($sources as $id => $workflow) {
             $documents[] = $this->workflowDocument($workflow, $ownedWorkflows[$id], $refs, $workflowIds);
+        }
+        // Its roles, by name (their local id): one renamed by hand is no longer the package's.
+        $ownedRoles = $owned[ItemKind::Role->value] ?? [];
+        if ([] !== $ownedRoles) {
+            $documents = [...$documents, ...$this->roles->documents(
+                $ownedRoles,
+                $objectIds + $required->objectIds(),
+                $ownedWorkflows + $required->workflowIdsByUuid(),
+                $ownedRoles + $required->roleIds(),
+            )];
         }
 
         return new Package(new Document(DocumentKind::Package, $package, [], Format::MANIFEST), $documents);
@@ -281,6 +311,83 @@ final class PackageExporter
         }
 
         return [$workflows, $elsewhere];
+    }
+
+    /**
+     * The roles named, by name: each a role of the workspace, none another installed package's,
+     * every right it gives on an object or a workflow exported or of another package (which
+     * the export then requires), every role it includes exported or another package's. A right
+     * no package can give (an admin.* permission, one on a local item) refuses it: an export
+     * leaving it out would give less than the role does here, silently.
+     *
+     * @param array<string, ObjectDefinitionDto> $objects     the exported objects
+     * @param array<string, WorkflowSource>      $workflows   the exported workflows, by name
+     * @param \Closure(string): ?string          $requirement the package owning an object outside the export
+     * @param array<string, true>                $requires    the packages required, added to
+     *
+     * @return list<string> the roles, by name
+     *
+     * @throws InvalidExport
+     */
+    private function exportedRoles(ExportPackageCommand $command, array $objects, array $workflows, \Closure $requirement, array &$requires): array
+    {
+        if ([] === $command->roles) {
+            return [];
+        }
+        $all = $this->roles->all();
+        $roleOwners = $this->required->roleOwners();
+        $roles = array_values(array_unique($command->roles));
+        foreach ($roles as $name) {
+            if (!\array_key_exists($name, $all)) {
+                throw InvalidExport::noRole($name);
+            }
+            if (($roleOwners[$name] ?? $command->name) !== $command->name) {
+                throw InvalidExport::roleOwnedByAnother($name, $roleOwners[$name]);
+            }
+        }
+        $byId = $this->workflows->all();
+        $workflowOwners = $this->required->workflowOwners();
+        foreach ($roles as $name) {
+            foreach ($this->roles->permissionsOf($name) as $permission) {
+                $workflowId = Permissions::workflowOf($permission);
+                if (null !== $workflowId) {
+                    $workflow = $byId[$workflowId]->name ?? null;
+                    if (null === $workflow || isset($workflows[$workflow])) {
+                        // The permission of a workflow deleted since gives nothing.
+                        continue;
+                    }
+                    $owner = $workflowOwners[$workflow] ?? null;
+                    $requires[null === $owner || $owner === $command->name ? throw InvalidExport::roleOutsideTheExport($name, \sprintf('the run of workflow "%s"', $workflow)) : $owner] = true;
+                    continue;
+                }
+                if (1 === preg_match('/^record\.(.+)\.(read|create|update|delete)$/', $permission, $match)) {
+                    if (!isset($objects[$match[1]])) {
+                        $requires[$requirement($match[1]) ?? throw InvalidExport::roleOutsideTheExport($name, \sprintf('"%s" on the records of object "%s"', $match[2], $match[1]))] = true;
+                    }
+                    continue;
+                }
+                throw InvalidExport::roleOutsideTheExport($name, \sprintf('permission "%s"', $permission));
+            }
+            foreach ($this->roles->childRolesOf($name) as $child) {
+                if (\in_array($child, $roles, true)) {
+                    continue;
+                }
+                $owner = $roleOwners[$child] ?? null;
+                $requires[null === $owner || $owner === $command->name ? throw InvalidExport::roleOutsideTheExport($name, \sprintf('role "%s"', $child)) : $owner] = true;
+            }
+        }
+
+        return $roles;
+    }
+
+    /**
+     * A role's name as the last segment of its id: ROLE_SALES is sales.
+     */
+    private static function roleSlug(string $name): string
+    {
+        $slug = strtolower(substr($name, \strlen('ROLE_')));
+
+        return ctype_digit($slug[0]) ? 'r_'.$slug : $slug;
     }
 
     /**

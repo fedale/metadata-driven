@@ -13,6 +13,8 @@ final readonly class ExportPackageCommand
      *                                              its key field (null: its first unique field)
      * @param list<string>               $workflows the workflows exported, by name: their current
      *                                              definition (draft, else active)
+     * @param list<string>               $roles     the roles exported, by name: every right they give
+     *                                              must be on an item exported or of a package required
      */
     public function __construct(
         public string $name,
@@ -24,6 +26,7 @@ final readonly class ExportPackageCommand
         public string $license = 'proprietary',
         public array $seeds = [],
         public array $workflows = [],
+        public array $roles = [],
     ) {
     }
 }
