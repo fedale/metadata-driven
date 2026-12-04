@@ -45,6 +45,10 @@ module. The default label field skips a field restricted for reading. Two depart
    restricted directly only: a formula or a rollup over a read-restricted field (of another
    object too) can still become the label, and `RestrictFieldHandler` doesn't see the rollups of
    other objects used as labels. Use the transitive `readGuards` in both checks.
+4. **`findReferencing()` reads a restricted relation.** `RecordManager::findReferencing()`
+   doesn't check the relation field it follows, so on a field restricted for reading it still
+   tells which records point at a target. Call `assertReadable()` there, and skip the relations
+   the user can't read in `referencing()`.
 
 ## Goal
 
