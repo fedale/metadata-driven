@@ -4,16 +4,30 @@
 
 {% block body %}
     <h1>{{ 'home.title'|trans }}</h1>
-    {% if objects is empty %}
+    {% if sections is empty and objects is empty and forms is empty %}
         {% if can_administer %}
             <p class="gv-muted">{{ 'home.empty_admin'|trans({'%url%': path('admin_object_new')})|raw }}</p>
         {% else %}
             <p class="gv-muted">{{ 'home.empty'|trans }}</p>
         {% endif %}
-    {% else %}
+    {% endif %}
+
+    {% for section in sections %}
+        <section aria-labelledby="home-section-{{ loop.index }}">
+            <h2 id="home-section-{{ loop.index }}">{{ section.label }}</h2>
+            <ul class="md-link-list">
+                {% for link in section.links %}
+                    <li><a href="{{ path(link.route, link.parameters) }}">{{ link.label }}</a></li>
+                {% endfor %}
+            </ul>
+        </section>
+    {% endfor %}
+
+    {% if objects is not empty %}
+        {% if sections is not empty %}<h2>{{ 'home.other'|trans }}</h2>{% endif %}
         <ul class="md-link-list">
-            {% for object in objects %}
-                <li><a href="{{ path('record_index', {object: object.name}) }}">{{ object.labelPlural }}</a></li>
+            {% for link in objects %}
+                <li><a href="{{ path(link.route, link.parameters) }}">{{ link.label }}</a></li>
             {% endfor %}
         </ul>
     {% endif %}
@@ -21,8 +35,8 @@
     {% if forms is not empty %}
         <h2>{{ 'home.forms'|trans }}</h2>
         <ul class="md-link-list">
-            {% for form in forms %}
-                <li><a href="{{ path('form_new', {form: form.name}) }}">{{ form.label }}</a></li>
+            {% for link in forms %}
+                <li><a href="{{ path(link.route, link.parameters) }}">{{ link.label }}</a></li>
             {% endfor %}
         </ul>
     {% endif %}

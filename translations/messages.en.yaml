@@ -295,6 +295,7 @@ login:
 home:
     title: Objects
     forms: Forms
+    other: Other
     empty: 'There is nothing you can open yet: ask an administrator for access.'
     empty_admin: 'No objects yet. <a href="%url%">Create the first one</a>.'
 record:
@@ -488,6 +489,26 @@ admin:
             admin_members: Members
             admin_roles: Roles
             admin_workflows: Workflows
+    navigation:
+        title: Navigation
+        help: 'The sections of the home page, in their order: each lists objects, grid views and forms, shown to whom may open them. An object in no section is listed under "Other", unless hidden.'
+        label: Label
+        relabel: Rename
+        up: Up
+        down: Down
+        delete_section: Delete the section
+        no_items: 'Nothing in this section yet.'
+        archived: '(archived)'
+        move_to: Move to
+        remove_item: Remove
+        add_item: 'Add to this section'
+        add: Add
+        new_section: New section
+        create_section: Create the section
+        hidden: Hidden from the home page
+        hidden_help: 'The objects in no section. Hide those nobody opens on their own: a junction, a lookup list.'
+        save_hidden: Save
+        saved: 'Navigation saved.'
     members:
         title: Members
         intro: 'Who may sign in to this workspace, and with which of its roles. Accounts are shared by every workspace: one email, one password.'

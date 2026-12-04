@@ -495,7 +495,9 @@ The translations are done (see "Other open items"). What is left, from the items
    scope.
    Planned in [app-package-plan.md](app-package-plan.md) (approved 2026-12-04): (b) is done in its
    phase 1 (2026-12-04, branch `package_roles`): `Role` documents installed, upgraded three-way
-   and exported (`--role`); (c) is its phases 2 and 3.
+   and exported (`--role`); (c) is its phases 2 and 3, phase 2 (the workspace's navigation,
+   `/admin/navigation`, the home page by section) done 2026-12-04 on branch
+   `workspace_navigation`.
 
 Smaller ones, left as they are by the user's choice (2026-11-12; they may pick them up later):
 

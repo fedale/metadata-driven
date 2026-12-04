@@ -31,6 +31,16 @@ page) rather than every role whose permissions fall within the export: a role wi
 (the super admin role) would fall within any export, and which roles go along is the author's
 choice. A role giving a right the export can't carry refuses the export, named.
 
+Phase 2 (the workspace's navigation) done on branch `workspace_navigation`: three workspace
+tables with row-level security (`metadata_navigation_section`, `metadata_navigation_item`,
+`metadata_navigation_hidden`), kept out of the ORM; an item holds exactly one of `object_id`,
+`form_id`, `view_id`, each a foreign key deleting the item with its target, and a target is in
+the navigation once. Hidden objects are a table of their own rather than items with a flag.
+`WorkspaceNavigationInterface` (Metadata contract; `$localizedNavigation` translates the labels,
+`navigation.<name>`, listed on the translations page); `/admin/navigation` with plain forms, no
+JavaScript; the home page (`HomePage`) grouped by section, then **Other**, then the forms in no
+section. A section's name is fixed once created (its translations are keyed by it).
+
 ## Goal
 
 A package is already a data application (objects, fields, views, forms, translations, seeds,

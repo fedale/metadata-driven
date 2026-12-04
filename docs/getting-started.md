@@ -88,6 +88,15 @@ symfony console workspace:create acme --name="Acme Corp" --admin-email=you@examp
 
 The home page lists the objects; each object has its grid at `/o/<object>`.
 
+### The home page
+
+**Records**, in the top bar, leads to the home page: the workspace's sections first, in their
+order, each listing the objects, grid views and forms an admin put there (see
+[Navigation](admin.md#navigation--adminnavigation)); then **Other**, the objects in no section
+and not hidden; then **Forms**, the forms in no section. Each user sees only what they may open:
+an object whose records they may read, a form whose objects they may create. A section with
+nothing to show them is left out; an archived object too, until it's restored.
+
 ## Working on the bundles
 
 To change a bundle and see it in the app at once, clone it next to this repository and link it

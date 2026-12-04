@@ -102,6 +102,12 @@ final class TranslationKey
         return 'service.'.$form.'.'.implode('.', [...$path, $name]);
     }
 
+    /** The label of a section of the navigation (the home page). */
+    public static function navigation(string $section): string
+    {
+        return 'navigation.'.$section;
+    }
+
     public static function text(string $name): string
     {
         return self::TEXT.$name;

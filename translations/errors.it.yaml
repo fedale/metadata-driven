@@ -234,6 +234,17 @@ metadata:
         label: 'Il campo "%field%" collega più record (molti-a-molti): non può essere l''etichetta dei record.'
         searched: 'Il campo "%field%" collega più record (molti-a-molti): non si può cercare.'
         unique: 'Il campo "%field%" collega più record (molti-a-molti): non può essere univoco.'
+    navigation:
+        already_there: '"%what%" è già nella sezione "%section%".'
+        form_view: '"%view%" è una vista form: una sezione elenca record, con una vista griglia.'
+        hidden: 'L''oggetto "%object%" è nascosto dalla navigazione: mostralo prima.'
+        in_a_section: 'L''oggetto "%object%" è nella sezione "%section%": toglilo prima.'
+        label_invalid: 'Un''etichetta da 1 a %max% caratteri.'
+        name_invalid: 'Lettere minuscole e cifre, parole unite da trattini bassi, al massimo %max% caratteri.'
+        name_taken: 'Un''altra sezione ha questo nome.'
+        no_item: 'La navigazione non ha la voce "%id%".'
+        no_section: 'La navigazione non ha la sezione "%id%".'
+        no_target: 'Non esiste %kind% "%id%".'
     no_text_value:
         label: 'Il campo "%field%" è un campo %type%, senza un testo proprio: non può essere l''etichetta dei record.'
         searched: 'Il campo "%field%" è un campo %type%, senza un testo proprio: non si può cercare.'

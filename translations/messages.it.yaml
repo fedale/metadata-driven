@@ -294,6 +294,7 @@ login:
 home:
     title: Oggetti
     forms: Moduli
+    other: Altro
     empty: 'Non c''è ancora niente che tu possa aprire: chiedi l''accesso a un amministratore.'
     empty_admin: 'Ancora nessun oggetto. <a href="%url%">Crea il primo</a>.'
 record:
@@ -484,6 +485,26 @@ admin:
             admin_members: Membri
             admin_roles: Ruoli
             admin_workflows: Workflow
+    navigation:
+        title: Navigazione
+        help: 'Le sezioni della home, nel loro ordine: ognuna elenca oggetti, viste griglia e moduli, mostrati a chi può aprirli. Un oggetto in nessuna sezione è elencato in "Altro", a meno che sia nascosto.'
+        label: Etichetta
+        relabel: Rinomina
+        up: Su
+        down: Giù
+        delete_section: Elimina la sezione
+        no_items: 'Ancora niente in questa sezione.'
+        archived: '(archiviato)'
+        move_to: Sposta in
+        remove_item: Togli
+        add_item: 'Aggiungi a questa sezione'
+        add: Aggiungi
+        new_section: Nuova sezione
+        create_section: Crea la sezione
+        hidden: Nascosti dalla home
+        hidden_help: 'Gli oggetti in nessuna sezione. Nascondi quelli che nessuno apre da sé: una tabella di collegamento, un elenco di valori.'
+        save_hidden: Salva
+        saved: 'Navigazione salvata.'
     members:
         title: Membri
         intro: 'Chi può accedere a questo spazio di lavoro, e con quali dei suoi ruoli. Gli account sono comuni a tutti gli spazi: una email, una password.'
