@@ -13,8 +13,10 @@ use App\Module\Metadata\Contract\MetadataTranslationsInterface;
 use App\Module\Package\Application\PackageExporter;
 use App\Module\Package\Application\PackageInstaller;
 use App\Module\Package\Application\PackageNames;
+use App\Module\Package\Application\PackageRoles;
 use App\Module\Package\Application\RequiredItems;
 use App\Module\Package\Application\RequiredPackages;
+use App\Module\Package\Application\RoleTargets;
 use App\Module\Package\Application\SeedWriter;
 use App\Module\Package\Application\WorkflowReferences;
 use App\Module\Package\Domain\Exception\InstallRefused;
@@ -59,8 +61,10 @@ use Symfony\Component\Yaml\Yaml;
  * The order: renames (an object or a field keeps its table, column and every reference); new
  * objects and fields; changed fields and objects; texts; views and forms; translations;
  * workflows, each new or changed one a draft (the active version keeps running until an admin
- * activates it); last, what the new version removed: views and forms deleted, fields and objects
- * archived (their data kept), workflows deactivated and left to the instance.
+ * activates it); roles (what an admin gave one of them that the package can't say is kept, see
+ * PackageRoles); last, what the new version removed: views and forms deleted, fields and objects
+ * archived (their data kept), workflows deactivated and roles detached, both left to the instance
+ * (a role keeps its permissions and its members: taking them away would lock people out).
  *
  * Changes the app cannot make to an existing item (a field's type, whether it is required or
  * unique, an object's icon, a field moved to another object) refuse the upgrade.
@@ -93,6 +97,7 @@ final class PackageUpgrader
         private readonly SeedFingerprints $fingerprints,
         private readonly RequiredPackages $required,
         private readonly PackagedWorkflowsInterface $workflows,
+        private readonly PackageRoles $roles,
     ) {
     }
 
@@ -211,6 +216,10 @@ final class PackageUpgrader
         $problems = $this->checker->check($theirs, $required);
         if ([] !== $problems) {
             throw new UpgradeRefused(array_map(strval(...), $problems));
+        }
+        foreach ($theirs->documentsOf(DocumentKind::Navigation) as $navigation) {
+            // Until the workspace has a navigation of its own to add it to.
+            throw UpgradeRefused::at($navigation->path, 'spec', new Message('package.navigation_unsupported', 'This instance does not install a navigation yet.'));
         }
         $theirs = $this->withCanonicalWorkflows($theirs);
         $installation = $this->installations->findByName($theirs->name()) ?? throw UpgradeRefused::notInstalled($theirs->name());
@@ -408,6 +417,8 @@ final class PackageUpgrader
         foreach ([...$byKind['workflow']['change'] ?? [], ...$byKind['workflow']['add'] ?? []] as $change) {
             $items = [...$items, ...$this->saveWorkflow($change, $theirs, $names)];
         }
+        [$roles, $gone] = $this->saveRoles([...$byKind['role']['change'] ?? [], ...$byKind['role']['add'] ?? []], $theirs, $mine, $names, $required['items'], $items);
+        $items = [...$items, ...$roles];
 
         // What the new version removed, last: nothing of it may still be in use.
         foreach ($byKind['translation']['remove'] ?? [] as $change) {
@@ -417,7 +428,10 @@ final class PackageUpgrader
                 $this->step($change, fn () => $this->metadata->translate($locale, $key, null));
             }
         }
-        $gone = [];
+        foreach ($byKind['role']['remove'] ?? [] as $change) {
+            // Left to the instance, as it is: only no longer the package's.
+            $gone[] = $this->localId(ItemKind::Role, $change->state()->id, $theirs->name());
+        }
         foreach ($byKind['view']['remove'] ?? [] as $change) {
             $old = self::value($change->mine);
             $this->step($change, fn () => $this->metadata->deleteView($names->object(self::string($old['object'])), ViewKind::from(self::string($old['kind'])), self::string($old['name'])));
@@ -691,6 +705,78 @@ final class PackageUpgrader
     }
 
     /**
+     * The roles the new version adds or changes: their name, label, description and permissions,
+     * then their children once every role exists. One the user deleted, changed by the new
+     * version, is back.
+     *
+     * @param list<Change>      $changes
+     * @param list<PackageItem> $created the items this upgrade has created so far: its new workflows among them
+     *
+     * @return array{list<PackageItem>, list<string|null>} the items to record, the local ids to forget
+     */
+    private function saveRoles(array $changes, Package $theirs, Package $mine, CurrentNames $names, RequiredItems $required, array $created): array
+    {
+        if ([] === $changes) {
+            return [[], []];
+        }
+        // The package's roles as named now; each takes the new version's name once saved.
+        $roleNames = [];
+        foreach ([...$theirs->documentsOf(DocumentKind::Role), ...$mine->documentsOf(DocumentKind::Role)] as $role) {
+            $roleNames[$role->id] = self::string($role->spec['name'] ?? null);
+        }
+        $workflowIds = [];
+        foreach ($created as $item) {
+            if (ItemKind::Workflow === $item->getKind()) {
+                $workflowIds[$item->getItemId()] = $item->getLocalId();
+            }
+        }
+        $targets = new RoleTargets(
+            $names->object(...),
+            fn (string $id): array => [
+                $workflowIds[$id] ?? $this->localId(ItemKind::Workflow, $id, $theirs->name()) ?? $required->workflowUuid($id) ?? throw new \LogicException(\sprintf('No workflow has the id "%s".', $id)),
+                $names->workflow($id),
+            ],
+            static function (string $id) use (&$roleNames, $required): string {
+                return $roleNames[$id] ?? $required->role($id) ?? throw new \LogicException(\sprintf('No role has the id "%s".', $id));
+            },
+        );
+
+        $items = [];
+        $gone = [];
+        foreach ($changes as $change) {
+            $new = self::value($change->theirs);
+            $old = null === $change->mine ? [] : self::value($change->mine);
+            $current = null === $change->mine ? null : $this->localId(ItemKind::Role, $change->state()->id, $theirs->name());
+            $this->roleStep($change, fn () => $this->roles->save($current, $old, $new, $targets));
+            $name = self::string($new['name']);
+            $roleNames[$change->state()->id] = $name;
+            if ($current !== $name) {
+                // New, back, or renamed: its item names it by its name.
+                $gone[] = $this->localId(ItemKind::Role, $change->state()->id, $theirs->name());
+                $items[] = $this->item($theirs, ItemKind::Role, $change->state()->id, $name);
+            }
+        }
+        foreach ($changes as $change) {
+            $this->roleStep($change, fn () => $this->roles->saveIncludes(null === $change->mine ? [] : self::value($change->mine), self::value($change->theirs), $targets));
+        }
+
+        return [$items, $gone];
+    }
+
+    /**
+     * Runs one change of a role; a refusal of the app's roles is reported on its item.
+     */
+    private function roleStep(Change $change, callable $step): void
+    {
+        try {
+            $step();
+        } catch (\InvalidArgumentException $e) {
+            // The roles' messages are English only.
+            throw UpgradeRefused::at($change->state()->document->path, $change->item(), $e->getMessage());
+        }
+    }
+
+    /**
      * @param array<Change> $changes
      * @param list<string>  $enabled
      */
@@ -762,6 +848,7 @@ final class PackageUpgrader
         $names->learn($mine);
         $reasons = [];
         $localWorkflows = null;
+        $localRoles = null;
         foreach ($changes as $change) {
             $state = $change->state();
             $name = \is_array($state->value) && \is_string($state->value['name'] ?? null) ? $state->value['name'] : null;
@@ -777,6 +864,9 @@ final class PackageUpgrader
             }
             if ('workflow' === $state->kind && (ChangeAction::Add === $change->action || $renamed) && isset(($localWorkflows ??= $this->localWorkflows($mine))[$name])) {
                 $reasons[] = InstallRefused::located($state->document->path, $change->item(), new Message('package.upgrade.workflow_taken', 'this instance already has a workflow "%name%".', ['name' => $name]));
+            }
+            if ('role' === $state->kind && (ChangeAction::Add === $change->action || $renamed || null === $change->mine) && isset(($localRoles ??= $this->localRoles($mine))[$name])) {
+                $reasons[] = InstallRefused::located($state->document->path, $change->item(), new Message('package.upgrade.role_taken', 'this instance already has a role "%name%".', ['name' => $name]));
             }
             $object = 'field' === $state->kind && (ChangeAction::Add === $change->action || $renamed) ? $names->ownedObject(self::string($state->value['object'] ?? null)) : null;
             if (null !== $object && !$names->ownsField(self::string($state->value['object'] ?? null), $name) && $this->registry->hasObject($object)) {
@@ -806,6 +896,18 @@ final class PackageUpgrader
         }
 
         return $local;
+    }
+
+    /**
+     * The names of the instance's roles the package does not own.
+     *
+     * @return array<string, true>
+     */
+    private function localRoles(Package $mine): array
+    {
+        $owned = array_map(static fn (Document $role): string => self::string($role->spec['name'] ?? null), $mine->documentsOf(DocumentKind::Role));
+
+        return array_fill_keys(array_diff(array_keys($this->roles->all()), $owned), true);
     }
 
     /**

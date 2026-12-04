@@ -143,6 +143,48 @@ final class WorkspaceRoles implements WorkspaceRolesInterface
         }
     }
 
+    public function setChildRoles(string $role, array $roles): void
+    {
+        $this->assertRole($role);
+        $unknown = array_diff($roles, array_keys($this->roles()));
+        if ([] !== $unknown) {
+            throw new \InvalidArgumentException(\sprintf('"%s" is no role of this workspace.', implode('", "', $unknown)));
+        }
+        $containing = [$role, ...$this->rolesContaining($role)];
+        $circular = array_intersect($roles, $containing);
+        if ([] !== $circular) {
+            throw new \InvalidArgumentException(\sprintf('"%s" contains "%s" already: a role can\'t contain a role containing it.', implode('", "', $circular), $role));
+        }
+        $held = $this->childRolesOf($role);
+        foreach (array_diff($roles, $held) as $child) {
+            $this->rbac->addChild($role, $child);
+        }
+        foreach (array_diff($held, $roles) as $child) {
+            $this->rbac->removeChild($role, $child);
+        }
+    }
+
+    public function renameRole(string $role, string $name): void
+    {
+        $this->assertRole($role);
+        if ($name === $role) {
+            return;
+        }
+        if (1 !== preg_match(self::ROLE_NAME, $name)) {
+            throw new \InvalidArgumentException(\sprintf('"%s" is no role name: ROLE_ and capital letters, digits or underscores, 64 characters at most.', $name));
+        }
+        if (null !== $this->items->getItem($name)) {
+            throw new \InvalidArgumentException(\sprintf('There is a "%s" already.', $name));
+        }
+        $this->rbac->renameItem($role, $name);
+    }
+
+    public function describeRole(string $role, ?string $description): void
+    {
+        $this->assertRole($role);
+        $this->rbac->describeItem($role, $description);
+    }
+
     public function deleteRole(string $role): void
     {
         $this->assertRole($role);

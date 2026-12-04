@@ -358,6 +358,14 @@ permissions, grouped by object), a role's permissions changed, a role deleted. M
 On the members page you give a role you hold, or one all of whose permissions you hold: giving it
 then gives nothing you don't have. The super admin role only a super admin gives.
 
+### A package's roles
+
+A [package](packages.md#roles) can bring roles: installed with it, assigned to no one, listed
+here like any other role, their label (and description, after " — ") as their description. Give
+them to members on the members page. You may add permissions to one, even `admin.*` ones, or
+child roles of your own: an upgrade of the package keeps them. A role the package's new version
+drops stays here, with its members.
+
 ### From the command line
 
 Roles are groups of permissions and of other roles, defined at runtime with the commands of the

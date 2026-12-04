@@ -28,6 +28,9 @@
         {% if form.workflows.vars.choices is not empty %}
             <fieldset><legend>{{ 'admin.workflows'|trans }}</legend>{{ form_help(form.workflows) }}{{ form_widget(form.workflows) }}</fieldset>
         {% else %}{% do form.workflows.setRendered %}{% endif %}
+        {% if form.roles.vars.choices is not empty %}
+            <fieldset><legend>{{ 'admin.roles'|trans }}</legend>{{ form_help(form.roles) }}{{ form_widget(form.roles) }}</fieldset>
+        {% else %}{% do form.roles.setRendered %}{% endif %}
         <button type="submit" class="gv-btn gv-btn-primary">{{ 'admin.package_admin.export_button'|trans }}</button>
         {{ form_rest(form) }}
     {{ form_end(form) }}

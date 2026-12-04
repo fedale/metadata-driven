@@ -493,6 +493,9 @@ The translations are done (see "Other open items"). What is left, from the items
    defines (menu, home page of its objects); (d) declarative rules and automations (computed
    fields, workflows/states, notifications), never code: templates that ship code stay out of
    scope.
+   Planned in [app-package-plan.md](app-package-plan.md) (approved 2026-12-04): (b) is done in its
+   phase 1 (2026-12-04, branch `package_roles`): `Role` documents installed, upgraded three-way
+   and exported (`--role`); (c) is its phases 2 and 3.
 
 Smaller ones, left as they are by the user's choice (2026-11-12; they may pick them up later):
 

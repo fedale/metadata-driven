@@ -86,6 +86,28 @@ interface WorkspaceRolesInterface
     public function setPermissions(string $role, array $permissions): void;
 
     /**
+     * Gives the role exactly these child roles (the hierarchy); its permissions are left alone.
+     *
+     * @param list<string> $roles
+     *
+     * @throws \InvalidArgumentException no such role, a child that is no role, or a child that
+     *                                   contains the role (a circle)
+     */
+    public function setChildRoles(string $role, array $roles): void;
+
+    /**
+     * A new name, keeping its permissions, child roles, the roles containing it and its members.
+     *
+     * @throws \InvalidArgumentException no such role, a malformed or taken name
+     */
+    public function renameRole(string $role, string $name): void;
+
+    /**
+     * @throws \InvalidArgumentException no such role
+     */
+    public function describeRole(string $role, ?string $description): void;
+
+    /**
      * @throws \InvalidArgumentException no such role
      */
     public function deleteRole(string $role): void;

@@ -60,6 +60,25 @@ final class RequiredPackages
     }
 
     /**
+     * The installed package owning each role that one owns, by the role's name (its local id).
+     *
+     * @return array<string, string> role name => package name
+     */
+    public function roleOwners(): array
+    {
+        $owners = [];
+        foreach ($this->installations->all() as $installation) {
+            foreach ($this->items->itemsOf($installation->getName()) as $item) {
+                if (ItemKind::Role === $item->getKind()) {
+                    $owners[$item->getLocalId()] = $installation->getName();
+                }
+            }
+        }
+
+        return $owners;
+    }
+
+    /**
      * The installed package owning each object that one owns, by the object's current name.
      *
      * @return array<string, string> object name => package name
@@ -202,15 +221,19 @@ final class RequiredPackages
         }
 
         $workflows = [];
+        $workflowUuids = [];
         if ([] !== ($owned[ItemKind::Workflow->value] ?? [])) {
             foreach ($this->workflows->all() as $id => $workflow) {
                 if (isset($owned[ItemKind::Workflow->value][$id])) {
                     $workflows[$owned[ItemKind::Workflow->value][$id]] = $workflow->name;
+                    $workflowUuids[$owned[ItemKind::Workflow->value][$id]] = $id;
                 }
             }
         }
+        // A role's local id is its name: a rename updates the recorded item.
+        $roles = array_flip($owned[ItemKind::Role->value] ?? []);
 
-        return new RequiredItems($objects, $fields, $workflows);
+        return new RequiredItems($objects, $fields, $workflows, $workflowUuids, $roles);
     }
 
     /**
