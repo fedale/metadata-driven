@@ -45,9 +45,9 @@ use Symfony\Component\Yaml\Yaml;
  *
  * The order follows what each step needs to exist before it: objects; fields, those naming
  * another field after it (a cascade, a junction); conditions, record label, search and unique
- * sets; the {t:name} texts, before the layouts placing them; views and forms; the other
- * translations, whose keys name the items; the workflows, as drafts (an admin activates them, and
- * their steps then act with that admin's permissions); the roles, whose permissions name the
+ * sets; the {t:name} texts, before the layouts placing them; views and forms; the navigation,
+ * its sections after the workspace's; the other translations, whose keys name the items; the
+ * workflows, as drafts (an admin activates them, and their steps then act with that admin's permissions); the roles, whose permissions name the
  * objects and the workflows (assigned to no one: an admin does); the records of the seeds
  * (SeedWriter).
  */
@@ -70,6 +70,7 @@ final class PackageInstaller
         private readonly RequiredPackages $required,
         private readonly PackagedWorkflowsInterface $workflows,
         private readonly PackageRoles $roles,
+        private readonly PackageNavigation $navigation,
     ) {
     }
 
@@ -144,10 +145,6 @@ final class PackageInstaller
         if ([] !== $problems) {
             throw InstallRefused::invalid(array_map(strval(...), $problems));
         }
-        foreach ($package->documentsOf(DocumentKind::Navigation) as $navigation) {
-            // Until the workspace has a navigation of its own to add it to.
-            throw InstallRefused::at($navigation->path, 'spec', new Message('package.navigation_unsupported', 'This instance does not install a navigation yet.'));
-        }
         $installed = $this->installations->findByName($package->name());
         if (null !== $installed) {
             throw InstallRefused::alreadyInstalled($installed->getName(), $installed->getVersion());
@@ -205,6 +202,16 @@ final class PackageInstaller
             $name = self::string($workflow->spec['name'] ?? null);
             if (isset($localWorkflows[$name])) {
                 $collisions[] = InstallRefused::located($workflow->path, 'spec.name', new Message('package.install.workflow_taken', 'This instance already has a workflow "%name%".', ['name' => $name]));
+            }
+        }
+        $sections = array_flip($this->navigation->names());
+        foreach ($package->documentsOf(DocumentKind::Navigation) as $navigation) {
+            foreach (self::map($navigation->spec['sections'] ?? []) as $i => $section) {
+                $name = self::string(self::map($section)['name'] ?? null);
+                $prefixes[] = TranslationKey::navigation($name);
+                if (isset($sections[$name])) {
+                    $collisions[] = InstallRefused::located($navigation->path, \sprintf('spec.sections.%d.name', $i), new Message('package.install.section_taken', 'This instance already has a navigation section "%name%".', ['name' => $name]));
+                }
             }
         }
         $localRoles = $this->roles->all();
@@ -305,6 +312,20 @@ final class PackageInstaller
             $forms[] = $name;
         }
 
+        // The navigation, once its objects, views and forms exist.
+        $targets = $this->navigation->targets($requires, $items);
+        $sections = [];
+        foreach ($package->documentsOf(DocumentKind::Navigation) as $navigation) {
+            foreach (self::map($navigation->spec['sections'] ?? []) as $i => $section) {
+                $section = self::keyed(self::map($section));
+                $localId = $this->step($navigation->path, \sprintf('spec.sections.%d', $i), fn (): string => $this->navigation->save(null, [], $section, $targets, []));
+                $items[] = $this->item($package, ItemKind::Section, self::string($section['id'] ?? null), $localId);
+                $sections[] = self::string($section['name'] ?? null);
+            }
+            $hidden = array_values(array_filter(self::map($navigation->spec['hidden'] ?? []), is_string(...)));
+            $this->step($navigation->path, 'spec.hidden', fn () => $this->navigation->hide([], $hidden, $targets));
+        }
+
         $count += $this->translate($translations, $enabled, static fn (string $key): bool => !TranslationKey::isText($key));
 
         // The workflows, as drafts: nothing of theirs runs until an admin activates them.
@@ -350,6 +371,7 @@ final class PackageInstaller
             array_values(array_unique($skipped)),
             $workflows,
             array_values($roles),
+            $sections,
         );
     }
 

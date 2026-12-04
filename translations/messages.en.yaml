@@ -1015,6 +1015,7 @@ admin:
         export_seeds: Their records too
         export_seeds_help: 'The records of these objects go as seeds, installed with the package, named by their first unique field: an object without one cannot be exported with its records.'
         export_workflows_help: 'Each as its draft reads, else its active version; installed as a draft.'
+        export_sections_help: 'The sections of the home page; everything a section lists must be exported, or of another installed package. The hidden objects among those exported go along.'
         export_roles_help: 'Every right a role gives must be on an exported item, or on one of another installed package; installed assigned to no one.'
         export_button: Download the archive
         upload_file: A package archive (.tar.gz)

@@ -41,6 +41,20 @@ the navigation once. Hidden objects are a table of their own rather than items w
 JavaScript; the home page (`HomePage`) grouped by section, then **Other**, then the forms in no
 section. A section's name is fixed once created (its translations are keyed by it).
 
+Phase 3 (navigation in a package) done on branch `package_navigation`: `ItemKind::Section`, its
+local id the section's id; `PackageNavigation` creates a section, brings it to a new version and
+reads it back. Install after the forms (a name taken refused before anything changes); upgrade
+three-way per section, a section's place relative to the package's other sections (the
+workspace's own stay between them), an item an admin moved to a section of their own left there,
+an item no id names left after the package's, a dropped section deleted; the hidden objects
+compared as one item. An upgrade may rename a section (the name is fixed in the admin page
+only): `WorkspaceNavigationInterface::renameSection()` moves its translations along.
+
+**Deviation**: as for the roles, the export takes the sections by name (`--section`, and a list on
+the export page), not every section over the exported items: which sections go along is the
+author's choice. A section listing something the export can't carry, or nothing, refuses the
+export, named. The hidden objects go along with the sections only (the document needs one).
+
 ## Goal
 
 A package is already a data application (objects, fields, views, forms, translations, seeds,

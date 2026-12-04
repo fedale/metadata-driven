@@ -74,6 +74,7 @@ final class InstallPackageConsoleCommand
                 ['Records' => (string) $report->records],
                 ['Workflows (drafts)' => [] === $report->workflows ? '—' : implode(', ', $report->workflows)],
                 ['Roles (assigned to no one)' => [] === $report->roles ? '—' : implode(', ', $report->roles)],
+                ['Navigation sections' => [] === $report->sections ? '—' : implode(', ', $report->sections)],
             );
             if ([] !== $report->skippedLocales) {
                 $io->warning(\sprintf('Languages this instance does not have, left out: %s.', implode(', ', $report->skippedLocales)));

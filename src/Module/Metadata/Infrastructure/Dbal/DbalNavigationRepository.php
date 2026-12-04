@@ -63,6 +63,11 @@ final class DbalNavigationRepository implements NavigationRepository
         $this->connection->executeStatement('UPDATE core.metadata_navigation_section SET label = :label WHERE '.self::MINE.' AND id = :id', ['label' => $label, 'id' => $id]);
     }
 
+    public function renameSection(string $id, string $name): void
+    {
+        $this->connection->executeStatement('UPDATE core.metadata_navigation_section SET name = :name WHERE '.self::MINE.' AND id = :id', ['name' => $name, 'id' => $id]);
+    }
+
     public function deleteSection(string $id): void
     {
         // Its items go with it (ON DELETE CASCADE).

@@ -13,6 +13,7 @@ use App\Module\Metadata\Contract\MetadataTranslationsInterface;
 use App\Module\Package\Application\PackageExporter;
 use App\Module\Package\Application\PackageInstaller;
 use App\Module\Package\Application\PackageNames;
+use App\Module\Package\Application\PackageNavigation;
 use App\Module\Package\Application\PackageRoles;
 use App\Module\Package\Application\RequiredItems;
 use App\Module\Package\Application\RequiredPackages;
@@ -98,6 +99,7 @@ final class PackageUpgrader
         private readonly RequiredPackages $required,
         private readonly PackagedWorkflowsInterface $workflows,
         private readonly PackageRoles $roles,
+        private readonly PackageNavigation $navigation,
     ) {
     }
 
@@ -216,10 +218,6 @@ final class PackageUpgrader
         $problems = $this->checker->check($theirs, $required);
         if ([] !== $problems) {
             throw new UpgradeRefused(array_map(strval(...), $problems));
-        }
-        foreach ($theirs->documentsOf(DocumentKind::Navigation) as $navigation) {
-            // Until the workspace has a navigation of its own to add it to.
-            throw UpgradeRefused::at($navigation->path, 'spec', new Message('package.navigation_unsupported', 'This instance does not install a navigation yet.'));
         }
         $theirs = $this->withCanonicalWorkflows($theirs);
         $installation = $this->installations->findByName($theirs->name()) ?? throw UpgradeRefused::notInstalled($theirs->name());
@@ -407,6 +405,9 @@ final class PackageUpgrader
         foreach ([...$byKind['form']['change'] ?? [], ...$byKind['form']['add'] ?? []] as $change) {
             $items = [...$items, ...$this->saveForm($change, $theirs, $names)];
         }
+        // The navigation, before the translations of its sections' labels, which follow a rename.
+        [$sections, $forgotten] = $this->saveNavigation($byKind['section'] ?? [], $byKind['hidden'] ?? [], $theirs, $names, $required['names'], $items);
+        $items = [...$items, ...$sections];
         $this->translate(array_filter($translations, static fn (Change $change): bool => !TranslationKey::isText(self::string($change->state()->extra['key']))), $names, $enabled);
 
         // The workflows, every object they name there by now; a run_workflow names the new
@@ -428,6 +429,7 @@ final class PackageUpgrader
                 $this->step($change, fn () => $this->metadata->translate($locale, $key, null));
             }
         }
+        $gone = [...$gone, ...$forgotten];
         foreach ($byKind['role']['remove'] ?? [] as $change) {
             // Left to the instance, as it is: only no longer the package's.
             $gone[] = $this->localId(ItemKind::Role, $change->state()->id, $theirs->name());
@@ -764,6 +766,74 @@ final class PackageUpgrader
     }
 
     /**
+     * The sections the new version adds, changes or removes, then their places among the
+     * workspace's; the objects it hides. What an admin arranged that the package can't say is
+     * kept (see PackageNavigation).
+     *
+     * @param array<string, list<Change>> $sections by action
+     * @param array<string, list<Change>> $hidden   by action
+     * @param list<string>                $required the packages it requires
+     * @param list<PackageItem>           $created  the items this upgrade has created so far
+     *
+     * @return array{list<PackageItem>, list<string|null>} the items to record, the local ids to forget
+     */
+    private function saveNavigation(array $sections, array $hidden, Package $theirs, CurrentNames $names, array $required, array $created): array
+    {
+        $saved = [...$sections['change'] ?? [], ...$sections['add'] ?? []];
+        if ([] === $saved && [] === ($sections['remove'] ?? []) && [] === array_merge(...array_values($hidden))) {
+            return [[], []];
+        }
+        $targets = $this->navigation->targets([$theirs->name(), ...$required], $created);
+        $local = [];
+        foreach ($this->items->itemsOf($theirs->name()) as $item) {
+            if (ItemKind::Section === $item->getKind()) {
+                $local[$item->getItemId()] = $item->getLocalId();
+            }
+        }
+        $items = [];
+        $gone = [];
+        foreach ($sections['remove'] ?? [] as $change) {
+            $id = $local[$change->state()->id] ?? null;
+            if (null !== $id && null !== $change->mine) {
+                $this->step($change, fn () => $this->navigation->delete($id));
+            }
+            $gone[] = $id;
+            unset($local[$change->state()->id]);
+        }
+        foreach ($saved as $change) {
+            $new = self::value($change->theirs);
+            $current = null === $change->mine ? null : ($local[$change->state()->id] ?? null);
+            $id = $this->step($change, fn (): string => $this->navigation->save($current, null === $change->mine ? [] : self::value($change->mine), $new, $targets, array_values($local)));
+            if ($id !== $current) {
+                // New, or back after the instance deleted it.
+                $gone[] = $local[$change->state()->id] ?? null;
+                $items[] = $this->item($theirs, ItemKind::Section, $change->state()->id, $id);
+                $local[$change->state()->id] = $id;
+            }
+            $names->renameSection($change->state()->id, self::string($new['name']));
+        }
+        if ([] !== $saved) {
+            $ordered = [];
+            foreach ($theirs->documentsOf(DocumentKind::Navigation) as $navigation) {
+                foreach (self::map($navigation->spec['sections'] ?? null) as $section) {
+                    $id = $local[self::string(self::map($section)['id'] ?? null)] ?? null;
+                    if (null !== $id) {
+                        $ordered[] = $id;
+                    }
+                }
+            }
+            $this->navigation->place($ordered);
+        }
+        foreach ([...$hidden['change'] ?? [], ...$hidden['add'] ?? [], ...$hidden['remove'] ?? []] as $change) {
+            $mine = null === $change->mine ? [] : array_values(array_filter(self::map($change->mine->value), is_string(...)));
+            $wanted = null === $change->theirs ? [] : array_values(array_filter(self::map($change->theirs->value), is_string(...)));
+            $this->step($change, fn () => $this->navigation->hide($mine, $wanted, $targets));
+        }
+
+        return [$items, $gone];
+    }
+
+    /**
      * Runs one change of a role; a refusal of the app's roles is reported on its item.
      */
     private function roleStep(Change $change, callable $step): void
@@ -849,6 +919,7 @@ final class PackageUpgrader
         $reasons = [];
         $localWorkflows = null;
         $localRoles = null;
+        $localSections = null;
         foreach ($changes as $change) {
             $state = $change->state();
             $name = \is_array($state->value) && \is_string($state->value['name'] ?? null) ? $state->value['name'] : null;
@@ -864,6 +935,9 @@ final class PackageUpgrader
             }
             if ('workflow' === $state->kind && (ChangeAction::Add === $change->action || $renamed) && isset(($localWorkflows ??= $this->localWorkflows($mine))[$name])) {
                 $reasons[] = InstallRefused::located($state->document->path, $change->item(), new Message('package.upgrade.workflow_taken', 'this instance already has a workflow "%name%".', ['name' => $name]));
+            }
+            if ('section' === $state->kind && (ChangeAction::Add === $change->action || $renamed || null === $change->mine) && isset(($localSections ??= $this->localSections($mine))[$name])) {
+                $reasons[] = InstallRefused::located($state->document->path, $change->item(), new Message('package.upgrade.section_taken', 'this instance already has a navigation section "%name%".', ['name' => $name]));
             }
             if ('role' === $state->kind && (ChangeAction::Add === $change->action || $renamed || null === $change->mine) && isset(($localRoles ??= $this->localRoles($mine))[$name])) {
                 $reasons[] = InstallRefused::located($state->document->path, $change->item(), new Message('package.upgrade.role_taken', 'this instance already has a role "%name%".', ['name' => $name]));
@@ -896,6 +970,23 @@ final class PackageUpgrader
         }
 
         return $local;
+    }
+
+    /**
+     * The names of the instance's navigation sections the package does not own.
+     *
+     * @return array<string, true>
+     */
+    private function localSections(Package $mine): array
+    {
+        $owned = [];
+        foreach ($mine->documentsOf(DocumentKind::Navigation) as $navigation) {
+            foreach (self::map($navigation->spec['sections'] ?? null) as $section) {
+                $owned[] = self::string(self::map($section)['name'] ?? null);
+            }
+        }
+
+        return array_fill_keys(array_diff($this->navigation->names(), $owned), true);
     }
 
     /**

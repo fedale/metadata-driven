@@ -80,6 +80,8 @@ final readonly class Change
             'translation' => new Message('package.upgrade.kind.translation', 'translation'),
             'workflow' => new Message('package.upgrade.kind.workflow', 'workflow'),
             'role' => new Message('package.upgrade.kind.role', 'role'),
+            'section' => new Message('package.upgrade.kind.section', 'navigation section'),
+            'hidden' => new Message('package.upgrade.kind.hidden', 'hidden objects of'),
             default => $kind,
         };
     }

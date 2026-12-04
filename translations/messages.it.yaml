@@ -1011,6 +1011,7 @@ admin:
         export_seeds: Anche i loro record
         export_seeds_help: 'I record di questi oggetti diventano seed, installati con il package e identificati dal loro primo campo univoco: un oggetto che non ne ha non si può esportare con i suoi record.'
         export_workflows_help: 'Ognuno come si legge la sua bozza, altrimenti la versione attiva; installato come bozza.'
+        export_sections_help: 'Le sezioni della home; tutto quello che una sezione elenca deve essere esportato, o di un altro pacchetto installato. Gli oggetti nascosti tra quelli esportati vanno con loro.'
         export_roles_help: 'Ogni diritto di un ruolo deve riguardare un elemento esportato, o di un altro pacchetto installato; installato senza assegnarlo a nessuno.'
         export_button: Scarica l'archivio
         upload_file: Un archivio di package (.tar.gz)

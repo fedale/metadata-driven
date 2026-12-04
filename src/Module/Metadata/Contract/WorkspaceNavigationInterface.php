@@ -41,6 +41,13 @@ interface WorkspaceNavigationInterface
     public function relabelSection(string $id, string $label): void;
 
     /**
+     * A new name, its label's translations following it.
+     *
+     * @throws MetadataException no such section, a malformed or taken name
+     */
+    public function renameSection(string $id, string $name): void;
+
+    /**
      * @param int $position from 0; past the end, last
      *
      * @throws MetadataException no such section

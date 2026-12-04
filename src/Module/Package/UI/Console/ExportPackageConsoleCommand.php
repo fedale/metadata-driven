@@ -17,7 +17,7 @@ use Symfony\Component\Console\Attribute\Option;
 use Symfony\Component\Console\Command\Command;
 use Symfony\Component\Console\Style\SymfonyStyle;
 
-#[AsCommand(name: 'metadata:package:export', description: 'Write objects, their fields and views, forms and their translations, workflows and roles as a package')]
+#[AsCommand(name: 'metadata:package:export', description: 'Write objects, their fields and views, forms and their translations, workflows, roles and navigation sections as a package')]
 final class ExportPackageConsoleCommand
 {
     public function __construct(
@@ -32,6 +32,7 @@ final class ExportPackageConsoleCommand
      * @param list<string> $seed
      * @param list<string> $workflow
      * @param list<string> $role
+     * @param list<string> $section
      */
     public function __invoke(
         SymfonyStyle $io,
@@ -46,6 +47,7 @@ final class ExportPackageConsoleCommand
         #[Option('Export the records of an object as a seed: object, or object:key to name its key field (repeatable)')] array $seed = [],
         #[Option('A workflow to export, by name, as its draft reads (else its active version); installed as a draft (repeatable)')] array $workflow = [],
         #[Option('A role to export, by name: every right it gives must be on an exported item or one of another installed package (repeatable)')] array $role = [],
+        #[Option('A navigation section to export, by name: everything it lists must be exported or of another installed package (repeatable)')] array $section = [],
     ): int {
         $seeds = [];
         foreach ($seed as $option) {
@@ -53,7 +55,7 @@ final class ExportPackageConsoleCommand
             $seeds[$objectName] = '' === $key ? null : $key;
         }
         try {
-            $package = $this->exporter->export(new ExportPackageCommand($name, $release, $object, $form, $label, $description, $license, $seeds, $workflow, $role));
+            $package = $this->exporter->export(new ExportPackageCommand($name, $release, $object, $form, $label, $description, $license, $seeds, $workflow, $role, $section));
             $this->directories->write($package, $directory);
         } catch (PackageException|MetadataException|\RuntimeException $e) {
             $io->error($e->getMessage());

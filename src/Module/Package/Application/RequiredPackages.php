@@ -60,6 +60,25 @@ final class RequiredPackages
     }
 
     /**
+     * The installed package owning each item of a kind, by the item's local id.
+     *
+     * @return array<string, string> local id => package name
+     */
+    public function localOwners(ItemKind $kind): array
+    {
+        $owners = [];
+        foreach ($this->installations->all() as $installation) {
+            foreach ($this->items->itemsOf($installation->getName()) as $item) {
+                if ($kind === $item->getKind()) {
+                    $owners[$item->getLocalId()] = $installation->getName();
+                }
+            }
+        }
+
+        return $owners;
+    }
+
+    /**
      * The installed package owning each role that one owns, by the role's name (its local id).
      *
      * @return array<string, string> role name => package name
