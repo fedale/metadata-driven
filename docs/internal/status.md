@@ -472,8 +472,9 @@ The translations are done (see "Other open items"). What is left, from the items
   `workspace:domain:*` commands; migration `Version20261203120000`) merged into `main`; phase 1
   (the links) merged into `main`; phase 2 (the console, TLS, the notice) on branch
   `workspace_domain_console`, completing the plan.
-- `HostWorkspaceUrls`: the scheme and port of a link from `DEFAULT_URI` or
-  `framework.trusted_hosts` rather than the request (the user's call).
+- `HostWorkspaceUrls`: the scheme and port of a link from `DEFAULT_URI` only, never the
+  request (whose port is the client's `Host` header), the user's choice on 2026-12-04; done the
+  same day on branch `links_from_default_uri`.
 - Never tried by hand by the user: the members and roles pages, the invitations, the workflows'
   visual editor.
 
@@ -698,9 +699,8 @@ Smaller ones, left as they are by the user's choice (2026-11-12; they may pick t
   on branch `workflow_email_notify`, merged into `main` on 2026-11-19: the plan is complete
   with it. The emails' quota taken in the run's transaction (a security review's finding: the
   steps of one run saw the same emails left) on branch `email_quota_reserve`, merged into `main`
-  on 2026-11-19. Open, the user's call: `HostWorkspaceUrls` takes the scheme and port of a link from the request
-  (the host from the configuration); from `DEFAULT_URI` only, or `framework.trusted_hosts`, is
-  the user's call (a security review's remark on part C).
+  on 2026-11-19. `HostWorkspaceUrls` took the scheme and port of a link from the request (a security review's
+  remark on part C): from `DEFAULT_URI` only since 2026-12-04, the user's choice.
 - **Tables loaded into the database** (as Directus's "database only" collections): proposed in
   [database-tables-plan.md](database-tables-plan.md) on 2026-11-22. Of three alternatives, the
   user chose (2026-11-22) a key type per object (`uuid`, `integer`, `string`; phase 0) before the

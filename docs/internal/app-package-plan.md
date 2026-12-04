@@ -1,7 +1,8 @@
 # Plan: an app in a package — roles and navigation
 
-Status: **approved** on 2026-12-04 with the recommended option of every decision (the first one
-of each, "Decisions" below).
+Status: **done** (2026-12-04). Approved on 2026-12-04 with the recommended option of every
+decision (the first one of each, "Decisions" below); its four phases merged into `main` the same
+day, `fedale/registration` 1.1.0 and 1.2.0 published in the catalog as the example.
 
 Phase 0 (the format) done on branch `role_navigation_kinds` of `metadata-driven-package-format`:
 `DocumentKind::Role` (`roles/`) and `DocumentKind::Navigation` (`navigation/`), `role.json` and
