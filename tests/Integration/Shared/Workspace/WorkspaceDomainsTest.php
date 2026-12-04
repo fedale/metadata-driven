@@ -4,12 +4,12 @@ declare(strict_types=1);
 
 namespace App\Tests\Integration\Shared\Workspace;
 
-use App\Shared\Infrastructure\Workspace\Domain\DomainState;
-use App\Shared\Infrastructure\Workspace\Domain\InvalidDomain;
-use App\Shared\Infrastructure\Workspace\Domain\WorkspaceDomain;
-use App\Shared\Infrastructure\Workspace\Domain\WorkspaceDomains;
 use App\Shared\Infrastructure\Workspace\WorkspaceRegistry;
+use App\Shared\Workspace\InvalidWorkspaceDomain;
 use App\Shared\Workspace\Workspace;
+use App\Shared\Workspace\WorkspaceDomain;
+use App\Shared\Workspace\WorkspaceDomains;
+use App\Shared\Workspace\WorkspaceDomainState;
 use App\Tests\Support\CreatesWorkspaces;
 use App\Tests\Support\FakeDomainVerifier;
 use Doctrine\DBAL\Connection;
@@ -44,16 +44,16 @@ final class WorkspaceDomainsTest extends KernelTestCase
         self::assertSame('crm.globex.test', $set->domain);
         self::assertSame('_md-verify.crm.globex.test', $set->recordName());
         self::assertStringStartsWith('md-verify=', $set->token);
-        self::assertSame(DomainState::Pending, $this->domains->verify($this->globex)?->state(new \DateTimeImmutable()));
+        self::assertSame(WorkspaceDomainState::Pending, $this->domains->verify($this->globex)?->state(new \DateTimeImmutable()));
         self::assertNull($this->registry()->bySlug('globex')?->domain, 'A pending domain does not answer.');
 
         $this->dns->publish($set->recordName(), 'someone-else');
-        self::assertSame(DomainState::Pending, $this->domains->verify($this->globex)?->state(new \DateTimeImmutable()), 'Another token proves nothing.');
+        self::assertSame(WorkspaceDomainState::Pending, $this->domains->verify($this->globex)?->state(new \DateTimeImmutable()), 'Another token proves nothing.');
 
         $this->dns->publish($set->recordName(), $set->token);
         $verified = $this->domains->verify($this->globex);
 
-        self::assertSame(DomainState::Verified, $verified->state(new \DateTimeImmutable()));
+        self::assertSame(WorkspaceDomainState::Verified, $verified->state(new \DateTimeImmutable()));
         self::assertSame('crm.globex.test', $this->registry()->bySlug('globex')?->domain);
         self::assertSame('globex', $this->registry()->byDomain('CRM.globex.test.')?->slug);
     }
@@ -65,18 +65,18 @@ final class WorkspaceDomainsTest extends KernelTestCase
 
         $failing = $this->domains->verify($this->globex);
 
-        self::assertSame(DomainState::Failing, $failing?->state(new \DateTimeImmutable()));
+        self::assertSame(WorkspaceDomainState::Failing, $failing?->state(new \DateTimeImmutable()));
         self::assertNotNull($this->registry()->byDomain('crm.globex.test'), 'Within the grace period it still answers.');
 
         self::getContainer()->get(Connection::class)->executeStatement(
             "UPDATE core.workspace_domain SET failing_since = now() - INTERVAL '8 days' WHERE workspace_id = ?",
             [$this->globex->id],
         );
-        self::assertSame(DomainState::Lapsed, $this->domains->of($this->globex)?->state(new \DateTimeImmutable()));
+        self::assertSame(WorkspaceDomainState::Lapsed, $this->domains->of($this->globex)?->state(new \DateTimeImmutable()));
         self::assertNull($this->registry()->byDomain('crm.globex.test'));
 
         $this->dns->publish($set->recordName(), $set->token);
-        self::assertSame(DomainState::Verified, $this->domains->verify($this->globex)?->state(new \DateTimeImmutable()));
+        self::assertSame(WorkspaceDomainState::Verified, $this->domains->verify($this->globex)?->state(new \DateTimeImmutable()));
         self::assertNotNull($this->registry()->byDomain('crm.globex.test'));
     }
 
@@ -96,7 +96,7 @@ final class WorkspaceDomainsTest extends KernelTestCase
         $this->domains->set($this->globex, 'crm.globex.test');
         $initech = self::createWorkspace(self::getContainer(), 'initech', 'Initech');
 
-        $this->expectException(InvalidDomain::class);
+        $this->expectException(InvalidWorkspaceDomain::class);
         $this->domains->set($initech, 'crm.globex.test');
     }
 
@@ -117,8 +117,8 @@ final class WorkspaceDomainsTest extends KernelTestCase
     #[DataProvider('refusedDomains')]
     public function testRefuses(string $domain): void
     {
-        $this->expectException(InvalidDomain::class);
-        $this->domains->normalized($domain);
+        $this->expectException(InvalidWorkspaceDomain::class);
+        $this->domains->set($this->globex, $domain);
     }
 
     public function testAnInternationalDomainIsKeptInPunycode(): void
@@ -127,7 +127,7 @@ final class WorkspaceDomainsTest extends KernelTestCase
             self::markTestSkipped('The intl extension converts it.');
         }
 
-        self::assertSame('xn--caff-8oa.globex.test', $this->domains->normalized('caffè.globex.test'));
+        self::assertSame('xn--caff-8oa.globex.test', $this->domains->set($this->globex, 'caffè.globex.test')->domain);
     }
 
     public function testRemovingTheDomainGivesTheSubdomainBack(): void

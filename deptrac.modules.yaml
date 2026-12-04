@@ -198,7 +198,7 @@ deptrac:
     Workflow: [WorkflowContract, MetadataContract, RecordContract, AccessContract, PackageContract, UserContract, FieldTypeContract, NotificationContract, Shared]
     WorkflowContract: [Shared]
 
-    Admin: [AdminContract, MetadataContract, FieldTypeContract, SchemaContract, ViewContract, SettingsContract, AccessContract, UserContract, WorkflowContract, PreferenceContract, Shared]
+    Admin: [AdminContract, MetadataContract, FieldTypeContract, SchemaContract, ViewContract, SettingsContract, AccessContract, UserContract, WorkflowContract, PreferenceContract, NotificationContract, Shared]
     AdminContract: [Shared]
 
     Preference: [PreferenceContract, AccessContract, Shared]

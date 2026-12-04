@@ -49,6 +49,8 @@
         {{ form_end(plan_form) }}
     </section>
 
+    {{ include('console/_workspace_domain.html.twig') }}
+
     {% for link in app.flashes('invitation') %}
         <div class="md-flash md-flash--success" role="status">
             <p>{{ 'admin.members.invitation_link'|trans }}</p>

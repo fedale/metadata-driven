@@ -470,8 +470,8 @@ The translations are done (see "Other open items"). What is left, from the items
   branch `system_admin_log_coverage`, completing the plan, merged into `main`. Then
   [workspace-domains-plan.md](workspace-domains-plan.md): phase 0 (storage, resolution, the
   `workspace:domain:*` commands; migration `Version20261203120000`) merged into `main`; phase 1
-  (the links) on branch `workspace_domain_links`; phase 2 (the console, TLS, the notice) to
-  follow.
+  (the links) merged into `main`; phase 2 (the console, TLS, the notice) on branch
+  `workspace_domain_console`, completing the plan.
 - `HostWorkspaceUrls`: the scheme and port of a link from `DEFAULT_URI` or
   `framework.trusted_hosts` rather than the request (the user's call).
 - Never tried by hand by the user: the members and roles pages, the invitations, the workflows'

@@ -4,9 +4,9 @@ declare(strict_types=1);
 
 namespace App\Shared\Infrastructure\Workspace\Console;
 
-use App\Shared\Infrastructure\Workspace\Domain\WorkspaceDomains;
 use App\Shared\Infrastructure\Workspace\WorkspaceRegistry;
 use App\Shared\SystemLog\SystemCommand;
+use App\Shared\Workspace\WorkspaceDomains;
 use Symfony\Component\Console\Attribute\Argument;
 use Symfony\Component\Console\Attribute\AsCommand;
 use Symfony\Component\Console\Command\Command;

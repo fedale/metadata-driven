@@ -54,6 +54,7 @@ symfony console system:admin revoke olga@example.com  # their console session en
   installation, so this applies in every workspace and on the console (see
   [Deactivating an account](access.md#deactivating-an-account)). You can't deactivate your own.
 - **A workspace's plan**, and its workflow steps this month (see [Plans](#plans)).
+- **A workspace's own domain**: set, verify, remove (see [A domain of its own](#a-domain-of-its-own)).
 - **Package indexes** offered to every workspace.
 - **Workflows** on the platform's events: a workspace created, a member added; install a package,
   give a role (see [Workflows](workflows.md#the-system-admins-workflows)).
@@ -104,6 +105,10 @@ A workspace can answer on a domain of its own, `crm.acme.com`, as well as on its
 owner proves the domain is theirs with a DNS TXT record; once it's found, the domain answers and
 the subdomain redirects there.
 
+A system admin sets it on the workspace's console page, under **Domain of its own**: the domain,
+the TXT record to publish, **Verify now**, **Remove the domain**, and its state (waiting for its
+record, verified, record missing since a date, no longer answering). The same with commands:
+
 ```bash
 symfony console workspace:domain:set acme crm.acme.com   # prints the TXT record to publish
 symfony console workspace:domain:verify acme             # looks the record up now
@@ -127,8 +132,10 @@ record has been published since starts answering. A verified domain whose record
 answering for 7 days, so a DNS change gone wrong can be fixed before its links break; past that,
 it stops answering. From the moment its record is found missing, though, the subdomain stops
 redirecting there and serves the workspace itself: the domain may have changed hands, and a
-redirect would hand the new owner the links' tokens (a password reset, an invitation). The command exits with `1` when a
-domain has lapsed, so cron mails you.
+redirect would hand the new owner the links' tokens (a password reset, an invitation). When a
+verified domain's record goes missing, the workspace's super admins get a notification (their
+bell, and an email if they chose it) with the record to publish again; once, not at every check.
+The command exits with `1` when a domain has lapsed, so cron mails you.
 
 ```cron
 30 4 * * *  cd /srv/metadata-driven && php bin/console workspace:domain:check --quiet
@@ -136,8 +143,41 @@ domain has lapsed, so cron mails you.
 
 A domain is refused when it's the base host or under it, `localhost`, an IP address, or another
 workspace's. An international domain is stored in its ASCII form (`xn--…`), which needs PHP's
-`intl` extension. A domain never reaches the system console. The commands that change a domain
-are recorded in the system admins' log.
+`intl` extension. A domain never reaches the system console. Setting, verifying and removing a
+domain, on the console or with the commands, are recorded in the system admins' log.
+
+### Its certificate
+
+The wildcard certificate of the base host doesn't cover a workspace's domain. Let the web server
+issue one on demand, the first time the domain is asked for, and ask the application first
+whether the domain is a workspace's: `GET /_domain-allowed?domain=crm.acme.com` answers `200` for
+a domain an active workspace answers on, `404` for any other, on any host. Without that question
+anyone could point a name at your server and have it request certificates for it.
+
+With Caddy:
+
+```caddyfile
+{
+    on_demand_tls {
+        ask http://localhost:8000/_domain-allowed
+    }
+}
+
+*.example.com, example.com {
+    tls /etc/ssl/example.com/fullchain.pem /etc/ssl/example.com/privkey.pem
+    reverse_proxy localhost:8000
+}
+
+https:// {
+    tls {
+        on_demand
+    }
+    reverse_proxy localhost:8000
+}
+```
+
+Caddy adds the domain to the question (`?domain=crm.acme.com`). Traefik and others need a plugin
+for the same; without one, add each domain's certificate by hand once it's verified.
 
 The workspace's links use its domain once it's verified: the invitations, the password resets,
 the notifications' emails and the workspace switcher of the top bar. They're built as
@@ -259,8 +299,7 @@ never share a stored file. `workspace:delete` deletes the workspace's directory,
   certificate: it covers the console's host, `console.example.com`, too. Pass the `Host` header through any proxy. If you set Symfony's
   `framework.trusted_hosts`, allow the subdomains: `'^(.+\.)?example\.com$'`, and the
   workspaces' own domains. A workspace's own domain needs a certificate of its own, which the wildcard
-  doesn't cover: add it to the web server once the domain is verified (see
-  [A domain of its own](#a-domain-of-its-own)).
+  doesn't cover: see [Its certificate](#its-certificate).
 - **The database role.** Connect the application as an ordinary role that owns the tables, not
   as a superuser. Row-level security, the database's own check that no workspace reads another's
   rows, doesn't apply to superusers or to roles with `BYPASSRLS`. The Docker database of
@@ -311,8 +350,6 @@ never share a stored file. `workspace:delete` deletes the workspace's directory,
 ## Not yet
 
 - A second factor for signing in, system admins included: planned for every user at once.
-- A workspace's own domain on the console's pages, and an endpoint for the web server to issue a
-  domain's certificate on demand.
 - Signing up, and inviting a user to a workspace.
 - One sign-in for all the workspaces a user belongs to: you sign in to each host.
 - Moving a workspace to a database of its own.

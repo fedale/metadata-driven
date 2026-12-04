@@ -1,0 +1,51 @@
+{# A workspace's own domain (ConsoleDomainController): where it stands, the TXT record that proves it, its actions. #}
+<section class="md-admin__section" id="domain">
+    <h2>{{ 'console.domain.title'|trans }}</h2>
+    <p class="gv-muted">{{ 'console.domain.intro'|trans({'%url%': url}) }}</p>
+
+    {% if domain %}
+        {% set badge = {pending: '', verified: 'md-badge--on', failing: 'md-badge--warning', lapsed: 'md-badge--off'}[domain_state.value] %}
+        <dl class="md-facts">
+            <dt>{{ 'console.domain.domain'|trans }}</dt>
+            <dd><code>{{ domain.domain }}</code></dd>
+            <dt>{{ 'console.domain.state'|trans }}</dt>
+            <dd>
+                <span class="md-badge {{ badge }}">{{ ('console.domain.state_' ~ domain_state.value)|trans }}</span>
+                {% if domain.failingSince %}
+                    {{ 'console.domain.failing_since'|trans({'%date%': domain.failingSince|format_datetime('medium', 'short')}) }}
+                {% endif %}
+            </dd>
+            <dt>{{ 'console.domain.last_checked'|trans }}</dt>
+            <dd>{{ domain.lastCheckedAt ? domain.lastCheckedAt|format_datetime('medium', 'short') : 'console.domain.never'|trans }}</dd>
+        </dl>
+
+        <div class="md-domain__record">
+            <p>{{ 'console.domain.record_intro'|trans }}</p>
+            <label for="domain-record-name">{{ 'console.domain.record_name'|trans }}</label>
+            <input id="domain-record-name" type="text" class="gv-form-control" value="{{ domain.recordName }}" readonly>
+            <label for="domain-record-value">{{ 'console.domain.record_value'|trans }}</label>
+            <input id="domain-record-value" type="text" class="gv-form-control" value="{{ domain.token }}" readonly>
+        </div>
+
+        <div class="md-domain__actions">
+            <form method="post" action="{{ path('console_domain_verify', {slug: workspace.slug}) }}">
+                <input type="hidden" name="_token" value="{{ csrf_token('submit') }}" data-controller="csrf-protection">
+                <button type="submit" class="gv-btn gv-btn-primary">{{ 'console.domain.verify'|trans }}</button>
+            </form>
+            <form method="post" action="{{ path('console_domain_remove', {slug: workspace.slug}) }}" data-turbo-confirm="{{ 'console.domain.remove_confirm'|trans({'%domain%': domain.domain}) }}">
+                <input type="hidden" name="_token" value="{{ csrf_token('submit') }}" data-controller="csrf-protection">
+                <button type="submit" class="gv-btn">{{ 'console.domain.remove'|trans }}</button>
+            </form>
+        </div>
+    {% endif %}
+
+    <form method="post" action="{{ path('console_domain_set', {slug: workspace.slug}) }}" class="md-form" novalidate>
+        <input type="hidden" name="_token" value="{{ csrf_token('submit') }}" data-controller="csrf-protection">
+        <div>
+            <label for="domain-set">{{ (domain ? 'console.domain.change' : 'console.domain.domain')|trans }}</label>
+            <input id="domain-set" name="domain" type="text" class="gv-form-control" placeholder="crm.example.com" required maxlength="253" aria-describedby="domain-set-help">
+            <p id="domain-set-help" class="gv-muted">{{ 'console.domain.set_help'|trans }}</p>
+        </div>
+        <button type="submit" class="gv-btn">{{ 'console.domain.set'|trans }}</button>
+    </form>
+</section>

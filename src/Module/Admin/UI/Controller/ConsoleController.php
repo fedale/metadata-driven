@@ -21,9 +21,11 @@ use App\Shared\Workspace\Plans;
 use App\Shared\Workspace\Workspace;
 use App\Shared\Workspace\WorkspaceAdministration;
 use App\Shared\Workspace\WorkspaceCreated;
+use App\Shared\Workspace\WorkspaceDomains;
 use App\Shared\Workspace\Workspaces;
 use App\Shared\Workspace\WorkspaceSessions;
 use App\Shared\Workspace\WorkspaceUrls;
+use Psr\Clock\ClockInterface;
 use Symfony\Bundle\FrameworkBundle\Controller\AbstractController;
 use Symfony\Component\DependencyInjection\Attribute\Autowire;
 use Symfony\Component\Form\Extension\Core\Type\ChoiceType;
@@ -68,6 +70,8 @@ final class ConsoleController extends AbstractController
         private readonly WorkflowUsageInterface $usage,
         private readonly InvitationMail $invitationMail,
         private readonly WorkspaceUrls $urls,
+        private readonly WorkspaceDomains $domains,
+        private readonly ClockInterface $clock,
     ) {
     }
 
@@ -141,8 +145,13 @@ final class ConsoleController extends AbstractController
             ];
         }
 
+        $domain = $this->domains->of($workspace);
+
         return $this->render('console/workspace_show.html.twig', [
             'workspace' => $workspace,
+            // Its own domain, if any, and where it stands: ConsoleDomainController's section.
+            'domain' => $domain,
+            'domain_state' => $domain?->state($this->clock->now()),
             'rename_form' => $this->renameForm($workspace)->createView(),
             'invitations' => $invitations,
             'url' => $this->urls->ofWorkspace($workspace),

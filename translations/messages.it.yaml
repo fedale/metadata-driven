@@ -81,6 +81,36 @@ console:
     activate_confirm: "%name% potrà accedere di nuovo ovunque sia membro. Riattivare l'account?"
     account_deactivated: "L'account di %name% è disattivato, in ogni spazio di lavoro: le sue sessioni sono terminate."
     account_activated: "L'account di %name% è di nuovo attivo."
+    domain:
+        title: Dominio proprio
+        intro: "Oltre che su %url%, il workspace può rispondere su un dominio proprio. Chi controlla il dominio lo dimostra con un record TXT: una volta trovato, il workspace risponde lì e i suoi link portano lì."
+        domain: Dominio
+        change: Un altro dominio
+        set: Imposta il dominio
+        set_help: "Un nome come crm.example.com: non sotto il dominio di questa installazione, né un indirizzo IP."
+        set_done: "Dominio %domain% impostato: pubblica il suo record TXT, poi verificalo."
+        invalid: "%domain% non può essere il dominio di questo workspace: non è un nome di dominio, è quello dell'installazione o di un altro workspace."
+        state: Stato
+        state_pending: In attesa del record
+        state_verified: Verificato
+        state_failing: Record mancante
+        state_lapsed: Non risponde più
+        failing_since: "dal %date%"
+        last_checked: Ultima verifica
+        never: mai
+        record_intro: "Pubblica questo record TXT nel DNS del dominio, e punta il dominio a questo server:"
+        record_name: Nome
+        record_value: Valore
+        verify: Verifica ora
+        verified: "Dominio %domain% verificato: il workspace risponde lì."
+        not_found: "Nessun record TXT %record% con il valore qui sopra. Le modifiche al DNS possono richiedere tempo per propagarsi: riprova più tardi."
+        remove: Rimuovi il dominio
+        remove_confirm: "Il workspace non risponderà più su %domain% e il suo indirizzo torna al sottodominio. Rimuoverlo?"
+        removed: "Il workspace %slug% non ha più un dominio proprio."
+domain:
+    failing:
+        title: "Il record TXT di %domain% è mancante"
+        text: "Il record %record% con il valore %token% non è stato trovato. Pubblicalo di nuovo entro %days% giorni: dopo, il workspace non risponde più su %domain%, solo sul suo sottodominio."
 account:
     title: Il mio account
     sections: "Sezioni dell'account"
