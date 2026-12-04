@@ -68,11 +68,7 @@ final class WorkspaceNavigation implements WorkspaceNavigationInterface
 
     public function createSection(string $name, string $label): string
     {
-        $nameError = match (true) {
-            1 !== preg_match(self::NAME_PATTERN, $name) || \strlen($name) > self::MAX_NAME_LENGTH => new Message('metadata.navigation.name_invalid', 'Lowercase letters and digits, words joined by underscores, %max% characters at most.', ['max' => self::MAX_NAME_LENGTH]),
-            [] !== array_filter($this->navigation->sections(), static fn (array $section): bool => $section['name'] === $name) => new Message('metadata.navigation.name_taken', 'Another section has this name.'),
-            default => null,
-        };
+        $nameError = $this->nameError($name, null);
         $errors = null === $nameError ? [] : ['name' => [$nameError]];
         $errors += self::labelErrors($label);
         if ([] !== $errors) {
@@ -92,6 +88,23 @@ final class WorkspaceNavigation implements WorkspaceNavigationInterface
             throw new MetadataInputInvalid($errors);
         }
         $this->navigation->relabelSection($id, trim($label));
+    }
+
+    public function renameSection(string $id, string $name): void
+    {
+        $section = $this->section($id);
+        if ($section['name'] === $name) {
+            return;
+        }
+        $error = $this->nameError($name, $id);
+        if (null !== $error) {
+            throw new MetadataInputInvalid(['name' => [$error]]);
+        }
+        $this->transactions->run(function () use ($section, $name): void {
+            $this->navigation->renameSection($section['id'], $name);
+            $this->translations->moveKeysUnder([TranslationKey::navigation($section['name']) => TranslationKey::navigation($name)]);
+        });
+        $this->events->dispatch(new MetadataChanged(''));
     }
 
     public function moveSection(string $id, int $position): void
@@ -228,6 +241,18 @@ final class WorkspaceNavigation implements WorkspaceNavigationInterface
         }
 
         throw NavigationRefused::noTarget($kind->value, $id);
+    }
+
+    /**
+     * @param string|null $id the section renamed; null for a new one
+     */
+    private function nameError(string $name, ?string $id): ?Message
+    {
+        return match (true) {
+            1 !== preg_match(self::NAME_PATTERN, $name) || \strlen($name) > self::MAX_NAME_LENGTH => new Message('metadata.navigation.name_invalid', 'Lowercase letters and digits, words joined by underscores, %max% characters at most.', ['max' => self::MAX_NAME_LENGTH]),
+            [] !== array_filter($this->navigation->sections(), static fn (array $section): bool => $section['name'] === $name && $section['id'] !== $id) => new Message('metadata.navigation.name_taken', 'Another section has this name.'),
+            default => null,
+        };
     }
 
     /**

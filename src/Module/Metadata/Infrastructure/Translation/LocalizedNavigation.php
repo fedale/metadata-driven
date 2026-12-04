@@ -58,6 +58,11 @@ final class LocalizedNavigation implements WorkspaceNavigationInterface, LocaleA
         $this->navigation->relabelSection($id, $label);
     }
 
+    public function renameSection(string $id, string $name): void
+    {
+        $this->navigation->renameSection($id, $name);
+    }
+
     public function moveSection(string $id, int $position): void
     {
         $this->navigation->moveSection($id, $position);

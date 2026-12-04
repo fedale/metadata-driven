@@ -23,6 +23,26 @@ final class InvalidExport extends PackageException
         return new self('Nothing to export: name at least one object, form, workflow or role.');
     }
 
+    public static function noSection(string $section): self
+    {
+        return new self(\sprintf('The navigation has no section "%s".', $section));
+    }
+
+    public static function sectionOwnedByAnother(string $section, string $package): self
+    {
+        return new self(\sprintf('Section "%s" belongs to the installed package %s: export it with that one.', $section, $package));
+    }
+
+    public static function emptySection(string $section): self
+    {
+        return new self(\sprintf('Section "%s" lists nothing: a package\'s section lists at least one object, form or grid view.', $section));
+    }
+
+    public static function sectionOutsideTheExport(string $section, string $what): self
+    {
+        return new self(\sprintf('Section "%s" lists %s, which is not exported: add it to the export, or take it out of the section first.', $section, $what));
+    }
+
     public static function noRole(string $role): self
     {
         return new self(\sprintf('There is no role "%s".', $role));

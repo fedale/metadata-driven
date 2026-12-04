@@ -15,6 +15,7 @@ final readonly class InstallReport
      * @param list<string> $skippedLocales languages of the package this instance does not have
      * @param list<string> $workflows      the workflows created, as drafts
      * @param list<string> $roles          the roles created, assigned to no one
+     * @param list<string> $sections       the navigation sections created
      */
     public function __construct(
         public string $name,
@@ -31,6 +32,7 @@ final readonly class InstallReport
         public array $skippedLocales,
         public array $workflows = [],
         public array $roles = [],
+        public array $sections = [],
     ) {
     }
 }

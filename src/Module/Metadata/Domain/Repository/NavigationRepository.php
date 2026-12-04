@@ -30,6 +30,8 @@ interface NavigationRepository
 
     public function relabelSection(string $id, string $label): void;
 
+    public function renameSection(string $id, string $name): void;
+
     public function deleteSection(string $id): void;
 
     /**

@@ -590,7 +590,7 @@ Write objects, with their fields and views, forms and their translations as a
 package: a directory of YAML documents (see [Packages](packages.md)).
 
 ```
-metadata:package:export <name> <release> <directory> [--object=OBJECT]... [--form=FORM]... [--label=LABEL] [--description=DESCRIPTION] [--license=LICENSE] [--seed=SEED]... [--workflow=WORKFLOW]... [--role=ROLE]...
+metadata:package:export <name> <release> <directory> [--object=OBJECT]... [--form=FORM]... [--label=LABEL] [--description=DESCRIPTION] [--license=LICENSE] [--seed=SEED]... [--workflow=WORKFLOW]... [--role=ROLE]... [--section=SECTION]...
 ```
 
 | Argument or option | Meaning |
@@ -605,6 +605,7 @@ metadata:package:export <name> <release> <directory> [--object=OBJECT]... [--for
 | `--seed` | Export the records of an object as a seed: `object`, or `object:key` to name its key field (default: its first unique field). Repeatable |
 | `--workflow` | A workflow to export, by name, as its draft reads (else its active version); installed as a draft (see [Packages](packages.md#workflows)). Repeatable |
 | `--role` | A role to export, by name: every right it gives must be on an exported item or one of another installed package; installed assigned to no one (see [Packages](packages.md#roles)). Repeatable |
+| `--section` | A section of the home page to export, by name: everything it lists must be exported or of another installed package; the hidden objects among those exported go along (see [Packages](packages.md#navigation)). Repeatable |
 
 ```bash
 symfony console metadata:package:export acme/shop 1.0.0 packages/shop --object=category --object=product --form=catalogue --license=MIT

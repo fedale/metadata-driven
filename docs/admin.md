@@ -92,6 +92,10 @@ out. A section's label is translated like the other labels, under `navigation.<n
 **Metadata** tab of the translations. Without sections the home page lists every object, as
 before. See [the home page](getting-started.md#the-home-page).
 
+A package can bring sections of its own, and hide its objects: they're yours to change like the
+others, and an upgrade keeps what you did with them where it can (see
+[Packages](packages.md#navigation)).
+
 ## Translations — `/admin/translations`
 
 Two tabs, one per kind of text (see [Languages](i18n.md#the-admin-pages)):

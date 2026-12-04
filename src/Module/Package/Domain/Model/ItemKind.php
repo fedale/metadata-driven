@@ -18,4 +18,6 @@ enum ItemKind: string
     case Workflow = 'workflow';
     /** A role: its local id is the role's name, the RBAC item's primary key. */
     case Role = 'role';
+    /** A section of the navigation: its local id is the section's. */
+    case Section = 'section';
 }

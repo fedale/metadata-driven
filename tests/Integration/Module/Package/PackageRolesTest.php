@@ -245,21 +245,6 @@ final class PackageRolesTest extends KernelTestCase
         self::assertSame(['acme.role.geography'], $owned[0]->spec['includes'] ?? null);
     }
 
-    public function testANavigationIsRefusedUntilTheWorkspaceHasOne(): void
-    {
-        $package = $this->package();
-        $navigation = new Document(DocumentKind::Navigation, 'acme.navigation', ['sections' => [['id' => 'acme.navigation.shop', 'name' => 'shop', 'label' => 'Shop', 'items' => [['object' => 'acme.product']]]]], 'navigation/shop.yaml');
-        $spec = $package->manifest->spec;
-        $spec['resources'] = [...(\is_array($spec['resources'] ?? null) ? $spec['resources'] : []), 'navigation/*.yaml'];
-
-        try {
-            self::getContainer()->get(PackageInstaller::class)->install(new Package(new Document($package->manifest->kind, $package->manifest->id, $spec, $package->manifest->path), [...$package->documents, $navigation], $package->directory), ExamplePackage::DIRECTORY);
-            self::fail('Refused.');
-        } catch (InstallRefused $e) {
-            self::assertSame(['navigation/shop.yaml: spec: This instance does not install a navigation yet.'], array_map(strval(...), $e->reasons));
-        }
-    }
-
     /**
      * The example package with its manual workflow and two roles, some documents changed (a
      * closure) or removed (null); its seeds left out of a new version.

@@ -14,6 +14,7 @@ use App\Module\Metadata\Contract\Dto\ViewDefinitionDto;
 use App\Module\Metadata\Contract\Exception\MetadataException;
 use App\Module\Metadata\Contract\MetadataRegistryInterface;
 use App\Module\Metadata\Contract\MetadataTranslationsInterface;
+use App\Module\Metadata\Contract\WorkspaceNavigationInterface;
 use App\Module\Package\Application\Command\ExportPackageCommand;
 use App\Module\Package\Domain\Exception\InvalidExport;
 use App\Module\Package\Domain\Model\ItemKind;
@@ -55,6 +56,8 @@ final class PackageExporter
         private readonly RequiredPackages $required,
         private readonly PackagedWorkflowsInterface $workflows,
         private readonly PackageRoles $roles,
+        private readonly PackageNavigation $navigation,
+        private readonly WorkspaceNavigationInterface $sections,
     ) {
     }
 
@@ -70,7 +73,7 @@ final class PackageExporter
         if (1 !== preg_match(Format::VERSION_PATTERN, $command->version)) {
             throw InvalidExport::invalidVersion($command->version);
         }
-        if ([] === $command->objects && [] === $command->forms && [] === $command->workflows && [] === $command->roles) {
+        if ([] === $command->objects && [] === $command->forms && [] === $command->workflows && [] === $command->roles && [] === $command->sections) {
             throw InvalidExport::nothingToExport();
         }
 
@@ -106,6 +109,7 @@ final class PackageExporter
         }
         [$workflows, $calledElsewhere] = $this->exportedWorkflows($command, $objects, $requirement, $requires);
         $roles = $this->exportedRoles($command, $objects, $workflows, $requirement, $requires);
+        $sections = $this->exportedSections($command, $objects, $forms, $requires);
         $requires = array_keys($requires);
         sort($requires);
         $requiredItems = $this->required->items($requires);
@@ -160,7 +164,31 @@ final class PackageExporter
                 $roleIds + $requiredItems->roleIds(),
             )];
         }
-        $documents = [...$documents, ...$this->translationDocuments($prefix, $objects, $forms)];
+        $sectionNames = [];
+        if ([] !== $sections) {
+            // What the items may open: the exported objects, views and forms by their new ids,
+            // and those of the packages required.
+            $targets = $this->navigation->targets($requires);
+            $sectionIds = [];
+            foreach ($sections as $id => $name) {
+                $sectionIds[$id] = $ids->of(ItemKind::Section, $id, $prefix.'.navigation.'.$name);
+                $sectionNames[] = $name;
+            }
+            foreach ($objects as $name => $object) {
+                $targets['object'][$objectIds[$name]] = $object->id;
+                foreach ($object->views as $view) {
+                    $targets['view'][$ids->of(ItemKind::View, $view->id, \sprintf('%s.%s.%s', $objectIds[$name], $view->kind->value, $view->name))] = $view->id;
+                }
+            }
+            foreach ($forms as $form) {
+                $targets['form'][$ids->of(ItemKind::Form, $form->id, $prefix.'.'.$form->name)] = $form->id;
+            }
+            $navigation = $this->navigation->document($command->name, $sectionIds, $targets, array_values($objectIds));
+            if (null !== $navigation) {
+                $documents[] = $navigation;
+            }
+        }
+        $documents = [...$documents, ...$this->translationDocuments($prefix, $objects, $forms, $sectionNames)];
         [$seeds, $files] = $this->seedExporter->export($prefix, $objects, $command->seeds, $refs, [] === $command->seeds ? [] : $this->required->seededKeys($required, $requiredItems));
         $documents = [...$documents, ...$seeds];
 
@@ -229,7 +257,19 @@ final class PackageExporter
                 $documents[] = $this->formDocument($form, $owned[ItemKind::Form->value][$form->id], $refs);
             }
         }
-        $documents = [...$documents, ...$this->translationDocuments(Format::idPrefix($package), $objects, $forms)];
+        // Its sections, in the workspace's order; the items naming what it and its requirements own.
+        $requiredNames = $requires ?? $this->required->requiredBy($package);
+        $navigation = $this->navigation->document(
+            $package,
+            $owned[ItemKind::Section->value] ?? [],
+            $this->navigation->targets([$package, ...$requiredNames]),
+            array_values($objectIds),
+        );
+        $sectionNames = null === $navigation ? [] : array_map(static fn (mixed $section): mixed => \is_array($section) ? $section['name'] ?? null : null, \is_array($navigation->spec['sections'] ?? null) ? $navigation->spec['sections'] : []);
+        $documents = [...$documents, ...$this->translationDocuments(Format::idPrefix($package), $objects, $forms, array_values(array_filter($sectionNames, is_string(...))))];
+        if (null !== $navigation) {
+            $documents[] = $navigation;
+        }
         // Its workflows as their current definition reads (an admin's draft, else the active one).
         $ownedWorkflows = $owned[ItemKind::Workflow->value] ?? [];
         $sources = array_intersect_key($this->workflows->all(), $ownedWorkflows);
@@ -378,6 +418,84 @@ final class PackageExporter
         }
 
         return $roles;
+    }
+
+    /**
+     * The sections named, by name: each one of the navigation, none another installed package's,
+     * every item in it exported or of another package, which the export then requires.
+     *
+     * @param array<string, ObjectDefinitionDto> $objects  the exported objects
+     * @param array<string, FormDefinitionDto>   $forms    the exported forms
+     * @param array<string, true>                $requires the packages required, added to
+     *
+     * @return array<string, string> the sections: id here => name, in the navigation's order
+     *
+     * @throws InvalidExport
+     */
+    private function exportedSections(ExportPackageCommand $command, array $objects, array $forms, array &$requires): array
+    {
+        if ([] === $command->sections) {
+            return [];
+        }
+        $byName = [];
+        foreach ($this->sections->sections() as $section) {
+            $byName[$section->name] = $section;
+        }
+        $sectionOwners = $this->required->localOwners(ItemKind::Section);
+        $owners = [
+            'object' => $this->required->localOwners(ItemKind::Object),
+            'view' => $this->required->localOwners(ItemKind::View),
+            'form' => $this->required->localOwners(ItemKind::Form),
+        ];
+        $exported = ['object' => [], 'view' => [], 'form' => []];
+        foreach ($objects as $object) {
+            $exported['object'][$object->id] = true;
+            foreach ($object->views as $view) {
+                $exported['view'][$view->id] = true;
+            }
+        }
+        foreach ($forms as $form) {
+            $exported['form'][$form->id] = true;
+        }
+        $names = [];
+        foreach ($this->metadata->allObjects() as $object) {
+            $names['object'][$object->id] = 'object "'.$object->name.'"';
+            foreach ($object->views as $view) {
+                $names['view'][$view->id] = \sprintf('view "%s/%s"', $object->name, $view->name);
+            }
+        }
+        foreach ($this->metadata->allForms() as $form) {
+            $names['form'][$form->id] = 'form "'.$form->name.'"';
+        }
+
+        $sections = [];
+        foreach (array_unique($command->sections) as $name) {
+            $section = $byName[$name] ?? throw InvalidExport::noSection($name);
+            if (($sectionOwners[$section->id] ?? $command->name) !== $command->name) {
+                throw InvalidExport::sectionOwnedByAnother($name, $sectionOwners[$section->id]);
+            }
+            if ([] === $section->items) {
+                throw InvalidExport::emptySection($name);
+            }
+            foreach ($section->items as $item) {
+                $kind = $item->kind->value;
+                if (isset($exported[$kind][$item->targetId])) {
+                    continue;
+                }
+                $owner = $owners[$kind][$item->targetId] ?? null;
+                $requires[null === $owner || $owner === $command->name ? throw InvalidExport::sectionOutsideTheExport($name, $names[$kind][$item->targetId] ?? $kind) : $owner] = true;
+            }
+            $sections[$section->id] = $name;
+        }
+        // In the navigation's order, whatever the order named.
+        $ordered = [];
+        foreach ($byName as $section) {
+            if (isset($sections[$section->id])) {
+                $ordered[$section->id] = $section->name;
+            }
+        }
+
+        return $ordered;
     }
 
     /**
@@ -557,10 +675,11 @@ final class PackageExporter
      *
      * @param array<string, ObjectDefinitionDto> $objects
      * @param array<string, FormDefinitionDto>   $forms
+     * @param list<string>                       $sections the names of the navigation's sections
      *
      * @return list<Document>
      */
-    private function translationDocuments(string $prefix, array $objects, array $forms): array
+    private function translationDocuments(string $prefix, array $objects, array $forms, array $sections = []): array
     {
         $used = [];
         foreach ($objects as $object) {
@@ -587,7 +706,7 @@ final class PackageExporter
                 continue;
             }
             foreach ($this->translations->entries($locale) as $entry) {
-                if (null !== $entry->translation && !$entry->isText() && self::belongsTo($entry->key, $objects, $forms)) {
+                if (null !== $entry->translation && !$entry->isText() && self::belongsTo($entry->key, $objects, $forms, $sections)) {
                     $entries[$locale][$entry->key] = $entry->translation;
                 }
             }
@@ -611,10 +730,11 @@ final class PackageExporter
     /**
      * @param array<string, ObjectDefinitionDto> $objects
      * @param array<string, FormDefinitionDto>   $forms
+     * @param list<string>                       $sections
      */
-    private static function belongsTo(string $key, array $objects, array $forms): bool
+    private static function belongsTo(string $key, array $objects, array $forms, array $sections = []): bool
     {
-        $prefixes = [];
+        $prefixes = array_map(TranslationKey::navigation(...), $sections);
         foreach (array_keys($objects) as $object) {
             $prefixes = [...$prefixes, ...TranslationKey::objectPrefixes($object)];
         }

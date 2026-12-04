@@ -47,6 +47,7 @@ packages/shop/
 | `--seed` | Export the records of an object as a seed: `category`, or `category:title` to name its key (default: its first unique field). Repeat it for each object |
 | `--workflow` | A workflow to export, by name (see [Workflows](#workflows)). Repeat it for each workflow |
 | `--role` | A role to export, by name (see [Roles](#roles)). Repeat it for each role |
+| `--section` | A section of the home page to export, by name (see [Navigation](#navigation)). Repeat it for each section |
 
 With `--seed`, the records of the object go into `seeds/<object>.csv`, each relation written as
 the key of its record and each file copied into `files/<object>/<file id>/<name>`. Every object
@@ -285,6 +286,59 @@ spec:
   it on the roles page if nobody needs it.
 - **Version numbers**: a role added, or its rights changed, needs a minor version; its label and
   description change in a patch; removing or renaming one needs a major.
+
+## Navigation
+
+```bash
+symfony console metadata:package:export acme/shop 1.2.0 packages/shop --object=category --object=product \
+  --object=tag --form=catalogue --section=shop --section=catalog
+```
+
+The sections a package adds to the home page (see [Navigation](admin.md#navigation--adminnavigation))
+go into one document, `navigation/<package>.yaml`, with the objects of the package nobody opens
+on their own:
+
+```yaml
+format: metadata-driven/v2
+kind: Navigation
+id: acme.navigation
+spec:
+  sections:
+    - id: acme.navigation.shop
+      name: shop                                  # its translations go under navigation.shop
+      label: Shop
+      items:
+        - { object: acme.product }                # the records of an object
+        - { view: acme.product.grid.main }        # a grid view of an object
+        - { form: acme.catalogue }                # a form to fill in
+    - id: acme.navigation.catalog
+      name: catalog
+      label: Catalog
+      items: [{ object: acme.category }]
+  hidden: [acme.tag]                              # left out of the home page's Other
+```
+
+- **Exported** by name: everything a section lists is exported, or of another installed
+  package, which the export then requires (`Section "office" lists object "supplier", which is
+  not exported: add it to the export, or take it out of the section first.`). A section listing
+  nothing is refused, and so is a section of another installed package: export it with that
+  one. The hidden objects among those exported go along with the sections; without
+  `--section`, nothing of the navigation is exported.
+- **Installed** after the forms, each section after the workspace's own, in the package's order.
+  An install is refused when this instance has a section of the same name
+  (`navigation/shop.yaml: spec.sections.1.name: This instance already has a navigation section
+  "catalog".`): rename yours first. A section's label is translated like the other labels, with
+  the package's translations under `navigation.<name>`.
+- **Upgraded three-way**, each section on its own: its name, label, place and items compared as
+  the other items. What an admin did that no package can say is kept: a section of their own,
+  and its place between the package's; an item of their own (a local object) in a package's
+  section, after the package's items; an item they moved to a section of their own. Whatever
+  they did is kept, too, when the new version doesn't change that section: the order of its
+  items, an item taken out. When both changed the same section, it's a conflict, as for any
+  item. The hidden objects are compared as one item.
+- **A section the new version drops is deleted** with its items: what they open stays, under
+  **Other** on the home page.
+- **Version numbers**: the navigation is shown only, any change of it goes in a patch.
 
 ## Validating a package
 
@@ -724,11 +778,6 @@ A `README.md` in the package's directory is copied too: the catalog shows it on 
 package's page.
 
 ## Not yet
-
-- **Navigation**: the format has a `Navigation` document (sections grouping a package's objects,
-  forms and views on the home page), but this instance doesn't install one yet: a package
-  carrying it is refused (`navigation/shop.yaml: spec: This instance does not install a
-  navigation yet.`).
 
 - **Packages requiring packages**: an upgrade never brings in a missing requirement (install
   it first); extensions (adding fields to a required object), optional requirements, and

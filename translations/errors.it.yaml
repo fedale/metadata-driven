@@ -340,12 +340,12 @@ package:
         refused: 'Il pacchetto non si può installare: %reason%'
         refused_many: 'Il pacchetto non si può installare (%count% motivi): %reasons%'
         role_taken: 'Questa istanza ha già un ruolo "%name%".'
+        section_taken: 'Questa istanza ha già una sezione di navigazione "%name%".'
         seed_cycle: 'I suoi record e quelli di un altro seed puntano gli uni agli altri: uno dei due riferimenti va lasciato vuoto.'
         seed_key_missing: 'Nessun record di "%object%" ha la chiave "%key%".'
         text_taken: 'Questa istanza ha già il testo "%name%".'
         workflow_taken: 'Questa istanza ha già un workflow "%name%".'
     located: '%path%: %at%: %message%'
-    navigation_unsupported: 'Questa istanza non installa ancora una navigazione.'
     problem:
         document: '%path%: %message%'
         package: '%at%: %message%'
@@ -404,6 +404,8 @@ package:
             field: campo
             form: modulo
             role: ruolo
+            section: 'sezione di navigazione'
+            hidden: 'oggetti nascosti di'
             object: oggetto
             translation: traduzione
             view: vista
@@ -418,6 +420,7 @@ package:
         refused: 'Il pacchetto non si può aggiornare: %reason%'
         refused_many: 'Il pacchetto non si può aggiornare (%count% motivi): %reasons%'
         role_taken: 'questa istanza ha già un ruolo "%name%".'
+        section_taken: 'questa istanza ha già una sezione di navigazione "%name%".'
         seed:
             added_exists_here: 'il record %key%, nuovo in questa versione, esiste già qui'
             changed_changed_here: 'il record %key%, cambiato in questa versione, è stato cambiato anche qui'
