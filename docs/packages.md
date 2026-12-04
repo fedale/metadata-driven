@@ -101,6 +101,12 @@ spec:                             # the item, as its kind describes it
 - **Only what differs from the defaults.** A field's `required` and `unique` are written when
   true, its settings when they differ from their default: the file stays short enough to read
   and edit.
+- **A restricted field** (format 2.11): a field [restricted](access.md#restricting-a-field)
+  for writing says `restricted: write`, one restricted for reading `restricted: read`; one that
+  follows its object's rights leaves it out. The install restricts it once the label fields are
+  chosen, with the app's rules (a required field without a default, or a field a label field
+  reads, is refused with its reason); an upgrade lifts a restriction before the label fields
+  change and adds one after.
 - **The key** (format 2.4): an object whose records have an integer [key](field-types.md#keys)
   says `key: integer`; a UUID one leaves it out (the default), so its file reads as before. The
   install makes the object with that key. The seeds name records by a field, never by id, so they
@@ -242,8 +248,8 @@ symfony console metadata:package:export acme/shop 1.2.0 packages/shop --object=c
 ```
 
 A role goes into `roles/<name>.yaml`: its name, its label and description, what it may do with
-the records of each object, the manual workflows it may run, and the roles it includes, all
-named by id:
+the records of each object, the restricted fields it may read or write, the manual workflows it
+may run, and the roles it includes, all named by id:
 
 ```yaml
 format: metadata-driven/v2
@@ -255,12 +261,15 @@ spec:
   description: Keeps the catalogue.
   records:
     - { object: acme.product, actions: [read, create, update] }
+  fields:                                     # restricted fields (format 2.11)
+    - { field: acme.product.cost, actions: [read, write] }
   workflows: [acme.workflow.discontinue]      # the run permission of a manual workflow
   includes: [acme.role.shop_viewer]           # its child roles
 ```
 
 - **What a package's role can give**: the record permissions (`read`, `create`, `update`,
-  `delete`) of its objects and of those of the packages it requires, the run permission of
+  `delete`) of its objects and of those of the packages it requires, the permissions of their
+  restricted fields (`read` for one restricted for reading, `write`), the run permission of
   their manual workflows, and their roles as children. Never an `admin.*` permission: a
   package gives rights on data and workflows, not the administration of a workspace. An admin
   adds one by hand if they want.
@@ -627,7 +636,7 @@ The new version's number must fit what it changed since the version installed:
 | Version | May |
 |---|---|
 | Major (`2.0.0` after `1.4.2`) | change anything: remove, rename, carry migration steps |
-| Minor (`1.5.0`) | add items, change settings, conditions, search, unique sets, a workflow's definition, a role's rights |
+| Minor (`1.5.0`) | add items, change settings, conditions, a field's restriction (added, lifted or changed), search, unique sets, a workflow's definition, a role's rights |
 | Patch (`1.4.3`) | change labels, layouts, forms, translations, a workflow's description and a role's label and description only |
 
 `objects/tag.yaml: field acme.tag.colour: an addition needs a new minor version, 1.0.1 is not

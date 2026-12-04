@@ -79,6 +79,14 @@ final readonly class RequiredItems
     }
 
     /**
+     * @return array{string, string}|null the field's object's name and its own
+     */
+    public function fieldOf(string $id): ?array
+    {
+        return $this->fields[$id] ?? null;
+    }
+
+    /**
      * @return array<string, string> object name => id
      */
     public function objectIds(): array

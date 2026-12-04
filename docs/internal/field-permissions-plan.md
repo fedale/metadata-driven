@@ -98,6 +98,23 @@ Phase 3 (workflows) done on branch `field_restriction_workflows` (no migration):
   writing without its permission (`RecordTransitions::apply(asRole: true)` skips the user's
   checks, the field's included). It now checks the field as a write step does.
 
+Phase 4 (packages) done on branch `field_restriction_packages` (no migration), with the
+format's branch `field_restrictions` (2.11.0, to be tagged):
+
+- **The format**: a field's `restricted: write | read` (one value, as the app's
+  `FieldRestriction`, not the list the decision wrote) and a Role's `fields: [{ field, actions }]`.
+  The checker refuses a computed field restricted for writing, the label field restricted for
+  reading, and in a role a field twice, one not restricted, or reading one restricted for
+  writing only. A restriction added, lifted **or changed** needs a minor: the decision said a
+  patch for a lifted one, but a patch that shows every user a salary is what a harmless update
+  must not do.
+- **The app**: `PackageInstaller` restricts the fields once every label field is chosen;
+  `PackageUpgrader::restrict()` loosens before the objects change (a field may become a label
+  field) and tightens after; `PackageExporter` writes `restricted` and refuses no longer a role's
+  field permission (its object exported, or another package's, which the export then
+  requires); `PackageRoles` gives, compares and exports `fields` (`RoleTargets::$field`).
+- Docs: packages.md, access.md.
+
 ## Goal
 
 Today a role gives rights on an object's records as a whole: `record.<object>.<read|create|

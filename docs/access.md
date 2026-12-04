@@ -376,6 +376,9 @@ required field without a default (whoever may create records must fill it in: gi
 first); for reading, a field any label field reads, itself or through a formula or a rollup (a
 label names its record wherever a relation points at it: choose another label field first).
 
+A [package](packages.md#the-format) carries a field's restriction, and its roles the permissions
+of restricted fields: both are installed, upgraded and exported with the rest.
+
 Commands, the workflows run after a write and package installs act as no one: nothing is
 restricted for them. A workflow run for a user (a manual run, the editor's test, a run before
 their write) reads and writes as the user, a step acting as a role as the role (see
@@ -471,6 +474,5 @@ Turning the setting on signs no one out; the first sign-in after it does.
 ## Not yet available
 
 - Defining roles, and managing users beyond the members of a workspace, from the admin UI (console only).
-- Field restrictions in packages: the next phase of the plan.
 - Rules on single records (e.g. "only the records I created"): the bundle supports them
   (`auth_rule`), the application does not use them yet.

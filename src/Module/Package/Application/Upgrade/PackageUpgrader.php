@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 namespace App\Module\Package\Application\Upgrade;
 
+use App\Module\Metadata\Contract\Dto\FieldRestriction;
 use App\Module\Metadata\Contract\Dto\TranslationKey;
 use App\Module\Metadata\Contract\Dto\ViewKind;
 use App\Module\Metadata\Contract\Exception\MetadataException;
@@ -382,8 +383,17 @@ final class PackageUpgrader
         foreach ([...$byKind['field']['change'] ?? [], ...$byKind['field']['add'] ?? []] as $change) {
             $this->changeField($change, $names);
         }
+        // A restriction lifted or loosened before the label fields change (a field may become
+        // one), one added or tightened after (the field may have stopped being one).
+        $restrictions = [...$byKind['field']['change'] ?? [], ...$byKind['field']['add'] ?? []];
+        foreach ($restrictions as $change) {
+            $this->restrict($change, $names, loosening: true);
+        }
         foreach ([...$byKind['object']['change'] ?? [], ...$byKind['object']['add'] ?? []] as $change) {
             $this->changeObject($change, $names);
+        }
+        foreach ($restrictions as $change) {
+            $this->restrict($change, $names, loosening: false);
         }
         // The migration steps: every field they read from or write to exists now, none is
         // archived yet.
@@ -598,6 +608,26 @@ final class PackageUpgrader
         }
     }
 
+    /**
+     * The field's restriction as the new version says, in one of two passes: those that loosen
+     * it (lifted, or from reading down to writing), then those that tighten it.
+     */
+    private function restrict(Change $change, CurrentNames $names, bool $loosening): void
+    {
+        $restriction = static fn (?ItemState $state): ?FieldRestriction => null === $state || !\is_string($restricted = self::value($state)['restricted'] ?? null) ? null : FieldRestriction::from($restricted);
+        $new = $restriction($change->theirs);
+        $old = $restriction($change->mine);
+        if ($new === $old) {
+            return;
+        }
+        $loosens = null === $new || (FieldRestriction::Write === $new && FieldRestriction::Read === $old);
+        if ($loosens !== $loosening) {
+            return;
+        }
+        $id = $change->state()->id;
+        $this->step($change, fn () => $this->metadata->restrictField($names->objectOfField($id), $names->field($id), $new));
+    }
+
     private function changeObject(Change $change, CurrentNames $names): void
     {
         $new = self::value($change->theirs);
@@ -734,6 +764,7 @@ final class PackageUpgrader
         }
         $targets = new RoleTargets(
             $names->object(...),
+            static fn (string $id): array => [$names->objectOfField($id), $names->field($id)],
             fn (string $id): array => [
                 $workflowIds[$id] ?? $this->localId(ItemKind::Workflow, $id, $theirs->name()) ?? $required->workflowUuid($id) ?? throw new \LogicException(\sprintf('No workflow has the id "%s".', $id)),
                 $names->workflow($id),

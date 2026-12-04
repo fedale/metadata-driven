@@ -469,7 +469,12 @@ The translations are done (see "Other open items"). What is left, from the items
   screens: the field's page, the roles page, `metadata:field:restrict`, the record screens; no
   migration) merged into `main` on 2026-12-04. Phase 3 (workflows: `search_records`, `set_values`,
   the write steps and `act_as` follow the field restrictions; no migration) on branch
-  `field_restriction_workflows`. Next: phase 4, packages.
+  `field_restriction_workflows`, merged into `main` on 2026-12-04, with a fix of the
+  `transition` step (branch `field_restriction_transition_step`, merged the same day). Phase 4
+  (packages: a field's `restricted`, a role's `fields`; no migration) on branch
+  `field_restriction_packages`, with the format's branch `field_restrictions` (2.11.0): the app
+  needs the format tagged before merging (`composer link ../metadata-driven-package-format`
+  meanwhile), then the catalog's dependency raised.
 - After the system console's finishing touches (done, see "In progress"): a domain per workspace,
   the system admins' log. (The second factor is done: account-plan.md, phase 1.) Both chosen by
   the user on 2026-12-03, proposed and approved the same day with every recommended option:
