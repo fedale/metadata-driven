@@ -99,7 +99,7 @@ Phase 3 (workflows) done on branch `field_restriction_workflows` (no migration):
   checks, the field's included). It now checks the field as a write step does.
 
 Phase 4 (packages) done on branch `field_restriction_packages` (no migration), with the
-format's branch `field_restrictions` (2.11.0, to be tagged):
+format's 2.11.0 (tagged 2026-12-05) and the catalog's dependency raised:
 
 - **The format**: a field's `restricted: write | read` (one value, as the app's
   `FieldRestriction`, not the list the decision wrote) and a Role's `fields: [{ field, actions }]`.

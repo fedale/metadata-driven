@@ -4,7 +4,7 @@ Internal notes for whoever (human or agent) picks the work up, on any machine. R
 starting a task; update it in the same branch whenever a decision is taken, a feature lands or the
 work queue changes. The user-facing documentation is in [../README.md](../README.md).
 
-Last updated: 2026-12-04.
+Last updated: 2026-12-05.
 
 ## Setting up on a new machine
 
@@ -471,10 +471,10 @@ The translations are done (see "Other open items"). What is left, from the items
   the write steps and `act_as` follow the field restrictions; no migration) on branch
   `field_restriction_workflows`, merged into `main` on 2026-12-04, with a fix of the
   `transition` step (branch `field_restriction_transition_step`, merged the same day). Phase 4
-  (packages: a field's `restricted`, a role's `fields`; no migration) on branch
-  `field_restriction_packages`, with the format's branch `field_restrictions` (2.11.0): the app
-  needs the format tagged before merging (`composer link ../metadata-driven-package-format`
-  meanwhile), then the catalog's dependency raised.
+  (packages: a field's `restricted`, a role's `fields`; no migration) merged into `main` on
+  2026-12-05, with the format's 2.11.0 (merged, tagged, pushed) required by the app (`^2.11`);
+  the catalog's dependency raised on its branch `package_format_2_11` (committed, not pushed:
+  a pull request there). The plan is complete.
 - After the system console's finishing touches (done, see "In progress"): a domain per workspace,
   the system admins' log. (The second factor is done: account-plan.md, phase 1.) Both chosen by
   the user on 2026-12-03, proposed and approved the same day with every recommended option:
