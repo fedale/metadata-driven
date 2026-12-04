@@ -1,0 +1,191 @@
+# Plan: field-level permissions
+
+Status: **approved** on 2026-12-04 with the recommended option of every decision (the first one
+of each, "Decisions" below).
+
+Phase 0 (related labels behind their object's right) done on branch `related_labels_access`:
+`RecordTable::mayRead()` (the rollups' rule: no one signed in, nothing checked) gates the label
+join, the many-to-many label list and the search on a related label in
+`DbalRecordGridSource`, and `RecordFormFactory::labelsOf()`. A record of an object the user can't
+read is named by its id, as a record without a label, rather than "—": no second way of showing
+the same thing.
+
+## Goal
+
+Today a role gives rights on an object's records as a whole: `record.<object>.<read|create|
+update|delete>`. A workspace can't say "the clerks see the employees, not their salary", or
+"anyone reads the order, only the managers change its discount". This plan lets an admin
+**restrict a field**, for reading, writing or both: the field is then read or written only by
+whom a role gives the field's permission, on top of the object's.
+
+## What exists
+
+An inventory made on 2026-12-04 of every path a field's value takes:
+
+- **Storage** is the single funnel. `RecordTable::selectList()` selects every stored column but
+  the write-only ones (a password), and `hydrate()` builds the `RecordOutput`;
+  `DbalRecordStore::insert()`/`update()` write whatever keys they're given.
+  `RecordInputDenormalizer` already refuses a value for a computed field. The one per-field
+  filter in the code base is `RecordTable::isWriteOnly()`, which every reader goes through
+  (`DbalRecordGridSource::readableField()` for filters, sorting and the quick search too).
+- **Readers**:
+  - the grid and its exports, which fetch the whole record and show the grid's columns;
+  - the record page and its form views;
+  - the forms of several objects;
+  - lookups and dependent selects, which fetch the label field only;
+  - the labels of related records in the grid, many-to-many lists and forms;
+  - rollups, the only reader checking the related object's right today;
+  - workflows: trigger data, `search_records`, manual runs, run logs;
+  - notifications, which store the text rendered from fields;
+  - seeds exported with a package;
+  - file downloads, checked per object holding the file, not per field.
+- **Writers**:
+  - the record form and the forms of several objects;
+  - the import (wizard and background), whose `ImportColumns` already filters fields;
+  - workflow steps (`set_values`, `create`, `update`, `upsert`);
+  - status transitions;
+  - seeds.
+- **Paths with no user**, so no check by design: `record:import`, `workflow:run`, a workflow run
+  after a write (`RunWorkflow`), installing a package.
+- **Permissions**: `PermissionSynchronizer` makes `record.*` per object on the object's events.
+  `AccessChecker::canRecords()` checks them. `record.<object>.<action>` is spelled out in six
+  places (roles page, package roles, validator).
+
+A gap found on the way, independent of this plan: **a related record's label is shown without
+checking the right to read its object** (grid joins and many-to-many lists, the search on a
+related label, the labels in a form). Rollups and the referencing panel check it. A user without
+`record.customer.read` reading orders sees each order's customer name.
+
+## Decisions
+
+1. **Which fields carry a permission.**
+   - **Only the restricted ones** (recommended). A field follows its object's rights, as today,
+     until an admin restricts it, for reading, writing or both. Restricting it makes
+     `field.<object>.<field>.read` and/or `.write`. An existing workspace changes in nothing, and
+     the roles page lists a permission only where it means something.
+   - Every field always has its two permissions, granted by default. This is uniform, but two
+     RBAC items per field (hundreds per workspace) and every role to keep in step when a field is
+     added.
+2. **What "read" and "write" restrict.**
+   - **Read hides the field everywhere a user reaches it; write leaves it shown, read-only**
+     (recommended).
+     - Without read, the field isn't selected: no column, no control, no export, no filter, sort
+       or search on it (a filter would tell its value by elimination), no value in a manual run's
+       form.
+     - Without write, its control is disabled and a value for it in an input is refused, by name
+       (not ignored silently).
+     - Write needs read: restricting writing alone is allowed, restricting reading restricts
+       writing too.
+   - Read and write as independent rights (write without read): an odd case (a field filled
+     blind) for twice the combinations to explain.
+3. **Where it's enforced.**
+   - **In the storage, for the signed-in user** (recommended), where the passwords are kept
+     out:
+     - `RecordTable` leaves an unreadable field out of the select list, as a write-only one.
+     - `readableField()` refuses it in a filter, a sort or a search.
+     - `RecordInputDenormalizer` refuses a value for a field without write.
+
+     Every path above gets it at once, and a path added later can't forget it. With no signed-in
+     user (commands, the workflows run after a write, package installs), nothing is restricted,
+     as with `canRecords` today.
+   - In each controller and form: as many places to keep right as there are paths (eleven
+     today), and a value fetched but not shown would still sit in the form's data.
+4. **Fields derived from a restricted one.**
+   - **A formula or a rollup over a restricted field is restricted for reading the same way,
+     automatically** (recommended). It inherits the union of its sources' read restrictions,
+     shown on its page, so `salary * 12` can't leak the salary.
+   - Left to the admin: a warning on the formula's page, nothing enforced.
+5. **The label field.**
+   - **Can't be restricted for reading** (recommended). It names a record wherever a relation
+     points at it (lookups, grids of other objects, forms, notifications). Restricting it is
+     refused: "choose another label field first".
+   - Restricted like any other, a related record then shown by its id: every relation picker of
+     the workspace becomes unusable for the users without it.
+6. **Required fields.**
+   - **A required field without a default can't be restricted for writing** (recommended). Who
+     may create records must be able to fill it in; give it a default first.
+   - Allowed, and creating a record refused to whom can't write it: a role with
+     `record.x.create` that can't create anything.
+7. **Workflows.**
+   - **What runs for a user is restricted as the user; what runs on its own is not**
+     (recommended).
+     - A manual run's form and `search_records` for the activator leave the unreadable fields
+       out; `set_values` refuses the unwritable ones.
+     - A run after a write sees every field (as today it sees every record).
+     - Its log stays visible to the holders of `admin.workflows`, who write the workflows and so
+       already choose what an email or a webhook sends. The guide says so.
+   - Restricted in every run, as the user who made the write: a workflow keeping a salary's
+     history couldn't read the salary.
+8. **Files.**
+   - **A file field restricted for reading restricts its downloads** (recommended).
+     `FileController` checks the field holding the file, not only its object.
+   - Left per object: the link to a restricted file, known from elsewhere, still downloads it.
+9. **Packages.**
+   - **A later phase, with the format's next minor** (recommended). An object's field carries
+     its restriction (`restricted: [read, write]`); a `Role` gives field permissions
+     (`fields: [{ field: acme.employee.salary, actions: [read] }]`). Both are installed,
+     upgraded three-way and exported as the rest. The first phases ship without, and a package
+     export says the restrictions it leaves out.
+   - In the first phase: the format, the app and the catalog in one go, before anyone has tried
+     the feature.
+10. **The gap on related labels.**
+    - **Fixed first, as its own phase** (recommended): a related record's label is shown only
+      when its object is readable, by its id otherwise (`#0190a1b2`, as a record without a label). This is a fix of what
+      exists, and the rest builds on the same check.
+    - Fixed along with the label field (phase 1), or left as it is.
+
+## Not part of this plan
+
+- **Per-record rules** (only one's own records, a region's): a different mechanism, on rows.
+- **Hiding a field from the admins**: an admin of the model (`admin.metadata`) sees and edits
+  every field's definition; restricting it hides its values in records, not its existence.
+- **The audit of who read what**: a follow-up of audit/timeline.
+
+## Phases
+
+### Phase 0: related labels behind their object's right
+
+- In `DbalRecordGridSource` (joins, `linkLists`, the search on a related label) and in
+  `RecordFormFactory::labelsOf`: a label of an object the user can't read is not fetched, the
+  record named by its id (`RecordLabels::fallback()`); the search doesn't match on it.
+- Tests: the grid, the many-to-many list, the search and a form, with and without the target's
+  right. Docs: access.md.
+
+### Phase 1: the model and the storage
+
+- **Migration**: `core.metadata_field.read_restricted`, `write_restricted` (booleans, false).
+  `FieldDefinitionDto` carries both.
+- **Metadata**: `MetadataManager::restrictField()`, with the rules of decisions 2, 5 and 6, and
+  the derived restriction of decision 4, computed when the metadata is read (no column).
+- **Permissions**: `Permissions::field()`. `PermissionSynchronizer` makes them on the field's
+  events (restricted, renamed, purged) and removes them when the field is no longer restricted.
+  `AccessChecker::canReadField()`, `canWriteField()`.
+- **Storage**: `RecordTable` and `readableField()` (decision 3); `RecordInputDenormalizer`
+  refuses an unwritable field.
+- **Tests**: every rule; the storage with and without a user; a formula inheriting.
+
+### Phase 2: the screens
+
+- **The field's page in the admin**: "Who reads it" / "Who writes it", restricted or not.
+- **The roles page**: an object's restricted fields under it, read and write.
+- **Screens left to check** (the storage already leaves the field out; the screens must not
+  break): the grid's columns, filters and settings; the record page and its form views; the
+  forms of several objects; exports; the import's columns (`ImportColumns`); lookups'
+  dependent filters; `FileController` (decision 8).
+- **Tests**: each screen, as a user with and without the field's rights. Docs: access.md
+  ("Restricting a field"), admin.md, records.md where a screen changes.
+
+### Phase 3: workflows
+
+- Manual runs, `search_records`, `set_values` and the editor's test as in decision 7.
+- **Tests**: a manual run and each step, as a user with and without. Docs: workflows.md.
+
+### Phase 4: packages
+
+- **The format** (`metadata-driven-package-format`, next minor): a field's `restricted`, a role's
+  `fields`; `ItemStates` and `VersionCheck` (a restriction added needs a minor, removed a patch).
+- **The app**: install, upgrade three-way, export.
+- **The catalog**: its check on the new keys.
+- Docs: packages.md.
+
+Each phase on its own branch, with its tests and its docs.

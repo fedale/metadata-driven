@@ -19,6 +19,7 @@ use App\Module\Metadata\Contract\Dto\ServiceFieldDto;
 use App\Module\Metadata\Contract\MetadataRegistryInterface;
 use App\Module\Preference\Contract\FormatsInterface;
 use App\Module\Record\Application\CascadeTargets;
+use App\Module\Record\Application\RecordLabels;
 use App\Module\Record\Contract\Dto\RecordOutput;
 use App\Module\Record\Contract\Exception\RecordValidationFailed;
 use App\Module\Record\Contract\RecordLookupInterface;
@@ -189,7 +190,8 @@ final class RecordFormFactory
 
     /**
      * The labels of some records of an object, keyed by the ids as given: the lookup keys
-     * them in lower case.
+     * them in lower case. For a user who may not read the object, each record is named by its
+     * id, as the grid names it: its label is its own data.
      *
      * @return \Closure(list<string>): array<array-key, string>
      */
@@ -197,6 +199,9 @@ final class RecordFormFactory
     {
         return function (array $ids) use ($target): array {
             $ids = array_values(array_filter($ids, \is_string(...)));
+            if (!$this->access->canRecords($target, RecordAction::Read)) {
+                return array_combine($ids, array_map(RecordLabels::fallback(...), $ids));
+            }
             $found = $this->lookup->labels($target, $ids);
             $labels = [];
             foreach ($ids as $id) {

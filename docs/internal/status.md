@@ -459,7 +459,9 @@ Things that are not obvious from a single file, and that are easy to break.
 
 The translations are done (see "Other open items"). What is left, from the items below:
 
-- **Field-level permissions**, from the roadmap ideas (with audit/timeline, a REST API).
+- **Field-level permissions**, from the roadmap ideas (with audit/timeline, a REST API):
+  planned in [field-permissions-plan.md](field-permissions-plan.md), approved on 2026-12-04 with
+  every recommended option.
 - After the system console's finishing touches (done, see "In progress"): a domain per workspace,
   the system admins' log. (The second factor is done: account-plan.md, phase 1.) Both chosen by
   the user on 2026-12-03, proposed and approved the same day with every recommended option:
