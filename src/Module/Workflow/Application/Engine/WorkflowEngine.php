@@ -5,6 +5,7 @@ declare(strict_types=1);
 namespace App\Module\Workflow\Application\Engine;
 
 use App\Module\Access\Contract\AccessCheckerInterface;
+use App\Module\Access\Contract\FieldAction;
 use App\Module\Access\Contract\Permissions;
 use App\Module\Access\Contract\RecordAction;
 use App\Module\Access\Contract\WorkspaceRolesInterface;
@@ -25,6 +26,7 @@ use App\Module\Record\Contract\Exception\InvalidRecordSearch;
 use App\Module\Record\Contract\Exception\RecordDeleteRestricted;
 use App\Module\Record\Contract\Exception\RecordValidationFailed;
 use App\Module\Record\Contract\Exception\TransitionRefused;
+use App\Module\Record\Contract\FieldAccessInterface;
 use App\Module\Record\Contract\RecordEventScopeInterface;
 use App\Module\Record\Contract\RecordFinderInterface;
 use App\Module\Record\Contract\RecordManagerInterface;
@@ -128,6 +130,7 @@ final class WorkflowEngine implements ResetInterface
         #[Autowire('%app.workflow.max_run_seconds%')]
         private readonly int $maxRunSeconds,
         private readonly WorkflowMessages $messages,
+        private readonly FieldAccessInterface $fields,
     ) {
     }
 
@@ -882,7 +885,8 @@ final class WorkflowEngine implements ResetInterface
             'limit' => $limit,
         ];
         try {
-            $result = $this->finder->search($object, $filters, $step->string('sort'), 'desc' === $step->string('direction'), $limit);
+            // As the user (a field they may not read is refused and left out), or the role.
+            $result = $this->asStep($step, fn () => $this->finder->search($object, $filters, $step->string('sort'), 'desc' === $step->string('direction'), $limit));
         } catch (InvalidRecordSearch $e) {
             throw new StepFailed(self::reason($e), 0, $e);
         }
@@ -1280,6 +1284,15 @@ final class WorkflowEngine implements ResetInterface
             throw new StepFailed(new Message('workflow.run.activator_lost_permission', '%user%, who activated it, no longer holds %permission%.', ['user' => $activator ?? 'No one', 'permission' => $permission]));
         }
         $values = $chain->values($step->values());
+        // It writes for whoever writes: a field they may not change is refused by name, as in
+        // their own input; and whoever activated it must hold its permissions too.
+        $object = $this->metadata->getObject($writing->objectName);
+        foreach (array_keys($values) as $name) {
+            if ($object->hasField($name) && !$this->fields->canWrite($object, $object->field($name))) {
+                throw new StepFailed(new Message('workflow.run.field_error', '%field%: %errors%', ['field' => $name, 'errors' => new Message('record.value.restricted', 'You may not change this field.')]));
+            }
+        }
+        $this->allowFields($writing->objectName, array_keys($values), null, $run);
         foreach ($values as $field => $value) {
             $writing->setValue($field, $value);
         }
@@ -1319,7 +1332,12 @@ final class WorkflowEngine implements ResetInterface
         }
         if (StepType::UpsertRecord === $step->type) {
             $match = (string) $step->string('match');
-            $matched = \is_scalar($values[$match] ?? null) ? $this->finder->findBy($object, $match, (string) $values[$match]) : null;
+            try {
+                $matched = \is_scalar($values[$match] ?? null) ? $this->asStep($step, fn (): ?RecordOutput => $this->finder->findBy($object, $match, (string) $values[$match])) : null;
+            } catch (InvalidRecordSearch $e) {
+                // A field matched on that the user (or the role) may not read.
+                throw new StepFailed(self::reason($e), 0, $e);
+            }
             $id = $matched?->id;
         }
         $action = match ($step->type) {
@@ -1329,10 +1347,15 @@ final class WorkflowEngine implements ResetInterface
             default => RecordAction::Update,
         };
         $this->allow($step, $object, $action, $run);
+        if (null === $step->actAs() && RecordAction::Delete !== $action) {
+            $this->allowFields($object, array_keys($values), $run->triggeredBy, $run);
+        }
         $input = ['object' => $object, 'id' => $id, 'values' => $values];
 
         try {
-            $output = $this->recordEvents->asRun($run->id, $run->depth, $step->emitsEvents() && !$this->dryRun, function () use ($step, $object, $values, $id, $action): array {
+            // As the user signed in, if any, or the role it acts as: the fields it writes and
+            // the record it returns are theirs (RecordManager refuses and leaves out the rest).
+            $output = $this->recordEvents->asRun($run->id, $run->depth, $step->emitsEvents() && !$this->dryRun, fn (): array => $this->asStep($step, function () use ($step, $object, $values, $id, $action): array {
                 if (RecordAction::Delete === $action) {
                     $this->records->delete($object, (string) $id);
 
@@ -1343,7 +1366,7 @@ final class WorkflowEngine implements ResetInterface
                     : $this->records->update((string) $id, new RecordInput($object, $values));
 
                 return ['id' => $record->id, ...$this->readable($object, $record->values), ...(StepType::UpsertRecord === $step->type ? ['created' => RecordAction::Create === $action] : [])];
-            });
+            }));
         } catch (RecordValidationFailed $e) {
             throw new StepFailed(self::reason($e), 0, $e);
         } catch (\DomainException $e) {
@@ -1388,6 +1411,56 @@ final class WorkflowEngine implements ResetInterface
         if (null === $activator || !$this->access->userCanGrant($activator, $permission)) {
             throw new StepFailed(new Message('workflow.run.activator_lost_permission', '%user%, who activated it, no longer holds %permission%.', ['user' => $activator ?? 'No one', 'permission' => $permission]));
         }
+    }
+
+    /**
+     * allow()'s rule for the fields restricted for writing a step writes: whoever triggered it
+     * (when the step names them) and whoever activated the workflow must hold their permissions,
+     * the read one too for a field restricted for reading. A step acting as a role is checked
+     * against the role's instead, where the record is written (asStep()).
+     *
+     * @param list<string> $fieldNames
+     *
+     * @throws StepFailed
+     */
+    private function allowFields(string $objectName, array $fieldNames, ?string $triggeredBy, RunLog $run): void
+    {
+        $object = $this->metadata->getObject($objectName);
+        $activator = $run->workflow->activatedBy;
+        foreach ($fieldNames as $name) {
+            if (!$object->hasField($name) || !($field = $object->field($name))->isWriteRestricted()) {
+                continue;
+            }
+            $permissions = [Permissions::field($object->name, $field->name, FieldAction::Write)];
+            foreach ($field->readGuards as $guard) {
+                [$guardObject, $guardField] = explode('.', $guard, 2);
+                $permissions[] = Permissions::field($guardObject, $guardField, FieldAction::Read);
+            }
+            foreach ($permissions as $permission) {
+                if (null !== $triggeredBy && !$this->access->userCanGrant($triggeredBy, $permission)) {
+                    throw new StepFailed(new Message('workflow.run.triggerer_without_permission', '%user% does not hold %permission%.', ['user' => $triggeredBy, 'permission' => $permission]));
+                }
+                if (null === $activator || !$this->access->userCanGrant($activator, $permission)) {
+                    throw new StepFailed(new Message('workflow.run.activator_lost_permission', '%user%, who activated it, no longer holds %permission%.', ['user' => $activator ?? 'No one', 'permission' => $permission]));
+                }
+            }
+        }
+    }
+
+    /**
+     * The work as the role the step acts as, if any (its fields are the role's), else as is.
+     *
+     * @template T
+     *
+     * @param callable(): T $work
+     *
+     * @return T
+     */
+    private function asStep(Step $step, callable $work): mixed
+    {
+        $role = $step->actAs();
+
+        return null === $role ? $work() : $this->fields->asRole($role, $work);
     }
 
     /**

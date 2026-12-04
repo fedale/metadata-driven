@@ -377,7 +377,9 @@ first); for reading, a field any label field reads, itself or through a formula 
 label names its record wherever a relation points at it: choose another label field first).
 
 Commands, the workflows run after a write and package installs act as no one: nothing is
-restricted for them. The admins of the model (`admin.metadata`) still see the field and its
+restricted for them. A workflow run for a user (a manual run, the editor's test, a run before
+their write) reads and writes as the user, a step acting as a role as the role (see
+[Workflows](workflows.md#permissions)). The admins of the model (`admin.metadata`) still see the field and its
 definition: a restriction hides values, not the field's existence.
 
 ## Roles
@@ -469,7 +471,6 @@ Turning the setting on signs no one out; the first sign-in after it does.
 ## Not yet available
 
 - Defining roles, and managing users beyond the members of a workspace, from the admin UI (console only).
-- Field restrictions in the workflows a user runs (a manual run's form, `search_records`,
-  `set_values`) and in packages: the next phases of the plan.
+- Field restrictions in packages: the next phase of the plan.
 - Rules on single records (e.g. "only the records I created"): the bundle supports them
   (`auth_rule`), the application does not use them yet.

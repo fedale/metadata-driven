@@ -467,7 +467,9 @@ The translations are done (see "Other open items"). What is left, from the items
   review found in phase 1 fixed on branch `field_restriction_gaps` (no migration), with a fifth found on the
   way (the metadata loaded without end with a rollup through a many-to-many field). Phase 2 (the
   screens: the field's page, the roles page, `metadata:field:restrict`, the record screens; no
-  migration) on branch `field_restriction_screens`. Next: phase 3, workflows.
+  migration) merged into `main` on 2026-12-04. Phase 3 (workflows: `search_records`, `set_values`,
+  the write steps and `act_as` follow the field restrictions; no migration) on branch
+  `field_restriction_workflows`. Next: phase 4, packages.
 - After the system console's finishing touches (done, see "In progress"): a domain per workspace,
   the system admins' log. (The second factor is done: account-plan.md, phase 1.) Both chosen by
   the user on 2026-12-03, proposed and approved the same day with every recommended option:

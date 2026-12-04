@@ -343,7 +343,8 @@ steps:
   (each with its `id` and fields, never a password), `count` (returned), `total` (found in all:
   more than `count` when the limit cut them) and `first` (the first record, or null). It reads as
   a write writes: the permission `record.<object>.read`, as whoever triggered the event, or as the
-  role of its `act_as`.
+  role of its `act_as`; a field they may not read is left out, and a test on it fails the step
+  (see [Permissions](#permissions)).
 - **iterator** runs its `steps` once per item of `items` (a list: a search's `records`, a
   many-to-many field's ids…, at most `app.workflow.max_records` items), each reading
   `<key>.item` and `<key>.index` (from 0). A `filter` that does not hold **skips the item**; a
@@ -487,6 +488,28 @@ No way to more power, as the members and roles pages hold to:
 - A `run_workflow` step needs the called workflow's run permission (`workflow.<id>.run`), held by
   the person activating the caller: on activation and still at each run. The called workflow's
   steps check their own permissions, as any step.
+
+**[Restricted fields](access.md#restricting-a-field)**: what runs for a user reads and writes as
+the user; what runs on its own sees every field.
+
+- **For a user**: a manual run, the editor's test, a run before a write (in the request of
+  whoever writes). The record a manual run or a test starts from, a `search_records`, and the
+  records a write step returns leave out the fields the user may not read; a search filtering or
+  sorting on one, or an upsert matching on one, fails ("Field "salary" of "employee" cannot be
+  read."), as the result would tell its value. `set_values` and the write steps refuse a field the
+  user may not write, by name ("bonus: You may not change this field.").
+- **On its own**: a run after a write, in the worker, sees every field of the record it ran on,
+  as it sees every record; so do scheduled and webhook runs.
+- **No way to more power**, as for the records: a write step setting a field restricted for
+  writing needs its permissions (`field.<object>.<field>.write`, and `.read` for one restricted
+  for reading) held by whoever triggered the event and by the person who activated the workflow,
+  at each run, whether or not someone is signed in; `set_values` needs them held by the person
+  who activated it. A step with `act_as` reads and writes the fields as the role, whoever runs it:
+  what the role gives, no more, no less.
+- **The run's log** holds every value the steps read: visible, as every run, to the holders of
+  `admin.workflows`, who write the workflows and so choose already what an email, a notification
+  or a webhook sends, and what a `refuse` message tells the user. Don't put a restricted field in
+  them unless whoever reads them may read it.
 
 Defining workflows and seeing their runs needs `admin.workflows`. A run holds the data of the
 records it ran on, whatever object: give `admin.workflows` to whoever may see them.
