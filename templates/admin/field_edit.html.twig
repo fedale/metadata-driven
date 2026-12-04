@@ -56,6 +56,19 @@
     </section>
 
     <section class="md-admin__section">
+        <h2>{{ 'admin.field.access'|trans }}</h2>
+        <p class="gv-muted">{{ 'admin.field.access_help'|trans }}</p>
+        <dl class="md-facts">
+            <dt>{{ 'admin.field.who_reads'|trans }}</dt><dd>{{ access.readers }}{% if access.derived %}<br><span class="gv-muted">{{ access.derived }}</span>{% endif %}</dd>
+            <dt>{{ 'admin.field.who_writes'|trans }}</dt><dd>{{ access.writers }}</dd>
+        </dl>
+        {{ form_start(restriction_form, {attr: {class: 'md-form'}}) }}
+            {{ form_rest(restriction_form) }}
+            <button type="submit" class="gv-btn gv-btn-primary">{{ 'admin.field.save_restriction'|trans }}</button>
+        {{ form_end(restriction_form) }}
+    </section>
+
+    <section class="md-admin__section">
         <h2>{{ 'admin.machine_name'|trans }}</h2>
         {{ form_start(rename_form, {attr: {class: 'md-form', novalidate: 'novalidate'}}) }}
             {{ form_rest(rename_form) }}

@@ -14,6 +14,7 @@ use App\Module\Metadata\Contract\Dto\ObjectDefinitionDto;
 use App\Module\Metadata\Contract\Dto\ViewDefinitionDto;
 use App\Module\Preference\Contract\Dto\Formats;
 use App\Module\Preference\Contract\FormatsInterface;
+use App\Module\Record\Application\FieldAccess;
 use App\Module\Record\Application\Grid\RecordGridSourceInterface;
 use App\Module\Record\Application\RecordLabels;
 use App\Module\Record\Contract\Dto\RecordActionLink;
@@ -72,6 +73,7 @@ final class RecordGridFactory
         private readonly GridRenderers $renderers,
         private readonly FileCell $fileCell,
         private readonly FormatsInterface $formats,
+        private readonly FieldAccess $fieldAccess,
     ) {
     }
 
@@ -92,7 +94,8 @@ final class RecordGridFactory
      */
     public function create(ObjectDefinitionDto $object, ?ViewDefinitionDto $view = null, array $selectionActions = []): Gridview
     {
-        $grid = $view?->grid;
+        $hidden = $this->fieldAccess->unreadable($object);
+        $grid = null === $view?->grid ? null : self::readable($view->grid, $hidden);
         $dataProvider = [
             'dataSource' => $this->source,
             'model' => ['object' => $object->name],
@@ -103,7 +106,7 @@ final class RecordGridFactory
             $columns = [];
             foreach ($object->fields as $field) {
                 $type = $this->fieldTypes->get($field->type);
-                if ($type->isWriteOnly()) {
+                if ($type->isWriteOnly() || isset($hidden[$field->name])) {
                     continue;
                 }
                 $column = $this->column($object, $field, $type->widget($field->settings))->label($field->label);
@@ -231,6 +234,27 @@ final class RecordGridFactory
         }
 
         return $config;
+    }
+
+    /**
+     * A grid view as the user may see it: the columns of a field they may not read left out,
+     * and the virtual columns joining one, with their initial sort; the source refuses to sort,
+     * filter or join a field the user may not read (FieldAccess), which would fail the grid.
+     *
+     * @param array<string, true> $hidden the fields the user may not read
+     */
+    private static function readable(GridViewDto $grid, array $hidden): GridViewDto
+    {
+        if ([] === $hidden) {
+            return $grid;
+        }
+        $columns = array_values(array_filter($grid->columns, static fn (GridColumnDto $column): bool => null === $column->field
+            ? [] === array_intersect_key(array_flip($column->sources), $hidden)
+            : !isset($hidden[$column->field])));
+        $removed = array_diff(array_map(static fn (GridColumnDto $column): string => $column->key, $grid->columns), array_map(static fn (GridColumnDto $column): string => $column->key, $columns));
+        $sort = array_diff_key($grid->sort, $hidden, array_flip($removed));
+
+        return new GridViewDto($columns, $sort, $grid->pageSize);
     }
 
     /**

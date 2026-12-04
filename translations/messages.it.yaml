@@ -311,6 +311,7 @@ form:
     save_and_new: Salva e crea nuovo
     cancel: Annulla
     computed: 'Calcolato dagli altri campi: la sua formula.'
+    restricted: 'Solo alcuni ruoli possono modificarlo.'
     changed_by_transitions: 'Cambia solo con le sue transizioni: i pulsanti in alto.'
     add: '%label%'
     remove: Rimuovi
@@ -475,6 +476,10 @@ admin:
         administration: Amministrazione
         workflows: Workflow
         run_workflow: 'Esegui "%name%"'
+        field: '%object%: %field%, %action%'
+        field_action:
+            read: lettura
+            write: scrittura
         action:
             read: lettura
             create: creazione
@@ -705,6 +710,22 @@ admin:
         save_condition: Salva la condizione
         condition_saved: Condizione salvata.
         always_applies: Il campo si applica sempre.
+        access: Chi lo legge e chi lo scrive
+        access_help: "Di norma un campo segue il suo oggetto: chi legge i record lo legge, chi li crea o li modifica lo scrive. Riservato, richiede anche un permesso suo, che un ruolo dà nella pagina dei ruoli. Gli admin del modello vedono comunque il campo e la sua definizione."
+        who_reads: Lo legge
+        who_writes: Lo scrive
+        whoever_reads: 'Chi legge %objects%'
+        whoever_writes: 'Chi crea o modifica %objects%'
+        nobody_writes: 'Nessuno: è calcolato'
+        roles_giving: 'I ruoli che lo danno: %roles%'
+        no_role_gives: 'Nessun ruolo lo dà ancora: dallo nella pagina dei ruoli.'
+        derived: 'Calcolato da %fields%, riservati in lettura: chi può leggerli.'
+        restriction: Restrizione
+        restriction_none: "Nessuna: come il suo oggetto"
+        restriction_write: 'In scrittura: letto da tutti, scritto con il suo permesso'
+        restriction_read: 'In lettura e scrittura: letto e scritto con i suoi permessi'
+        save_restriction: Salva la restrizione
+        restriction_saved: Restrizione salvata.
         rename_help: 'Lettere minuscole, cifre e trattini bassi singoli. La colonna, le viste, i moduli, le condizioni, le cascate e le traduzioni si adeguano.'
         archive_help: 'Toglie il campo da moduli, griglie e validazione. La colonna e i valori restano, e si può ripristinare dalla pagina dell''oggetto. Rifiutato finché una vista, un modulo, una condizione o una cascata lo usa.'
         archive_confirm: 'Archiviare il campo %field%? I suoi valori restano.'

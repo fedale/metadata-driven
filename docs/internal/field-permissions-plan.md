@@ -59,6 +59,26 @@ module. The default label field skips a field restricted for reading. Two depart
    again: any write with such a rollup in the workspace never ended. `MetadataSnapshotLoader`
    now finds a rollup's references in the snapshot it builds.
 
+Phase 2 (the screens) done on branch `field_restriction_screens` (no migration):
+
+- **Admin**: the field's page has **Who reads and writes it** (whoever reads or changes the
+  object, or the roles giving the field's permissions; a formula or a rollup restricted through
+  its sources says so) and the restriction's form (`admin_field_restriction`); the roles page
+  lists a field's permissions under its object ("Employees: Salary, read",
+  `Permissions::fieldOf()`); `metadata:field:restrict` for the console.
+- **Records**: `RecordFormFactory::addControls()` leaves out a field the user may not read and
+  disables one they may not write (record form, forms of several objects, junction rows);
+  `FormDefinitionFormFactory::input()` drops the values of unwritable fields (a new record's data
+  holds their defaults) and `FormRecordManager` doesn't ask a form-required field of who may not
+  write it; `RecordGridFactory` leaves out the columns of unreadable fields, the virtual columns
+  joining one and the initial sort on them (the source would refuse them; the export follows the
+  grid); `ImportColumns` offers no unwritable field and matches on no unreadable unique field;
+  `DbalRecordLookup` refuses a dependent filter on an unreadable relation;
+  `FileController` checks the field holding the file (`FileReferences::fieldsHolding()`,
+  decision 8); `RecordTransitions` offers and takes no transition of a status the user may not
+  write.
+- Docs: access.md ("Restricting a field"), admin.md, console.md, import.md, views.md.
+
 ## Goal
 
 Today a role gives rights on an object's records as a whole: `record.<object>.<read|create|

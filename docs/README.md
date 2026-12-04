@@ -17,7 +17,7 @@ Objects are defined from the admin UI at `/admin` or from the console.
 | [Views](views.md) | Layouts of the record form (HTML with a `{field}` token per field; forms use the same tokens) and columns of the record grid (YAML: order, labels, renderers, virtual columns, sort), from the admin UI or the console |
 | [Languages](i18n.md) | Translations of the labels, options and titles, `{t:name}` texts in layouts, the language of each user |
 | [Importing records](import.md) | CSV files into an object, all or nothing: the wizard of the records page (columns mapped, a check first) and `record:import` |
-| [Users and permissions](access.md) | Signing in, users, the permissions of every object, roles |
+| [Users and permissions](access.md) | Signing in, users, the permissions of every object and of a restricted field, roles |
 | [Settings](settings.md) | The theme, the language and the formats chosen by the system, a workspace or an account, each level inheriting the one above; a workspace's branding; every stored setting, on the console: `/console/settings`, `/admin/settings`, My account, `preferences:*`, `branding:*`, `setting:*` |
 | [Workspaces](workspaces.md) | Several customers on one installation, each with its own model, records, roles and files: hosts, the `workspace:*` commands, users in several workspaces, production setup |
 | [Renaming and archiving](lifecycle.md) | New machine names for objects and fields (table, columns and every reference follow), archiving with the data kept, restoring, purging for good |

@@ -164,6 +164,8 @@ and never sorts; its renderer gets the labels joined by ", ".
 ### Virtual columns
 
 A virtual column shows several fields as one: `'{first_name} {last_name}'` reads "Ada Lovelace".
+A column of a field the user may not read ([restricted](access.md#restricting-a-field)) is left
+out of their grid, and so is a virtual column joining one, with the initial sort on either.
 
 - It **sorts** on its fields, in the order of the template: last name, then first name for
   `'{last_name} {first_name}'`.

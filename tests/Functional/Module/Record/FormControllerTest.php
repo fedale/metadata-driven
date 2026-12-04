@@ -4,10 +4,13 @@ declare(strict_types=1);
 
 namespace App\Tests\Functional\Module\Record;
 
+use App\Module\Access\Contract\Permissions;
+use App\Module\Access\Contract\RecordAction;
 use App\Module\Metadata\Application\Command\CreateFieldCommand;
 use App\Module\Metadata\Application\Command\CreateObjectCommand;
 use App\Module\Metadata\Application\Handler\CreateFieldHandler;
 use App\Module\Metadata\Application\Handler\CreateObjectHandler;
+use App\Module\Metadata\Contract\Dto\FieldRestriction;
 use App\Module\Metadata\Contract\MetadataManagerInterface;
 use App\Module\Record\Contract\Dto\FormNodeInput;
 use App\Module\Record\Contract\FormRecordManagerInterface;
@@ -98,6 +101,48 @@ final class FormControllerTest extends WebTestCase
         $this->client->submit($form);
         self::assertResponseRedirects();
         self::assertSame(['333 123 4567'], $this->numbers($this->client->followRedirect()));
+    }
+
+    /**
+     * Phase 2 of docs/internal/field-permissions-plan.md: a field the user may not read has no
+     * control, one they may not write a disabled one, its value not posted; the form's own
+     * requirement (the city) does not ask it of them.
+     */
+    public function testLeavesOutWhatTheUserMayNotReadAndDisablesWhatTheyMayNotWrite(): void
+    {
+        $metadata = self::getContainer()->get(MetadataManagerInterface::class);
+        $metadata->restrictField('profile', 'city', FieldRestriction::Write);
+        $metadata->restrictField('profile', 'zipcode', FieldRestriction::Read);
+        $metadata->restrictField('phone', 'type', FieldRestriction::Write);
+        $permissions = [];
+        foreach (['account', 'profile', 'phone', 'qualification'] as $object) {
+            foreach (RecordAction::cases() as $action) {
+                $permissions[] = Permissions::record($object, $action);
+            }
+        }
+        self::signIn($this->client, 'clerk@example.com', $permissions);
+
+        $crawler = $this->client->request('GET', '/f/registration/new');
+        self::assertResponseIsSuccessful();
+        self::assertCount(0, $crawler->filter('[name="form[sections][profile][values][zipcode]"]'));
+        self::assertSame('disabled', $crawler->filter('input[name="form[sections][profile][values][city]"]')->attr('disabled'));
+        self::assertSame('disabled', $crawler->filter('select[name="form[sections][profile][sections][phones][0][values][type]"]')->attr('disabled'));
+
+        $this->client->request('POST', '/f/registration/new', array_replace_recursive($this->values($crawler), ['form' => [
+            'values' => ['username' => 'mario', 'email' => 'mario@example.com', 'firstname' => 'Mario', 'lastname' => 'Rossi', 'password' => ['first' => 'secret123', 'second' => 'secret123'], 'active' => '1'],
+            'service' => ['terms' => '1'],
+            'sections' => ['profile' => [
+                'values' => ['gender' => 'f'],
+                'sections' => ['phones' => [0 => ['id' => '', 'values' => ['prefix' => '+39', 'number' => '333 123 4567']]]],
+            ]],
+        ]]));
+        self::assertResponseRedirects();
+
+        self::getContainer()->get('security.token_storage')->setToken(null);
+        $finder = self::getContainer()->get(RecordFinderInterface::class);
+        $phone = $finder->latest('phone', 1)[0] ?? self::fail('No phone saved.');
+        self::assertSame('mobile', $phone->get('type'), 'Its default: the control is not submitted.');
+        self::assertNull(($finder->latest('profile', 1)[0] ?? self::fail('No profile saved.'))->get('city'));
     }
 
     public function testLaysEveryNodeOutWithItsLayout(): void

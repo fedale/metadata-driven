@@ -23,7 +23,7 @@ adopted (see [Adopting a table](database-tables.md#adopting-a-table)). Then the 
 
 | Section | What it does | Console equivalent |
 |---|---|---|
-| Fields | Every field with its column, type, rules and settings; **Add a field**, **Edit** (label, settings, condition, machine name, archive); the archived fields, with **Restore** | `metadata:field:create`, `metadata:field:condition`, `metadata:list <object>` |
+| Fields | Every field with its column, type, rules and settings; **Add a field**, **Edit** (label, settings, condition, restriction, machine name, archive); the archived fields, with **Restore** | `metadata:field:create`, `metadata:field:condition`, `metadata:field:restrict`, `metadata:list <object>` |
 | Views | The layouts of the record form and the columns of the record grid; **Add a view**, **Edit**, **Delete** (see [Views](views.md)) | `metadata:view:save`, `metadata:view:delete` |
 | Pointed at by | The relation and `many_to_many` fields of other objects pointing at this one, with their delete rule | |
 | Labels | Rename the singular and plural labels | |
@@ -203,7 +203,10 @@ shape the column are shown disabled (see [Changing settings](field-types.md#chan
 **Condition** makes it apply only while another field holds some values: choose the deciding
 field (the object's choice and yes/no fields are offered, each with its values in the help), type
 the values separated by commas, and save; **Always** removes the condition. See
-[Conditions](field-types.md#conditions). **Machine name** renames the field, its column and what
+[Conditions](field-types.md#conditions). **Who reads and writes it** says who does (whoever reads
+or changes the object's records, or the roles giving the field's permissions; a formula or a
+rollup restricted through what it reads says so) and restricts the field: none, for writing, or for
+reading and writing. See [Restricting a field](access.md#restricting-a-field). **Machine name** renames the field, its column and what
 names it (views and forms included); **Archive** takes it out of the forms and grids,
 its values kept. See [Renaming and archiving](lifecycle.md).
 

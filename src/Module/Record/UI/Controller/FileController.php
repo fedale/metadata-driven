@@ -11,6 +11,7 @@ use App\Module\File\Contract\Dto\ThumbnailSize;
 use App\Module\File\Contract\Exception\FileNotFound;
 use App\Module\File\Contract\FileStorageInterface;
 use App\Module\File\Contract\ThumbnailerInterface;
+use App\Module\Record\Application\FieldAccess;
 use App\Module\Record\Domain\Repository\FileReferences;
 use Symfony\Bundle\FrameworkBundle\Controller\AbstractController;
 use Symfony\Component\HttpFoundation\HeaderUtils;
@@ -22,8 +23,9 @@ use Symfony\Component\Routing\Attribute\Route;
 use Symfony\Component\Routing\Requirement\Requirement;
 
 /**
- * Serves the files of the records to whoever may read a record holding them. A file nobody may
- * read is a 404, the same as an unknown one: its existence is not revealed.
+ * Serves the files of the records to whoever may read a record holding them, through a field
+ * they may read. A file nobody may read is a 404, the same as an unknown one: its existence is
+ * not revealed.
  */
 #[Route('/files/{id}', name: 'file_', requirements: ['id' => Requirement::UUID])]
 final class FileController extends AbstractController
@@ -38,6 +40,7 @@ final class FileController extends AbstractController
         private readonly ThumbnailerInterface $thumbnails,
         private readonly FileReferences $references,
         private readonly AccessCheckerInterface $access,
+        private readonly FieldAccess $fieldAccess,
     ) {
     }
 
@@ -95,9 +98,11 @@ final class FileController extends AbstractController
     private function readable(string $id): StoredFile
     {
         $file = $this->files->find($id);
+        // Through a field the user may read too: a file field restricted for reading restricts
+        // its downloads (docs/internal/field-permissions-plan.md, decision 8).
         $readable = null !== $file && array_any(
-            $this->references->objectsHolding($id),
-            fn (string $object): bool => $this->access->canRecords($object, RecordAction::Read),
+            $this->references->fieldsHolding($id),
+            fn (array $holding): bool => $this->access->canRecords($holding[0]->name, RecordAction::Read) && $this->fieldAccess->canRead($holding[0], $holding[1]),
         );
 
         return $readable ? $file : throw $this->createNotFoundException('File not found.');

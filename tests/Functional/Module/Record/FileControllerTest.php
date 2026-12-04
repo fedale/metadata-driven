@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 namespace App\Tests\Functional\Module\Record;
 
+use App\Module\Access\Contract\FieldAction;
 use App\Module\Access\Contract\Permissions;
 use App\Module\Access\Contract\RecordAction;
 use App\Module\FieldType\Contract\Dto\FileUpload;
@@ -11,6 +12,8 @@ use App\Module\Metadata\Application\Command\CreateFieldCommand;
 use App\Module\Metadata\Application\Command\CreateObjectCommand;
 use App\Module\Metadata\Application\Handler\CreateFieldHandler;
 use App\Module\Metadata\Application\Handler\CreateObjectHandler;
+use App\Module\Metadata\Contract\Dto\FieldRestriction;
+use App\Module\Metadata\Contract\MetadataManagerInterface;
 use App\Module\Record\Contract\Dto\RecordInput;
 use App\Module\Record\Contract\Dto\RecordOutput;
 use App\Module\Record\Contract\RecordManagerInterface;
@@ -118,6 +121,24 @@ final class FileControllerTest extends WebTestCase
         self::assertResponseStatusCodeSame(404);
 
         self::signIn($this->client, 'reader@example.com', [Permissions::record('product', RecordAction::Read)]);
+        $this->client->request('GET', '/files/'.$id);
+        self::assertResponseIsSuccessful();
+    }
+
+    /**
+     * A file field restricted for reading restricts its downloads (decision 8 of
+     * docs/internal/field-permissions-plan.md): the link, known from elsewhere, is a 404 too.
+     */
+    public function testAFileOfAFieldRestrictedForReadingNeedsItsPermission(): void
+    {
+        $id = $this->fileOf($this->product(), 'manual');
+        self::getContainer()->get(MetadataManagerInterface::class)->restrictField('product', 'manual', FieldRestriction::Read);
+
+        self::signIn($this->client, 'reader@example.com', [Permissions::record('product', RecordAction::Read)]);
+        $this->client->request('GET', '/files/'.$id);
+        self::assertResponseStatusCodeSame(404);
+
+        self::signIn($this->client, 'clerk@example.com', [Permissions::record('product', RecordAction::Read), Permissions::field('product', 'manual', FieldAction::Read)]);
         $this->client->request('GET', '/files/'.$id);
         self::assertResponseIsSuccessful();
     }

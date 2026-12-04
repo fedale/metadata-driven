@@ -42,6 +42,19 @@ final class Permissions
     }
 
     /**
+     * The object, the field and the action of a field permission (field.<object>.<field>.<action>),
+     * null for the others.
+     *
+     * @return array{string, string, FieldAction}|null
+     */
+    public static function fieldOf(string $permission): ?array
+    {
+        return 1 === preg_match('/^field\.([a-z][a-z0-9_]*)\.([a-z][a-z0-9_]*)\.(read|write)$/', $permission, $match)
+            ? [$match[1], $match[2], FieldAction::from($match[3])]
+            : null;
+    }
+
+    /**
      * Running a manual workflow: created when a manual version of it is activated.
      */
     public static function workflowRun(string $workflowId): string

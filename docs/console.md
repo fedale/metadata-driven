@@ -14,6 +14,7 @@ symfony console <command> --help        # the same reference, from the command i
 | [`metadata:field:create`](#metadatafieldcreate) | Add a field to an object, and its column |
 | [`metadata:field:settings`](#metadatafieldsettings) | Change some settings of an existing field |
 | [`metadata:field:condition`](#metadatafieldcondition) | Make a field apply only while another field holds some values |
+| [`metadata:field:restrict`](#metadatafieldrestrict) | Restrict a field for writing, or for reading and writing, or lift its restriction |
 | [`metadata:object:label`](#metadataobjectlabel) | Choose the field that names the records of an object |
 | [`metadata:object:search`](#metadataobjectsearch) | Choose how the records of an object are searched |
 | [`metadata:object:unique`](#metadataobjectunique) | Make a set of fields unique together, or no longer |
@@ -272,6 +273,30 @@ symfony console metadata:field:condition account reason --when=active --in=false
 
 Fails when the deciding field cannot decide, holds none of the values, is the field itself, or
 when the condition would chain. No DDL: the column stays.
+
+## `metadata:field:restrict`
+
+Restrict a field beyond its object's rights, or lift its restriction. See [Restricting a
+field](access.md#restricting-a-field).
+
+```
+metadata:field:restrict <object> <field> <restriction>
+```
+
+| Argument | Description |
+|---|---|
+| `object`, `field` | The field |
+| `restriction` | `write` (read by all, written with `field.<object>.<field>.write`), `read` (read and written with `field.<object>.<field>.read` and `.write`), or `none` |
+
+```bash
+symfony console metadata:field:restrict employee salary read
+symfony console metadata:field:restrict order discount write
+symfony console metadata:field:restrict employee salary none
+```
+
+Makes or removes the field's permissions; give them with `rbac:child:add` or on the roles page.
+Fails for a system field, a computed field for writing, a required field without a default, and,
+for reading, a field a label field reads. No DDL.
 
 ## `metadata:object:label`
 

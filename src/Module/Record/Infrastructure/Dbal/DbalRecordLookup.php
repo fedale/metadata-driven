@@ -7,6 +7,7 @@ namespace App\Module\Record\Infrastructure\Dbal;
 use App\Module\Metadata\Contract\Dto\KeyType;
 use App\Module\Metadata\Contract\Dto\ObjectDefinitionDto;
 use App\Module\Metadata\Contract\MetadataRegistryInterface;
+use App\Module\Record\Application\FieldAccess;
 use App\Module\Record\Application\RecordLabels;
 use App\Module\Record\Contract\Dto\RecordLabel;
 use App\Module\Record\Contract\RecordLookupInterface;
@@ -21,6 +22,7 @@ final class DbalRecordLookup implements RecordLookupInterface
         private readonly MetadataRegistryInterface $metadata,
         private readonly RecordTable $table,
         private readonly RecordLabels $labels,
+        private readonly FieldAccess $fieldAccess,
     ) {
     }
 
@@ -34,6 +36,10 @@ final class DbalRecordLookup implements RecordLookupInterface
             // Whitelisted: only a relation field of the object, compared as a key of its target.
             if (!$object->hasField($fieldName) || null === $object->field($fieldName)->relation()) {
                 throw new \InvalidArgumentException(\sprintf('Object "%s" has no relation field "%s" to filter on.', $object->name, $fieldName));
+            }
+            // Which records point at the chosen one is the relation's value.
+            if (!$this->fieldAccess->canRead($object, $object->field($fieldName))) {
+                throw new \InvalidArgumentException(\sprintf('Field "%s" of "%s" cannot be read.', $fieldName, $object->name));
             }
             $keyType = $this->table->targetKeyType($object->field($fieldName)) ?? KeyType::Uuid;
             $id = $keyType->normalize($id);

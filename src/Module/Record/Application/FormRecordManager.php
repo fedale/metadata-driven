@@ -46,6 +46,7 @@ final class FormRecordManager implements FormRecordManagerInterface
         private readonly FieldTypeRegistryInterface $fieldTypes,
         private readonly ValidatorInterface $validator,
         private readonly TransactionRunner $transactions,
+        private readonly FieldAccess $fieldAccess,
     ) {
     }
 
@@ -273,7 +274,9 @@ final class FormRecordManager implements FormRecordManagerInterface
     {
         $definition = $object->field($field);
         $type = $this->fieldTypes->get($definition->type);
-        if ((!$isNew && $type->isWriteOnly()) || !$definition->appliesTo($values)) {
+        // A field the user may not write has no input to give: the record keeps its value, or
+        // a new one takes its default.
+        if ((!$isNew && $type->isWriteOnly()) || !$definition->appliesTo($values) || !$this->fieldAccess->canWrite($object, $definition)) {
             return null;
         }
         if (false === $value) {
