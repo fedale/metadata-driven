@@ -6,8 +6,9 @@ namespace App\Shared\Workspace;
 
 /**
  * The absolute addresses of the workspaces and of the system console, for what is read away from
- * the request: an email. A workspace answers on <slug>.<base host> (the default workspace on the
- * base host itself), the console on <console label>.<base host>.
+ * the request: an email, the workspace switcher. A workspace answers on its own domain once
+ * verified, else on <slug>.<base host> (the default workspace on the base host itself), the
+ * console on <console label>.<base host>.
  */
 interface WorkspaceUrls
 {

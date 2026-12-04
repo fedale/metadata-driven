@@ -15,6 +15,12 @@ use Symfony\Component\HttpFoundation\RequestStack;
  * The scheme and the port come from the request when there is one (the host it came on tells
  * how the installation is reached), from DEFAULT_URI in a command or in the worker: the request
  * is read per call, never kept (the service lives across requests in a worker).
+ *
+ * A workspace with a domain of its own, verified and its TXT record found at the last check, is
+ * linked there, as https://<domain>/ with no port: the request's port is the installation's
+ * (localhost:8000), not the domain's, and the domain answers behind the web server's TLS. While
+ * its record is missing, the links go back to the subdomain, as the redirect does
+ * (HostWorkspaceListener).
  */
 final class HostWorkspaceUrls implements WorkspaceUrls
 {
@@ -35,6 +41,10 @@ final class HostWorkspaceUrls implements WorkspaceUrls
 
     public function ofWorkspace(Workspace $workspace, string $path = '/'): string
     {
+        if (null !== $workspace->domain && !$workspace->domainFailing) {
+            return 'https://'.$workspace->domain.'/'.ltrim($path, '/');
+        }
+
         return $this->url($workspace->slug === $this->default ? $this->baseHost : $workspace->slug.'.'.$this->baseHost, $path);
     }
 

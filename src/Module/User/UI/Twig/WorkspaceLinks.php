@@ -7,15 +7,15 @@ namespace App\Module\User\UI\Twig;
 use App\Module\User\Domain\Repository\MembershipRepository;
 use App\Shared\Workspace\CurrentWorkspace;
 use App\Shared\Workspace\Workspaces;
-use Symfony\Component\DependencyInjection\Attribute\Autowire;
+use App\Shared\Workspace\WorkspaceUrls;
 use Symfony\Component\HttpFoundation\RequestStack;
 use Symfony\Component\Uid\Uuid;
 use Twig\Attribute\AsTwigFunction;
 
 /**
  * The workspaces a user may sign in to, for the workspace switcher of the top bar: each a link to its
- * host, <slug>.<base host>, the default workspace's being the base host itself. Users sign in to
- * each workspace on its own: a session is per host.
+ * address, as WorkspaceUrls builds it (its own domain, or its subdomain). Users sign in to each
+ * workspace on its own: a session is per host.
  */
 final class WorkspaceLinks
 {
@@ -24,10 +24,7 @@ final class WorkspaceLinks
         private readonly Workspaces $workspaces,
         private readonly CurrentWorkspace $current,
         private readonly RequestStack $requests,
-        #[Autowire('%app.workspace.base_host%')]
-        private readonly string $baseHost,
-        #[Autowire('%app.workspace.default%')]
-        private readonly string $default,
+        private readonly WorkspaceUrls $urls,
     ) {
     }
 
@@ -38,13 +35,10 @@ final class WorkspaceLinks
     #[AsTwigFunction('workspace_links')]
     public function links(string $userId): array
     {
-        $request = $this->requests->getCurrentRequest();
         $ids = $this->memberships->workspacesOf(Uuid::fromString($userId));
-        if (null === $request || \count($ids) < 2) {
+        if (null === $this->requests->getCurrentRequest() || \count($ids) < 2) {
             return [];
         }
-        $port = $request->getPort();
-        $port = null === $port || \in_array($port, [80, 443], true) ? '' : ':'.$port;
         $current = $this->current->isSelected() ? $this->current->id() : null;
 
         $links = [];
@@ -53,10 +47,9 @@ final class WorkspaceLinks
             if (null === $workspace || !$workspace->active) {
                 continue;
             }
-            $host = $workspace->slug === $this->default ? $this->baseHost : $workspace->slug.'.'.$this->baseHost;
             $links[] = [
                 'name' => $workspace->name,
-                'url' => \sprintf('%s://%s%s/', $request->getScheme(), $host, $port),
+                'url' => $this->urls->ofWorkspace($workspace),
                 'current' => $workspace->id === $current,
             ];
         }

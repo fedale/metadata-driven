@@ -18,7 +18,14 @@ webhook or a form posted to the old address keeps working (a redirect would turn
 `GET`); and the redirect is a 302, not a 301, and stops while the domain's record is missing
 (within the grace period the domain still answers, the subdomain no longer sends there): it
 carries the links' tokens to a host the installation doesn't control, which a lapsed domain may
-have changed hands, and a browser would keep a 301 after the domain's removal.
+have changed hands, and a browser would keep a 301 after the domain's removal. Merged into
+`main` on 2026-12-03.
+
+Phase 1 (links) done on branch `workspace_domain_links`: `HostWorkspaceUrls::ofWorkspace()`
+returns `https://<domain>/…` for a workspace whose domain is verified and not failing (the
+subdomain while its record is missing, as the redirect); `WorkspaceLinks` goes through
+`WorkspaceUrls`. No migration. The webhooks' addresses are left to the request's host: on the
+domain once the admin is redirected there, and a webhook given on the subdomain keeps working.
 
 ## Goal
 

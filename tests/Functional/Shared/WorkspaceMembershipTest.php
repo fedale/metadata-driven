@@ -7,9 +7,11 @@ namespace App\Tests\Functional\Shared;
 use App\Module\File\Contract\FileStorageInterface;
 use App\Module\User\Contract\UserManagerInterface;
 use App\Module\User\Infrastructure\Security\UserProvider;
+use App\Shared\Infrastructure\Workspace\Domain\WorkspaceDomains;
 use App\Shared\Infrastructure\Workspace\WorkspaceRegistry;
 use App\Shared\Workspace\Workspace;
 use App\Tests\Support\CreatesWorkspaces;
+use App\Tests\Support\FakeDomainVerifier;
 use App\Tests\Support\SignsIn;
 use Symfony\Bundle\FrameworkBundle\KernelBrowser;
 use Symfony\Bundle\FrameworkBundle\Test\WebTestCase;
@@ -186,6 +188,22 @@ final class WorkspaceMembershipTest extends WebTestCase
 
         self::assertSelectorExists('.md-workspaces a[href="http://globex.localhost/"]');
         self::assertSelectorTextContains('.md-workspaces__option--current', 'Default');
+    }
+
+    public function testTheTopBarLinksAWorkspaceWithADomainOfItsOwnThere(): void
+    {
+        self::signIn($this->client, 'anna@example.com');
+        $container = self::getContainer();
+        $globex = self::createWorkspace($container, 'globex', 'Globex');
+        $container->get(UserManagerInterface::class)->addToWorkspace('anna@example.com', $globex->id);
+        $domains = $container->get(WorkspaceDomains::class);
+        $set = $domains->set($globex, 'crm.globex.test');
+        $container->get(FakeDomainVerifier::class)->publish($set->recordName(), $set->token);
+        $domains->verify($globex);
+
+        $this->client->request('GET', '/');
+
+        self::assertSelectorExists('.md-workspaces a[href="https://crm.globex.test/"]');
     }
 
     private function workspace(string $slug): Workspace
