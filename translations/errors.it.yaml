@@ -231,6 +231,7 @@ metadata:
         not_its_own: '"%object%" è l''oggetto o la destinazione: un oggetto di collegamento è un oggetto a sé'
         not_unique_together: 'rendi prima "%source%" e "%target%" di "%object%" univoci insieme (metadata:object:unique %object% %source%,%target%)'
         same_fields: '"throughSource" e "throughTarget" devono essere due campi diversi'
+    label_reads_restricted: 'Il campo "%field%" di "%object%" dà il nome ai record e leggerebbe "%restricted%", riservato in lettura: chiunque legga l''oggetto vede il nome. Scegli un altro campo per il nome, o togli prima la restrizione.'
     many_to_many_field:
         label: 'Il campo "%field%" collega più record (molti-a-molti): non può essere l''etichetta dei record.'
         searched: 'Il campo "%field%" collega più record (molti-a-molti): non si può cercare.'
@@ -557,6 +558,7 @@ record:
     value:
         computed: 'Questo campo è calcolato: non si può scrivere.'
         restricted: 'Non puoi modificare questo campo.'
+        empties_restricted: 'Questa modifica svuoterebbe un campo che non puoi modificare.'
         checked: 'La casella deve essere spuntata.'
         conflict: 'Il record è in conflitto con uno esistente: riprova.'
         foreign_file: 'Uno dei file non è un file di questo record.'

@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 namespace App\Tests\Unit\Module\Metadata\Infrastructure;
 
+use App\Module\Metadata\Application\FieldReach;
 use App\Module\Metadata\Application\Registry\FormSnapshotLoader;
 use App\Module\Metadata\Application\Registry\MetadataSnapshotLoader;
 use App\Module\Metadata\Contract\FieldTypeCatalogInterface;
@@ -46,7 +47,7 @@ final class CachedMetadataRegistryTest extends TestCase
         $objects = $this->createMock(ObjectDefinitionRepository::class);
         $objects->expects(self::never())->method('findAll');
         $registry = new CachedMetadataRegistry(
-            new MetadataSnapshotLoader($objects, $this->catalog(['display' => 'checkbox'])),
+            new MetadataSnapshotLoader($objects, $this->catalog(['display' => 'checkbox']), new FieldReach()),
             new FormSnapshotLoader($this->noForms()),
             $pool,
             $this->createStub(Connection::class),
@@ -99,7 +100,7 @@ final class CachedMetadataRegistryTest extends TestCase
         $catalog = $this->catalog($booleanDefaults);
 
         return new CachedMetadataRegistry(
-            new MetadataSnapshotLoader($objects, $catalog),
+            new MetadataSnapshotLoader($objects, $catalog, new FieldReach()),
             new FormSnapshotLoader($this->noForms()),
             $pool,
             $this->createStub(Connection::class),

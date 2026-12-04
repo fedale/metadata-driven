@@ -187,6 +187,82 @@ final class FieldRestrictionTest extends KernelTestCase
         self::assertEquals(9000, $this->employee('Ada')->get('salary'));
     }
 
+    public function testALabelNeverReadsARestrictedFieldThroughAFormulaOrARollup(): void
+    {
+        $this->metadata()->restrictField('employee', 'salary', FieldRestriction::Read);
+
+        self::assertSame('Field "yearly" of "employee" names the records and would read "employee.salary", which is restricted for reading: everyone reading the object sees the label. Choose another label field, or lift the restriction first.', $this->refusal(fn () => $this->metadata()->configureLabel('employee', 'yearly')));
+        // A rollup reads the fields of another object.
+        self::assertSame('Field "payroll" of "department" names the records and would read "employee.salary", which is restricted for reading: everyone reading the object sees the label. Choose another label field, or lift the restriction first.', $this->refusal(fn () => $this->metadata()->configureLabel('department', 'payroll')));
+
+        // The other way round: the label first, then the restriction, of another object too.
+        $this->metadata()->restrictField('employee', 'salary', null);
+        $this->metadata()->configureLabel('department', 'payroll');
+        self::assertSame('Field "salary" cannot be restricted: it names the records of "department" wherever a relation points at them: choose another label field first.', $this->refusal(fn () => $this->metadata()->restrictField('employee', 'salary', FieldRestriction::Read)));
+
+        // Or a formula used as the label changed to read the restricted field.
+        $this->metadata()->configureLabel('department', 'name');
+        $this->metadata()->restrictField('employee', 'salary', FieldRestriction::Read);
+        $this->metadata()->createField('employee', 'grade', 'formula', 'Grade', settings: ['expression' => '1', 'returns' => 'number']);
+        $this->metadata()->configureLabel('employee', 'grade');
+        self::assertSame('Field "grade" of "employee" names the records and would read "employee.salary", which is restricted for reading: everyone reading the object sees the label. Choose another label field, or lift the restriction first.', $this->refusal(fn () => $this->metadata()->configureFieldSettings('employee', 'grade', ['expression' => '{salary} / 1000'])));
+
+        // A label that read it already blocks no unrelated change.
+        $this->metadata()->restrictField('employee', 'active', FieldRestriction::Write);
+        self::assertSame(FieldRestriction::Write, $this->registry()->getObject('employee')->field('active')->restriction);
+    }
+
+    public function testAConditionEmptiesNoFieldTheUserMayNotWrite(): void
+    {
+        $this->metadata()->createField('employee', 'contractor', 'boolean', 'Contractor', required: true, settings: ['default' => false]);
+        $this->metadata()->createField('employee', 'rate', 'number', 'Hourly rate');
+        $this->metadata()->configureFieldCondition('employee', 'rate', 'contractor', ['true']);
+        $carla = $this->records()->create(new RecordInput('employee', ['name' => 'Carla', 'contractor' => true, 'rate' => 50]));
+        $this->metadata()->restrictField('employee', 'rate', FieldRestriction::Write);
+        $this->signInWith([...self::READER, 'record.employee.update']);
+
+        // No longer a contractor, the rate would go: an indirect write of it.
+        $error = ['contractor' => ['This change would empty a field you may not change.']];
+        self::assertSame($error, $this->writeErrors(fn () => $this->records()->update($carla->id, new RecordInput('employee', ['contractor' => false]))));
+        self::assertSame($error, $this->translated($this->records()->check(new RecordInput('employee', ['contractor' => false]), $carla->id)));
+        self::assertEquals(50, $this->employee('Carla')->get('rate'));
+        // A field that did not apply holds nothing to lose; the other fields are written.
+        $ada = $this->employee('Ada');
+        $this->records()->update($ada->id, new RecordInput('employee', ['contractor' => true]));
+        $this->records()->update($ada->id, new RecordInput('employee', ['name' => 'Ada L.']));
+        self::assertTrue($this->employee('Ada L.')->get('contractor'));
+
+        $this->rbac()->assign('bruno@example.com', Permissions::field('employee', 'rate', FieldAction::Write));
+        $this->records()->update($carla->id, new RecordInput('employee', ['contractor' => false]));
+        self::assertNull($this->employee('Carla')->get('rate'));
+    }
+
+    public function testACheckTellsNothingButTheRefusalOfAnUnwritableField(): void
+    {
+        $this->metadata()->createField('employee', 'badge', 'text', 'Badge', unique: true);
+        $this->records()->create(new RecordInput('employee', ['name' => 'Carla', 'badge' => 'B-1']));
+        $this->metadata()->restrictField('employee', 'badge', FieldRestriction::Read);
+        $this->signInWith([...self::READER, 'record.employee.create']);
+
+        // Validated, "This value is already used." would tell that B-1 is a badge.
+        self::assertSame(['badge' => ['You may not change this field.']], $this->translated($this->records()->check(new RecordInput('employee', ['name' => 'Dario', 'badge' => 'B-1']))));
+    }
+
+    public function testWhichRecordsPointAtATargetIsTheValueOfTheRelation(): void
+    {
+        $this->metadata()->restrictField('employee', 'department', FieldRestriction::Read);
+        $finder = self::getContainer()->get(RecordFinderInterface::class);
+        $salesId = $finder->findBy('department', 'name', 'Sales')->id ?? self::fail('No Sales.');
+        $this->signInWith(self::READER);
+
+        $this->assertGridRefused(fn () => $finder->findReferencing('employee', 'department', $salesId));
+        self::assertSame([], array_map(static fn ($group): string => $group->objectName.'.'.$group->fieldName, $finder->referencing('department', $salesId)));
+
+        $this->rbac()->assign('bruno@example.com', Permissions::field('employee', 'department', FieldAction::Read));
+        self::assertCount(2, $finder->findReferencing('employee', 'department', $salesId));
+        self::assertSame(['employee.department'], array_map(static fn ($group): string => $group->objectName.'.'.$group->fieldName, $finder->referencing('department', $salesId)));
+    }
+
     public function testTheDefaultLabelIsNeverARestrictedField(): void
     {
         $this->metadata()->createObject('note', 'Note', 'Notes');

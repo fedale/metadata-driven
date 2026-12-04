@@ -5,6 +5,7 @@ declare(strict_types=1);
 namespace App\Module\Metadata\Application\Handler;
 
 use App\Module\Metadata\Application\Command\ConfigureObjectLabelCommand;
+use App\Module\Metadata\Application\RestrictedLabels;
 use App\Module\Metadata\Contract\Event\MetadataChanged;
 use App\Module\Metadata\Contract\Exception\ObjectDefinitionNotFound;
 use App\Module\Metadata\Contract\FieldTypeCatalogInterface;
@@ -24,6 +25,7 @@ final class ConfigureObjectLabelHandler
         private readonly FieldTypeCatalogInterface $fieldTypes,
         private readonly EventDispatcherInterface $events,
         private readonly TransactionRunner $transactions,
+        private readonly RestrictedLabels $labels,
     ) {
     }
 
@@ -42,6 +44,12 @@ final class ConfigureObjectLabelHandler
             }
             if (null !== $field && $object->hasField($field) && !$this->fieldTypes->isSortable($type = $object->getField($field)->getType())) {
                 throw InvalidMetadataDefinition::noTextValue($field, $type, FieldUse::Label);
+            }
+            // A formula or a rollup reading a field restricted for reading, of this object or of
+            // another one, is no label either: the domain sees the field itself only.
+            $restricted = null === $field || !$object->hasField($field) ? null : $this->labels->newlyRestricted([$command->objectName => $field]);
+            if (null !== $restricted && $restricted['restricted'] !== $command->objectName.'.'.$field) {
+                throw InvalidMetadataDefinition::labelReadsRestricted($command->objectName, $field, $restricted['restricted']);
             }
             $object->useAsLabel($field);
             $this->objects->save($object);

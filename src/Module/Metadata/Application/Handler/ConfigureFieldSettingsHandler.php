@@ -7,6 +7,7 @@ namespace App\Module\Metadata\Application\Handler;
 use App\Module\Metadata\Application\Command\ConfigureFieldSettingsCommand;
 use App\Module\Metadata\Application\ComputedFields;
 use App\Module\Metadata\Application\Relation\RelationDependencyChecker;
+use App\Module\Metadata\Application\RestrictedLabels;
 use App\Module\Metadata\Contract\Dto\RelationSettings;
 use App\Module\Metadata\Contract\Event\ComputedFieldChanged;
 use App\Module\Metadata\Contract\Event\MetadataChanged;
@@ -37,6 +38,7 @@ final class ConfigureFieldSettingsHandler
         private readonly EventDispatcherInterface $events,
         private readonly TransactionRunner $transactions,
         private readonly ComputedFields $computed,
+        private readonly RestrictedLabels $labels,
     ) {
     }
 
@@ -65,6 +67,15 @@ final class ConfigureFieldSettingsHandler
             // write it must get a value for it (RestrictFieldHandler).
             if (null !== $field->getRestriction() && $field->isRequired() && !$this->fieldTypes->isComputed($type) && null === $this->fieldTypes->defaultValue($type, $settings)) {
                 throw InvalidMetadataDefinition::invalidRestriction($command->fieldName, new Message('metadata.restriction.default_removed', 'it is required and restricted: whoever may create records but not write it takes its default. Lift the restriction before taking the default away'));
+            }
+
+            // A formula or a rollup naming records must not start reading a field restricted for
+            // reading.
+            if ($this->fieldTypes->isComputed($type)) {
+                $restricted = $this->labels->newlyRestricted(settings: [$command->objectName.'.'.$command->fieldName => $settings]);
+                if (null !== $restricted) {
+                    throw InvalidMetadataDefinition::labelReadsRestricted($restricted['object'], $restricted['label'], $restricted['restricted']);
+                }
             }
 
             $object->changeFieldSettings($command->fieldName, $settings);
