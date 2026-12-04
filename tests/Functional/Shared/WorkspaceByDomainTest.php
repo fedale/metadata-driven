@@ -4,8 +4,8 @@ declare(strict_types=1);
 
 namespace App\Tests\Functional\Shared;
 
-use App\Shared\Infrastructure\Workspace\Domain\WorkspaceDomains;
 use App\Shared\Workspace\Workspace;
+use App\Shared\Workspace\WorkspaceDomains;
 use App\Tests\Support\CreatesWorkspaces;
 use App\Tests\Support\FakeDomainVerifier;
 use Doctrine\DBAL\Connection;

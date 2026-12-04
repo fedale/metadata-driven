@@ -4,10 +4,10 @@ declare(strict_types=1);
 
 namespace App\Shared\Infrastructure\Workspace\Console;
 
-use App\Shared\Infrastructure\Workspace\Domain\InvalidDomain;
-use App\Shared\Infrastructure\Workspace\Domain\WorkspaceDomains;
 use App\Shared\Infrastructure\Workspace\WorkspaceRegistry;
 use App\Shared\SystemLog\SystemCommand;
+use App\Shared\Workspace\InvalidWorkspaceDomain;
+use App\Shared\Workspace\WorkspaceDomains;
 use Symfony\Component\Console\Attribute\Argument;
 use Symfony\Component\Console\Attribute\AsCommand;
 use Symfony\Component\Console\Command\Command;
@@ -40,7 +40,7 @@ final class SetWorkspaceDomainConsoleCommand
         }
         try {
             $set = $this->domains->set($workspace, $domain);
-        } catch (InvalidDomain $e) {
+        } catch (InvalidWorkspaceDomain $e) {
             $io->error($e->getMessage());
 
             return Command::INVALID;

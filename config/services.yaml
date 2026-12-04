@@ -191,8 +191,8 @@ when@test:
         App\Tests\Support\FakeDomainVerifier:
             public: true
         App\Shared\Infrastructure\Workspace\Domain\DomainVerifier: '@App\Tests\Support\FakeDomainVerifier'
-        App\Shared\Infrastructure\Workspace\Domain\WorkspaceDomains:
-            autowire: true
+        App\Shared\Workspace\WorkspaceDomains:
+            alias: App\Shared\Infrastructure\Workspace\Domain\DbalWorkspaceDomains
             public: true
         # Used by no service yet (workspace:create will): kept for the tests creating workspaces.
         App\Shared\Infrastructure\Workspace\WorkspaceProvisioner:

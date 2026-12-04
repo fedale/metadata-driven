@@ -4,10 +4,10 @@ declare(strict_types=1);
 
 namespace App\Shared\Infrastructure\Workspace\Console;
 
-use App\Shared\Infrastructure\Workspace\Domain\DomainState;
-use App\Shared\Infrastructure\Workspace\Domain\WorkspaceDomains;
 use App\Shared\Infrastructure\Workspace\WorkspaceRegistry;
 use App\Shared\SystemLog\SystemCommand;
+use App\Shared\Workspace\WorkspaceDomains;
+use App\Shared\Workspace\WorkspaceDomainState;
 use Psr\Clock\ClockInterface;
 use Symfony\Component\Console\Attribute\Argument;
 use Symfony\Component\Console\Attribute\AsCommand;
@@ -44,7 +44,7 @@ final class VerifyWorkspaceDomainConsoleCommand
 
             return Command::FAILURE;
         }
-        if (DomainState::Verified === $domain->state($this->clock->now())) {
+        if (WorkspaceDomainState::Verified === $domain->state($this->clock->now())) {
             $io->success(\sprintf('Domain "%s" verified: workspace "%s" answers there.', $domain->domain, $slug));
 
             return Command::SUCCESS;

@@ -4,9 +4,9 @@ declare(strict_types=1);
 
 namespace App\Shared\Infrastructure\Workspace\Console;
 
-use App\Shared\Infrastructure\Workspace\Domain\DomainState;
-use App\Shared\Infrastructure\Workspace\Domain\WorkspaceDomains;
 use App\Shared\Infrastructure\Workspace\WorkspaceRegistry;
+use App\Shared\Workspace\WorkspaceDomains;
+use App\Shared\Workspace\WorkspaceDomainState;
 use Psr\Clock\ClockInterface;
 use Symfony\Component\Console\Attribute\AsCommand;
 use Symfony\Component\Console\Command\Command;
@@ -47,6 +47,6 @@ final class CheckWorkspaceDomainsConsoleCommand
         }
         $io->table(['Workspace', 'Domain', 'State', 'Failing since'], $rows);
 
-        return \in_array(DomainState::Lapsed->value, array_column($rows, 2), true) ? Command::FAILURE : Command::SUCCESS;
+        return \in_array(WorkspaceDomainState::Lapsed->value, array_column($rows, 2), true) ? Command::FAILURE : Command::SUCCESS;
     }
 }

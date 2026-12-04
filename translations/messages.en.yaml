@@ -82,6 +82,36 @@ console:
     activate_confirm: '%name% will sign in again wherever they are a member. Activate the account?'
     account_deactivated: 'The account of %name% is deactivated, in every workspace: its sessions are over.'
     account_activated: 'The account of %name% is active again.'
+    domain:
+        title: Domain of its own
+        intro: 'Besides %url%, the workspace can answer on a domain of its own. Whoever controls the domain proves it with a TXT record; once it is found, the workspace answers there and its links lead there.'
+        domain: Domain
+        change: 'Another domain'
+        set: Set the domain
+        set_help: 'A name such as crm.example.com: not under this installation''s own domain, nor an IP address.'
+        set_done: 'Domain %domain% set: publish its TXT record, then verify it.'
+        invalid: '%domain% can''t be this workspace''s domain: it is no domain name, the installation''s own, or another workspace''s.'
+        state: State
+        state_pending: 'Waiting for its record'
+        state_verified: Verified
+        state_failing: 'Record missing'
+        state_lapsed: 'No longer answers'
+        failing_since: 'since %date%'
+        last_checked: Last checked
+        never: never
+        record_intro: 'Publish this TXT record in the domain''s DNS, and point the domain at this server:'
+        record_name: Name
+        record_value: Value
+        verify: Verify now
+        verified: 'Domain %domain% verified: the workspace answers there.'
+        not_found: 'No TXT record %record% with the value above was found. DNS changes can take a while to spread: try again later.'
+        remove: Remove the domain
+        remove_confirm: 'The workspace will no longer answer on %domain%, and its address goes back to its subdomain. Remove it?'
+        removed: 'Workspace %slug% has no domain of its own any more.'
+domain:
+    failing:
+        title: 'The TXT record of %domain% is missing'
+        text: 'The record %record% with the value %token% was not found. Publish it again within %days% days: past that, the workspace no longer answers on %domain%, only on its subdomain.'
 account:
     title: My account
     sections: 'Account sections'

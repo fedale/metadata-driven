@@ -26,6 +26,18 @@ returns `https://<domain>/…` for a workspace whose domain is verified and not 
 subdomain while its record is missing, as the redirect); `WorkspaceLinks` goes through
 `WorkspaceUrls`. No migration. The webhooks' addresses are left to the request's host: on the
 domain once the admin is redirected there, and a webhook given on the subdomain keeps working.
+Merged into `main` on 2026-12-04.
+
+Phase 2 (the console and TLS) done on branch `workspace_domain_console`: the port moved to
+`App\Shared\Workspace` (`WorkspaceDomains`, `WorkspaceDomain`, `WorkspaceDomainState`,
+`InvalidWorkspaceDomain`; `DbalWorkspaceDomains` implements it), so the console's UI reaches it;
+the **Domain of its own** section of a workspace's console page (`ConsoleDomainController`,
+`workspace.domain_set|verified|removed` in the log, refusals with their reason); the ask endpoint
+(`DomainAllowedListener`, priority 41, above the workspace's resolution and the firewall) and the
+Caddy example; the notice: `WorkspaceDomainFailing`, raised by `verify()` once when a verified
+domain's record goes missing, notified to the workspace's super admins by `DomainFailingNotice`
+(Admin Application, now allowed `NotificationContract`). One departure: the daily check is run by
+cron, as the `*:gc` commands, not by the Scheduler. No migration. The plan is complete.
 
 ## Goal
 

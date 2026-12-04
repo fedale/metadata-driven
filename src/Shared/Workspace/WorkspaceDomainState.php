@@ -2,9 +2,9 @@
 
 declare(strict_types=1);
 
-namespace App\Shared\Infrastructure\Workspace\Domain;
+namespace App\Shared\Workspace;
 
-enum DomainState: string
+enum WorkspaceDomainState: string
 {
     /** Set, its TXT record never found yet: it doesn't answer. */
     case Pending = 'pending';
