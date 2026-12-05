@@ -17,6 +17,7 @@ use Fedale\GridviewBundle\Column\Config\SelectColumn;
 use Fedale\GridviewBundle\Column\Config\TextColumn;
 use Fedale\GridviewBundle\Contract\SearchModelInterface;
 use Fedale\GridviewBundle\Grid\GridviewBuilderFactory;
+use Fedale\GridviewBundle\Sort\Sort;
 use Symfony\Bundle\FrameworkBundle\Controller\AbstractController;
 use Symfony\Component\DependencyInjection\Attribute\Target;
 use Symfony\Component\HttpFoundation\Response;
@@ -80,7 +81,7 @@ final class RecordActivityAdminController extends AbstractController
                 'model' => 'record_activity',
                 'identifier' => 'id',
                 'pagination' => ['defaultPageSize' => 50],
-                'sort' => ['default' => ['at' => SORT_DESC]],
+                'sort' => ['default' => ['at' => Sort::DESC]],
             ])
             ->setColumns([
                 DatetimeColumn::new('at')->label($this->translator->trans('record.history.admin.at'))
