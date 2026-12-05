@@ -13,6 +13,7 @@ use App\Module\Metadata\Contract\Dto\ViewKind;
 use App\Module\Metadata\Contract\Exception\FieldDefinitionNotFound;
 use App\Module\Metadata\Contract\Exception\ObjectDefinitionNotFound;
 use App\Module\Metadata\Contract\MetadataRegistryInterface;
+use App\Module\Record\Application\Activity\RecordHistory;
 use App\Module\Record\Application\CascadeTargets;
 use App\Module\Record\Application\Grid\RecordGridSourceInterface;
 use App\Module\Record\Contract\Dto\RecordInput;
@@ -241,6 +242,26 @@ final class RecordController extends AbstractController
             'can_delete' => $this->access->canRecords($definition->name, RecordAction::Delete),
             'actions' => array_merge(...array_map(static fn (RecordActionsInterface $actions): array => $actions->actionsFor($definition->name, $id), [...$this->actions])),
             'transitions' => $this->transitions->available($definition->name, $record),
+        ]);
+    }
+
+    /**
+     * A page of the record's history, newest first: the record's page loads the first one in a
+     * frame, each page the next one in a frame of its own ("Older changes"); without
+     * JavaScript, a page of its own.
+     */
+    #[Route('/{id}/history', name: 'history', requirements: ['id' => KeyType::ROUTE_REQUIREMENT], methods: ['GET'])]
+    public function history(string $object, string $id, Request $request, RecordHistory $history): Response
+    {
+        $definition = $this->objectFor($object, RecordAction::Read);
+        $record = $this->recordOr404($definition, $id);
+        $offset = max(0, $request->query->getInt('offset'));
+
+        return $this->render('record/history.html.twig', [
+            'object' => $definition,
+            'record' => $record,
+            'offset' => $offset,
+            'page' => $history->page($definition, $record->id, $offset),
         ]);
     }
 

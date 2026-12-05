@@ -948,9 +948,7 @@ Run it on a schedule, for every workspace:
 ## `record-activity:gc`
 
 Delete the lines of the records' activity older than `app.record_activity.keep_days` (365 by
-default). Every write of a record (a create, an update with the fields it changed, a delete)
-adds a line, with who made it and through what, in the transaction of the write. For the
-command's workspace.
+default): the [history](history.md) of the records. For the command's workspace.
 
 ```
 record-activity:gc [--days=DAYS]

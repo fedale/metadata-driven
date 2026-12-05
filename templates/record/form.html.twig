@@ -56,6 +56,16 @@
             </section>
         {% endfor %}
 
+        {% if record %}
+            <section class="md-card md-history-card">
+                <h2 class="md-card__title">{{ 'record.history.title'|trans }}</h2>
+                {# Loaded once the panel shows; without JavaScript, the link opens the history. #}
+                <turbo-frame id="record-history-0" src="{{ path('record_history', {object: object.name, id: record.id}) }}" loading="lazy">
+                    <a href="{{ path('record_history', {object: object.name, id: record.id}) }}">{{ 'record.history.open'|trans }}</a>
+                </turbo-frame>
+            </section>
+        {% endif %}
+
         {% if delete_form is defined and can_delete|default(false) %}
             {{ form_start(delete_form, {attr: {class: 'md-delete-form', 'data-turbo-confirm': 'record.delete_confirm'|trans({'%object%': object.labelSingular|lower})}}) }}
                 <button type="submit" class="gv-btn gv-btn-danger">{{ 'record.delete'|trans }}</button>
