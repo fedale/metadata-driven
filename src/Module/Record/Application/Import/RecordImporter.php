@@ -10,8 +10,11 @@ use App\Module\Metadata\Contract\Dto\FieldDefinitionDto;
 use App\Module\Metadata\Contract\Dto\ObjectDefinitionDto;
 use App\Module\Metadata\Contract\Exception\MetadataException;
 use App\Module\Metadata\Contract\MetadataRegistryInterface;
+use App\Module\Record\Contract\Dto\RecordActivityPath;
+use App\Module\Record\Contract\Dto\RecordActivitySource;
 use App\Module\Record\Contract\Dto\RecordInput;
 use App\Module\Record\Contract\Exception\RecordValidationFailed;
+use App\Module\Record\Contract\RecordActivityScopeInterface;
 use App\Module\Record\Contract\RecordManagerInterface;
 use App\Module\Record\Domain\Exception\ImportRefused;
 use App\Module\Record\Domain\Repository\RecordStore;
@@ -42,6 +45,7 @@ final class RecordImporter
         private readonly RecordStore $store,
         private readonly TransactionRunner $transactions,
         private readonly IsoCodesInterface $isoCodes,
+        private readonly RecordActivityScopeInterface $activity,
     ) {
     }
 
@@ -62,7 +66,7 @@ final class RecordImporter
             throw new ImportRefused([$e->text]);
         }
 
-        return $this->importRows($objectName, $rows, $key, $matches, $dryRun, \dirname($file));
+        return $this->importRows($objectName, $rows, $key, $matches, $dryRun, \dirname($file), new RecordActivitySource(RecordActivityPath::Import, null, basename($file)));
     }
 
     /**
@@ -71,11 +75,12 @@ final class RecordImporter
      * @param list<array{line: int, values: array<string, string|null>}> $rows           each with its line in the file, for the reasons
      * @param array<string, string>                                      $matches        relation field => the unique field of its target its cells hold
      * @param string|null                                                $filesDirectory where the paths of file cells lead; null: no file column
+     * @param RecordActivitySource|null                                  $source         the import, for the records' activity: its file
      *
      * @throws ImportRefused     nothing was written
      * @throws MetadataException the object does not exist
      */
-    public function importRows(string $objectName, array $rows, ?string $key = null, array $matches = [], bool $dryRun = false, ?string $filesDirectory = null): ImportReport
+    public function importRows(string $objectName, array $rows, ?string $key = null, array $matches = [], bool $dryRun = false, ?string $filesDirectory = null, ?RecordActivitySource $source = null): ImportReport
     {
         $plan = $this->prepare($objectName, array_map(strval(...), array_keys($rows[0]['values'] ?? [])), $key, $matches, $filesDirectory);
         $reasons = [...$plan->problems, ...$this->keyProblems($plan, $rows)];
@@ -83,7 +88,7 @@ final class RecordImporter
             throw new ImportRefused($reasons);
         }
 
-        $batch = $this->importBatch($plan, $rows, $dryRun);
+        $batch = $this->importBatch($plan, $rows, $dryRun, null, $source);
         if ([] !== $batch->reasons) {
             throw new ImportRefused($batch->reasons);
         }
@@ -156,10 +161,12 @@ final class RecordImporter
      * reasons in the result, nothing written). $beforeCommit runs inside the transaction, only
      * when it commits: what it writes is kept with the rows, or not at all.
      *
+     * The records' activity names the import ($source: its job, its file), or an import alone.
+     *
      * @param list<array{line: int, values: array<string, string|null>}> $rows
      * @param (callable(ImportBatch): void)|null                         $beforeCommit
      */
-    public function importBatch(ImportPlan $plan, array $rows, bool $dryRun = false, ?callable $beforeCommit = null): ImportBatch
+    public function importBatch(ImportPlan $plan, array $rows, bool $dryRun = false, ?callable $beforeCommit = null, ?RecordActivitySource $source = null): ImportBatch
     {
         $object = $plan->object;
         $keyField = $plan->keyField;
@@ -171,7 +178,7 @@ final class RecordImporter
         $filesDirectory = $plan->filesDirectory;
 
         try {
-            return $this->transactions->run(function () use ($object, $rows, $keyField, $existing, $references, $filesDirectory, $dryRun, $beforeCommit): ImportBatch {
+            return $this->activity->within($source ?? new RecordActivitySource(RecordActivityPath::Import), fn (): ImportBatch => $this->transactions->run(function () use ($object, $rows, $keyField, $existing, $references, $filesDirectory, $dryRun, $beforeCommit): ImportBatch {
                 $created = 0;
                 $updated = 0;
                 $reasons = [];
@@ -206,7 +213,7 @@ final class RecordImporter
                 }
 
                 return $batch;
-            });
+            }));
         } catch (ImportRolledBack $rolledBack) {
             return $rolledBack->batch;
         }

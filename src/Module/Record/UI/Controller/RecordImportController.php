@@ -12,6 +12,8 @@ use App\Module\Metadata\Contract\MetadataRegistryInterface;
 use App\Module\Record\Application\Import\BackgroundImports;
 use App\Module\Record\Application\Import\ImportReport;
 use App\Module\Record\Application\Import\RecordImporter;
+use App\Module\Record\Contract\Dto\RecordActivityPath;
+use App\Module\Record\Contract\Dto\RecordActivitySource;
 use App\Module\Record\Domain\Exception\ImportRefused;
 use App\Module\Record\UI\Import\ImportColumns;
 use App\Module\Record\UI\Import\ImportDraft;
@@ -277,7 +279,7 @@ final class RecordImportController extends AbstractController
         // Only the relations the file fills: a match on a field left out means nothing.
         $matches = array_intersect_key($draft->matches, array_flip(array_filter($draft->mapping)));
 
-        return $this->importer->importRows($draft->object, ImportColumns::rename($this->read($draft), $draft->mapping), $draft->key, $matches, $dryRun);
+        return $this->importer->importRows($draft->object, ImportColumns::rename($this->read($draft), $draft->mapping), $draft->key, $matches, $dryRun, source: new RecordActivitySource(RecordActivityPath::Import, null, $draft->originalName));
     }
 
     /**

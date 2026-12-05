@@ -1,7 +1,7 @@
 # Plan: the audit timeline of records
 
 Status: **approved** on 2026-12-05, every decision on its recommended option (the first one);
-phase 0 merged into `main` on 2026-12-05. The table is `core.record_activity` (the user's name), the code's names
+phase 0 merged into `main` on 2026-12-05, phase 1 merged the same day. The table is `core.record_activity` (the user's name), the code's names
 follow it: `RecordActivity*`, `app.record_activity.keep_days`, `record-activity:gc`.
 
 ## Goal
@@ -171,6 +171,23 @@ No other foreign key: a record, an object, a field or a user deleted leaves its 
 - The transitions taken (their name, next to the status's change).
 - An object purged (`metadata:purge`) takes its lines with it.
 - **Tests**: each path's line.
+
+As built: `RecordActivityScopeInterface::within(RecordActivitySource, ...)` (Record contract)
+names the path of an operation's writes; the innermost source wins, and one naming no actor
+takes the outer one's.
+
+| Path | `path_ref` | `path_label` | `actor` |
+|---|---|---|---|
+| workflow | the run's id | the workflow's name, `Name (ROLE_X)` for an `act_as` step | whoever triggered it |
+| import | the background job's id (none for one in the page or the console) | the file's name | whoever imports |
+| package | the package's name | `acme/shop 1.0.0` | whoever installs or upgrades |
+| command | — | the command's name (a console listener) | — |
+| cascade | `<object>:<id>` of the record deleted | its label before the delete | the delete's |
+| form, system | — | — | the user signed in; none |
+
+A cascade's records: a relation emptied (`set_null`) is an update from the deleted id to
+nothing; a link removed, an update removing it; a record deleted with it (`cascade`), a delete.
+A transition adds `"transition": "<name>"` to the status field's entry.
 
 ### Phase 2: the record's History
 

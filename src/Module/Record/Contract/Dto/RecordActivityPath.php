@@ -2,7 +2,7 @@
 
 declare(strict_types=1);
 
-namespace App\Module\Record\Domain\Activity;
+namespace App\Module\Record\Contract\Dto;
 
 /**
  * Through what a record was written (docs/internal/audit-timeline-plan.md, decision 5).

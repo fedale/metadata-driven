@@ -25,4 +25,9 @@ interface RecordActivityLog
      * Deletes the lines written before $before; how many.
      */
     public function deleteOlderThan(\DateTimeImmutable $before): int;
+
+    /**
+     * Deletes the lines of an object's records; how many.
+     */
+    public function deleteForObject(string $objectId): int;
 }
