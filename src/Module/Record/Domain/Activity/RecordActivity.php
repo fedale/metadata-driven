@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 namespace App\Module\Record\Domain\Activity;
 
+use App\Module\Record\Contract\Dto\RecordActivityPath;
 use App\Module\Record\Contract\Event\RecordWriteAction;
 
 /**

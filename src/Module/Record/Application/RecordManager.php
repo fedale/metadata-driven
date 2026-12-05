@@ -5,6 +5,7 @@ declare(strict_types=1);
 namespace App\Module\Record\Application;
 
 use App\Module\FieldType\Contract\FieldTypeRegistryInterface;
+use App\Module\Metadata\Contract\Dto\FieldDefinitionDto;
 use App\Module\Metadata\Contract\Dto\FileListSettings;
 use App\Module\Metadata\Contract\Dto\KeyType;
 use App\Module\Metadata\Contract\Dto\ManyToManyOnDelete;
@@ -13,8 +14,11 @@ use App\Module\Metadata\Contract\Dto\ObjectDefinitionDto;
 use App\Module\Metadata\Contract\Dto\OnDelete;
 use App\Module\Metadata\Contract\MetadataRegistryInterface;
 use App\Module\Record\Application\Activity\RecordActivityRecorder;
+use App\Module\Record\Application\Activity\RecordActivityScope;
 use App\Module\Record\Application\State\StateGuard;
 use App\Module\Record\Application\State\TransitionContext;
+use App\Module\Record\Contract\Dto\RecordActivityPath;
+use App\Module\Record\Contract\Dto\RecordActivitySource;
 use App\Module\Record\Contract\Dto\RecordFilter;
 use App\Module\Record\Contract\Dto\RecordInput;
 use App\Module\Record\Contract\Dto\RecordLabel;
@@ -73,6 +77,7 @@ final class RecordManager implements RecordManagerInterface, RecordFinderInterfa
         private readonly RecordEventScopeInterface $scope,
         private readonly FieldAccess $fields,
         private readonly RecordActivityRecorder $activity,
+        private readonly RecordActivityScope $activitySources,
     ) {
     }
 
@@ -766,6 +771,11 @@ final class RecordManager implements RecordManagerInterface, RecordFinderInterfa
 
         $current = $this->store->find($object, $id) ?? throw RecordNotFound::withId($object->name, $id);
         $current = $this->withRows($object, $current);
+        // What the delete changes elsewhere is its activity's "cascade", named by the record, as
+        // labelled before it goes.
+        $cascades = [] !== array_filter($references, static fn ($reference): bool => OnDelete::Restrict !== $reference->settings->onDelete)
+            || [] !== array_filter($links, static fn ($link): bool => ManyToManyOnDelete::Unlink === $link->settings->onDelete);
+        $cascade = $cascades ? new RecordActivitySource(RecordActivityPath::Cascade, $object->name.':'.$id, $this->lookup->labels($object->name, [$id])[$id] ?? null) : null;
         $this->beforeWrite($object, RecordWriteAction::Delete, $id, new RecordInput($object->name, []), $current);
         if (!$this->store->softDelete($object, $id, $now)) {
             throw RecordNotFound::withId($object->name, $id);
@@ -773,22 +783,41 @@ final class RecordManager implements RecordManagerInterface, RecordFinderInterfa
         $this->activity->deleted($object, $id);
         $this->afterWrite($object, RecordWriteAction::Delete, $current, null);
 
-        foreach ($references as $reference) {
-            match ($reference->settings->onDelete) {
-                OnDelete::SetNull => $this->store->clearReferences($reference->object, $reference->field, $id, $now),
-                OnDelete::Cascade => array_map(
-                    fn (string $referencingId) => $this->deleteWithRules($reference->object, $referencingId, $now, $visited),
-                    $this->store->referencingIds($reference->object, $reference->field, $id),
-                ),
-                OnDelete::Restrict => null,
-            };
+        if (null === $cascade) {
+            return;
         }
-        // No cascade here: deleting a tag never deletes the contacts it was linked to.
-        foreach ($links as $link) {
-            if (ManyToManyOnDelete::Unlink === $link->settings->onDelete) {
-                $this->store->clearReferences($link->object, $link->field, $id, $now);
+        $this->activitySources->within($cascade, function () use ($references, $links, $id, $now, &$visited): void {
+            foreach ($references as $reference) {
+                match ($reference->settings->onDelete) {
+                    OnDelete::SetNull => $this->clearReferences($reference->object, $reference->field, $id, $now),
+                    OnDelete::Cascade => array_map(
+                        fn (string $referencingId) => $this->deleteWithRules($reference->object, $referencingId, $now, $visited),
+                        $this->store->referencingIds($reference->object, $reference->field, $id),
+                    ),
+                    OnDelete::Restrict => null,
+                };
             }
+            // No cascade here: deleting a tag never deletes the contacts it was linked to.
+            foreach ($links as $link) {
+                if (ManyToManyOnDelete::Unlink === $link->settings->onDelete) {
+                    $this->clearReferences($link->object, $link->field, $id, $now);
+                }
+            }
+        });
+    }
+
+    /**
+     * Empties a relation, or removes many-to-many links, pointing at a record deleted: in one
+     * statement, each record touched a line of its activity.
+     */
+    private function clearReferences(ObjectDefinitionDto $object, FieldDefinitionDto $field, string $id, \DateTimeImmutable $now): void
+    {
+        $ids = $this->store->referencingIds($object, $field, $id);
+        if ([] === $ids) {
+            return;
         }
+        $this->store->clearReferences($object, $field, $id, $now);
+        $this->activity->cleared($object, $field, $ids, $id);
     }
 
     /**

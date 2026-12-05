@@ -29,9 +29,12 @@ use App\Module\Package\Domain\Model\PackageItem;
 use App\Module\Package\Domain\Repository\PackageInstallationRepository;
 use App\Module\Package\Domain\Repository\PackageItemRepository;
 use App\Module\Package\Domain\Repository\PersistenceReset;
+use App\Module\Record\Contract\Dto\RecordActivityPath;
+use App\Module\Record\Contract\Dto\RecordActivitySource;
 use App\Module\Record\Contract\Dto\RecordInput;
 use App\Module\Record\Contract\Exception\RecordDeleteRestricted;
 use App\Module\Record\Contract\Exception\RecordValidationFailed;
+use App\Module\Record\Contract\RecordActivityScopeInterface;
 use App\Module\Record\Contract\RecordEventScopeInterface;
 use App\Module\Record\Contract\RecordFinderInterface;
 use App\Module\Record\Contract\RecordManagerInterface;
@@ -96,6 +99,7 @@ final class PackageUpgrader
         private readonly RecordFinderInterface $finder,
         private readonly SeedPlanner $seedPlanner,
         private readonly SeedWriter $seedWriter,
+        private readonly RecordActivityScopeInterface $recordActivity,
         private readonly SeedFingerprints $fingerprints,
         private readonly RequiredPackages $required,
         private readonly PackagedWorkflowsInterface $workflows,
@@ -146,7 +150,7 @@ final class PackageUpgrader
         );
         try {
             return $this->transactions->run(function () use ($theirs, $mine, $changes, $steps, $seeds, $required, $installation, $source, $report, $dryRun): UpgradeReport {
-                $this->apply($theirs, $mine, $changes, $steps, $seeds, $required);
+                $this->recordActivity->within(new RecordActivitySource(RecordActivityPath::Package, $theirs->name(), $theirs->name().' '.$theirs->version()), fn () => $this->apply($theirs, $mine, $changes, $steps, $seeds, $required));
                 // The references to the required packages as the new version names them: ids.
                 $snapshot = Snapshot::of($this->exporter->ownedState($theirs->name(), $required['names']), $theirs, $this->seedRecords, $this->fingerprints->of($theirs));
                 // A dry run leaves the installation alone: the entity would keep the new version

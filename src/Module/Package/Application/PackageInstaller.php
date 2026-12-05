@@ -23,6 +23,9 @@ use App\Module\Package\Domain\Model\PackageItem;
 use App\Module\Package\Domain\Repository\PackageInstallationRepository;
 use App\Module\Package\Domain\Repository\PackageItemRepository;
 use App\Module\Package\Domain\Repository\PersistenceReset;
+use App\Module\Record\Contract\Dto\RecordActivityPath;
+use App\Module\Record\Contract\Dto\RecordActivitySource;
+use App\Module\Record\Contract\RecordActivityScopeInterface;
 use App\Module\Workflow\Contract\Exception\InvalidWorkflowSource;
 use App\Module\Workflow\Contract\PackagedWorkflowsInterface;
 use App\Shared\Message\Message;
@@ -64,6 +67,7 @@ final class PackageInstaller
         private readonly PackageItemRepository $items,
         private readonly TransactionRunner $transactions,
         private readonly SeedWriter $seeds,
+        private readonly RecordActivityScopeInterface $recordActivity,
         private readonly SeedRecords $seedRecords,
         private readonly PackageExporter $exporter,
         private readonly PersistenceReset $persistence,
@@ -111,7 +115,7 @@ final class PackageInstaller
                 $reports = [];
                 foreach ($packages as $opened) {
                     try {
-                        $reports[] = $this->installOne($opened->package, $opened->source, $dryRun);
+                        $reports[] = $this->recordActivity->within(self::activity($opened->package), fn (): InstallReport => $this->installOne($opened->package, $opened->source, $dryRun));
                     } catch (InstallRefused $e) {
                         throw \count($packages) > 1 ? $e->of($opened->package->name(), $opened->package->version()) : $e;
                     }
@@ -132,6 +136,14 @@ final class PackageInstaller
 
             throw $e;
         }
+    }
+
+    /**
+     * The package, for the activity of the records its seeds write.
+     */
+    private static function activity(Package $package): RecordActivitySource
+    {
+        return new RecordActivitySource(RecordActivityPath::Package, $package->name(), $package->name().' '.$package->version());
     }
 
     /**

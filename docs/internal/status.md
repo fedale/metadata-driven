@@ -480,7 +480,9 @@ The translations are done (see "Other open items"). What is left, from the items
   option; the table named `core.record_activity` (the user's name). Phase 0 (the table, migration
   `Version20261205070306`, run `make db` and `make db-test`; `RecordActivityRecorder` called by
   `RecordManager` in the write's transaction; `record-activity:gc`) merged into `main` on
-  2026-12-05. Next: phase 1 (every path).
+  2026-12-05. Phase 1 (every path: workflows, imports, packages, commands, a delete's
+  cascades, transitions, an object purged; no migration) merged into `main` on 2026-12-05.
+  Next: phase 2 (the record's History panel).
 - After the system console's finishing touches (done, see "In progress"): a domain per workspace,
   the system admins' log. (The second factor is done: account-plan.md, phase 1.) Both chosen by
   the user on 2026-12-03, proposed and approved the same day with every recommended option:

@@ -12,6 +12,8 @@ use App\Module\Notification\Contract\Dto\NotificationMessage;
 use App\Module\Notification\Contract\NotifierInterface;
 use App\Module\Record\Application\Import\Message\CheckImport;
 use App\Module\Record\Application\Import\Message\RunImport;
+use App\Module\Record\Contract\Dto\RecordActivityPath;
+use App\Module\Record\Contract\Dto\RecordActivitySource;
 use App\Module\Record\Domain\Exception\ImportRefused;
 use App\Module\Record\Domain\Model\ImportJob;
 use App\Module\Record\Domain\Model\ImportJobStatus;
@@ -217,7 +219,7 @@ final class BackgroundImports
                         $job->updated += $batch->updated;
                         $job->processed += \count($rows);
                         $this->jobs->save($job);
-                    });
+                    }, new RecordActivitySource(RecordActivityPath::Import, $job->id, $job->originalName, $job->createdBy));
                     if ([] !== $batch->reasons) {
                         $job->addReasons($batch->reasons);
                         $job->stoppedAtLine = $rows[0]['line'];

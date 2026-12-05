@@ -15,6 +15,8 @@ use App\Module\Metadata\Contract\MetadataRegistryInterface;
 use App\Module\Package\Contract\Exception\PackageException;
 use App\Module\Package\Contract\Exception\PackageInstallFailed;
 use App\Module\Package\Contract\PackageInstallationInterface;
+use App\Module\Record\Contract\Dto\RecordActivityPath;
+use App\Module\Record\Contract\Dto\RecordActivitySource;
 use App\Module\Record\Contract\Dto\RecordFilter;
 use App\Module\Record\Contract\Dto\RecordInput;
 use App\Module\Record\Contract\Dto\RecordOutput;
@@ -27,6 +29,7 @@ use App\Module\Record\Contract\Exception\RecordDeleteRestricted;
 use App\Module\Record\Contract\Exception\RecordValidationFailed;
 use App\Module\Record\Contract\Exception\TransitionRefused;
 use App\Module\Record\Contract\FieldAccessInterface;
+use App\Module\Record\Contract\RecordActivityScopeInterface;
 use App\Module\Record\Contract\RecordEventScopeInterface;
 use App\Module\Record\Contract\RecordFinderInterface;
 use App\Module\Record\Contract\RecordManagerInterface;
@@ -100,6 +103,7 @@ final class WorkflowEngine implements ResetInterface
         private readonly RecordManagerInterface $records,
         private readonly RecordFinderInterface $finder,
         private readonly RecordEventScopeInterface $recordEvents,
+        private readonly RecordActivityScopeInterface $recordActivity,
         private readonly AccessCheckerInterface $access,
         private readonly WorkspaceRolesInterface $roles,
         private readonly MetadataRegistryInterface $metadata,
@@ -1082,7 +1086,7 @@ final class WorkflowEngine implements ResetInterface
         }
         $input = ['object' => $object, 'id' => $id, 'field' => $field, 'name' => $name];
         try {
-            $record = $this->recordEvents->asRun($run->id, $run->depth, $step->emitsEvents() && !$this->dryRun, fn () => $this->asStep($step, fn () => $this->transitions->apply($object, $id, $field, $name, asRole: true)));
+            $record = $this->asRun($step, $run, fn () => $this->asStep($step, fn () => $this->transitions->apply($object, $id, $field, $name, asRole: true)));
         } catch (TransitionRefused|RecordValidationFailed|\DomainException $e) {
             throw new StepFailed(self::reason($e), 0, $e);
         }
@@ -1365,7 +1369,7 @@ final class WorkflowEngine implements ResetInterface
         try {
             // As the user signed in, if any, or the role it acts as: the fields it writes and
             // the record it returns are theirs (RecordManager refuses and leaves out the rest).
-            $output = $this->recordEvents->asRun($run->id, $run->depth, $step->emitsEvents() && !$this->dryRun, fn (): array => $this->asStep($step, function () use ($step, $object, $values, $id, $action): array {
+            $output = $this->asRun($step, $run, fn (): array => $this->asStep($step, function () use ($step, $object, $values, $id, $action): array {
                 if (RecordAction::Delete === $action) {
                     $this->records->delete($object, (string) $id);
 
@@ -1455,6 +1459,25 @@ final class WorkflowEngine implements ResetInterface
                 }
             }
         }
+    }
+
+    /**
+     * The step's record writes as the run's: their events raised as the step says, their
+     * activity the workflow's, for whoever triggered it (the role it acts as named after the
+     * workflow).
+     *
+     * @template T
+     *
+     * @param callable(): T $write
+     *
+     * @return T
+     */
+    private function asRun(Step $step, RunLog $run, callable $write): mixed
+    {
+        $role = $step->actAs();
+        $source = new RecordActivitySource(RecordActivityPath::Workflow, $run->id, null === $role ? $run->workflow->name : \sprintf('%s (%s)', $run->workflow->name, $role), $run->triggeredBy);
+
+        return $this->recordActivity->within($source, fn () => $this->recordEvents->asRun($run->id, $run->depth, $step->emitsEvents() && !$this->dryRun, $write));
     }
 
     /**

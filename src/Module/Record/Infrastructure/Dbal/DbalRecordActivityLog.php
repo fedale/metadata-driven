@@ -4,9 +4,9 @@ declare(strict_types=1);
 
 namespace App\Module\Record\Infrastructure\Dbal;
 
+use App\Module\Record\Contract\Dto\RecordActivityPath;
 use App\Module\Record\Contract\Event\RecordWriteAction;
 use App\Module\Record\Domain\Activity\RecordActivity;
-use App\Module\Record\Domain\Activity\RecordActivityPath;
 use App\Module\Record\Domain\Repository\RecordActivityLog;
 use App\Shared\Database\WorkspaceScope;
 use Doctrine\DBAL\Connection;
@@ -67,6 +67,14 @@ final class DbalRecordActivityLog implements RecordActivityLog
             \sprintf('DELETE FROM %s WHERE workspace_id = %s AND changed_at < :before', self::TABLE, WorkspaceScope::CURRENT),
             ['before' => $before],
             ['before' => Types::DATETIME_IMMUTABLE],
+        );
+    }
+
+    public function deleteForObject(string $objectId): int
+    {
+        return (int) $this->connection->executeStatement(
+            \sprintf('DELETE FROM %s WHERE workspace_id = %s AND object_id = :object', self::TABLE, WorkspaceScope::CURRENT),
+            ['object' => $objectId],
         );
     }
 
