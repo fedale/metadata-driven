@@ -36,6 +36,7 @@ what:
 | A package | by the package `acme/shop 1.0.0` |
 | A console command | by the command `record:import` |
 | The [REST API](api.md) | by the API, key `Shop sync` (no person: the key wrote it) |
+| A [personal token](api.md#personal-tokens--accountapi-tokens) | by the API, token `Monthly report` (its member the author) |
 | A delete elsewhere | because `Acme` was deleted |
 | Nothing of the above, no one signed in | by the system |
 

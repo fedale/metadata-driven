@@ -11,6 +11,7 @@ use App\Module\Metadata\Contract\Dto\FieldDefinitionDto;
 use App\Module\Metadata\Contract\Dto\ObjectDefinitionDto;
 use App\Module\Metadata\Contract\MetadataRegistryInterface;
 use App\Module\Record\Application\FieldAccess;
+use App\Shared\Api\ApiCaller;
 use Symfony\Bundle\FrameworkBundle\Controller\AbstractController;
 use Symfony\Component\HttpFoundation\JsonResponse;
 use Symfony\Component\Routing\Attribute\Route;
@@ -41,7 +42,7 @@ final class ObjectApiController extends AbstractController
     #[Route('/api/v1/openapi.json', name: 'api_openapi', methods: ['GET'])]
     public function openApi(): JsonResponse
     {
-        return $this->json($this->openApi->build());
+        return $this->json($this->openApi->build($this->writes()));
     }
 
     #[Route('/api/v1/objects', name: 'api_objects', methods: ['GET'])]
@@ -58,7 +59,7 @@ final class ObjectApiController extends AbstractController
         $definition = $this->objects->get($object);
         $fields = [];
         // Writing a field: writing records, and the field's own restriction.
-        $writes = $this->access->canRecords($definition->name, RecordAction::Create) || $this->access->canRecords($definition->name, RecordAction::Update);
+        $writes = $this->writes() && ($this->access->canRecords($definition->name, RecordAction::Create) || $this->access->canRecords($definition->name, RecordAction::Update));
         foreach ($definition->fields as $field) {
             $writeOnly = $this->fieldTypes->get($field->type)->isWriteOnly();
             if ($writeOnly || $this->fields->canRead($definition, $field)) {
@@ -67,6 +68,16 @@ final class ObjectApiController extends AbstractController
         }
 
         return $this->json(self::summary($definition) + ['fields' => $fields]);
+    }
+
+    /**
+     * Whether the caller may write at all: a personal token of the read scope may not.
+     */
+    private function writes(): bool
+    {
+        $caller = $this->getUser();
+
+        return !$caller instanceof ApiCaller || $caller->writes();
     }
 
     /**

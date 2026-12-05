@@ -521,8 +521,7 @@ The translations are done (see "Other open items"). What is left, from the items
   `ReadableFiles` out of `FileController`; `HistoryChange::$field`; `ApiProblems` lists the
   violations of `#[MapQueryString]` as `errors`; test rate limit 30. The cursor carries the
   id only, not the sort value: a boundary record whose sorted field changes moves the next page
-  (documented). Phases 2 and 3 on branch `api_write`, waiting for review (the user tests
-  them together), no migration: `RecordWriteApiController` (`POST`, `PATCH`, `DELETE`, the
+  (documented). Phases 2 and 3 merged into `main` on 2026-12-05, no migration: `RecordWriteApiController` (`POST`, `PATCH`, `DELETE`, the
   transitions; JSON or `multipart/form-data` with `files[<field>]`, a list field's uploads after
   the ids it keeps), each write in `RecordActivityPath::Api` (the key's id and name, no actor);
   the pipeline's refusals as problems through `App\Shared\Api\ApiProblemException` (422 with
@@ -535,8 +534,18 @@ The translations are done (see "Other open items"). What is left, from the items
   junction. `GET /api/v1/openapi.json` (`OpenApiDocument`, per key), tested against the OpenAPI
   3.1 schema in `tests/Fixtures/openapi` (opis needs `allowDefaults` off and `$dynamicRef` spelled
   as a `$ref`). Also the `act_as` gap: `WorkflowEngine::activatorMay()` refuses an activator who
-  is no active member of the workspace, for every check of the activator's rights. Phases 4
-  (personal tokens) and 5 (OAuth 2) planned in rest-api-plan.md, each with decisions to take.
+  is no active member of the workspace, for every check of the activator's rights. Phase 4
+  (personal tokens) approved on 2026-12-05 with every recommended option, on branch
+  `api_tokens`, waiting for review: migration `Version20261205153142` (`core.api_key` gains
+  `owner` and `scope`, `role` nullable, a CHECK of one or the other: run `make db` and `make
+  db-test`); `api.tokens` (run `access:sync`); tokens `mdp_<prefix>_<secret>` (the mark must be
+  the key's kind); `ApiTokenUser`, whose identifier is the member's email, so the RBAC checks,
+  the history's actor and a workflow's `triggeredBy` are the member's; `ApiUser` the interface
+  of both users; `ApiTokenScope` refuses any unsafe method to a read token; `RecordActivityPath::
+  ApiToken` (`api_token`); `/account/api-tokens` in the Api module (`ApiTokenController`), linked
+  from the account page's menu; the keys page and `api:key:list` list the tokens with their
+  owner. A token stops when its member loses `api.tokens`, leaves or is deactivated. Phase 5
+  (OAuth 2) planned in rest-api-plan.md, with decisions to take.
 - After the system console's finishing touches (done, see "In progress"): a domain per workspace,
   the system admins' log. (The second factor is done: account-plan.md, phase 1.) Both chosen by
   the user on 2026-12-03, proposed and approved the same day with every recommended option:

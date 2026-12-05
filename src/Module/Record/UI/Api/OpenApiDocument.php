@@ -39,9 +39,12 @@ final readonly class OpenApiDocument
     }
 
     /**
+     * @param bool $writes whether the caller may write at all (a personal token of the read scope
+     *                     may not)
+     *
      * @return array<string, mixed>
      */
-    public function build(): array
+    public function build(bool $writes = true): array
     {
         $paths = self::commonPaths();
         $schemas = self::commonSchemas();
@@ -52,7 +55,7 @@ final readonly class OpenApiDocument
             $schemas[$object->name.'.Record'] = $this->recordSchema($object);
             $may = [];
             foreach ([RecordAction::Create, RecordAction::Update, RecordAction::Delete] as $action) {
-                $may[$action->value] = $this->access->canRecords($object->name, $action);
+                $may[$action->value] = $writes && $this->access->canRecords($object->name, $action);
             }
             if ($may['create'] || $may['update']) {
                 $schemas[$object->name.'.Values'] = $this->valuesSchema($object);

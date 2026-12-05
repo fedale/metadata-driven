@@ -5,6 +5,7 @@ declare(strict_types=1);
 namespace App\Module\Api\Infrastructure\Dbal;
 
 use App\Module\Api\Domain\ApiKey;
+use App\Module\Api\Domain\ApiKeyScope;
 use App\Module\Api\Domain\ApiKeyStorage;
 use App\Shared\Database\WorkspaceScope;
 use Doctrine\DBAL\Connection;
@@ -36,12 +37,21 @@ final readonly class DbalApiKeyStorage implements ApiKeyStorage
             'created_by' => $key->createdBy,
             'created_at' => $key->createdAt->format(self::TIME_FORMAT),
             'expires_at' => $key->expiresAt?->format(self::TIME_FORMAT),
+            'owner' => $key->owner,
+            'scope' => $key->scope->value,
         ]);
     }
 
     public function all(): array
     {
         $rows = $this->connection->fetchAllAssociative(\sprintf('SELECT * FROM %s WHERE workspace_id = %s ORDER BY created_at DESC, id DESC', self::TABLE, WorkspaceScope::CURRENT));
+
+        return array_map(self::key(...), $rows);
+    }
+
+    public function ofOwner(string $owner): array
+    {
+        $rows = $this->connection->fetchAllAssociative(\sprintf('SELECT * FROM %s WHERE workspace_id = %s AND owner = ? ORDER BY created_at DESC, id DESC', self::TABLE, WorkspaceScope::CURRENT), [$owner]);
 
         return array_map(self::key(...), $rows);
     }
@@ -85,7 +95,7 @@ final readonly class DbalApiKeyStorage implements ApiKeyStorage
         return new ApiKey(
             self::string($row['id']),
             self::string($row['name']),
-            self::string($row['role']),
+            self::nullable($row['role']),
             self::string($row['prefix']),
             self::nullable($row['created_by']),
             new \DateTimeImmutable(self::string($row['created_at'])),
@@ -93,6 +103,8 @@ final readonly class DbalApiKeyStorage implements ApiKeyStorage
             self::time($row['last_used_at']),
             self::nullable($row['last_used_ip']),
             self::time($row['revoked_at']),
+            self::nullable($row['owner']),
+            ApiKeyScope::tryFrom(self::string($row['scope'])) ?? ApiKeyScope::Read,
         );
     }
 

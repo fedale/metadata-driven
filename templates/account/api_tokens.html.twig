@@ -1,0 +1,70 @@
+{% extends 'base.html.twig' %}
+
+{% block title %}{{ 'account.api_tokens.title'|trans }}{% endblock %}
+
+{% block body %}
+    <p><a href="{{ path('app_account') }}">← {{ 'account.title'|trans }}</a></p>
+    <h1>{{ 'account.api_tokens.title'|trans }}</h1>
+    <p class="gv-muted">{{ 'account.api_tokens.intro'|trans }}</p>
+
+    {# A new token: in this answer only, never again. #}
+    {% for token in app.flashes('api_token') %}
+        <div class="md-flash md-flash--success md-api-token" role="status">
+            <p>{{ 'account.api_tokens.token_once'|trans }}</p>
+            <p class="md-api-token__key" data-controller="clipboard" data-clipboard-text-value="{{ token }}">
+                <code data-api-token>{{ token }}</code>
+                <button type="button" class="gv-btn gv-btn-sm" data-action="clipboard#copy" data-clipboard-target="button"
+                        data-copied-label="{{ 'admin.api_key.copied'|trans }}">{{ 'admin.api_key.copy'|trans }}</button>
+            </p>
+        </div>
+    {% endfor %}
+
+    {% if tokens is empty %}
+        <p class="gv-muted">{{ 'account.api_tokens.empty'|trans }}</p>
+    {% else %}
+        <div class="md-table-scroll">
+            <table class="md-table">
+                <thead>
+                    <tr>
+                        <th scope="col">{{ 'account.api_tokens.name'|trans }}</th>
+                        <th scope="col">{{ 'account.api_tokens.scope'|trans }}</th>
+                        <th scope="col">{{ 'account.api_tokens.prefix'|trans }}</th>
+                        <th scope="col">{{ 'account.api_tokens.created'|trans }}</th>
+                        <th scope="col">{{ 'account.api_tokens.expires'|trans }}</th>
+                        <th scope="col">{{ 'account.api_tokens.last_used'|trans }}</th>
+                        <th scope="col">{{ 'account.api_tokens.status'|trans }}</th>
+                        <th scope="col"></th>
+                    </tr>
+                </thead>
+                <tbody>
+                    {% for row in tokens %}
+                        {% set key = row.key %}
+                        <tr data-api-token-row="{{ key.id }}">
+                            <td>{{ key.name }}</td>
+                            <td>{{ ('account.api_tokens.scopes.' ~ key.scope.value)|trans }}</td>
+                            <td><code>{{ key.shownToken }}</code></td>
+                            <td>{{ key.createdAt|date('Y-m-d H:i') }}</td>
+                            <td>{{ key.expiresAt ? key.expiresAt|date('Y-m-d H:i') : '—' }}</td>
+                            <td>{{ key.lastUsedAt ? key.lastUsedAt|date('Y-m-d H:i') ~ (key.lastUsedIp ? ' · ' ~ key.lastUsedIp) : '—' }}</td>
+                            <td>{{ ('admin.api_key.statuses.' ~ row.status)|trans }}</td>
+                            <td>
+                                {% if row.revoke %}
+                                    {{ form_start(row.revoke, {attr: {class: 'md-inline-form', 'data-turbo-confirm': 'account.api_tokens.revoke_confirm'|trans({'%name%': key.name})}}) }}
+                                        <button type="submit" class="gv-btn gv-btn-sm gv-btn-danger">{{ 'account.api_tokens.revoke'|trans }}</button>
+                                    {{ form_end(row.revoke) }}
+                                {% endif %}
+                            </td>
+                        </tr>
+                    {% endfor %}
+                </tbody>
+            </table>
+        </div>
+    {% endif %}
+
+    <h2>{{ 'account.api_tokens.new'|trans }}</h2>
+    {{ form_start(form, {attr: {class: 'md-form', novalidate: 'novalidate', autocomplete: 'off'}}) }}
+        {{ form_errors(form) }}
+        {{ form_rest(form) }}
+        <button type="submit" class="gv-btn gv-btn-primary">{{ 'account.api_tokens.make'|trans }}</button>
+    {{ form_end(form) }}
+{% endblock %}

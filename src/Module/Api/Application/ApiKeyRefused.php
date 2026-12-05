@@ -29,4 +29,9 @@ final class ApiKeyRefused extends \RuntimeException
     {
         return new self(\sprintf('The API key acts as %s, which whoever made it can no longer give (or they left the workspace, or their account was deactivated).', $role));
     }
+
+    public static function ownerNoLongerAllowed(): self
+    {
+        return new self('The personal token\'s member may no longer use one: they lost the permission api.tokens, left the workspace, or their account was deactivated.');
+    }
 }

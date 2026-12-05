@@ -8,9 +8,12 @@ only that role.
 The API lives under `/api/v1/`, on the workspace's own host (`https://acme.example.com/api/v1/…`).
 A key opens its own workspace only.
 
-> **What is there today.** The keys; the model; the records, read (list, filter, search, page, one
-> record, its history, its files) and written (create, change, delete, a status's transition, files
-> sent along); the API described as OpenAPI 3.1. Personal tokens and OAuth are planned, see
+A member may also call it with a **personal token**, acting as themselves: see
+[Personal tokens](#personal-tokens--accountapi-tokens).
+
+> **What is there today.** The keys and the personal tokens; the model; the records, read (list,
+> filter, search, page, one record, its history, its files) and written (create, change, delete, a
+> status's transition, files sent along); the API described as OpenAPI 3.1. OAuth is planned, see
 > [the plan](internal/rest-api-plan.md).
 
 ## API keys — `/admin/api-keys`
@@ -54,6 +57,32 @@ A key made on the command line (`api:key:create`, below) has no maker. It belong
 installation's operator, acts as any role of the workspace, and keeps working as long as the role
 exists.
 
+## Personal tokens — `/account/api-tokens`
+
+A member's own token, for their own scripts: a spreadsheet refreshed, a report sent each month. It
+calls the API **as the member**: their roles, their restricted fields, their name in the
+[history](history.md) ("by the API, token Monthly report", with the member as author). A workflow
+started by its write runs for the member, as if they had written from a page.
+
+You need the `api.tokens` permission, given to roles on the roles page. With it, **API tokens**
+appears in your account's menu and opens your tokens' page. **New token** asks for:
+
+- **Name**: what it is for.
+- **Access**: **Read only** (the default; any request but a `GET` is refused with a 403) or **Read
+  and write** (whatever you may write).
+- **Expires**: in 30 days, 90 days (the default) or a year. A personal token always expires.
+
+The token starts with `mdp_` (a key with `md_`) and appears once, with a **Copy** button. Its page
+lists your tokens, with their last use, and **Revoke** stops one at once. Nobody else sees your
+tokens there; the admins see them all, with their owner, on the keys page, and may revoke them.
+
+A token stops working when its member loses `api.tokens`, leaves the workspace or has their account
+deactivated. It reads and writes no more than they may at the time of each request: a role taken
+away is taken from the token too.
+
+Use a workspace key for a system of the workspace (a shop, a sync): it does not stop when the person
+who set it up leaves.
+
 ## Calling the API
 
 Send the key in the `Authorization` header, as a bearer token, on every request:
@@ -68,7 +97,9 @@ to the API.
 
 ### `GET /api/v1/me`
 
-Who you are: the key, the role it acts as and the workspace. Call it to check a key.
+Who you are: the key, the role it acts as and the workspace. Call it to check a key. For a
+personal token, `role` is null, `member` is your email, and `key.personal` and `key.scope` say
+what it is.
 
 ```json
 {
@@ -78,9 +109,12 @@ Who you are: the key, the role it acts as and the workspace. Call it to check a 
         "prefix": "3f9a0c12b4e7",
         "createdBy": "ada@example.com",
         "createdAt": "2026-12-05T10:12:03+00:00",
-        "expiresAt": null
+        "expiresAt": null,
+        "personal": false,
+        "scope": "write"
     },
     "role": "ROLE_SHOP",
+    "member": null,
     "workspace": { "slug": "acme", "name": "Acme" }
 }
 ```
@@ -326,8 +360,8 @@ Every error comes back as `application/problem+json` ([RFC 9457](https://www.rfc
 | Status | When |
 |---|---|
 | 400 | A request the API can't run: a body that isn't JSON or has no `values` object, a file part for no file field; a filter or a sort on a field the key may not read or that doesn't exist, a wrong operator or value, a cursor of another sort, a `limit` out of bounds. A parameter refused by its rules is listed in `errors`, by name (`{"errors": {"limit": ["This value should be between 1 and 200."]}}`) |
-| 401 | No key, a key that is not valid (or another workspace's), a revoked or expired key, or a key whose maker can no longer give its role. The `detail` says which, and `WWW-Authenticate` names the bearer scheme. |
-| 403 | The key's role does not give what the request asks for: reading or writing an object's records, deleting what a deletion takes along, the rows of a junction object |
+| 401 | No key, a key that is not valid (or another workspace's), a revoked or expired key, a key whose maker can no longer give its role, or a personal token whose member may no longer use one. The `detail` says which, and `WWW-Authenticate` names the bearer scheme. |
+| 403 | The key's role (or the token's member) does not give what the request asks for: reading or writing an object's records, deleting what a deletion takes along, the rows of a junction object; or a read-only personal token asked to write |
 | 404 | No such address, object or record |
 | 405 | A method the address doesn't take |
 | 409 | A conflict: a record another one holds on to, a transition not taken from the record's state or not the key's |
@@ -338,7 +372,7 @@ Every error comes back as `application/problem+json` ([RFC 9457](https://www.rfc
 
 ## Limits
 
-- **Requests**: each key makes `app.api.rate_limit` requests a minute, 600 by default
+- **Requests**: each key, and each personal token, makes `app.api.rate_limit` requests a minute, 600 by default
   (`config/services.yaml`). Beyond that, the answer is a 429 whose `Retry-After` header gives the
   seconds to wait. Every answer carries `RateLimit-Limit` and `RateLimit-Remaining`.
 - **HTTPS**: in production, serve the API over HTTPS only, as the pages. A key sent in clear is a

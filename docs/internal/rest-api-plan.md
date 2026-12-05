@@ -1,9 +1,9 @@
 # Plan: a REST API for the records
 
 Status: **approved** on 2026-12-05, every decision on its recommended option (the first one);
-phases 0 and 1 merged, phases 2 and 3 on branch `api_write` waiting for review (with the fix of
-`act_as` for an activator deactivated or removed). Phases 4 and 5 are planned below, each with
-its own decisions to take before it starts.
+phases 0 to 3 merged (with the fix of `act_as` for an activator deactivated or removed). Phase
+4 approved on 2026-12-05 with every recommended option, on branch `api_tokens` waiting for review.
+Phase 5 is planned below, with its own decisions to take before it starts.
 
 ## Goal
 
@@ -174,7 +174,7 @@ workspace's own model, generated, never written by hand.
 - **Tests**: an upload, the document valid against the OpenAPI 3.1 schema (`opis/json-schema`
   is installed) and without what the key may not read.
 
-### Phase 4: personal tokens (to decide before it starts)
+### Phase 4: personal tokens (approved 2026-12-05, every recommended option)
 
 A member's own token, made on their account page, calling the API **as themselves**: their
 roles, their restricted fields, their name in the history. For a member's own scripts (a
@@ -206,14 +206,18 @@ Decisions:
    - **The token's user is the member themself (the `User` the pages sign in, marked as a
      token's), so `AccessChecker` and `FieldAccess` read their own assignments; the scope is a
      voter refusing a write to a read token** (recommended): no second way to compute rights.
+     Built as an `ApiTokenUser` whose identifier is the member's email (the RBAC checks read
+     their assignments by it), and the scope as a request listener refusing any unsafe method to
+     a read token (`ApiTokenScope`), which covers every endpoint at once.
    - An `ApiKeyUser` holding the member's roles copied: stale as soon as a role changes.
 
 Then:
 
-- A **Tokens** section on the account page (`/account/tokens`): make (name, scope, expiry; the
-  token shown once, with its Copy button), list, revoke. The keys page lists everyone's, with
+- An **API tokens** page linked from the account page's menu (`/account/api-tokens`, the Api
+  module's: the User module may not depend on it): make (name, scope, expiry; the token shown
+  once, with its Copy button), list, revoke. The keys page lists everyone's, with
   their owner, and revokes any.
-- The history: the member as the actor, the path `api` with the token's name ("by the API,
+- The history: the member as the actor, the path `api_token` with the token's name ("by the API,
   token Monthly report"); a workflow run's `triggeredBy` is the member.
 - A migration (`user_email`, `scope`); `ApiKeyHandler` loading the member for `mdp_`;
   `isActiveMember` on each call; `api:key:list` showing both kinds.
