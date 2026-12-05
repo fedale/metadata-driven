@@ -132,15 +132,34 @@ final readonly class ApiKeyManager
         if ($key->isExpired($now)) {
             throw ApiKeyRefused::expired();
         }
-        $given = null === $key->createdBy
-            ? \array_key_exists($key->role, $this->roles->roles())
-            : $this->users->isActiveMember($key->createdBy, $this->workspace->id()) && $this->access->userCanGrant($key->createdBy, $key->role);
-        if (!$given) {
+        if (!$this->roleStillGiven($key)) {
             throw ApiKeyRefused::roleNoLongerGiven($key->role);
         }
         $this->keys->touch($key->id, $now, $ip);
 
         return $key;
+    }
+
+    /**
+     * The role a key acts as now, null once it may act no more (revoked, expired, its role no
+     * longer given): what a workflow run by its write is checked against, after the request.
+     */
+    public function activeRole(string $id): ?string
+    {
+        $key = $this->find($id);
+
+        return null === $key || $key->isRevoked() || $key->isExpired($this->now()) || !$this->roleStillGiven($key) ? null : $key->role;
+    }
+
+    /**
+     * Its maker can still give its role, as an active member of the workspace (a member removed
+     * or deactivated keeps their roles, unused); a key made on the command line, its role exists.
+     */
+    private function roleStillGiven(ApiKey $key): bool
+    {
+        return null === $key->createdBy
+            ? \array_key_exists($key->role, $this->roles->roles())
+            : $this->users->isActiveMember($key->createdBy, $this->workspace->id()) && $this->access->userCanGrant($key->createdBy, $key->role);
     }
 
     private function now(): \DateTimeImmutable

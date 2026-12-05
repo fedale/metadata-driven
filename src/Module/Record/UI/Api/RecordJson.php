@@ -4,6 +4,8 @@ declare(strict_types=1);
 
 namespace App\Module\Record\UI\Api;
 
+use App\Module\Access\Contract\AccessCheckerInterface;
+use App\Module\Access\Contract\RecordAction;
 use App\Module\FieldType\Contract\Dto\ColumnType;
 use App\Module\FieldType\Contract\FieldTypeRegistryInterface;
 use App\Module\File\Contract\Dto\StoredFile;
@@ -20,7 +22,8 @@ use Symfony\Component\Routing\Generator\UrlGeneratorInterface;
  * offset, a time H:i or H:i:s, a decimal number as a string, a relation's id, a many-to-many's
  * ids, a file as {id, name, size, type, url}). A field the reader may not read is not there:
  * the record pipeline has taken it out already. Read one by one, a record also gives the rows of
- * each many-to-many field going through a junction object, as records of that object.
+ * each many-to-many field going through a junction object, as records of that object, when its
+ * reader may read that object.
  */
 final readonly class RecordJson
 {
@@ -29,6 +32,7 @@ final readonly class RecordJson
         private FileStorageInterface $files,
         private MetadataRegistryInterface $metadata,
         private UrlGeneratorInterface $urls,
+        private AccessCheckerInterface $access,
     ) {
     }
 
@@ -53,7 +57,8 @@ final readonly class RecordJson
         $rows = [];
         foreach ($record->rows as $name => $junctionRows) {
             $through = $object->hasField($name) ? $object->field($name)->manyToMany()?->through : null;
-            if (null !== $through) {
+            // The junction's records are its object's: read with its read permission only.
+            if (null !== $through && $this->access->canRecords($through, RecordAction::Read)) {
                 $rows[$name] = $this->many($this->metadata->getObject($through), $junctionRows);
             }
         }

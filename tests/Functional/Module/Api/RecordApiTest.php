@@ -143,6 +143,40 @@ final class RecordApiTest extends WebTestCase
         self::assertResponseStatusCodeSame(404);
     }
 
+    public function testJunctionRowsForWhoeverReadsTheJunction(): void
+    {
+        $container = self::getContainer();
+        $manager = $container->get(MetadataManagerInterface::class);
+        $manager->createObject('person_skill', 'Person skill', 'Person skills');
+        $manager->createField('person_skill', 'employee', 'relation', 'Employee', required: true, settings: ['target' => 'employee', 'onDelete' => 'cascade']);
+        $manager->createField('person_skill', 'skill', 'relation', 'Skill', required: true, settings: ['target' => 'skill', 'onDelete' => 'cascade']);
+        $manager->createField('person_skill', 'level', 'text', 'Level');
+        $manager->addUniqueTogether('person_skill', ['employee', 'skill']);
+        $manager->createField('employee', 'mastered', 'many_to_many', 'Mastered', settings: ['target' => 'skill', 'through' => 'person_skill', 'throughSource' => 'employee', 'throughTarget' => 'skill']);
+        $records = $container->get(RecordManagerInterface::class);
+        $ada = $records->create(new RecordInput('employee', ['name' => 'Ada']));
+        $poetry = $records->create(new RecordInput('skill', ['name' => 'Poetry']));
+        $records->create(new RecordInput('person_skill', ['employee' => $ada->id, 'skill' => $poetry->id, 'level' => 'expert']));
+        $container->get(PermissionSynchronizer::class)->syncAll();
+
+        $record = $this->get('/api/v1/objects/employee/records/'.$ada->id);
+        self::assertIsArray($record['values']);
+        self::assertSame([$poetry->id], $record['values']['mastered']);
+        self::assertArrayNotHasKey('rows', $record);
+        self::assertStringNotContainsString('expert', (string) $this->client->getResponse()->getContent());
+
+        $container->get(WorkspaceRolesInterface::class)->setPermissions('ROLE_READER', [
+            Permissions::record('employee', RecordAction::Read),
+            Permissions::record('skill', RecordAction::Read),
+            Permissions::record('person_skill', RecordAction::Read),
+        ]);
+        $record = $this->get('/api/v1/objects/employee/records/'.$ada->id);
+        self::assertIsArray($record['rows']);
+        $rows = self::list($record['rows']['mastered'] ?? null);
+        self::assertIsArray($rows[0]['values'] ?? null);
+        self::assertSame('expert', $rows[0]['values']['level']);
+    }
+
     public function testAFileTheKeyMayNotReadIsNone(): void
     {
         $records = self::getContainer()->get(RecordManagerInterface::class);
@@ -220,6 +254,10 @@ final class RecordApiTest extends WebTestCase
         $this->call('/api/v1/objects/employee/records', ['sort' => '-name', 'after' => (string) self::scalar($first['meta']['next'])]);
         self::assertResponseStatusCodeSame(400);
         $this->call('/api/v1/objects/employee/records', ['after' => 'nonsense']);
+        self::assertResponseStatusCodeSame(400);
+        // Nor one of the client's making: a deleted record's id would tell where its value falls.
+        $forged = rtrim(strtr(base64_encode((string) json_encode(['employee', $written['A']->id, 'name'])), '+/', '-_'), '=');
+        $this->call('/api/v1/objects/employee/records', ['sort' => 'name', 'after' => $forged.'.'.explode('.', (string) self::scalar($first['meta']['next']))[1]]);
         self::assertResponseStatusCodeSame(400);
     }
 

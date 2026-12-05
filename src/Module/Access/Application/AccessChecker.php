@@ -7,10 +7,12 @@ namespace App\Module\Access\Application;
 use App\Module\Access\Contract\AccessCheckerInterface;
 use App\Module\Access\Contract\FieldAction;
 use App\Module\Access\Contract\Permissions;
+use App\Module\Access\Contract\PrincipalRolesInterface;
 use App\Module\Access\Contract\RecordAction;
 use Fedale\RbacBundle\Contract\AccessManagerInterface;
 use Fedale\RbacBundle\Contract\AssignmentStorageInterface;
 use Fedale\RbacBundle\Contract\ItemStorageInterface;
+use Symfony\Component\DependencyInjection\Attribute\AutowireIterator;
 
 /**
  * Asks the RBAC graph: assignments, role hierarchy and rules, the super admin short-circuit.
@@ -21,6 +23,9 @@ final class AccessChecker implements AccessCheckerInterface
         private readonly AccessManagerInterface $access,
         private readonly ItemStorageInterface $items,
         private readonly AssignmentStorageInterface $assignments,
+        /** @var iterable<PrincipalRolesInterface> */
+        #[AutowireIterator(PrincipalRolesInterface::TAG)]
+        private readonly iterable $principals = [],
     ) {
     }
 
@@ -75,14 +80,32 @@ final class AccessChecker implements AccessCheckerInterface
 
     public function userHolds(string $email, string $item): bool
     {
-        return [] !== array_filter($this->assignments->getAssignments($email), fn (string $own): bool => $this->roleGives($own, $item));
+        return [] !== array_filter($this->assignedTo($email), fn (string $own): bool => $this->roleGives($own, $item));
     }
 
     public function userCanGrant(string $email, string $item): bool
     {
-        $assigned = $this->assignments->getAssignments($email);
+        $assigned = $this->assignedTo($email);
 
         return $this->grantable($item, fn (string $wanted): bool => [] !== array_filter($assigned, fn (string $own): bool => $this->roleGives($own, $wanted)));
+    }
+
+    /**
+     * The items assigned to a member, or the roles of whoever else acts here (an API key:
+     * PrincipalRolesInterface).
+     *
+     * @return list<string>
+     */
+    private function assignedTo(string $identifier): array
+    {
+        foreach ($this->principals as $principals) {
+            $roles = $principals->rolesOf($identifier);
+            if (null !== $roles) {
+                return $roles;
+            }
+        }
+
+        return array_values($this->assignments->getAssignments($identifier));
     }
 
     /**

@@ -8,8 +8,9 @@ only that role.
 The API lives under `/api/v1/`, on the workspace's own host (`https://acme.example.com/api/v1/…`).
 A key opens its own workspace only.
 
-> **What is there today.** The keys, the model and the records, read: list, filter, search, page,
-> one record, its history, its files. Writing records comes next. See
+> **What is there today.** The keys; the model; the records, read (list, filter, search, page, one
+> record, its history, its files) and written (create, change, delete, a status's transition, files
+> sent along); the API described as OpenAPI 3.1. Personal tokens and OAuth are planned, see
 > [the plan](internal/rest-api-plan.md).
 
 ## API keys — `/admin/api-keys`
@@ -103,7 +104,7 @@ Each field has:
 | `required`, `unique` | Its rules |
 | `computed` | A formula or a rollup: read, never written |
 | `writeOnly` | A password: written, never read |
-| `writable` | Whether the key may write it: the role writes records of the object, and the field isn't restricted for writing (writing comes in a later phase) |
+| `writable` | Whether the key may write it: the role writes records of the object, and the field isn't restricted for writing |
 | `target` | The object a relation or a many-to-many field points at |
 | `settings` | Its settings, as the admin sets them: a select's `options`, a number's `decimals`, a date's `includeTime`… |
 
@@ -183,7 +184,7 @@ curl -G https://acme.example.com/api/v1/objects/employee/records \
 
 **The cursor.** Pages follow each other by the last record of the page before, not by a count:
 records created or deleted while you read neither shift the pages nor appear twice, even across
-an import of thousands. A cursor holds only for the sort it was given with. The one record it
+an import of thousands. A cursor holds only for the object and the sort it was given with, and is signed: only one the API gave is taken. The one record it
 starts after is placed as it is now: if that record's sorted field changes between two pages,
 the next page starts from its new place. `meta.total` counts every record matching the filters,
 whatever the page.
@@ -197,7 +198,7 @@ object the key may not read.
 
 One record. A record read alone also has `rows` when the object has a many-to-many field going
 through a [junction object](field-types.md): for each such field, its rows as records of the
-junction object (`{"rows": {"tags": [<record>, …]}}`).
+junction object (`{"rows": {"tags": [<record>, …]}}`), when the key may read the junction object.
 
 ### `GET /api/v1/objects/<object>/records/<id>/history`
 
@@ -232,6 +233,83 @@ since).
 A file's bytes, downloaded with the key: the `url` of a file in a record. Only a file held by a
 record the key may read, through a field it may read; any other is a 404, as an unknown one.
 
+## Writing records
+
+A write goes through the same pipeline as a page: the same validation, restricted fields,
+[workflows](workflows.md) and [notifications](notifications.md). The record's
+[history](history.md) names the key ("by the API, key Shop sync"), with no person as its author.
+
+The body is JSON, the record's values under `values`, each written as a record reads (see
+[A record](#a-record)), as the [CSV import](import.md) takes them: a date `2026-03-01`, a relation
+the id of its record, a many-to-many the list of ids, a file the id of a file the record holds.
+
+```
+curl https://acme.example.com/api/v1/objects/employee/records \
+  -H 'Authorization: Bearer md_3f9a0c12b4e7_Vb2…' \
+  -H 'Content-Type: application/json' \
+  -d '{"values": {"name": "Ada", "hired": "2026-03-01", "level": "senior"}}'
+```
+
+### `POST /api/v1/objects/<object>/records`
+
+Creates a record. The answer is a 201 with the record and its URL in `Location`. A field not
+given takes its default.
+
+### `PATCH /api/v1/objects/<object>/records/<id>`
+
+Changes the values given, and only those; `null` empties a field. The answer is the record.
+
+### `DELETE /api/v1/objects/<object>/records/<id>`
+
+Deletes the record: a 204. Records of other objects that the deletion takes along (a relation set
+to cascade) need the key's delete permission too, as the delete button asks of a member; without
+it, a 403. A record that another one holds on to (a relation set to restrict) is a 409.
+
+### `POST /api/v1/objects/<object>/records/<id>/transitions/<field>/<name>`
+
+Takes a transition of a [status](field-types.md) field, as its button on the page: a transition
+restricted to some roles needs the key's role to be one of them. One not taken from the record's
+state, or not the key's, is a 409. It needs the update permission. The answer is the record.
+
+### Files
+
+To send files, the body is `multipart/form-data`: the values, as JSON, in a part named `values`,
+and each file in a part named `files[<field>]` (`files[<field>][]` for several).
+
+```
+curl https://acme.example.com/api/v1/objects/employee/records \
+  -H 'Authorization: Bearer md_3f9a0c12b4e7_Vb2…' \
+  -F 'values={"name": "Ada"};type=application/json' \
+  -F 'files[contract]=@contract.pdf' \
+  -F 'files[papers][]=@a.pdf' -F 'files[papers][]=@b.pdf'
+```
+
+A field holding one file takes the one sent, in place of the one it had. A field holding several
+adds the ones sent after the ones it holds; to remove some, give the field's value, the ids of the
+files to keep, and the new ones are added after them. The size and types allowed are the field's.
+
+### What the key may write
+
+- the records of an object whose create, update or delete permission its role holds (else 403);
+- the fields it may write: a field restricted for writing is refused (422), as a formula or a
+  rollup;
+- the rows of a many-to-many field going through a junction object only if the role holds every
+  permission on the junction object (and delete on whatever deleting a row takes along), as the
+  page's form asks (else 403).
+
+A workflow started by an API write runs as the key: a step that writes as whoever triggered it
+checks the key's role, and its run names the key (`api-key:<id>`) as who triggered it.
+
+## OpenAPI
+
+### `GET /api/v1/openapi.json`
+
+The API, described as [OpenAPI 3.1](https://spec.openapis.org/oas/v3.1.0) for the key asking: the
+objects its role may read, each with the operations it may do, and for each record the schema of
+the values it may read and of those it may write. It is generated on each request, so a field added
+is there at once; another key, another role, gets another document. Give it to a client generator
+or to a tool such as Swagger UI, with the key.
+
 ## Errors
 
 Every error comes back as `application/problem+json` ([RFC 9457](https://www.rfc-editor.org/rfc/rfc9457)):
@@ -247,11 +325,14 @@ Every error comes back as `application/problem+json` ([RFC 9457](https://www.rfc
 
 | Status | When |
 |---|---|
-| 400 | A query the API can't run: a filter or a sort on a field the key may not read or that doesn't exist, a wrong operator or value, a cursor of another sort, a `limit` out of bounds. A parameter refused by its rules is listed in `errors`, by name (`{"errors": {"limit": ["This value should be between 1 and 200."]}}`) |
+| 400 | A request the API can't run: a body that isn't JSON or has no `values` object, a file part for no file field; a filter or a sort on a field the key may not read or that doesn't exist, a wrong operator or value, a cursor of another sort, a `limit` out of bounds. A parameter refused by its rules is listed in `errors`, by name (`{"errors": {"limit": ["This value should be between 1 and 200."]}}`) |
 | 401 | No key, a key that is not valid (or another workspace's), a revoked or expired key, or a key whose maker can no longer give its role. The `detail` says which, and `WWW-Authenticate` names the bearer scheme. |
-| 403 | The key's role does not give what the request asks for: reading an object's records, for instance |
-| 404 | No such address |
+| 403 | The key's role does not give what the request asks for: reading or writing an object's records, deleting what a deletion takes along, the rows of a junction object |
+| 404 | No such address, object or record |
 | 405 | A method the address doesn't take |
+| 409 | A conflict: a record another one holds on to, a transition not taken from the record's state or not the key's |
+| 415 | A body neither JSON nor `multipart/form-data` |
+| 422 | A record not valid: `errors` lists the messages by field, as the page shows them (`{"errors": {"name": ["This value is required."]}}`; `_record` for the record as a whole) |
 | 429 | Too many requests: see below |
 | 500 | An error of the application. Its message appears only in debug. |
 

@@ -208,6 +208,25 @@ final class WorkflowEngineTest extends KernelTestCase
         self::assertSame('It acts as ROLE_OWNER, which owner@example.com can no longer give.', RunErrors::english($this->runs()[1]['error']));
     }
 
+    public function testARoleStepStopsOnceItsActivatorIsDeactivated(): void
+    {
+        $this->signIn('owner@example.com');
+        $this->workflow('Bill as owner', <<<'YAML'
+            trigger: { on: updated, object: person, when: after }
+            steps:
+              - { key: bill, type: create_record, object: invoice, values: { number: X1 }, act_as: ROLE_OWNER }
+            YAML);
+        $this->signIn('clerk@example.com');
+        $customer = $this->records->create(new RecordInput('person', ['full_name' => 'Ada']));
+
+        // The activator's account deactivated, their roles left as they were: the role is no
+        // longer theirs to give.
+        self::assertTrue(self::getContainer()->get(UserManagerInterface::class)->deactivate('owner@example.com'));
+        $this->records->update($customer->id, new RecordInput('person', ['city' => 'Torino']));
+        self::assertSame([], $this->names('invoice', 'number'));
+        self::assertSame('It acts as ROLE_OWNER, which owner@example.com can no longer give.', RunErrors::english($this->runs()[0]['error']));
+    }
+
     public function testAChainOfRunsStopsAtItsDepth(): void
     {
         $this->signIn('clerk@example.com');

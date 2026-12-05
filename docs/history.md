@@ -9,7 +9,7 @@ to whoever may read the record, and as much of it as they may read today.
 A line per write, in the transaction of the write: a write rolled back leaves no line, one that
 committed always has its line. Whatever wrote it: a page of the application, an
 [import](import.md), a [workflow](workflows.md) (also one that raises no event), a
-[package](packages.md)'s records, a console command.
+[package](packages.md)'s records, a console command, the [REST API](api.md).
 
 - **A create**: the values given (the empty ones left out).
 - **An update**: the fields it changed, each from its old value to its new one. An update
@@ -35,6 +35,7 @@ what:
 | A workflow | by the workflow `Welcome`; `Welcome (ROLE_CLERK)` for a step acting as a role |
 | A package | by the package `acme/shop 1.0.0` |
 | A console command | by the command `record:import` |
+| The [REST API](api.md) | by the API, key `Shop sync` (no person: the key wrote it) |
 | A delete elsewhere | because `Acme` was deleted |
 | Nothing of the above, no one signed in | by the system |
 

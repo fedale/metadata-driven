@@ -30,7 +30,18 @@ final class ObjectApiController extends AbstractController
         private readonly FieldAccess $fields,
         private readonly FieldTypeRegistryInterface $fieldTypes,
         private readonly ReadableApiObject $objects,
+        private readonly OpenApiDocument $openApi,
     ) {
+    }
+
+    /**
+     * The API as OpenAPI 3.1, for this key: what its role may read and write (docs/api.md,
+     * "OpenAPI").
+     */
+    #[Route('/api/v1/openapi.json', name: 'api_openapi', methods: ['GET'])]
+    public function openApi(): JsonResponse
+    {
+        return $this->json($this->openApi->build());
     }
 
     #[Route('/api/v1/objects', name: 'api_objects', methods: ['GET'])]

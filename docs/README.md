@@ -23,7 +23,7 @@ Objects are defined from the admin UI at `/admin` or from the console.
 | [Renaming and archiving](lifecycle.md) | New machine names for objects and fields (table, columns and every reference follow), archiving with the data kept, restoring, purging for good |
 | [Workflows](workflows.md) | When something happens to a record, a series of steps: before the write (change or refuse it) or after it (write other records); or run by someone from a record's page (manual, with a form); YAML from `/admin/workflows`, with permissions, versions and runs |
 | [A record's history](history.md) | Who created, changed and deleted a record, which fields from what to what, through which path; the History panel of a record's page and what each reader sees of it |
-| [The REST API](api.md) | Systems outside the workspace calling it over HTTP with an API key acting as a role: the keys page `/admin/api-keys`, `api:key:*`, errors, limits |
+| [The REST API](api.md) | Systems outside the workspace calling it over HTTP with an API key acting as a role: the keys page `/admin/api-keys`, `api:key:*`, the model, records read and written, files, OpenAPI, errors, limits |
 | [Notifications](notifications.md) | The bell in the top bar and the history at `/notifications`, by email too for those who choose it; who gets them, how long they're kept |
 | [Tables loaded into the database](database-tables.md) | Tables loaded into the data schema by hand (a dump, a script): listed greyed in the admin, with what they hold and whether they can become an object |
 | [Packages](packages.md) | A model as a package of YAML documents: exporting objects, views, forms and translations, validating a package |
