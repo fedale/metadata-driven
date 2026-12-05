@@ -1,0 +1,65 @@
+{% extends 'base.html.twig' %}
+
+{% block title %}{{ 'admin.api_key.title'|trans }}{% endblock %}
+
+{% block body %}
+    <h1>{{ 'admin.api_key.title'|trans }}</h1>
+    <p class="gv-muted">{{ 'admin.api_key.intro'|trans }}</p>
+
+    {# A new key's token: in this answer only, never again. #}
+    {% for token in app.flashes('api_key_token') %}
+        <div class="md-flash md-flash--success md-api-token" role="status">
+            <p>{{ 'admin.api_key.token_once'|trans }}</p>
+            <p><code data-api-token>{{ token }}</code></p>
+        </div>
+    {% endfor %}
+
+    {% if keys is empty %}
+        <p class="gv-muted">{{ 'admin.api_key.empty'|trans }}</p>
+    {% else %}
+        <div class="md-table-scroll">
+            <table class="md-table">
+                <thead>
+                    <tr>
+                        <th scope="col">{{ 'admin.api_key.name'|trans }}</th>
+                        <th scope="col">{{ 'admin.api_key.role'|trans }}</th>
+                        <th scope="col">{{ 'admin.api_key.prefix'|trans }}</th>
+                        <th scope="col">{{ 'admin.api_key.created'|trans }}</th>
+                        <th scope="col">{{ 'admin.api_key.expires'|trans }}</th>
+                        <th scope="col">{{ 'admin.api_key.last_used'|trans }}</th>
+                        <th scope="col">{{ 'admin.api_key.status'|trans }}</th>
+                        <th scope="col"></th>
+                    </tr>
+                </thead>
+                <tbody>
+                    {% for row in keys %}
+                        {% set key = row.key %}
+                        <tr data-api-key="{{ key.id }}">
+                            <td>{{ key.name }}</td>
+                            <td><code>{{ key.role }}</code></td>
+                            <td><code>md_{{ key.prefix }}_…</code></td>
+                            <td>{{ key.createdAt|date('Y-m-d H:i') }} · {{ key.createdBy ?? 'admin.api_key.command_line'|trans }}</td>
+                            <td>{{ key.expiresAt ? key.expiresAt|date('Y-m-d H:i') : 'admin.api_key.expires_never'|trans }}</td>
+                            <td>{{ key.lastUsedAt ? key.lastUsedAt|date('Y-m-d H:i') ~ (key.lastUsedIp ? ' · ' ~ key.lastUsedIp) : '—' }}</td>
+                            <td>{{ ('admin.api_key.statuses.' ~ row.status)|trans }}</td>
+                            <td>
+                                {% if row.revoke %}
+                                    {{ form_start(row.revoke, {attr: {class: 'md-inline-form', 'data-turbo-confirm': 'admin.api_key.revoke_confirm'|trans({'%name%': key.name})}}) }}
+                                        <button type="submit" class="gv-btn gv-btn-sm gv-btn-danger">{{ 'admin.api_key.revoke'|trans }}</button>
+                                    {{ form_end(row.revoke) }}
+                                {% endif %}
+                            </td>
+                        </tr>
+                    {% endfor %}
+                </tbody>
+            </table>
+        </div>
+    {% endif %}
+
+    <h2>{{ 'admin.api_key.new'|trans }}</h2>
+    {{ form_start(form, {attr: {class: 'md-form', novalidate: 'novalidate', autocomplete: 'off'}}) }}
+        {{ form_errors(form) }}
+        {{ form_rest(form) }}
+        <button type="submit" class="gv-btn gv-btn-primary">{{ 'admin.api_key.make'|trans }}</button>
+    {{ form_end(form) }}
+{% endblock %}

@@ -12,6 +12,7 @@ nav:
     settings: Settings
     workspace_settings: Settings
     history: History
+    api_keys: API
     sign_out: Sign out
     theme: Switch between the light and the dark theme
 console:
@@ -488,6 +489,35 @@ import:
 # The admin pages. A text holding HTML (a <code>, a link) is shown with |raw: its parameters
 # are escaped by the template.
 admin:
+    api_key:
+        title: 'API keys'
+        intro: 'Keys for systems outside the workspace (a shop, a script, a BI tool) to call its REST API. Each key acts as one role: it reads and writes what the role gives, no more. You may give only a role you could grant, and the key stops working once whoever made it no longer can.'
+        empty: 'No API key yet.'
+        new: 'New key'
+        make: 'Make the key'
+        made: 'The key "%name%" was made.'
+        token_once: 'Copy the key now: it will not be shown again. Send it as "Authorization: Bearer <key>".'
+        name: Name
+        name_help: 'What it is for, e.g. "Shop sync".'
+        role: Role
+        role_help: 'The key reads and writes as this role.'
+        prefix: Key
+        created: Made
+        command_line: 'the command line'
+        expires: Expires
+        expires_never: Never
+        expires_days_30: 'In 30 days'
+        expires_days_90: 'In 90 days'
+        expires_days_365: 'In a year'
+        last_used: 'Last used'
+        status: Status
+        statuses:
+            active: Active
+            expired: Expired
+            revoked: Revoked
+        revoke: Revoke
+        revoke_confirm: 'Revoke the key "%name%"? Whatever uses it stops working at once.'
+        revoked: 'The key "%name%" was revoked.'
     formula:
         check: Check
         values: 'For the first %count% record(s):'
@@ -545,6 +575,7 @@ admin:
             admin_roles: Roles
             admin_workflows: Workflows
             admin_history: 'History of the records'
+            admin_api: 'API keys'
     navigation:
         title: Navigation
         help: 'The sections of the home page, in their order: each lists objects, grid views and forms, shown to whom may open them. An object in no section is listed under "Other", unless hidden.'

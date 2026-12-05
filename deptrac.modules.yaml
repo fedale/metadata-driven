@@ -156,6 +156,15 @@ deptrac:
       collectors:
         - { type: directory, value: src/Module/Notification/Contract/.* }
 
+    - name: Api
+      collectors:
+        - type: bool
+          must: [{ type: directory, value: src/Module/Api/.* }]
+          must_not: [{ type: directory, value: src/Module/Api/Contract/.* }]
+    - name: ApiContract
+      collectors:
+        - { type: directory, value: src/Module/Api/Contract/.* }
+
   ruleset:
     Shared: ~
 
@@ -206,3 +215,6 @@ deptrac:
 
     Notification: [NotificationContract, UserContract, Shared]
     NotificationContract: [Shared]
+
+    Api: [ApiContract, AccessContract, Shared]
+    ApiContract: [Shared]

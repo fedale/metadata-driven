@@ -35,3 +35,9 @@ framework:
             policy: sliding_window
             limit: '%app.workflow.runs_per_minute%'
             interval: '1 minute'
+        # The requests of one API key (docs/api.md), counted after its token is checked
+        # (ApiRateLimit): a 429 with Retry-After beyond.
+        api:
+            policy: sliding_window
+            limit: '%app.api.rate_limit%'
+            interval: '1 minute'

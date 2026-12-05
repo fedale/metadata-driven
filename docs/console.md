@@ -36,6 +36,7 @@ symfony console <command> --help        # the same reference, from the command i
 | [`workflow:runs:gc`](#workflowrunsgc) | Delete the runs of the workflows older than the days they are kept |
 | [`record:import`](#recordimport) | Import the rows of a CSV file into an object, all or nothing |
 | [`record:history`](#recordhistory) | Print the history of a record: who created, changed and deleted it, which fields from what to what |
+| [`api:key:create`, `api:key:list`, `api:key:revoke`](#apikeycreate-apikeylist-apikeyrevoke) | Make an API key acting as a role (its token printed once), list the keys, revoke one |
 | [`metadata:package:export`](#metadatapackageexport) | Write objects, their fields and views, forms and their translations as a package |
 | [`metadata:package:validate`](#metadatapackagevalidate) | Check that a package follows the format, without installing it |
 | [`metadata:package:install`](#metadatapackageinstall) | Install a package: its objects and their tables, fields, views, forms and translations, all or nothing |
@@ -77,7 +78,7 @@ A command that changes the system, rather than a workspace's data, is recorded i
 `workspace:*` commands that change a workspace, `system:admin`, `user:create`, `user:activate`,
 `user:deactivate`, `user:delete`, `user:2fa:disable`, `workspace:member:add` and `remove`, the
 `setting:*` and `setting:scoped:*` commands that write, `preferences:set`, `branding:set` and
-`clear`, `system:package:repo` and `workspace:files:move`. Each run is one line, `command.<name>`,
+`clear`, `system:package:repo`, `workspace:files:move`, `api:key:create` and `api:key:revoke`. Each run is one line, `command.<name>`,
 with the arguments and options you typed (a secret's value shown as `***`), the shell's user and
 machine, and its outcome: done, refused (exit code 2, invalid input) or failed. The commands that
 only read, and the routine `*:gc` ones, aren't logged.
@@ -863,6 +864,35 @@ $ php bin/console record:history employee 0193f1d6-...
   2026-12-05 10:12:03   update   ada@example.com     form       Name: Ada -> Ada Lovelace
   2026-12-05 09:58:41   create   no one              import     Name: Ada
 ```
+
+## `api:key:create`, `api:key:list`, `api:key:revoke`
+
+Make, list and revoke the [API keys](api.md) of the command's workspace.
+
+```
+api:key:create <name> <role> [--expires=DAYS]
+api:key:list
+api:key:revoke <id>
+```
+
+`api:key:create` prints the token once: copy it then. The key acts as the role you give, any role
+of the workspace. No one made it, so it isn't checked against anyone's rights: it works as long
+as the role exists and the key is neither expired nor revoked. Making and revoking a key are
+recorded in the [system admins' log](#the-commands-that-change-the-system-are-logged).
+
+| Option | Meaning |
+|---|---|
+| `--expires` | Days until the key expires, 1 to 3650; never without it |
+
+```
+$ php bin/console api:key:create "Nightly export" ROLE_EXPORT --expires=365 --workspace=acme
+ [OK] The key "Nightly export" (0193f1d6-...) acts as ROLE_EXPORT, until 2027-12-05 10:12.
+Its token, shown this once:
+md_3f9a0c12b4e7_Vb2...
+```
+
+`api:key:list` shows each key's id, name, role, start of the key, maker, expiry, last use and
+status. `api:key:revoke` takes the id it shows.
 
 ## `metadata:files:gc`
 

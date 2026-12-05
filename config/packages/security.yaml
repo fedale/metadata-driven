@@ -21,6 +21,15 @@ security:
             pattern: ^/hooks/
             stateless: true
             security: false
+        # The REST API (docs/api.md): a workspace's API key in "Authorization: Bearer md_…", on
+        # every request; no session, no cookie. The key acts as its role (ApiKeyUser).
+        api:
+            pattern: ^/api/
+            stateless: true
+            entry_point: App\Module\Api\Infrastructure\Security\ApiAuthenticationResponses
+            access_token:
+                token_handler: App\Module\Api\Infrastructure\Security\ApiKeyHandler
+                failure_handler: App\Module\Api\Infrastructure\Security\ApiAuthenticationResponses
         main:
             lazy: true
             provider: app_users
@@ -83,6 +92,8 @@ security:
         - { path: ^/console, roles: ROLE_SYSTEM_ADMIN }
         # The grid UI settings (fedale/gridview-bundle) apply to every user: administrators only.
         - { path: ^/gridview/_settings, allow_if: "is_granted('ROLE_SUPER_ADMIN') or is_granted('admin.metadata')" }
+        # The REST API: a key's requests only (ApiKeyUser), never a signed-in user's.
+        - { path: ^/api/, roles: ROLE_API }
         - { path: ^/, roles: ROLE_USER }
 
 when@test:

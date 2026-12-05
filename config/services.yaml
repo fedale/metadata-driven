@@ -50,6 +50,8 @@ parameters:
     app.system_log.keep_days: 365
     # How long the records' activity is kept (record-activity:gc).
     app.record_activity.keep_days: 365
+    # The REST API (docs/api.md): the requests one key may make a minute.
+    app.api.rate_limit: 600
     # Where the production log goes (config/packages/monolog.yaml): stderr, for a container's log
     # collector; a file path elsewhere.
     env(LOG_TARGET): 'php://stderr'
@@ -176,6 +178,8 @@ when@test:
         app.import.max_rows: 3
         app.import.batch_size: 2
         app.import.max_background_rows: 8
+        # Low enough for a test to reach it (ApiKeyTest).
+        app.api.rate_limit: 5
         # Tests have no request or command to name a workspace: every connection starts in the
         # installation's first one.
         app.workspace.fallback: 'default'

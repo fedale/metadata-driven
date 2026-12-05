@@ -27,6 +27,9 @@ final class Permissions
     /** The activity of the workspace's records, every object's (/admin/history). */
     public const string HISTORY = 'admin.history';
 
+    /** The workspace's API keys, each acting as a role (/admin/api-keys). */
+    public const string API = 'admin.api';
+
     /** Short-circuits every check (fedale_rbac.super_admin_role). */
     public const string SUPER_ADMIN_ROLE = 'ROLE_SUPER_ADMIN';
 
