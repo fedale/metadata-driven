@@ -47,7 +47,9 @@ The key stops working when its maker:
 
 - loses the role, or one of the permissions it gives;
 - is removed from the workspace (even though a member removed keeps their roles, unused);
-- has their account deactivated.
+- has their account deactivated;
+- has their account deleted: the key is then revoked, in every workspace, and stays revoked if the
+  address signs up again.
 
 The key also stops working when its role is deleted or renamed. Make a new key in that case. A
 workflow's `act_as` step follows the same rule (see
@@ -81,8 +83,10 @@ deactivated. Deleting the account deletes its tokens, in every workspace: an add
 again never gets the old ones back. It reads and writes no more than they may at the time of each
 request: a role taken away is taken from the token too.
 
-Use a workspace key for a system of the workspace (a shop, a sync): it does not stop when the person
-who set it up leaves.
+Use a workspace key for a system of the workspace (a shop, a sync): it acts as a role, not as a
+person, though it still depends on its maker's rights ([A key follows its maker's
+rights](#a-key-follows-its-makers-rights)). For a system that must outlive whoever set it up, make
+the key on the command line.
 
 ## Calling the API
 

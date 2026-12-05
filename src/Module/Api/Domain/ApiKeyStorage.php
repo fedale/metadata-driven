@@ -33,6 +33,13 @@ interface ApiKeyStorage
      */
     public function deleteOfOwner(string $owner): int;
 
+    /**
+     * Revokes the workspace keys $maker made that are not revoked already.
+     *
+     * @return int how many
+     */
+    public function revokeMadeBy(string $maker, \DateTimeImmutable $at): int;
+
     public function find(string $id): ?ApiKey;
 
     /**

@@ -554,7 +554,9 @@ The translations are done (see "Other open items"). What is left, from the items
   pushed. Then, from a security review, branch `revoke_deleted_owner_tokens`: a token names its
   owner by email, so a deleted account's tokens would have acted as the next account of the
   address; `ForgetDeletedAccountTokens` (an `AccountDeleting` listener) deletes them in every
-  workspace (`ApiKeyStorage::deleteOfOwner()`). Phase 5
+  workspace (`ApiKeyStorage::deleteOfOwner()`), and revokes the workspace keys it made
+  (`revokeMadeBy()`: revoked, not deleted, so the admins still see them; a maker's account
+  deleted would otherwise revive them once the address may give their role again). Phase 5
   (OAuth 2) planned in rest-api-plan.md, with decisions to take.
 - After the system console's finishing touches (done, see "In progress"): a domain per workspace,
   the system admins' log. (The second factor is done: account-plan.md, phase 1.) Both chosen by

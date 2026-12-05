@@ -16,6 +16,7 @@ use App\Module\Metadata\Contract\Dto\FieldRestriction;
 use App\Module\Metadata\Contract\MetadataManagerInterface;
 use App\Module\Metadata\Contract\MetadataRegistryInterface;
 use App\Module\Record\Contract\FieldAccessInterface;
+use App\Module\User\Application\Deletion\AccountDeletion;
 use App\Module\User\Contract\UserManagerInterface;
 use App\Module\User\Infrastructure\Security\UserProvider;
 use App\Shared\Workspace\CurrentWorkspace;
@@ -170,6 +171,21 @@ final class ApiKeyTest extends WebTestCase
         $users->removeFromWorkspace(self::MAKER, $workspace);
         $this->call($issued->token);
         self::assertResponseStatusCodeSame(401);
+    }
+
+    public function testAKeyIsRevokedWithItsMakersDeletedAccount(): void
+    {
+        $issued = $this->issue();
+        self::getContainer()->get(AccountDeletion::class)->deleteByAdmin(self::MAKER);
+
+        // The address signs up again and is given the same rights: the key stays revoked.
+        self::createUser(self::MAKER);
+        foreach ([Permissions::API, 'ROLE_CLERK'] as $item) {
+            self::getContainer()->get(RbacManagerInterface::class)->assign(self::MAKER, $item);
+        }
+        $this->call($issued->token);
+        self::assertResponseStatusCodeSame(401);
+        self::assertSame('The API key was revoked.', $this->problem()['detail']);
     }
 
     public function testNoOneMakesAKeyWithARoleTheyMayNotGive(): void

@@ -61,6 +61,14 @@ final readonly class DbalApiKeyStorage implements ApiKeyStorage
         return (int) $this->connection->executeStatement(\sprintf('DELETE FROM %s WHERE workspace_id = %s AND owner = ?', self::TABLE, WorkspaceScope::CURRENT), [$owner]);
     }
 
+    public function revokeMadeBy(string $maker, \DateTimeImmutable $at): int
+    {
+        return (int) $this->connection->executeStatement(
+            \sprintf('UPDATE %s SET revoked_at = ? WHERE workspace_id = %s AND created_by = ? AND owner IS NULL AND revoked_at IS NULL', self::TABLE, WorkspaceScope::CURRENT),
+            [$at->format(self::TIME_FORMAT), $maker],
+        );
+    }
+
     public function find(string $id): ?ApiKey
     {
         $row = $this->connection->fetchAssociative(\sprintf('SELECT * FROM %s WHERE workspace_id = %s AND id = ?', self::TABLE, WorkspaceScope::CURRENT), [$id]);

@@ -112,8 +112,9 @@ and trusted devices (`scheb/2fa-trusted-device`), installed with Composer and th
   form on a page of its own, checked by the server). Decision 6: the password too.
 - **What goes**, at once and for good: the account, its profile and photo, its memberships, its RBAC
   assignments in every workspace, its sessions and "keep me signed in" tokens, its 2FA, its
-  notifications, its personal API tokens (added later, Api's `ForgetDeletedAccountTokens`), its password resets and pending invitations to its email. The session that deleted
-  it is signed out, on the login page with a message.
+  notifications, its personal API tokens (added later, Api's `ForgetDeletedAccountTokens`, which
+  also revokes the workspace keys it made), its password resets and pending invitations to its
+  email. The session that deleted it is signed out, on the login page with a message.
 - **What stays**: the records it created keep their `created_by` (shown as "Deleted user"); the
   workflows, imports and invitations it made keep its email as text (they are the workspace's
   history, decision 7).
