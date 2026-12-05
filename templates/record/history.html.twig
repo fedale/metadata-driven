@@ -1,0 +1,15 @@
+{% extends 'base.html.twig' %}
+
+{% set heading = 'record.history.page_title'|trans({'%object%': object.labelSingular|lower}) %}
+
+{% block title %}{{ heading }}{% endblock %}
+
+{% block body %}
+    <div class="md-page__header">
+        <h1>{{ heading }}</h1>
+    </div>
+    <p><a href="{{ path('record_edit', {object: object.name, id: record.id}) }}">&larr; {{ 'record.history.back'|trans({'%object%': object.labelSingular|lower}) }}</a></p>
+    <section class="md-card">
+        {{ include('record/_history.html.twig') }}
+    </section>
+{% endblock %}

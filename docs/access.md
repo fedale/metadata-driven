@@ -376,6 +376,9 @@ required field without a default (whoever may create records must fill it in: gi
 first); for reading, a field any label field reads, itself or through a formula or a rollup (a
 label names its record wherever a relation points at it: choose another label field first).
 
+A record's [history](history.md#who-sees-what) follows the same rights, today's: a field you may
+not read is left out of its past changes too.
+
 A [package](packages.md#the-format) carries a field's restriction, and its roles the permissions
 of restricted fields: both are installed, upgraded and exported with the rest.
 

@@ -307,6 +307,34 @@ record:
     showing: 'Showing %shown% of %total%.'
     delete: Delete
     delete_confirm: 'Delete this %object%?'
+    history:
+        title: 'History'
+        open: 'Show the history'
+        page_title: 'History of the %object%'
+        back: 'Back to the %object%'
+        none: 'No change recorded yet.'
+        older: 'Older changes'
+        no_one: 'No one'
+        changed: 'changed'
+        transition: 'transition %transition%'
+        action:
+            create: 'Created'
+            update: 'Changed'
+            delete: 'Deleted'
+        path:
+            form: 'in the application'
+            import: 'by the import of %label%'
+            workflow: 'by the workflow %label%'
+            package: 'by the package %label%'
+            command: 'by the command %label%'
+            system: 'by the system'
+            cascade: 'because %label% was deleted'
+        value:
+            yes: 'Yes'
+            no: 'No'
+            empty: 'empty'
+            hidden: 'a record you may not see'
+            gone: 'a record deleted since'
 form:
     save: Save
     save_and_new: Save and new

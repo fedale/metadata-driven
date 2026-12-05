@@ -1,7 +1,7 @@
 # Plan: the audit timeline of records
 
 Status: **approved** on 2026-12-05, every decision on its recommended option (the first one);
-phase 0 merged into `main` on 2026-12-05, phase 1 merged the same day. The table is `core.record_activity` (the user's name), the code's names
+phase 0 merged into `main` on 2026-12-05, phase 1 merged the same day, phase 2 merged the same day. The table is `core.record_activity` (the user's name), the code's names
 follow it: `RecordActivity*`, `app.record_activity.keep_days`, `record-activity:gc`.
 
 ## Goal
@@ -196,6 +196,14 @@ A transition adds `"transition": "<name>"` to the status field's entry.
   them, the relations' labels behind their object's right.
 - **Tests**: a reader with and without a restricted field's read permission, a related object
   they may not read. Docs: a guide of its own, history.md (linked from README.md), access.md.
+
+As built: `RecordHistory` (Record Application) reads a page and filters it; `GET
+/o/<object>/<id>/history` (`record_history`) renders it in a Turbo frame,
+`record-history-<offset>`, which the record's page loads lazily and each page's **Older
+changes** link extends with the next one. The offset counts the lines read, those left out
+included, so a page may read past more than 20 lines. A create or a delete is shown even when
+none of its fields is readable (that the record exists is no secret to its reader); an update
+only with a field left.
 
 ### Phase 3: the workspace's history and the console
 

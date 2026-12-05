@@ -482,7 +482,10 @@ The translations are done (see "Other open items"). What is left, from the items
   `RecordManager` in the write's transaction; `record-activity:gc`) merged into `main` on
   2026-12-05. Phase 1 (every path: workflows, imports, packages, commands, a delete's
   cascades, transitions, an object purged; no migration) merged into `main` on 2026-12-05.
-  Next: phase 2 (the record's History panel).
+  Phase 2 (the History panel of a record's page, `record_history`, docs/history.md; no
+  migration) merged into `main` on 2026-12-05; with it `DEFAULT_URI`
+  pinned for the tests in `phpunit.dist.xml` (a local `.env` serving https on a port broke six
+  link tests). Next: phase 3 (`/admin/history`, `record:history`).
 - After the system console's finishing touches (done, see "In progress"): a domain per workspace,
   the system admins' log. (The second factor is done: account-plan.md, phase 1.) Both chosen by
   the user on 2026-12-03, proposed and approved the same day with every recommended option:

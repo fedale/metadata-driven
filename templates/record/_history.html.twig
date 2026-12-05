@@ -1,0 +1,56 @@
+{# A page of a record's history (RecordController::history()), in a frame of its own: the
+   record's page loads the first, each page the next in the frame of its "Older changes" link. #}
+{% macro value(value) -%}
+    {%- if value.kind == 'text' -%}{{ value.value }}
+    {%- elseif value.kind == 'number' -%}{{ value.value|md_number(value.decimals) }}
+    {%- elseif value.kind == 'boolean' -%}{{ (value.value ? 'record.history.value.yes' : 'record.history.value.no')|trans }}
+    {%- elseif value.kind == 'date' -%}{{ value.value|md_date }}
+    {%- elseif value.kind == 'datetime' -%}{{ value.value|md_datetime }}
+    {%- elseif value.kind == 'time' -%}{{ value.value|md_time }}
+    {%- else -%}<span class="gv-muted">{{ ('record.history.value.' ~ value.kind)|trans }}</span>
+    {%- endif -%}
+{%- endmacro %}
+
+<turbo-frame id="record-history-{{ offset }}">
+    {% if page.entries is empty and offset == 0 %}
+        <p class="gv-muted">{{ 'record.history.none'|trans }}</p>
+    {% endif %}
+    <ol class="md-history">
+        {% for entry in page.entries %}
+            {% set activity = entry.activity %}
+            <li class="md-history__entry">
+                <p class="md-history__head">
+                    <strong>{{ ('record.history.action.' ~ activity.action.value)|trans }}</strong>
+                    <time datetime="{{ activity.changedAt|date('c') }}">{{ activity.changedAt|md_datetime }}</time>
+                    <span>{{ activity.actor ?? 'record.history.no_one'|trans }}</span>
+                    <span class="gv-muted">{{ ('record.history.path.' ~ activity.path.value)|trans({'%label%': activity.pathLabel ?? '—'}) }}</span>
+                </p>
+                {% if entry.changes is not empty %}
+                    <dl class="md-history__changes">
+                        {% for change in entry.changes %}
+                            <dt>{{ change.label }}</dt>
+                            <dd>
+                                {%- if change.kind == 'secret' -%}
+                                    <span class="gv-muted">{{ 'record.history.changed'|trans }}</span>
+                                {%- elseif change.kind == 'links' -%}
+                                    {% for linked in change.added %}<span class="md-history__added">+ {{ _self.value(linked) }}</span> {% endfor %}
+                                    {% for unlinked in change.removed %}<span class="md-history__removed">&minus; {{ _self.value(unlinked) }}</span> {% endfor %}
+                                {%- elseif change.kind == 'change' -%}
+                                    <span class="md-history__old">{{ _self.value(change.old) }}</span> &rarr; {{ _self.value(change.new) }}
+                                {%- else -%}
+                                    {{ _self.value(change.new) }}
+                                {%- endif -%}
+                                {% if change.transition %} <span class="gv-muted">({{ 'record.history.transition'|trans({'%transition%': change.transition}) }})</span>{% endif %}
+                            </dd>
+                        {% endfor %}
+                    </dl>
+                {% endif %}
+            </li>
+        {% endfor %}
+    </ol>
+    {% if page.next is not null %}
+        <turbo-frame id="record-history-{{ page.next }}">
+            <a href="{{ path('record_history', {object: object.name, id: record.id, offset: page.next}) }}" class="md-history__more">{{ 'record.history.older'|trans }}</a>
+        </turbo-frame>
+    {% endif %}
+</turbo-frame>

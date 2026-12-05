@@ -306,6 +306,34 @@ record:
     showing: 'Mostrati %shown% di %total%.'
     delete: Elimina
     delete_confirm: 'Eliminare questo elemento (%object%)?'
+    history:
+        title: 'Cronologia'
+        open: 'Mostra la cronologia'
+        page_title: 'Cronologia: %object%'
+        back: 'Torna a %object%'
+        none: 'Nessuna modifica registrata finora.'
+        older: 'Modifiche precedenti'
+        no_one: 'Nessuno'
+        changed: 'modificata'
+        transition: 'transizione %transition%'
+        action:
+            create: 'Creato'
+            update: 'Modificato'
+            delete: 'Eliminato'
+        path:
+            form: "nell'applicazione"
+            import: "dall'importazione di %label%"
+            workflow: 'dal workflow %label%'
+            package: 'dal pacchetto %label%'
+            command: 'dal comando %label%'
+            system: 'dal sistema'
+            cascade: 'perché %label% è stato eliminato'
+        value:
+            yes: 'Sì'
+            no: 'No'
+            empty: 'vuoto'
+            hidden: 'un record che non puoi vedere'
+            gone: 'un record eliminato in seguito'
 form:
     save: Salva
     save_and_new: Salva e crea nuovo

@@ -1,0 +1,71 @@
+# A record's history
+
+Every write of a record is recorded: who created it, who changed which field from what to what
+and when, through which path, who deleted it. A record's page shows it in its **History** panel,
+to whoever may read the record, and as much of it as they may read today.
+
+## What is recorded
+
+A line per write, in the transaction of the write: a write rolled back leaves no line, one that
+committed always has its line. Whatever wrote it: a page of the application, an
+[import](import.md), a [workflow](workflows.md) (also one that raises no event), a
+[package](packages.md)'s records, a console command.
+
+- **A create**: the values given (the empty ones left out).
+- **An update**: the fields it changed, each from its old value to its new one. An update
+  changing nothing (the same values written again) leaves no line.
+- **A delete**: the delete alone; the record stays in its table, deleted.
+- **A password**: "changed", never a value, not even hashed.
+- **A file field**: its files by their names, as they were then.
+- **A many-to-many field**: the records linked and unlinked.
+- **A [transition](field-types.md#status)**: its name, next to the status's change.
+- **Formulas and rollups**: never (computed, they follow their sources).
+
+What a delete changes elsewhere is recorded on each record it touched, named by the record
+deleted ("because Acme was deleted"): a relation emptied (`set_null`), a link removed, a record
+deleted with it (`cascade`).
+
+Each line names who wrote it (the user signed in, or whoever a workflow ran for) and through
+what:
+
+| Path | Shown as |
+|---|---|
+| A page of the application | in the application |
+| An import | by the import of `contacts.csv` |
+| A workflow | by the workflow `Welcome`; `Welcome (ROLE_CLERK)` for a step acting as a role |
+| A package | by the package `acme/shop 1.0.0` |
+| A console command | by the command `record:import` |
+| A delete elsewhere | because `Acme` was deleted |
+| Nothing of the above, no one signed in | by the system |
+
+## The History panel
+
+At the foot of a record's page (`/o/<object>/<id>/edit`), loaded when it shows: the changes
+newest first, 20 at a time, **Older changes** for the next ones. Without JavaScript, **Show the
+history** opens it as a page of its own (`/o/<object>/<id>/history`).
+
+Each change shows its values as the grid does: an option by its label, a date and a number in
+your formats, a related record by its label.
+
+### Who sees what
+
+Whoever may read the record sees its history, as they may read it **today** (see
+[Restricting a field](access.md#restricting-a-field)):
+
+- a field you may not read is left out of every change, whatever its restriction was then;
+- an update that changed only such fields is left out whole, so that even its time tells
+  nothing;
+- a related record of an object you may not read shows as "a record you may not see"; one deleted
+  since, as "a record deleted since";
+- a field purged since is left out; a field renamed keeps its history.
+
+## How long it is kept
+
+A year by default (`app.record_activity.keep_days`): schedule
+[`record-activity:gc`](console.md#record-activitygc) to delete the older lines. A workspace
+deleted takes its lines with it; an object purged (`metadata:purge`), its own.
+
+## Not recorded
+
+Who read what; the changes of the model (objects, fields, views); notes and comments on a record.
+The lines are append-only for the application, not tamper-proof for whoever holds the database.
