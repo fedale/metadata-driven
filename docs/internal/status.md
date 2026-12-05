@@ -473,8 +473,14 @@ The translations are done (see "Other open items"). What is left, from the items
   `transition` step (branch `field_restriction_transition_step`, merged the same day). Phase 4
   (packages: a field's `restricted`, a role's `fields`; no migration) merged into `main` on
   2026-12-05, with the format's 2.11.0 (merged, tagged, pushed) required by the app (`^2.11`);
-  the catalog's dependency raised on its branch `package_format_2_11` (committed, not pushed:
-  a pull request there). The plan is complete.
+  the catalog's dependency raised on its branch `package_format_2_11` (pushed, its pull request
+  opened by the user). The plan is complete.
+- **The audit timeline of records** (chosen by the user on 2026-12-05): planned in
+  [audit-timeline-plan.md](audit-timeline-plan.md), approved on 2026-12-05 with every recommended
+  option; the table named `core.record_activity` (the user's name). Phase 0 (the table, migration
+  `Version20261205070306`, run `make db` and `make db-test`; `RecordActivityRecorder` called by
+  `RecordManager` in the write's transaction; `record-activity:gc`) merged into `main` on
+  2026-12-05. Next: phase 1 (every path).
 - After the system console's finishing touches (done, see "In progress"): a domain per workspace,
   the system admins' log. (The second factor is done: account-plan.md, phase 1.) Both chosen by
   the user on 2026-12-03, proposed and approved the same day with every recommended option:
@@ -570,7 +576,7 @@ Smaller ones, left as they are by the user's choice (2026-11-12; they may pick t
   package format's problems, format 2.7.0) and 4 (what a workflow reports as it runs; migration
   `Version20261127100000`, run `make db`) on 2026-11-27, then the errors of the grid column
   renderers' options (`metadata.grid_view.*`) the same day. The plan is done.
-- Remaining roadmap ideas (phase 9+): audit/timeline, REST API, YAML export/import of metadata
+- Remaining roadmap ideas (phase 9+): audit/timeline (planned, see above), REST API, YAML export/import of metadata
   (now part of the template plan), roles/users admin UI, field-level permissions.
 - **Multi-tenancy**: done, see [multi-tenancy-plan.md](multi-tenancy-plan.md) and the guide
   [../multi-tenancy.md](../multi-tenancy.md). The user chose Twenty CRM's model: shared tables

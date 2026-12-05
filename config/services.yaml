@@ -48,6 +48,8 @@ parameters:
     app.notification.keep_days: 90
     # How long the system admins' log is kept (system-log:gc).
     app.system_log.keep_days: 365
+    # How long the records' activity is kept (record-activity:gc).
+    app.record_activity.keep_days: 365
     # Where the production log goes (config/packages/monolog.yaml): stderr, for a container's log
     # collector; a file path elsewhere.
     env(LOG_TARGET): 'php://stderr'

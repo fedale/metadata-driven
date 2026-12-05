@@ -49,6 +49,7 @@ symfony console <command> --help        # the same reference, from the command i
 | [`schema:sync`](#schemasync) | Align the record tables with the metadata |
 | [`mail:test`](#mailtest) | Send a test email, to check `MAILER_DSN` and `MAILER_FROM` |
 | [`notifications:gc`](#notificationsgc) | Delete the notifications older than the days they are kept |
+| [`record-activity:gc`](#record-activitygc) | Delete the lines of the records' activity older than the days they are kept |
 | [`system-log:gc`](#system-loggc) | Delete the lines of the system admins' log older than the days they are kept |
 | [`workspace:create`](#workspacecreate), [`workspace:list`](#workspacelist), [`workspace:rename`](#workspacerename), [`workspace:suspend`, `workspace:resume`](#workspacesuspend-workspaceresume), [`workspace:delete`](#workspacedelete), [`workspace:plan`](#workspaceplan), [`workspace:domain:*`](#workspacedomainset-verify-remove-check), [`workspace:run`](#workspacerun) | Create, list, rename, suspend, resume and delete workspaces, put one on a plan, give one a domain of its own; run a command for several of them |
 | [`workspace:files:move`](#workspacefilesmove) | Move the files stored before workspaces had directories into their workspace's directory, once |
@@ -942,6 +943,27 @@ Run it on a schedule, for every workspace:
 
 ```
 50 3 * * * cd /srv/app && php bin/console workspace:run --all -- notifications:gc --no-interaction
+```
+
+## `record-activity:gc`
+
+Delete the lines of the records' activity older than `app.record_activity.keep_days` (365 by
+default). Every write of a record (a create, an update with the fields it changed, a delete)
+adds a line, with who made it and through what, in the transaction of the write. For the
+command's workspace.
+
+```
+record-activity:gc [--days=DAYS]
+```
+
+| Option | Meaning |
+|---|---|
+| `--days` | Keep the lines of the last days instead, one at least |
+
+Run it on a schedule, for every workspace:
+
+```
+52 3 * * * cd /srv/app && php bin/console workspace:run --all -- record-activity:gc --no-interaction
 ```
 
 ## `system-log:gc`
