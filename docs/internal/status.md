@@ -550,7 +550,13 @@ The translations are done (see "Other open items"). What is left, from the items
   of both users; `ApiTokenScope` refuses any unsafe method to a read token; `RecordActivityPath::
   ApiToken` (`api_token`); `/account/api-tokens` in the Api module (`ApiTokenController`), linked
   from the account page's menu; the keys page and `api:key:list` list the tokens with their
-  owner. A token stops when its member loses `api.tokens`, leaves or is deactivated. Phase 5
+  owner. A token stops when its member loses `api.tokens`, leaves or is deactivated. Merged and
+  pushed. Then, from a security review, branch `revoke_deleted_owner_tokens`: a token names its
+  owner by email, so a deleted account's tokens would have acted as the next account of the
+  address; `ForgetDeletedAccountTokens` (an `AccountDeleting` listener) deletes them in every
+  workspace (`ApiKeyStorage::deleteOfOwner()`), and revokes the workspace keys it made
+  (`revokeMadeBy()`: revoked, not deleted, so the admins still see them; a maker's account
+  deleted would otherwise revive them once the address may give their role again). Phase 5
   (OAuth 2) planned in rest-api-plan.md, with decisions to take.
 - After the system console's finishing touches (done, see "In progress"): a domain per workspace,
   the system admins' log. (The second factor is done: account-plan.md, phase 1.) Both chosen by

@@ -87,8 +87,10 @@ Without JavaScript, the same form is a page of its own, `/account/delete`.
   someone else). The dialog's page says which.
 - **Deleted, at once and for good**: the account and its profile and photo, its memberships, its
   roles and permissions in every workspace, its sessions and "keep me signed in" cookies, its
-  two-factor authentication and backup codes, its notifications, its password resets, the
-  invitations to its email. The session is signed out, on the login page; an email tells the
+  two-factor authentication and backup codes, its notifications, its [personal
+  tokens](api.md#personal-tokens--accountapi-tokens), its password resets, the invitations to its
+  email. The [API keys](api.md#a-key-follows-its-makers-rights) it made are revoked, still listed
+  on the keys page. The session is signed out, on the login page; an email tells the
   address, in the account's language.
 - **Kept**: the records it created (their `created_by` keeps its id, which no page shows yet), and
   its email as text where the workspace's history holds it (the workflows it made, the imports it

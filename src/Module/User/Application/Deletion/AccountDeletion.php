@@ -31,7 +31,7 @@ use Symfony\Contracts\EventDispatcher\EventDispatcherInterface;
  *
  * Refused while it is the only system admin, or while a module refuses (AccountDeletionRequested:
  * the only super admin of a workspace). Then, in this order: its sessions and "keep me signed in"
- * tokens, what the modules keep of it (AccountDeleting: RBAC assignments, notifications), the
+ * tokens, what the modules keep of it (AccountDeleting: RBAC assignments, notifications, personal API tokens), the
  * invitations to its email, its photo, the account itself (and with it, in the database, its
  * profile, memberships, password resets, backup codes); last an email to the address.
  */

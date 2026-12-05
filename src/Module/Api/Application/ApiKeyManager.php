@@ -145,6 +145,17 @@ final readonly class ApiKeyManager
     }
 
     /**
+     * A deleted account, in the current workspace: its personal tokens deleted, the workspace keys
+     * it made revoked (still listed, for the admins). Both name it by email: left as they were,
+     * they would act again once the address signs up and gets the rights back.
+     */
+    public function forgetAccount(string $email): void
+    {
+        $this->keys->deleteOfOwner($email);
+        $this->keys->revokeMadeBy($email, $this->now());
+    }
+
+    /**
      * @return list<ApiKey> newest first, the personal tokens too
      */
     public function all(): array
