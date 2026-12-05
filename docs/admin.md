@@ -183,6 +183,13 @@ with the system's value (**System's · Dark**), which the workspace inherits unt
 own; a member's own choice, on their account page, comes first. See [Settings](settings.md), and
 `preferences:set` for the same from the console.
 
+## History — `/admin/history`
+
+For whoever holds `admin.history`, linked as **History** in the top bar: every write of the
+workspace's records, newest first, filtered by object, action, path, person and time, each line
+leading to its record's history. As far as your other permissions let you read the records: see
+[A record's history](history.md#the-workspaces-history).
+
 ## Members — `/admin/members`
 
 Who may sign in to this workspace, and with which of its roles: invite someone (a link they accept),

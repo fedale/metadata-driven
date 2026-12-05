@@ -1,0 +1,16 @@
+{% extends 'base.html.twig' %}
+
+{% block title %}{{ 'record.history.admin.title'|trans }}{% endblock %}
+
+{% block body %}
+    <p class="gv-muted">{{ 'record.history.admin.intro'|trans }}</p>
+
+    {# The grid renders its own title (display.title), toolbar, filters and pagination. #}
+    {% include '@FedaleGridview/gridview/_grid.html.twig' with {
+        gridview: gridview,
+        columns: columns,
+        models: models,
+        pagination: pagination,
+        form: form is defined ? form : null,
+    } %}
+{% endblock %}

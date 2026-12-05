@@ -11,6 +11,7 @@ nav:
     profile: Profile
     settings: Settings
     workspace_settings: Settings
+    history: History
     sign_out: Sign out
     theme: Switch between the light and the dark theme
 console:
@@ -329,12 +330,33 @@ record:
             command: 'by the command %label%'
             system: 'by the system'
             cascade: 'because %label% was deleted'
+            cascade_hidden: 'because a record you may not see was deleted'
         value:
             yes: 'Yes'
             no: 'No'
             empty: 'empty'
             hidden: 'a record you may not see'
             gone: 'a record deleted since'
+        paths:
+            form: 'Application'
+            import: 'Import'
+            workflow: 'Workflow'
+            package: 'Package'
+            command: 'Command'
+            system: 'System'
+            cascade: 'Delete elsewhere'
+        admin:
+            title: 'History of the records'
+            intro: 'Every write of the records you may read, newest first: open a record for its whole history.'
+            at: 'When'
+            object: 'Object'
+            record: 'Record'
+            action: 'Action'
+            fields: 'Fields'
+            actor: 'Who'
+            path: 'Through'
+            path_label: 'Which'
+            deleted: '%id% (deleted)'
 form:
     save: Save
     save_and_new: Save and new
@@ -522,6 +544,7 @@ admin:
             admin_members: Members
             admin_roles: Roles
             admin_workflows: Workflows
+            admin_history: 'History of the records'
     navigation:
         title: Navigation
         help: 'The sections of the home page, in their order: each lists objects, grid views and forms, shown to whom may open them. An object in no section is listed under "Other", unless hidden.'

@@ -35,6 +35,7 @@ symfony console <command> --help        # the same reference, from the command i
 | [`workflow:secrets:key`](#workflowsecretskey) | Print a new key for `WORKFLOW_SECRETS_KEY` |
 | [`workflow:runs:gc`](#workflowrunsgc) | Delete the runs of the workflows older than the days they are kept |
 | [`record:import`](#recordimport) | Import the rows of a CSV file into an object, all or nothing |
+| [`record:history`](#recordhistory) | Print the history of a record: who created, changed and deleted it, which fields from what to what |
 | [`metadata:package:export`](#metadatapackageexport) | Write objects, their fields and views, forms and their translations as a package |
 | [`metadata:package:validate`](#metadatapackagevalidate) | Check that a package follows the format, without installing it |
 | [`metadata:package:install`](#metadatapackageinstall) | Install a package: its objects and their tables, fields, views, forms and translations, all or nothing |
@@ -838,6 +839,30 @@ symfony console record:import province provinces.csv --key=code --match=region:c
   leaving them to `metadata:files:gc`.
 - Refused before anything is written: a column naming no field, a row without its key, two rows
   with the same key, a `--key` or `--match` naming no unique field.
+
+## `record:history`
+
+Print the [history](history.md) of a record, newest first: when, the action, who, through what,
+and each field changed from what to what. No one is signed in on the console: every field is
+shown, a password as "changed" only. A record deleted has its history too. For the command's
+workspace.
+
+```
+record:history <object> <id> [--limit=LIMIT]
+```
+
+| Option | Meaning |
+|---|---|
+| `--limit` | How many lines, the newest (50 by default) |
+
+```
+$ php bin/console record:history employee 0193f1d6-...
+ --------------------- -------- ------------------- ---------- -------------------------------
+  When                  Action   Who                 Through    Changes
+ --------------------- -------- ------------------- ---------- -------------------------------
+  2026-12-05 10:12:03   update   ada@example.com     form       Name: Ada -> Ada Lovelace
+  2026-12-05 09:58:41   create   no one              import     Name: Ada
+```
 
 ## `metadata:files:gc`
 

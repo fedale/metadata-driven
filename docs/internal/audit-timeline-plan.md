@@ -1,7 +1,7 @@
 # Plan: the audit timeline of records
 
 Status: **approved** on 2026-12-05, every decision on its recommended option (the first one);
-phase 0 merged into `main` on 2026-12-05, phase 1 merged the same day, phase 2 merged the same day. The table is `core.record_activity` (the user's name), the code's names
+phase 0 merged into `main` on 2026-12-05, phase 1 merged the same day, phase 2 merged the same day, phase 3 merged the same day: the plan is complete. The table is `core.record_activity` (the user's name), the code's names
 follow it: `RecordActivity*`, `app.record_activity.keep_days`, `record-activity:gc`.
 
 ## Goal
@@ -213,5 +213,13 @@ only with a field left.
 - `record:history <object> <id>`.
 - **Tests**: the page with and without the permission, each filter. Docs: admin.md, console.md,
   this plan and status.md.
+
+As built: `ActivityGridSource` (Record Application), `DbalActivityGridSource` leaves out in the
+query what the reader may not read (the objects, and the updates whose fields are all
+unreadable), so the counts and the pages hold; `RecordActivityAdminController`
+(`admin_history`); `record:history` prints through `RecordHistory`, as no one (every field).
+With it, a fix of phase 2 found by a security review: a cascade's label (the record deleted)
+is shown only to whoever may read its object (`RecordHistory::pathLabel()`), on the panel and on
+the page. Existing workspaces get `admin.history` from `access:sync`.
 
 Each phase on its own branch, with its tests and its docs.

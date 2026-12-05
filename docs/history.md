@@ -57,7 +57,22 @@ Whoever may read the record sees its history, as they may read it **today** (see
   nothing;
 - a related record of an object you may not read shows as "a record you may not see"; one deleted
   since, as "a record deleted since";
+- a delete elsewhere names its record only to whoever may read its object: "because a record you
+  may not see was deleted" otherwise;
 - a field purged since is left out; a field renamed keeps its history.
+
+## The workspace's history
+
+`/admin/history`, for whoever holds `admin.history` (given on [the roles
+page](access.md#the-roles-page--adminroles)), linked as **History** in the top bar: every write
+of the workspace's records, newest first, 50 a page, with the fields each changed (by name),
+filtered by object, action, path, person and time, searched by person and path; each line leads
+to its record's history (a record deleted since, by its id). The same rules hold as for a
+record's panel: the lines of objects you may not read are left out, and so are the updates of
+fields you may not read only. A delete elsewhere stays unnamed as on the panel, and no filter or
+search on its label finds it.
+
+On the console, [`record:history <object> <id>`](console.md#recordhistory) prints a record's.
 
 ## How long it is kept
 

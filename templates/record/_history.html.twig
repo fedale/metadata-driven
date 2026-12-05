@@ -23,7 +23,8 @@
                     <strong>{{ ('record.history.action.' ~ activity.action.value)|trans }}</strong>
                     <time datetime="{{ activity.changedAt|date('c') }}">{{ activity.changedAt|md_datetime }}</time>
                     <span>{{ activity.actor ?? 'record.history.no_one'|trans }}</span>
-                    <span class="gv-muted">{{ ('record.history.path.' ~ activity.path.value)|trans({'%label%': activity.pathLabel ?? '—'}) }}</span>
+                    {# A cascade's record of an object the reader may not read stays unnamed. #}
+                    <span class="gv-muted">{{ (entry.pathLabel is null and activity.path.value == 'cascade' ? 'record.history.path.cascade_hidden' : 'record.history.path.' ~ activity.path.value)|trans({'%label%': entry.pathLabel ?? '—'}) }}</span>
                 </p>
                 {% if entry.changes is not empty %}
                     <dl class="md-history__changes">
