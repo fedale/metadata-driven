@@ -5,6 +5,7 @@ declare(strict_types=1);
 namespace App\Module\Api\Application\Security;
 
 use App\Module\Api\Domain\ApiKey;
+use App\Shared\Api\ApiCaller;
 use Symfony\Component\Security\Core\User\UserInterface;
 
 /**
@@ -15,7 +16,7 @@ use Symfony\Component\Security\Core\User\UserInterface;
  *
  * Its identifier, "api-key:<id>", is no email: no member's assignments are read for it.
  */
-final readonly class ApiKeyUser implements UserInterface
+final readonly class ApiKeyUser implements UserInterface, ApiCaller
 {
     public const string ROLE = 'ROLE_API';
 
@@ -34,5 +35,15 @@ final readonly class ApiKeyUser implements UserInterface
     public function getUserIdentifier(): string
     {
         return self::IDENTIFIER_PREFIX.$this->key->id;
+    }
+
+    public function apiKeyId(): string
+    {
+        return $this->key->id;
+    }
+
+    public function apiKeyName(): string
+    {
+        return $this->key->name;
     }
 }

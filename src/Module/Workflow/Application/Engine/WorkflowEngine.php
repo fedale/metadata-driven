@@ -959,7 +959,7 @@ final class WorkflowEngine implements ResetInterface
             throw new StepFailed(new Message('workflow.run.called_unknown', 'There is no active workflow "%workflow%" on called.', ['workflow' => $name]));
         }
         $activator = $run->workflow->activatedBy;
-        if (null === $activator || !$this->access->userCanGrant($activator, Permissions::workflowRun($called->workflowId))) {
+        if (null === $activator || !$this->activatorMay($run, Permissions::workflowRun($called->workflowId))) {
             throw new StepFailed(new Message('workflow.run.called_not_allowed', '%user%, who activated it, may not run "%workflow%".', ['user' => $activator ?? 'No one', 'workflow' => $name]));
         }
         $given = $chain->values($step->input());
@@ -1069,7 +1069,7 @@ final class WorkflowEngine implements ResetInterface
                 }
             } elseif (!$holdsOne($run->triggeredBy)) {
                 throw new StepFailed(new Message('workflow.run.transition_roles', '"%transition%" is taken by %roles% only.', ['transition' => $transition->label, 'roles' => implode(', ', $transition->roles)]));
-            } elseif (!$holdsOne($run->workflow->activatedBy)) {
+            } elseif (!$this->activatorActive($run) || !$holdsOne($run->workflow->activatedBy)) {
                 // No way to more power: its activator would take it through the users who may.
                 throw new StepFailed(new Message('workflow.run.activator_without_roles', '%user%, who activated it, holds none of %roles%.', ['user' => $run->workflow->activatedBy ?? 'No one', 'roles' => implode(', ', $transition->roles)]));
             }
@@ -1294,7 +1294,7 @@ final class WorkflowEngine implements ResetInterface
         // that write too (the writer's own permission is checked where they write).
         $permission = Permissions::record($writing->objectName, RecordWriteAction::Create === $writing->action ? RecordAction::Create : RecordAction::Update);
         $activator = $run->workflow->activatedBy;
-        if (null === $activator || !$this->access->userCanGrant($activator, $permission)) {
+        if (null === $activator || !$this->activatorMay($run, $permission)) {
             throw new StepFailed(new Message('workflow.run.activator_lost_permission', '%user%, who activated it, no longer holds %permission%.', ['user' => $activator ?? 'No one', 'permission' => $permission]));
         }
         $values = $chain->values($step->values());
@@ -1404,7 +1404,7 @@ final class WorkflowEngine implements ResetInterface
         $permission = Permissions::record($object, $action);
         $activator = $run->workflow->activatedBy;
         if (null !== $role = $step->actAs()) {
-            if (null === $activator || !$this->access->userCanGrant($activator, $role)) {
+            if (null === $activator || !$this->activatorMay($run, $role)) {
                 throw new StepFailed(new Message('workflow.run.role_no_longer_given', 'It acts as %role%, which %user% can no longer give.', ['role' => $role, 'user' => $activator ?? 'no one']));
             }
             if (!$this->access->roleGives($role, $permission)) {
@@ -1422,9 +1422,29 @@ final class WorkflowEngine implements ResetInterface
             throw new StepFailed(new Message('workflow.run.triggerer_without_permission', '%user% does not hold %permission%.', ['user' => $triggeredBy, 'permission' => $permission]));
         }
         // For a permission, canGrant is holding it.
-        if (null === $activator || !$this->access->userCanGrant($activator, $permission)) {
+        if (null === $activator || !$this->activatorMay($run, $permission)) {
             throw new StepFailed(new Message('workflow.run.activator_lost_permission', '%user%, who activated it, no longer holds %permission%.', ['user' => $activator ?? 'No one', 'permission' => $permission]));
         }
+    }
+
+    /**
+     * Whether whoever activated the run's workflow may still give $permissionOrRole: a member
+     * of the workspace still, their account active, who can grant it. A workflow its activator
+     * left (or whose account was deactivated) gives nothing: its roles were theirs to give.
+     */
+    private function activatorMay(RunLog $run, string $permissionOrRole): bool
+    {
+        return $this->activatorActive($run) && $this->access->userCanGrant((string) $run->workflow->activatedBy, $permissionOrRole);
+    }
+
+    /**
+     * Whether whoever activated the run's workflow is an active member of its workspace still.
+     */
+    private function activatorActive(RunLog $run): bool
+    {
+        $activator = $run->workflow->activatedBy;
+
+        return null !== $activator && $this->workspace->isSelected() && $this->users->isActiveMember($activator, $this->workspace->id());
     }
 
     /**
@@ -1454,7 +1474,7 @@ final class WorkflowEngine implements ResetInterface
                 if (null !== $triggeredBy && !$this->access->userCanGrant($triggeredBy, $permission)) {
                     throw new StepFailed(new Message('workflow.run.triggerer_without_permission', '%user% does not hold %permission%.', ['user' => $triggeredBy, 'permission' => $permission]));
                 }
-                if (null === $activator || !$this->access->userCanGrant($activator, $permission)) {
+                if (null === $activator || !$this->activatorMay($run, $permission)) {
                     throw new StepFailed(new Message('workflow.run.activator_lost_permission', '%user%, who activated it, no longer holds %permission%.', ['user' => $activator ?? 'No one', 'permission' => $permission]));
                 }
             }

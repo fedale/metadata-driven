@@ -4,36 +4,57 @@ declare(strict_types=1);
 
 namespace App\Module\Record\UI\Api;
 
+use Symfony\Component\DependencyInjection\Attribute\Autowire;
 use Symfony\Component\HttpKernel\Exception\BadRequestHttpException;
 
 /**
- * A page's cursor (meta.next), opaque to the client: the last record's id, and the sort it was
- * read in, so that it is not used with another one. Records written between two pages neither
- * shift nor repeat the others (RecordFinderInterface::search(), $after).
+ * A page's cursor (meta.next), opaque to the client: the last record's id, for the object and
+ * the sort it was read in, signed. Only a cursor this API gave is taken: a record id of the
+ * client's choosing (a deleted record's) would tell where its sort value falls. Records written
+ * between two pages neither shift nor repeat the others (RecordFinderInterface::search(), $after).
  */
-final class ApiCursor
+final readonly class ApiCursor
 {
-    public static function encode(string $id, ?string $sort): string
+    public function __construct(
+        #[Autowire('%kernel.secret%')]
+        private string $secret,
+    ) {
+    }
+
+    public function encode(string $object, string $id, ?string $sort): string
     {
-        return rtrim(strtr(base64_encode(json_encode(['id' => $id, 'sort' => $sort], \JSON_THROW_ON_ERROR)), '+/', '-_'), '=');
+        $payload = self::base64(json_encode([$object, $id, $sort], \JSON_THROW_ON_ERROR));
+
+        return $payload.'.'.$this->signature($payload);
     }
 
     /**
      * The record id the cursor starts after.
      *
-     * @throws BadRequestHttpException not a cursor of this API, or one of another sort
+     * @throws BadRequestHttpException not a cursor of this API, or one of another object or sort
      */
-    public static function decode(string $cursor, ?string $sort): string
+    public function decode(string $cursor, string $object, ?string $sort): string
     {
-        $json = base64_decode(strtr($cursor, '-_', '+/'), true);
+        [$payload, $signature] = explode('.', $cursor, 2) + ['', ''];
+        $json = hash_equals($this->signature($payload), $signature) ? base64_decode(strtr($payload, '-_', '+/'), true) : false;
         $data = false === $json ? null : json_decode($json, true);
-        if (!\is_array($data) || !\is_string($data['id'] ?? null) || !\array_key_exists('sort', $data)) {
-            throw new BadRequestHttpException('The cursor "after" is not one this API gave.');
+        if (!\is_array($data) || !\is_string($data[1] ?? null) || $object !== ($data[0] ?? null)) {
+            throw new BadRequestHttpException('The cursor "after" is not one this API gave for these records.');
         }
-        if ($data['sort'] !== $sort) {
+        if (($data[2] ?? null) !== $sort) {
             throw new BadRequestHttpException('The cursor "after" was given for another sort: keep the sort of the first page.');
         }
 
-        return $data['id'];
+        return $data[1];
+    }
+
+    private function signature(string $payload): string
+    {
+        return self::base64(hash_hmac('sha256', 'api-cursor|'.$payload, $this->secret, true));
+    }
+
+    private static function base64(string $bytes): string
+    {
+        return rtrim(strtr(base64_encode($bytes), '+/', '-_'), '=');
     }
 }

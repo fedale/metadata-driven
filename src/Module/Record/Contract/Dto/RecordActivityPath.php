@@ -21,4 +21,6 @@ enum RecordActivityPath: string
     case System = 'system';
     /** A record changed by the delete of another (a relation's set_null, a link removed). */
     case Cascade = 'cascade';
+    /** An API key's request (docs/api.md): path_ref is the key's id, path_label its name. */
+    case Api = 'api';
 }

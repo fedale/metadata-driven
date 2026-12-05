@@ -5,6 +5,7 @@ declare(strict_types=1);
 namespace App\Module\Api\Infrastructure\Http;
 
 use App\Module\Api\Application\Http\ApiProblem;
+use App\Shared\Api\ApiProblemException;
 use Symfony\Component\DependencyInjection\Attribute\Autowire;
 use Symfony\Component\EventDispatcher\Attribute\AsEventListener;
 use Symfony\Component\HttpKernel\Event\ExceptionEvent;
@@ -37,6 +38,11 @@ final readonly class ApiProblems
             return;
         }
         $exception = $event->getThrowable();
+        if ($exception instanceof ApiProblemException) {
+            $event->setResponse(ApiProblem::response($exception->status, $exception->getMessage(), $exception->extra));
+
+            return;
+        }
         if ($exception instanceof HttpExceptionInterface) {
             /** @var array<string, string> $headers */
             $headers = $exception->getHeaders();

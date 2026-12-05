@@ -509,9 +509,8 @@ The translations are done (see "Other open items"). What is left, from the items
   `api_read`, two follow-ups of phase 0: a **Copy** button for the new key (the `clipboard`
   controller, asked by the user), and a key refused once its maker is no active member of the
   workspace (`UserManagerInterface::isActiveMember()`; a security review: a member removed or
-  deactivated keeps their roles, so `userCanGrant()` alone let their keys go on). The same gap
-  remains for a workflow's `act_as` against its activator: to decide with the user. Phase 1
-  (reading) on the same branch, waiting for review, no migration: `GET /api/v1/objects`,
+  deactivated keeps their roles, so `userCanGrant()` alone let their keys go on). Phase 1
+  (reading) merged into `main` on 2026-12-05, no migration: `GET /api/v1/objects`,
   `/objects/<object>`, `/objects/<object>/records` (filters, `q`, `sort`, a cursor),
   `/records/<id>` (with junction `rows`), `/records/<id>/history`, `/api/v1/files/<id>`; the
   controllers in `Record/UI/Api` (they need `RecordHistory`, `FieldAccess` and the readable
@@ -522,7 +521,22 @@ The translations are done (see "Other open items"). What is left, from the items
   `ReadableFiles` out of `FileController`; `HistoryChange::$field`; `ApiProblems` lists the
   violations of `#[MapQueryString]` as `errors`; test rate limit 30. The cursor carries the
   id only, not the sort value: a boundary record whose sorted field changes moves the next page
-  (documented).
+  (documented). Phases 2 and 3 on branch `api_write`, waiting for review (the user tests
+  them together), no migration: `RecordWriteApiController` (`POST`, `PATCH`, `DELETE`, the
+  transitions; JSON or `multipart/form-data` with `files[<field>]`, a list field's uploads after
+  the ids it keeps), each write in `RecordActivityPath::Api` (the key's id and name, no actor);
+  the pipeline's refusals as problems through `App\Shared\Api\ApiProblemException` (422 with
+  the translated `errors`, 409 restricted delete or transition refused); a delete needs delete on
+  its cascade targets, a junction field's rows every permission on the junction (the form's
+  rule). A workflow triggered by a key runs as `api-key:<id>`: `AccessChecker` asks the tagged
+  `PrincipalRolesInterface` services for a principal's roles (`ApiKeyPrincipals`, through
+  `ApiKeyManager::activeRole()`). The cursor is now signed (HMAC with `kernel.secret`; a review
+  found it read records' sort values as an oracle), and junction `rows` need read on the
+  junction. `GET /api/v1/openapi.json` (`OpenApiDocument`, per key), tested against the OpenAPI
+  3.1 schema in `tests/Fixtures/openapi` (opis needs `allowDefaults` off and `$dynamicRef` spelled
+  as a `$ref`). Also the `act_as` gap: `WorkflowEngine::activatorMay()` refuses an activator who
+  is no active member of the workspace, for every check of the activator's rights. Phases 4
+  (personal tokens) and 5 (OAuth 2) planned in rest-api-plan.md, each with decisions to take.
 - After the system console's finishing touches (done, see "In progress"): a domain per workspace,
   the system admins' log. (The second factor is done: account-plan.md, phase 1.) Both chosen by
   the user on 2026-12-03, proposed and approved the same day with every recommended option:

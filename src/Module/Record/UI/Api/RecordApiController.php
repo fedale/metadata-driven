@@ -38,6 +38,7 @@ final class RecordApiController extends AbstractController
         private readonly RecordFinderInterface $finder,
         private readonly RecordJson $recordJson,
         private readonly RecordHistory $history,
+        private readonly ApiCursor $cursors,
     ) {
     }
 
@@ -46,7 +47,7 @@ final class RecordApiController extends AbstractController
     {
         $definition = $this->objects->get($object);
         $sortField = null === $query->sort ? null : ltrim($query->sort, '-');
-        $after = null === $query->after ? null : ApiCursor::decode($query->after, $query->sort);
+        $after = null === $query->after ? null : $this->cursors->decode($query->after, $definition->name, $query->sort);
         try {
             // One more than the page: whether there is a next one.
             $result = $this->finder->search($definition->name, self::filters($query->filter), $sortField, str_starts_with($query->sort ?? '', '-'), $query->limit + 1, $after, $query->q);
@@ -60,7 +61,7 @@ final class RecordApiController extends AbstractController
             'data' => $this->recordJson->many($definition, $records),
             'meta' => [
                 'total' => $result->total,
-                'next' => \count($result->records) > $query->limit && false !== $last ? ApiCursor::encode($last->id, $query->sort) : null,
+                'next' => \count($result->records) > $query->limit && false !== $last ? $this->cursors->encode($definition->name, $last->id, $query->sort) : null,
             ],
         ]);
     }

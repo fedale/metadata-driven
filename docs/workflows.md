@@ -476,10 +476,13 @@ No way to more power, as the members and roles pages hold to:
   they may not write themselves.
 - A step may act **as a role** instead, `act_as: ROLE_ACCOUNTANT`: a role the person activating
   the workflow may give (checked on activation). At each run the role must give the permission,
-  and the person who activated the version must still be able to give the role: demoted, or no
-  member any more, their workflow's step stops, and the run fails, visibly.
+  and the person who activated the version must still be able to give the role: demoted, no
+  member any more, or their account deactivated, their workflow's step stops, and the run fails,
+  visibly. The same holds for every check of the activator's own rights above and below.
 - **No one behind the event** (a command, an import from the command line): a step that writes
   needs an `act_as`.
+- **An [API key](api.md) behind the event**: the key is whoever triggered it. A step without
+  `act_as` checks the key's role, and the run names the key (`api-key:<id>`).
 - `set_values` changes what someone else writes: the person who activated the workflow must hold
   that write too (create or update the trigger's object), on activation and at each run.
 - A **search** reads as a write writes: `record.<object>.read`, as whoever triggered the event

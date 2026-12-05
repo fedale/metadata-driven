@@ -1,8 +1,9 @@
 # Plan: a REST API for the records
 
 Status: **approved** on 2026-12-05, every decision on its recommended option (the first one);
-phase 0 merged, phase 1 waiting for review. The user asked for personal tokens next, OAuth 2 maybe: phases 4 and 5,
-after the API itself.
+phases 0 and 1 merged, phases 2 and 3 on branch `api_write` waiting for review (with the fix of
+`act_as` for an activator deactivated or removed). Phases 4 and 5 are planned below, each with
+its own decisions to take before it starts.
 
 ## Goal
 
@@ -173,16 +174,98 @@ workspace's own model, generated, never written by hand.
 - **Tests**: an upload, the document valid against the OpenAPI 3.1 schema (`opis/json-schema`
   is installed) and without what the key may not read.
 
-### Phase 4: personal tokens (asked by the user, to plan in detail)
+### Phase 4: personal tokens (to decide before it starts)
 
-- A user's own tokens, from their account page, acting as the user (decision 1, second
-  option): the same door (`ApiKeyHandler` telling the two apart by their prefix), the history's
-  actor the user. Scopes (read only, some objects) to decide then.
+A member's own token, made on their account page, calling the API **as themselves**: their
+roles, their restricted fields, their name in the history. For a member's own scripts (a
+spreadsheet refreshed, a script of theirs), where a workspace key acting as a role is too much
+to ask of an admin.
 
-### Phase 5: OAuth 2 (maybe, to plan in detail)
+Decisions:
 
-- Third-party apps acting for a user, with their consent (authorization code with PKCE), and
-  possibly client credentials for a key's integrations; `league/oauth2-server` or a bundle on
-  it; decisions of its own (who registers clients, scopes, consent screens).
+1. **Who may make one.**
+   - **Whoever holds a new permission, `api.tokens`, given to roles on the roles page**
+     (recommended): a workspace decides; the owner holds it as every permission.
+   - Every member: simplest, but a workspace cannot keep its data off scripts.
+   - The admins only: then a workspace key does the same.
+2. **What it may do.**
+   - **A scope, read or read and write, within the member's own rights** (recommended): a
+     token for a dashboard should not write; the scope narrows, never widens.
+   - Everything the member may: one leaked token writes as them.
+   - Scopes per object: finer, a page of checkboxes to keep in step with the model.
+3. **Its lifetime.**
+   - **An expiry always, 30 or 90 days or a year, 90 by default; deactivating the account or
+     removing the member stops it at once; changing the password does not** (recommended).
+   - No expiry allowed: tokens forgotten for years.
+4. **Where it is kept.**
+   - **`core.api_key`, with `user_email` and `scope` columns, `role` null for a personal one,
+     the prefix `mdp_` telling the two apart** (recommended): one door (`ApiKeyHandler`), one
+     rate limit, one place for the admin to see and revoke every token.
+   - A table of its own: two of everything.
+5. **How it acts.**
+   - **The token's user is the member themself (the `User` the pages sign in, marked as a
+     token's), so `AccessChecker` and `FieldAccess` read their own assignments; the scope is a
+     voter refusing a write to a read token** (recommended): no second way to compute rights.
+   - An `ApiKeyUser` holding the member's roles copied: stale as soon as a role changes.
+
+Then:
+
+- A **Tokens** section on the account page (`/account/tokens`): make (name, scope, expiry; the
+  token shown once, with its Copy button), list, revoke. The keys page lists everyone's, with
+  their owner, and revokes any.
+- The history: the member as the actor, the path `api` with the token's name ("by the API,
+  token Monthly report"); a workflow run's `triggeredBy` is the member.
+- A migration (`user_email`, `scope`); `ApiKeyHandler` loading the member for `mdp_`;
+  `isActiveMember` on each call; `api:key:list` showing both kinds.
+- **Tests**: a token reads and writes as its member (a restricted field of theirs); a read token
+  refused a write (403); a member without `api.tokens` refused the page; deactivated or removed,
+  the token stops; the history's actor. Docs: api.md (a section of its own), account docs,
+  access.md (`api.tokens`).
+
+### Phase 5: OAuth 2 (only if an outside app needs it; to decide before it starts)
+
+Third-party applications (a mobile app, a SaaS integration) acting for a member who allows it,
+without the member handing them a token. It is worth its weight only when someone else writes the
+client: a workspace's own integrations have keys (phase 0) and its members tokens (phase 4).
+
+Decisions:
+
+1. **The server.**
+   - **`league/oauth2-server-bundle` (Flex), its storage on DBAL in `core` tables with row-level
+     security** (recommended): the reference implementation, maintained.
+   - Written by hand: a protocol whose details are its security.
+2. **The flows.**
+   - **Authorization code with PKCE, and refresh tokens** (recommended): the one flow for an app
+     acting for a person, public clients (a mobile app) included.
+   - Client credentials too: it is what a workspace key already is.
+   - Implicit, password: deprecated by OAuth 2.1.
+3. **Who registers an application.**
+   - **A workspace admin (`admin.api`), for their workspace, on the keys page** (recommended):
+     the client's id, its redirect URIs, public or confidential (a secret shown once).
+   - The system admins, for every workspace: for a marketplace app, a later step.
+4. **Scopes.**
+   - **The same as the tokens', `records:read` and `records:write`, within the member's rights**
+     (recommended).
+   - Per object: as for the tokens, too fine for a consent screen.
+5. **Tokens.**
+   - **Opaque access tokens kept in the database (an hour), refresh tokens (30 days) rotated on
+     use** (recommended): revoked at once, as the keys; no signing key to manage.
+   - JWT access tokens: no lookup per call, but a revocation waits for the expiry, and an RSA
+     key to keep in the vault.
+
+Then:
+
+- On the workspace's host: `/oauth/authorize` (signed in; a consent page naming the app and the
+  scopes; "Allow" or "Deny"), `/oauth/token`, `/oauth/revoke`; the authorization server's
+  metadata at `/.well-known/oauth-authorization-server` (RFC 8414).
+- The `api` firewall takes a third kind of bearer: the access token's user is the member, with
+  the scope's voter of phase 4.
+- The account page lists the apps the member allowed, each revocable; the keys page lists the
+  registered apps.
+- The history: the member as the actor, the path `api` with the app's name ("by the API, app
+  Acme Mobile").
+- **Tests**: the whole code flow with PKCE (a wrong verifier refused), a refresh rotated (the old
+  one refused), a scope's limit, a member deactivated (their tokens stop), an app revoked.
+  Docs: api.md (OAuth), admin.md (the apps).
 
 Each phase on its own branch, with its tests and its docs.

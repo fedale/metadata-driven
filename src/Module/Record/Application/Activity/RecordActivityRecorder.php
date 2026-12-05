@@ -103,7 +103,8 @@ final class RecordActivityRecorder
     private function add(ObjectDefinitionDto $object, RecordWriteAction $action, string $id, array $changes): void
     {
         $source = $this->source();
-        $actor = $source->actor ?? $this->security->getUser()?->getUserIdentifier();
+        // An API key is no one: the path names it.
+        $actor = $source->actor ?? (RecordActivityPath::Api === $source->path ? null : $this->security->getUser()?->getUserIdentifier());
         $this->log->add(new RecordActivity(
             Uuid::v7()->toRfc4122(),
             $object->id,

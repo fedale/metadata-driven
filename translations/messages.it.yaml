@@ -331,6 +331,7 @@ record:
             system: 'dal sistema'
             cascade: 'perché %label% è stato eliminato'
             cascade_hidden: 'perché è stato eliminato un record che non puoi vedere'
+            api: "dall'API, chiave %label%"
         value:
             yes: 'Sì'
             no: 'No'
@@ -345,6 +346,7 @@ record:
             command: 'Comando'
             system: 'Sistema'
             cascade: 'Eliminazione collegata'
+            api: 'API'
         admin:
             title: 'Cronologia dei record'
             intro: 'Ogni scrittura dei record che puoi leggere, dalla più recente: apri un record per la sua cronologia completa.'

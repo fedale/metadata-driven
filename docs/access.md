@@ -107,7 +107,10 @@ being shared by every workspace:
 - its sessions end at once, in every workspace and on the console, and so do its "keep me signed
   in" cookies;
 - it signs in nowhere: the sign-in page answers as for a wrong password;
-- it gets no password reset, and accepts no invitation.
+- it gets no password reset, and accepts no invitation;
+- the [API keys](api.md#a-key-follows-its-makers-rights) it made stop working, and so do the
+  workflow steps acting as a role (`act_as`) of the workflows it activated
+  ([Workflows](workflows.md#permissions)).
 
 Nothing of it is deleted, unlike [deleting it](#deleting-your-account): its profile, its
 memberships and its roles stay, and **Activate account** (or `user:activate <email>`) brings it back

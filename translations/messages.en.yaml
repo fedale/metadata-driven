@@ -332,6 +332,7 @@ record:
             system: 'by the system'
             cascade: 'because %label% was deleted'
             cascade_hidden: 'because a record you may not see was deleted'
+            api: 'by the API, key %label%'
         value:
             yes: 'Yes'
             no: 'No'
@@ -346,6 +347,7 @@ record:
             command: 'Command'
             system: 'System'
             cascade: 'Delete elsewhere'
+            api: 'API'
         admin:
             title: 'History of the records'
             intro: 'Every write of the records you may read, newest first: open a record for its whole history.'
