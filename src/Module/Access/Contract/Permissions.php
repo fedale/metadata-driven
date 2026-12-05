@@ -24,6 +24,9 @@ final class Permissions
     /** The settings of the workspace: its theme and its language (/admin/settings). */
     public const string SETTINGS = 'admin.settings';
 
+    /** The activity of the workspace's records, every object's (/admin/history). */
+    public const string HISTORY = 'admin.history';
+
     /** Short-circuits every check (fedale_rbac.super_admin_role). */
     public const string SUPER_ADMIN_ROLE = 'ROLE_SUPER_ADMIN';
 

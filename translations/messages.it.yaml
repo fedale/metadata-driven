@@ -10,6 +10,7 @@ nav:
     profile: Profilo
     settings: Impostazioni
     workspace_settings: Impostazioni
+    history: Cronologia
     sign_out: Esci
     theme: Passa dal tema chiaro a quello scuro e viceversa
 console:
@@ -328,12 +329,33 @@ record:
             command: 'dal comando %label%'
             system: 'dal sistema'
             cascade: 'perché %label% è stato eliminato'
+            cascade_hidden: 'perché è stato eliminato un record che non puoi vedere'
         value:
             yes: 'Sì'
             no: 'No'
             empty: 'vuoto'
             hidden: 'un record che non puoi vedere'
             gone: 'un record eliminato in seguito'
+        paths:
+            form: 'Applicazione'
+            import: 'Importazione'
+            workflow: 'Workflow'
+            package: 'Pacchetto'
+            command: 'Comando'
+            system: 'Sistema'
+            cascade: 'Eliminazione collegata'
+        admin:
+            title: 'Cronologia dei record'
+            intro: 'Ogni scrittura dei record che puoi leggere, dalla più recente: apri un record per la sua cronologia completa.'
+            at: 'Quando'
+            object: 'Oggetto'
+            record: 'Record'
+            action: 'Azione'
+            fields: 'Campi'
+            actor: 'Chi'
+            path: 'Tramite'
+            path_label: 'Quale'
+            deleted: '%id% (eliminato)'
 form:
     save: Salva
     save_and_new: Salva e crea nuovo
@@ -518,6 +540,7 @@ admin:
             admin_members: Membri
             admin_roles: Ruoli
             admin_workflows: Workflow
+            admin_history: 'Cronologia dei record'
     navigation:
         title: Navigazione
         help: 'Le sezioni della home, nel loro ordine: ognuna elenca oggetti, viste griglia e moduli, mostrati a chi può aprirli. Un oggetto in nessuna sezione è elencato in "Altro", a meno che sia nascosto.'

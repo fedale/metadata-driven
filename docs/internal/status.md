@@ -485,7 +485,10 @@ The translations are done (see "Other open items"). What is left, from the items
   Phase 2 (the History panel of a record's page, `record_history`, docs/history.md; no
   migration) merged into `main` on 2026-12-05; with it `DEFAULT_URI`
   pinned for the tests in `phpunit.dist.xml` (a local `.env` serving https on a port broke six
-  link tests). Next: phase 3 (`/admin/history`, `record:history`).
+  link tests). Phase 3 (`admin.history`, `/admin/history`, `record:history`; no migration; run
+  `access:sync` for the new permission) merged into `main` on 2026-12-05, with the fix of a
+  cascade's label shown to readers of its object only (a security review of phase 2; on the
+  page, no filter or search on a hidden label finds it either). The plan is complete.
 - After the system console's finishing touches (done, see "In progress"): a domain per workspace,
   the system admins' log. (The second factor is done: account-plan.md, phase 1.) Both chosen by
   the user on 2026-12-03, proposed and approved the same day with every recommended option:

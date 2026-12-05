@@ -33,6 +33,8 @@ final class RecordHistoryControllerTest extends WebTestCase
 
     private RecordOutput $ada;
 
+    private RecordOutput $sales;
+
     protected function setUp(): void
     {
         $this->client = self::createClient();
@@ -43,9 +45,9 @@ final class RecordHistoryControllerTest extends WebTestCase
         $metadata->createField('employee', 'name', 'text', 'Name', required: true);
         $metadata->createField('employee', 'salary', 'number', 'Salary');
         $metadata->createField('employee', 'active', 'boolean', 'Active');
-        $metadata->createField('employee', 'department', 'relation', 'Department', settings: ['target' => 'department', 'inverseName' => 'employees', 'inverseLabel' => 'Employees']);
+        $metadata->createField('employee', 'department', 'relation', 'Department', settings: ['target' => 'department', 'onDelete' => 'set_null', 'inverseName' => 'employees', 'inverseLabel' => 'Employees']);
         $this->records = self::getContainer()->get(RecordManagerInterface::class);
-        $sales = $this->records->create(new RecordInput('department', ['name' => 'Sales']));
+        $this->sales = $sales = $this->records->create(new RecordInput('department', ['name' => 'Sales']));
         $this->ada = $this->records->create(new RecordInput('employee', ['name' => 'Ada', 'salary' => 3123, 'department' => $sales->id]));
         $this->records->update($this->ada->id, new RecordInput('employee', ['salary' => 4567]));
         $this->records->update($this->ada->id, new RecordInput('employee', ['name' => 'Ada Lovelace', 'salary' => 5678, 'active' => true]));
@@ -109,6 +111,20 @@ final class RecordHistoryControllerTest extends WebTestCase
         // The update of the salary alone, among them, read past.
         self::assertSame(['Changed', 'Changed', 'Changed', 'Created'], $crawler->filter('turbo-frame#record-history-20 .md-history__head strong')->each(static fn ($node): string => $node->text()));
         self::assertCount(0, $crawler->filter('turbo-frame#record-history-20 turbo-frame'));
+    }
+
+    public function testADeleteElsewhereNamesItsRecordToWhoeverMayReadIt(): void
+    {
+        $this->records->delete('department', $this->sales->id);
+
+        self::signIn($this->client, 'clerk@example.com', [Permissions::record('employee', RecordAction::Read)]);
+        $crawler = $this->client->request('GET', \sprintf(self::URL, $this->ada->id));
+        self::assertSame('because a record you may not see was deleted', $crawler->filter('.md-history__head .gv-muted')->first()->text());
+        self::assertStringNotContainsString('Sales', (string) $this->client->getResponse()->getContent());
+
+        self::signIn($this->client, 'hr@example.com', [Permissions::record('employee', RecordAction::Read), Permissions::record('department', RecordAction::Read)]);
+        $crawler = $this->client->request('GET', \sprintf(self::URL, $this->ada->id));
+        self::assertSame('because Sales was deleted', $crawler->filter('.md-history__head .gv-muted')->first()->text());
     }
 
     public function testWhoMayNotReadTheRecordsSeesNoHistory(): void

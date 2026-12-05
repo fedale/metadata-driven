@@ -63,6 +63,7 @@
                     {% if can('admin.members') %}<a href="{{ path('admin_member_index') }}">{{ 'nav.members'|trans }}</a>{% endif %}
                     {% if can('admin.roles') %}<a href="{{ path('admin_role_index') }}">{{ 'nav.roles'|trans }}</a>{% endif %}
                     {% if can('admin.settings') %}<a href="{{ path('admin_settings') }}">{{ 'nav.workspace_settings'|trans }}</a>{% endif %}
+                    {% if can('admin.history') %}<a href="{{ path('admin_history') }}">{{ 'nav.history'|trans }}</a>{% endif %}
                 </nav>
                 <div class="md-topbar__user">
                     {% set workspaces = workspace_links(app.user.id) %}

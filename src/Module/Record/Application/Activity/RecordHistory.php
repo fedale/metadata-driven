@@ -9,6 +9,7 @@ use App\Module\Access\Contract\RecordAction;
 use App\Module\Metadata\Contract\Dto\FieldDefinitionDto;
 use App\Module\Metadata\Contract\Dto\ObjectDefinitionDto;
 use App\Module\Record\Application\FieldAccess;
+use App\Module\Record\Contract\Dto\RecordActivityPath;
 use App\Module\Record\Contract\Event\RecordWriteAction;
 use App\Module\Record\Contract\RecordLookupInterface;
 use App\Module\Record\Domain\Activity\RecordActivity;
@@ -78,9 +79,23 @@ final class RecordHistory
             fn (array $entry): HistoryEntry => new HistoryEntry($entry[0], array_map(
                 fn (array $change): HistoryChange => $this->change($change[0], $change[1], $labels),
                 $entry[1],
-            )),
+            ), $this->pathLabel($entry[0])),
             $kept,
         ), $next);
+    }
+
+    /**
+     * The path's label, unless it names a record the reader may not read: a cascade's names the
+     * record deleted ("because Acme was deleted"), shown to whoever may read its object only.
+     */
+    public function pathLabel(RecordActivity $line): ?string
+    {
+        if (RecordActivityPath::Cascade !== $line->path) {
+            return $line->pathLabel;
+        }
+        $object = strstr((string) $line->pathRef, ':', true);
+
+        return false !== $object && $this->access->canRecords($object, RecordAction::Read) ? $line->pathLabel : null;
     }
 
     /**
