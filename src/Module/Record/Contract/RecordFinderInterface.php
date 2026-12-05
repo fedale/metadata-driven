@@ -59,6 +59,11 @@ interface RecordFinderInterface
      * password). A filter or a sort on a field the user may not read is refused: the result
      * would tell its value by elimination.
      *
+     * $after pages by keyset: the records that come after that one in the order (its id, its
+     * sort value as it is now, then its creation), not counting how many come before; records
+     * written between two pages neither shift nor repeat the others. The total ignores it.
+     * $term is the object's search (as the grid's search box), over the fields the user may read.
+     *
      * @param list<RecordFilter> $filters
      *
      * @throws ObjectDefinitionNotFound
@@ -66,7 +71,7 @@ interface RecordFinderInterface
      *
      * @phpstan-impure the result changes after every write
      */
-    public function search(string $objectName, array $filters, ?string $sortField = null, bool $descending = false, int $limit = 50): RecordSearchResult;
+    public function search(string $objectName, array $filters, ?string $sortField = null, bool $descending = false, int $limit = 50, ?string $after = null, ?string $term = null): RecordSearchResult;
 
     /**
      * The records of an object whose relation field points at a record, oldest first.

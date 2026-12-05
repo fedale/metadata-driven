@@ -482,7 +482,7 @@ A system outside the workspace calls its [REST API](api.md) with an API key. The
 role: the role's permissions decide what it may do, restricted fields included, exactly as for a
 member who holds only that role. Whoever makes a key gives only a role they could grant here. The
 key stops working when its maker no longer can (a role or a permission taken away, the maker
-removed from the workspace), and when its role is deleted or renamed. See
+removed from the workspace or deactivated), and when its role is deleted or renamed. See
 [A key follows its maker's rights](api.md#a-key-follows-its-makers-rights).
 
 ## Not yet available

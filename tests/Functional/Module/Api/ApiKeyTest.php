@@ -16,7 +16,9 @@ use App\Module\Metadata\Contract\Dto\FieldRestriction;
 use App\Module\Metadata\Contract\MetadataManagerInterface;
 use App\Module\Metadata\Contract\MetadataRegistryInterface;
 use App\Module\Record\Contract\FieldAccessInterface;
+use App\Module\User\Contract\UserManagerInterface;
 use App\Module\User\Infrastructure\Security\UserProvider;
+use App\Shared\Workspace\CurrentWorkspace;
 use App\Tests\Support\CreatesWorkspaces;
 use App\Tests\Support\SignsIn;
 use Doctrine\DBAL\Connection;
@@ -31,7 +33,7 @@ use Symfony\Component\Security\Http\Authenticator\Token\PostAuthenticationToken;
 /**
  * The API keys and the door (phase 0 of docs/internal/rest-api-plan.md): a key per request,
  * acting as its role, as long as whoever made it can still give it; problem details for every
- * error; a rate limit per key (app.api.rate_limit, 5 in the tests).
+ * error; a rate limit per key (app.api.rate_limit, 30 in the tests).
  *
  * Employees, a clerk role reading them, their salary restricted for reading.
  */
@@ -41,6 +43,8 @@ final class ApiKeyTest extends WebTestCase
     use SignsIn;
 
     private const string MAKER = 'maker@example.com';
+
+    private const string NO_LONGER_GIVEN = 'The API key acts as ROLE_CLERK, which whoever made it can no longer give (or they left the workspace, or their account was deactivated).';
 
     private KernelBrowser $client;
 
@@ -145,7 +149,27 @@ final class ApiKeyTest extends WebTestCase
 
         $this->call($issued->token);
         self::assertResponseStatusCodeSame(401);
-        self::assertSame('The API key acts as ROLE_CLERK, which whoever made it can no longer give.', $this->problem()['detail']);
+        self::assertSame(self::NO_LONGER_GIVEN, $this->problem()['detail']);
+    }
+
+    public function testAKeyStopsWhenItsMakerLeavesOrIsDeactivated(): void
+    {
+        $users = self::getContainer()->get(UserManagerInterface::class);
+        $workspace = self::getContainer()->get(CurrentWorkspace::class)->id();
+        $issued = $this->issue();
+
+        // Their roles stay, unused: the key stops all the same.
+        $users->deactivate(self::MAKER);
+        $this->call($issued->token);
+        self::assertResponseStatusCodeSame(401);
+        self::assertSame(self::NO_LONGER_GIVEN, $this->problem()['detail']);
+        $users->activate(self::MAKER);
+        $this->call($issued->token);
+        self::assertResponseIsSuccessful();
+
+        $users->removeFromWorkspace(self::MAKER, $workspace);
+        $this->call($issued->token);
+        self::assertResponseStatusCodeSame(401);
     }
 
     public function testNoOneMakesAKeyWithARoleTheyMayNotGive(): void
@@ -190,7 +214,7 @@ final class ApiKeyTest extends WebTestCase
     {
         $issued = $this->issue();
 
-        for ($i = 5; $i > 0; --$i) {
+        for ($i = 30; $i > 0; --$i) {
             $this->call($issued->token);
             self::assertResponseIsSuccessful();
             self::assertResponseHeaderSame('RateLimit-Remaining', (string) ($i - 1));
@@ -198,7 +222,7 @@ final class ApiKeyTest extends WebTestCase
         $this->call($issued->token);
         self::assertResponseStatusCodeSame(429);
         self::assertResponseHasHeader('Retry-After');
-        self::assertSame('This key may make 5 requests a minute.', $this->problem()['detail']);
+        self::assertSame('This key may make 30 requests a minute.', $this->problem()['detail']);
         // Another key has its own count.
         $this->call($this->issue()->token);
         self::assertResponseIsSuccessful();
@@ -228,6 +252,9 @@ final class ApiKeyTest extends WebTestCase
         self::assertResponseRedirects('/admin/api-keys');
         $crawler = $this->client->followRedirect();
         $token = $crawler->filter('[data-api-token]')->text();
+        // With its copy button, copying the same text.
+        self::assertSame($token, $crawler->filter('[data-controller="clipboard"]')->attr('data-clipboard-text-value'));
+        self::assertCount(1, $crawler->filter('[data-controller="clipboard"] button[data-action="clipboard#copy"]'));
         self::assertStringStartsWith('md_', $token);
         self::assertStringContainsString('Shop sync', $crawler->filter('tbody')->text());
         // Shown once.

@@ -1,7 +1,7 @@
 # Plan: a REST API for the records
 
 Status: **approved** on 2026-12-05, every decision on its recommended option (the first one);
-phase 0 in progress. The user asked for personal tokens next, OAuth 2 maybe: phases 4 and 5,
+phase 0 merged, phase 1 waiting for review. The user asked for personal tokens next, OAuth 2 maybe: phases 4 and 5,
 after the API itself.
 
 ## Goal

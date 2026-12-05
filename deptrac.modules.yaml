@@ -216,5 +216,5 @@ deptrac:
     Notification: [NotificationContract, UserContract, Shared]
     NotificationContract: [Shared]
 
-    Api: [ApiContract, AccessContract, Shared]
+    Api: [ApiContract, AccessContract, UserContract, Shared]
     ApiContract: [Shared]

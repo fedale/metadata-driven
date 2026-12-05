@@ -15,9 +15,8 @@ use App\Module\Preference\Contract\FormatsInterface;
 use App\Module\Record\Application\FieldAccess;
 use App\Module\Record\Application\Grid\RecordGridSourceInterface;
 use App\Module\Record\Application\RecordLabels;
+use App\Module\Record\Infrastructure\Dbal\RecordSearchTerm;
 use App\Module\Record\Infrastructure\Dbal\RecordTable;
-use App\Module\Search\Contract\Dto\SearchMatch;
-use App\Module\Search\Contract\SearchConfigurationInterface;
 use Doctrine\DBAL\ArrayParameterType;
 use Doctrine\DBAL\Connection;
 use Doctrine\DBAL\Query\QueryBuilder;
@@ -38,12 +37,12 @@ final class DbalRecordGridSource implements RecordGridSourceInterface
     /** System columns a grid may sort on, besides the fields. */
     private const array SORTABLE_SYSTEM_COLUMNS = ['created_at', 'updated_at'];
     /** Alias of the object table; related tables are joined as r0, r1... */
-    private const string ALIAS = 't';
+    private const string ALIAS = RecordSearchTerm::ALIAS;
     /** Aliases of a link table and of its linked object's table, inside a subquery. */
-    private const string LINK_ALIAS = 'l';
-    private const string LINKED_ALIAS = 'x';
+    private const string LINK_ALIAS = RecordSearchTerm::LINK_ALIAS;
+    private const string LINKED_ALIAS = RecordSearchTerm::LINKED_ALIAS;
     /** Of a label of a tags field, inside a subquery. */
-    private const string LABEL_ALIAS = 'lbl';
+    private const string LABEL_ALIAS = RecordSearchTerm::LABEL_ALIAS;
     /** Of the SQL column carrying the linked ids of a many-to-many field or the file ids of a file list ("<field>__ids"). */
     private const string LINK_IDS_SUFFIX = '__ids';
     /** Between the labels of the linked records in a cell. */
@@ -56,12 +55,12 @@ final class DbalRecordGridSource implements RecordGridSourceInterface
         private readonly Connection $connection,
         private readonly MetadataRegistryInterface $metadata,
         private readonly RecordTable $table,
-        private readonly SearchConfigurationInterface $search,
         private readonly RecordLabels $labels,
         private readonly FieldTypeRegistryInterface $fieldTypes,
         private readonly FileStorageInterface $files,
         private readonly FormatsInterface $formats,
         private readonly FieldAccess $fieldAccess,
+        private readonly RecordSearchTerm $searchTerm,
     ) {
     }
 
@@ -278,19 +277,11 @@ final class DbalRecordGridSource implements RecordGridSourceInterface
     }
 
     /**
-     * "A label of the field matches": the correlated EXISTS over the labels of the row, the
-     * condition given on LOWER() of a label.
+     * "A label of the field matches" (RecordSearchTerm::anyLabel()).
      */
     private function anyLabel(FieldDefinitionDto $field, string $condition): string
     {
-        $label = $this->table->quote(self::LABEL_ALIAS);
-
-        return \sprintf(
-            'EXISTS (SELECT 1 FROM jsonb_array_elements_text(%s) %s WHERE %s)',
-            $this->table->column($field->columnName, self::ALIAS),
-            $label,
-            \sprintf($condition, 'LOWER('.$label.')'),
-        );
+        return $this->searchTerm->anyLabel($field, $condition);
     }
 
     /**
@@ -321,26 +312,12 @@ final class DbalRecordGridSource implements RecordGridSourceInterface
     }
 
     /**
-     * FROM and WHERE of a subquery on the live records linked to the current row of the object
-     * table by a many-to-many field; the link table is aliased "l", the linked records "x".
+     * FROM and WHERE of a subquery on the live records linked to the current row by a
+     * many-to-many field (RecordSearchTerm::linkedFrom()).
      */
     private function linkedFrom(ObjectDefinitionDto $object, FieldDefinitionDto $field): string
     {
-        $links = $this->table->links($object, $field);
-
-        return \sprintf(
-            'FROM %1$s %2$s JOIN %3$s %4$s ON %5$s = %2$s.%6$s AND %7$s IS NULL WHERE %2$s.%8$s = %9$s%10$s',
-            $links->table,
-            $this->table->quote(self::LINK_ALIAS),
-            $links->targetTable,
-            $this->table->quote(self::LINKED_ALIAS),
-            $this->table->column('id', self::LINKED_ALIAS),
-            $links->targetColumn,
-            $this->table->column('deleted_at', self::LINKED_ALIAS),
-            $links->recordColumn,
-            $this->table->column('id', self::ALIAS),
-            $links->andLive($this->table->quote(self::LINK_ALIAS)),
-        );
+        return $this->searchTerm->linkedFrom($object, $field);
     }
 
     /**
@@ -409,68 +386,19 @@ final class DbalRecordGridSource implements RecordGridSourceInterface
     }
 
     /**
-     * The object's search handler turns the term into clauses: AND-ed, each one matching
-     * any of its fields. LOWER(column) is the expression the trigram indexes are built on.
+     * The object's search of the term (RecordSearchTerm): the API's ?q= matches the same.
      *
      * @param list<string> $fields
      */
     private function applySearch(QueryBuilder $qb, ObjectDefinitionDto $object, string $term, array $fields): void
     {
-        foreach ($this->search->clauses($object, $term, $fields) as $index => $clause) {
-            $param = 'q'.$index;
-            $matches = [];
-            foreach ($clause->fields as $attribute) {
-                // The search's fields are the object's, for everyone: one the user may not read
-                // is left out of theirs, not refused (the whole grid would be).
-                if ($object->hasField($attribute) && !$this->fieldAccess->canRead($object, $object->field($attribute))) {
-                    continue;
-                }
-                $matches[] = $this->searchMatch($object, $attribute, $param);
-            }
-            if ([] === $matches) {
-                $matches[] = 'FALSE';
-            }
-            $pattern = RecordTable::escapeLike($clause->value).'%';
-            $qb->andWhere('('.implode(' OR ', $matches).')')
-                ->setParameter($param, SearchMatch::Contains === $clause->match ? '%'.$pattern : $pattern);
+        [$conditions, $params] = $this->searchTerm->conditions($object, $term, $fields);
+        foreach ($conditions as $condition) {
+            $qb->andWhere($condition);
         }
-    }
-
-    /**
-     * The condition "the field matches the bound pattern". A relation or a many-to-many field
-     * matches through the label of a live record it points at (an EXISTS on the target); a
-     * target without a label field has only "#<id>" names, which are never searched, and so has
-     * a target the user may not read (a match would tell its labels).
-     */
-    private function searchMatch(ObjectDefinitionDto $object, string $attribute, string $param): string
-    {
-        $field = $this->readableField($object, $attribute);
-        if ($this->isTags($field)) {
-            return $this->anyLabel($field, '%s LIKE :'.$param);
+        foreach ($params as $name => $value) {
+            $qb->setParameter($name, $value);
         }
-        $target = $field->target();
-        if (null === $target) {
-            return \sprintf('LOWER(%s) LIKE :%s', $this->table->asText($this->columnField($object, $attribute), self::ALIAS), $param);
-        }
-        $targetObject = $this->metadata->getObject($target);
-        $labelField = $this->table->mayRead($targetObject->name) ? $this->labels->fieldFor($targetObject) : null;
-        if (null === $labelField) {
-            return 'FALSE';
-        }
-        $label = \sprintf('LOWER(%s) LIKE :%s', $this->table->asText($labelField, self::LINKED_ALIAS), $param);
-        if (null !== $field->manyToMany()) {
-            return \sprintf('EXISTS (SELECT 1 %s AND %s)', $this->linkedFrom($object, $field), $label);
-        }
-
-        return \sprintf(
-            'EXISTS (SELECT 1 FROM %s %s WHERE %s = %s AND %s IS NULL AND %s)',
-            $this->table->table($targetObject),
-            $this->table->quote(self::LINKED_ALIAS),
-            $this->table->column('id', self::LINKED_ALIAS),
-            $this->table->column($field->columnName, self::ALIAS),
-            $this->table->column('deleted_at', self::LINKED_ALIAS),
-            $label,
-        );
     }
 
     /**

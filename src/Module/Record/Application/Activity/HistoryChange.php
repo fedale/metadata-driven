@@ -31,6 +31,8 @@ final readonly class HistoryChange
         public array $added = [],
         public array $removed = [],
         public ?string $transition = null,
+        /** The field's machine name (its label, $label, as the page shows it). */
+        public ?string $field = null,
     ) {
     }
 }

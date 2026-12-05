@@ -159,6 +159,13 @@ final class UserManager implements UserManagerInterface
         return $removed;
     }
 
+    public function isActiveMember(string $email, string $workspaceId): bool
+    {
+        $user = $this->users->findByEmail(User::normalizeEmail($email));
+
+        return null !== $user && $user->isActive() && $this->memberships->isMember($workspaceId, $user->getId());
+    }
+
     public function membersOf(string $workspaceId): array
     {
         return $this->memberships->membersOf($workspaceId);

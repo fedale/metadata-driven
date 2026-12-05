@@ -73,7 +73,7 @@ interface RecordStore
      *
      * @phpstan-impure
      */
-    public function search(ObjectDefinitionDto $object, array $filters, ?string $sortField, bool $descending, int $limit): RecordSearchResult;
+    public function search(ObjectDefinitionDto $object, array $filters, ?string $sortField, bool $descending, int $limit, ?string $after = null, ?string $term = null): RecordSearchResult;
 
     /**
      * The live records whose field holds one of the values, compared as text: an import

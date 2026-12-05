@@ -73,6 +73,8 @@ fields you may not read only. A delete elsewhere stays unnamed as on the panel, 
 search on its label finds it.
 
 On the console, [`record:history <object> <id>`](console.md#recordhistory) prints a record's.
+Over the REST API, [`GET /api/v1/objects/<object>/records/<id>/history`](api.md#get-apiv1objectsobjectrecordsidhistory)
+gives it as its key's role may see it.
 
 ## How long it is kept
 

@@ -263,11 +263,15 @@ final class RecordManager implements RecordManagerInterface, RecordFinderInterfa
         return $records;
     }
 
-    public function search(string $objectName, array $filters, ?string $sortField = null, bool $descending = false, int $limit = 50): RecordSearchResult
+    public function search(string $objectName, array $filters, ?string $sortField = null, bool $descending = false, int $limit = 50, ?string $after = null, ?string $term = null): RecordSearchResult
     {
         $object = $this->metadata->getObject($objectName);
         $this->assertReadable($object, [...array_map(static fn (RecordFilter $filter): string => $filter->field, $filters), ...(null === $sortField ? [] : [$sortField])]);
-        $result = $this->store->search($object, $filters, $sortField, $descending, $limit);
+        if (null !== $after) {
+            $after = $object->keyType->normalize($after) ?? throw new InvalidRecordSearch(\sprintf('"%s" is no id of "%s".', $after, $objectName));
+        }
+        $term = null === $term || '' === trim($term) ? null : trim($term);
+        $result = $this->store->search($object, $filters, $sortField, $descending, $limit, $after, $term);
 
         return new RecordSearchResult(array_map(fn (RecordOutput $record): RecordOutput => $this->fields->readable($object, $record), $result->records), $result->total);
     }
