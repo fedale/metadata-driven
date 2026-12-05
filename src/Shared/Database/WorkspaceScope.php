@@ -52,6 +52,7 @@ final class WorkspaceScope
         'workflow_secret',
         'workflow_webhook',
         'notification',
+        'record_activity',
     ];
 
     /**

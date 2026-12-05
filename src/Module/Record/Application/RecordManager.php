@@ -12,6 +12,7 @@ use App\Module\Metadata\Contract\Dto\ManyToManySettings;
 use App\Module\Metadata\Contract\Dto\ObjectDefinitionDto;
 use App\Module\Metadata\Contract\Dto\OnDelete;
 use App\Module\Metadata\Contract\MetadataRegistryInterface;
+use App\Module\Record\Application\Activity\RecordActivityRecorder;
 use App\Module\Record\Application\State\StateGuard;
 use App\Module\Record\Application\State\TransitionContext;
 use App\Module\Record\Contract\Dto\RecordFilter;
@@ -50,6 +51,9 @@ use Symfony\Contracts\EventDispatcher\EventDispatcherInterface;
  * junction: each one is checked, then written, through this same pipeline, after the record
  * (a new one gives them its id). Their errors are keyed by field, row and junction field:
  * "tags.0.role".
+ *
+ * Each write adds its line to the record's activity (RecordActivityRecorder) in its transaction,
+ * whatever the event scope: a write rolled back leaves no line.
  */
 final class RecordManager implements RecordManagerInterface, RecordFinderInterface
 {
@@ -68,6 +72,7 @@ final class RecordManager implements RecordManagerInterface, RecordFinderInterfa
         private readonly EventDispatcherInterface $events,
         private readonly RecordEventScopeInterface $scope,
         private readonly FieldAccess $fields,
+        private readonly RecordActivityRecorder $activity,
     ) {
     }
 
@@ -93,7 +98,10 @@ final class RecordManager implements RecordManagerInterface, RecordFinderInterfa
                 return $id;
             }));
 
-            return $this->withRows($object, $this->store->find($object, $id) ?? throw new \LogicException('The record just created cannot be read back.'));
+            $record = $this->withRows($object, $this->store->find($object, $id) ?? throw new \LogicException('The record just created cannot be read back.'));
+            $this->activity->created($object, $record, $values);
+
+            return $record;
         });
         $this->afterWrite($object, RecordWriteAction::Create, $record, null);
 
@@ -127,7 +135,12 @@ final class RecordManager implements RecordManagerInterface, RecordFinderInterfa
                 }
             }
 
-            return [$this->withRows($object, $this->store->find($object, $id) ?? throw RecordNotFound::withId($object->name, $id)), [] !== $values];
+            $record = $this->withRows($object, $this->store->find($object, $id) ?? throw RecordNotFound::withId($object->name, $id));
+            if ([] !== $values) {
+                $this->activity->updated($object, $before, $record, $values);
+            }
+
+            return [$record, [] !== $values];
         });
         if ($written) {
             $this->afterWrite($object, RecordWriteAction::Update, $record, $before);
@@ -757,6 +770,7 @@ final class RecordManager implements RecordManagerInterface, RecordFinderInterfa
         if (!$this->store->softDelete($object, $id, $now)) {
             throw RecordNotFound::withId($object->name, $id);
         }
+        $this->activity->deleted($object, $id);
         $this->afterWrite($object, RecordWriteAction::Delete, $current, null);
 
         foreach ($references as $reference) {
