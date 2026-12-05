@@ -77,8 +77,9 @@ lists your tokens, with their last use, and **Revoke** stops one at once. Nobody
 tokens there; the admins see them all, with their owner, on the keys page, and may revoke them.
 
 A token stops working when its member loses `api.tokens`, leaves the workspace or has their account
-deactivated. It reads and writes no more than they may at the time of each request: a role taken
-away is taken from the token too.
+deactivated. Deleting the account deletes its tokens, in every workspace: an address signing up
+again never gets the old ones back. It reads and writes no more than they may at the time of each
+request: a role taken away is taken from the token too.
 
 Use a workspace key for a system of the workspace (a shop, a sync): it does not stop when the person
 who set it up leaves.

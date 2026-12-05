@@ -16,6 +16,7 @@ use App\Module\Metadata\Contract\Dto\FieldRestriction;
 use App\Module\Metadata\Contract\MetadataManagerInterface;
 use App\Module\Record\Contract\Dto\RecordInput;
 use App\Module\Record\Contract\RecordManagerInterface;
+use App\Module\User\Application\Deletion\AccountDeletion;
 use App\Module\User\Contract\UserManagerInterface;
 use App\Module\User\Infrastructure\Security\UserProvider;
 use App\Tests\Support\SignsIn;
@@ -181,6 +182,21 @@ final class ApiTokenTest extends WebTestCase
         self::getContainer()->get(UserManagerInterface::class)->deactivate(self::MEMBER);
         $this->json('GET', $token, '/api/v1/me');
         self::assertResponseStatusCodeSame(401);
+    }
+
+    public function testATokenGoesWithItsDeletedAccount(): void
+    {
+        $token = $this->issue(ApiKeyScope::Read)->token;
+        self::getContainer()->get(AccountDeletion::class)->deleteByAdmin(self::MEMBER);
+
+        // The address signs up again and is given the same rights: the old token is not theirs.
+        self::createUser(self::MEMBER);
+        foreach (['ROLE_CLERK', Permissions::API_TOKENS] as $item) {
+            self::getContainer()->get(RbacManagerInterface::class)->assign(self::MEMBER, $item);
+        }
+        $this->json('GET', $token, '/api/v1/me');
+        self::assertResponseStatusCodeSame(401);
+        self::assertSame([], self::getContainer()->get(ApiKeyManager::class)->ownedBy(self::MEMBER));
     }
 
     public function testAPersonalTokenIsNoKey(): void

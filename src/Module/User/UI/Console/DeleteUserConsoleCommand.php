@@ -33,7 +33,7 @@ final class DeleteUserConsoleCommand
         #[Option('Delete it: without, nothing is done')] bool $force = false,
     ): int {
         if (!$force) {
-            $io->warning(\sprintf('This deletes %s for good: its profile, photo, sessions, roles and notifications in every workspace. Run it again with --force to do it.', $email));
+            $io->warning(\sprintf('This deletes %s for good: its profile, photo, sessions, roles, notifications and personal API tokens in every workspace. Run it again with --force to do it.', $email));
 
             return Command::SUCCESS;
         }

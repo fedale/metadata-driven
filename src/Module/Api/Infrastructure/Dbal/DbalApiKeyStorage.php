@@ -56,6 +56,11 @@ final readonly class DbalApiKeyStorage implements ApiKeyStorage
         return array_map(self::key(...), $rows);
     }
 
+    public function deleteOfOwner(string $owner): int
+    {
+        return (int) $this->connection->executeStatement(\sprintf('DELETE FROM %s WHERE workspace_id = %s AND owner = ?', self::TABLE, WorkspaceScope::CURRENT), [$owner]);
+    }
+
     public function find(string $id): ?ApiKey
     {
         $row = $this->connection->fetchAssociative(\sprintf('SELECT * FROM %s WHERE workspace_id = %s AND id = ?', self::TABLE, WorkspaceScope::CURRENT), [$id]);

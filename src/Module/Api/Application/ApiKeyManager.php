@@ -145,6 +145,17 @@ final readonly class ApiKeyManager
     }
 
     /**
+     * Deletes $owner's personal tokens in the current workspace, so that nothing of them is
+     * left for whoever has their email next.
+     *
+     * @return int how many
+     */
+    public function forgetOwner(string $owner): int
+    {
+        return $this->keys->deleteOfOwner($owner);
+    }
+
+    /**
      * @return list<ApiKey> newest first, the personal tokens too
      */
     public function all(): array

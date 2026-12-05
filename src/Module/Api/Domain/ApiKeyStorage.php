@@ -26,6 +26,13 @@ interface ApiKeyStorage
      */
     public function ofOwner(string $owner): array;
 
+    /**
+     * Deletes a member's personal tokens, the revoked ones too.
+     *
+     * @return int how many
+     */
+    public function deleteOfOwner(string $owner): int;
+
     public function find(string $id): ?ApiKey;
 
     /**
