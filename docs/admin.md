@@ -190,6 +190,12 @@ workspace's records, newest first, filtered by object, action, path, person and 
 leading to its record's history. As far as your other permissions let you read the records: see
 [A record's history](history.md#the-workspaces-history).
 
+## API keys — `/admin/api-keys`
+
+For whoever holds `admin.api`, linked as **API** in the top bar: the keys that let systems outside
+the workspace call its [REST API](api.md). Each key acts as a role you may give, with the token
+shown once. Keys can expire and can be revoked. See [API keys](api.md#api-keys--adminapi-keys).
+
 ## Members — `/admin/members`
 
 Who may sign in to this workspace, and with which of its roles: invite someone (a link they accept),

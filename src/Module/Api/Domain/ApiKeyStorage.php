@@ -1,0 +1,40 @@
+<?php
+
+declare(strict_types=1);
+
+namespace App\Module\Api\Domain;
+
+/**
+ * The API keys of the current workspace.
+ */
+interface ApiKeyStorage
+{
+    /**
+     * @param string $secretHash the SHA-256 of the key's secret, hexadecimal
+     */
+    public function add(ApiKey $key, string $secretHash): void;
+
+    /**
+     * @return list<ApiKey> newest first, the revoked ones included
+     */
+    public function all(): array;
+
+    public function find(string $id): ?ApiKey;
+
+    /**
+     * The key of this prefix and its secret's hash, null for none in the workspace.
+     *
+     * @return array{ApiKey, string}|null
+     */
+    public function findByPrefix(string $prefix): ?array;
+
+    /**
+     * @return bool whether the key was found, and not revoked already
+     */
+    public function revoke(string $id, \DateTimeImmutable $at): bool;
+
+    /**
+     * Its last use, at most once a minute: not a write on every request.
+     */
+    public function touch(string $id, \DateTimeImmutable $at, ?string $ip): void;
+}

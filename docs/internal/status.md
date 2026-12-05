@@ -489,6 +489,23 @@ The translations are done (see "Other open items"). What is left, from the items
   `access:sync` for the new permission) merged into `main` on 2026-12-05, with the fix of a
   cascade's label shown to readers of its object only (a security review of phase 2; on the
   page, no filter or search on a hidden label finds it either). The plan is complete.
+- **A REST API for the records** (asked 2026-12-05): proposed in
+  [rest-api-plan.md](rest-api-plan.md), approved on 2026-12-05 with every recommended option
+  (workspace API keys acting as a role, a cursor, OpenAPI generated); personal tokens and maybe
+  OAuth 2 asked as phases 4 and 5. Phase 0 (the keys and the door) on branch `api_keys`, waiting
+  for review: `symfony/serializer` required with Flex; a module of its own, `src/Module/Api`
+  (deptrac: AccessContract and Shared only); `core.api_key` (migration `Version20261205092103`:
+  run `make db` and `make db-test`); the `api` firewall (`^/api/`, stateless, `access_token` with
+  `ApiKeyHandler`, its 401s as problem details); `ApiKeyUser`, whose token roles are `ROLE_API`
+  and the key's role (fedale/rbac-bundle's `AccessManager` seeds its checks with the token's
+  roles, so `AccessChecker` and `FieldAccess` answer for the role with no change), refused when
+  its maker can no longer give the role (`userCanGrant`, as `act_as`); a key made on the command
+  line has no maker and only needs its role to exist. `admin.api` (run `access:sync`),
+  `/admin/api-keys` (token shown once through a flash), `api:key:create|list|revoke`
+  (`#[SystemCommand]` for create and revoke), problem details for every `/api/` error
+  (`ApiProblems`), `app.api.rate_limit` per key (`ApiRateLimit`, 5 in the tests), `GET
+  /api/v1/me`; docs/api.md. Phase 2 must give the `api` path an actor of its own: the
+  recorder falls back to the signed-in user's identifier, `api-key:<id>` for a key.
 - After the system console's finishing touches (done, see "In progress"): a domain per workspace,
   the system admins' log. (The second factor is done: account-plan.md, phase 1.) Both chosen by
   the user on 2026-12-03, proposed and approved the same day with every recommended option:
@@ -584,7 +601,7 @@ Smaller ones, left as they are by the user's choice (2026-11-12; they may pick t
   package format's problems, format 2.7.0) and 4 (what a workflow reports as it runs; migration
   `Version20261127100000`, run `make db`) on 2026-11-27, then the errors of the grid column
   renderers' options (`metadata.grid_view.*`) the same day. The plan is done.
-- Remaining roadmap ideas (phase 9+): audit/timeline (planned, see above), REST API, YAML export/import of metadata
+- Remaining roadmap ideas (phase 9+): audit/timeline (done, see above), REST API (in progress, see above), YAML export/import of metadata
   (now part of the template plan), roles/users admin UI, field-level permissions.
 - **Multi-tenancy**: done, see [multi-tenancy-plan.md](multi-tenancy-plan.md) and the guide
   [../multi-tenancy.md](../multi-tenancy.md). The user chose Twenty CRM's model: shared tables

@@ -1,0 +1,38 @@
+<?php
+
+declare(strict_types=1);
+
+namespace App\Module\Api\Application\Security;
+
+use App\Module\Api\Domain\ApiKey;
+use Symfony\Component\Security\Core\User\UserInterface;
+
+/**
+ * Who an /api/ request is: its key, acting as the key's role. The role is the token's, so the
+ * RBAC checks (fedale/rbac-bundle's AccessManager seeds them with the token's roles) answer for
+ * it, as for a member holding only that role; ROLE_API lets it through the door
+ * (security.yaml's access_control).
+ *
+ * Its identifier, "api-key:<id>", is no email: no member's assignments are read for it.
+ */
+final readonly class ApiKeyUser implements UserInterface
+{
+    public const string ROLE = 'ROLE_API';
+
+    public const string IDENTIFIER_PREFIX = 'api-key:';
+
+    public function __construct(
+        public ApiKey $key,
+    ) {
+    }
+
+    public function getRoles(): array
+    {
+        return [self::ROLE, $this->key->role];
+    }
+
+    public function getUserIdentifier(): string
+    {
+        return self::IDENTIFIER_PREFIX.$this->key->id;
+    }
+}

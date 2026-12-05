@@ -11,6 +11,7 @@ nav:
     settings: Impostazioni
     workspace_settings: Impostazioni
     history: Cronologia
+    api_keys: API
     sign_out: Esci
     theme: Passa dal tema chiaro a quello scuro e viceversa
 console:
@@ -484,6 +485,35 @@ import:
             title: 'L''importazione di %file% è fallita'
             text: 'Un errore l''ha fermata. Record creati prima: %created%, aggiornati: %updated%; restano scritti.'
 admin:
+    api_key:
+        title: 'Chiavi API'
+        intro: "Chiavi per i sistemi esterni al workspace (un e-commerce, uno script, uno strumento di BI) che ne chiamano la REST API. Ogni chiave agisce come un ruolo: legge e scrive ciò che il ruolo concede, niente di più. Puoi dare solo un ruolo che potresti assegnare, e la chiave smette di funzionare quando chi l'ha creata non può più farlo."
+        empty: 'Nessuna chiave API.'
+        new: 'Nuova chiave'
+        make: 'Crea la chiave'
+        made: 'La chiave "%name%" è stata creata.'
+        token_once: 'Copia la chiave adesso: non verrà più mostrata. Inviala come "Authorization: Bearer <chiave>".'
+        name: Nome
+        name_help: 'A cosa serve, es. "Sincronizzazione negozio".'
+        role: Ruolo
+        role_help: 'La chiave legge e scrive come questo ruolo.'
+        prefix: Chiave
+        created: Creata
+        command_line: 'la riga di comando'
+        expires: Scadenza
+        expires_never: Mai
+        expires_days_30: 'Fra 30 giorni'
+        expires_days_90: 'Fra 90 giorni'
+        expires_days_365: 'Fra un anno'
+        last_used: 'Ultimo uso'
+        status: Stato
+        statuses:
+            active: Attiva
+            expired: Scaduta
+            revoked: Revocata
+        revoke: Revoca
+        revoke_confirm: 'Revocare la chiave "%name%"? Ciò che la usa smette subito di funzionare.'
+        revoked: 'La chiave "%name%" è stata revocata.'
     formula:
         check: Verifica
         values: 'Per i primi %count% record:'
@@ -541,6 +571,7 @@ admin:
             admin_roles: Ruoli
             admin_workflows: Workflow
             admin_history: 'Cronologia dei record'
+            admin_api: 'Chiavi API'
     navigation:
         title: Navigazione
         help: 'Le sezioni della home, nel loro ordine: ognuna elenca oggetti, viste griglia e moduli, mostrati a chi può aprirli. Un oggetto in nessuna sezione è elencato in "Altro", a meno che sia nascosto.'

@@ -53,6 +53,7 @@ final class WorkspaceScope
         'workflow_webhook',
         'notification',
         'record_activity',
+        'api_key',
     ];
 
     /**

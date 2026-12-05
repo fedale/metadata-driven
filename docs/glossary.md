@@ -81,6 +81,7 @@ code, the commands, the admin UI and the documentation.
 | **Invitation** | A link that makes someone a member of a workspace |
 | **Permission** | The right to do one thing, such as `record.<object>.update` (see [Users and permissions](access.md)) |
 | **Role** | A named set of permissions given to members of a workspace (`fedale/rbac-bundle`); `ROLE_SUPER_ADMIN` holds them all |
+| **API key** | What a system outside a workspace calls its REST API with, acting as one role of the workspace, never with more rights than whoever made it (see [The REST API](api.md)) |
 
 ## Changing the model
 

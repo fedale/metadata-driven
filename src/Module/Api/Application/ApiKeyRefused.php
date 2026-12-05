@@ -1,0 +1,32 @@
+<?php
+
+declare(strict_types=1);
+
+namespace App\Module\Api\Application;
+
+/**
+ * A token that opens no door: no key's, a key revoked or expired, or one whose role its maker can
+ * no longer give. The message is safe to send back to the client.
+ */
+final class ApiKeyRefused extends \RuntimeException
+{
+    public static function invalid(): self
+    {
+        return new self('The API key is not valid.');
+    }
+
+    public static function revoked(): self
+    {
+        return new self('The API key was revoked.');
+    }
+
+    public static function expired(): self
+    {
+        return new self('The API key has expired.');
+    }
+
+    public static function roleNoLongerGiven(string $role): self
+    {
+        return new self(\sprintf('The API key acts as %s, which whoever made it can no longer give.', $role));
+    }
+}
