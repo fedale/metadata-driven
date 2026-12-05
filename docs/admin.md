@@ -194,7 +194,9 @@ leading to its record's history. As far as your other permissions let you read t
 
 For whoever holds `admin.api`, linked as **API** in the top bar: the keys that let systems outside
 the workspace call its [REST API](api.md). Each key acts as a role you may give, with the token
-shown once. Keys can expire and can be revoked. See [API keys](api.md#api-keys--adminapi-keys).
+shown once. Keys can expire and can be revoked. The members' [personal tokens](api.md#personal-tokens--accountapi-tokens)
+are listed there too, with their owner and access, and can be revoked. See
+[API keys](api.md#api-keys--adminapi-keys).
 
 ## Members — `/admin/members`
 

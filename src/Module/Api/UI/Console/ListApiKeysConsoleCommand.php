@@ -14,7 +14,7 @@ use Symfony\Component\Console\Style\SymfonyStyle;
 /**
  * The API keys of the command's workspace, newest first, the revoked ones included.
  */
-#[AsCommand(name: 'api:key:list', description: 'List the API keys of the workspace')]
+#[AsCommand(name: 'api:key:list', description: 'List the API keys of the workspace, and its members\' personal tokens')]
 final class ListApiKeysConsoleCommand
 {
     public function __construct(
@@ -37,8 +37,8 @@ final class ListApiKeysConsoleCommand
             array_map(static fn (ApiKey $key): array => [
                 $key->id,
                 $key->name,
-                $key->role,
-                'md_'.$key->prefix.'_…',
+                $key->role ?? \sprintf('personal token of %s (%s)', $key->owner, $key->scope->value),
+                $key->shownToken(),
                 $key->createdAt->format('Y-m-d H:i').' · '.($key->createdBy ?? 'command line'),
                 $key->expiresAt?->format('Y-m-d H:i') ?? 'never',
                 null === $key->lastUsedAt ? '—' : $key->lastUsedAt->format('Y-m-d H:i').(null === $key->lastUsedIp ? '' : ' · '.$key->lastUsedIp),

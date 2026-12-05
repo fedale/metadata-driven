@@ -26,6 +26,8 @@
             <a href="#preferences" class="md-account__nav-item" data-scroll-spy-target="link">{{ 'account.preferences'|trans }}</a>
             <a href="#security" class="md-account__nav-item" data-scroll-spy-target="link">{{ 'account.security'|trans }}</a>
             <a href="#sessions" class="md-account__nav-item" data-scroll-spy-target="link">{{ 'account.sessions.title'|trans }}</a>
+            {# A page of its own (the Api module's): not a section of this one, so no scroll-spy target. #}
+            {% if can('api.tokens') %}<a href="{{ path('app_account_api_tokens') }}" class="md-account__nav-item">{{ 'account.api_tokens.title'|trans }}</a>{% endif %}
             <a href="#danger-zone" class="md-account__nav-item md-account__nav-item--danger" data-scroll-spy-target="link">{{ 'account.delete.button'|trans }}</a>
         </nav>
 

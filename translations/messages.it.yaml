@@ -216,6 +216,31 @@ account:
         cancel: Annulla
         confirm: "Elimina l'account"
         done: "Il tuo account è stato eliminato. Ti arriverà un'email di conferma."
+    api_tokens:
+        title: 'Token API'
+        intro: "Token personali per i tuoi script, che chiamano la REST API come te: leggono e scrivono ciò che puoi tu, niente di più, e smettono di funzionare se perdi il permesso o lasci il workspace. Per un sistema del workspace chiedi invece una chiave API a un amministratore."
+        empty: 'Nessun token.'
+        new: 'Nuovo token'
+        make: 'Crea il token'
+        made: 'Il token "%name%" è stato creato.'
+        token_once: 'Copia il token adesso: non verrà più mostrato. Invialo come "Authorization: Bearer <token>".'
+        name: Nome
+        name_help: 'A cosa serve, es. "Report mensile".'
+        scope: Accesso
+        scopes:
+            read: 'Solo lettura'
+            write: 'Lettura e scrittura'
+        expires: Scadenza
+        expires_days_30: 'Fra 30 giorni'
+        expires_days_90: 'Fra 90 giorni'
+        expires_days_365: 'Fra un anno'
+        prefix: Token
+        created: Creato
+        last_used: 'Ultimo uso'
+        status: Stato
+        revoke: Revoca
+        revoke_confirm: 'Revocare il token "%name%"? Ciò che lo usa smette subito di funzionare.'
+        revoked: 'Il token "%name%" è stato revocato.'
     sessions:
         title: Le tue sessioni
         intro: "Dove il tuo account è connesso ora, in ogni workspace e nella console. Puoi disconnettere tutte tranne questa, che si chiude con Esci."
@@ -332,6 +357,7 @@ record:
             cascade: 'perché %label% è stato eliminato'
             cascade_hidden: 'perché è stato eliminato un record che non puoi vedere'
             api: "dall'API, chiave %label%"
+            api_token: "dall'API, token %label%"
         value:
             yes: 'Sì'
             no: 'No'
@@ -347,6 +373,7 @@ record:
             system: 'Sistema'
             cascade: 'Eliminazione collegata'
             api: 'API'
+            api_token: 'API, token personale'
         admin:
             title: 'Cronologia dei record'
             intro: 'Ogni scrittura dei record che puoi leggere, dalla più recente: apri un record per la sua cronologia completa.'
@@ -518,6 +545,10 @@ admin:
         revoke: Revoca
         revoke_confirm: 'Revocare la chiave "%name%"? Ciò che la usa smette subito di funzionare.'
         revoked: 'La chiave "%name%" è stata revocata.'
+        personal: 'Token personale di %owner%'
+        scopes:
+            read: 'solo lettura'
+            write: 'lettura e scrittura'
     formula:
         check: Verifica
         values: 'Per i primi %count% record:'

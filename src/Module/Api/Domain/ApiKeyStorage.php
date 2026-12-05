@@ -15,9 +15,16 @@ interface ApiKeyStorage
     public function add(ApiKey $key, string $secretHash): void;
 
     /**
-     * @return list<ApiKey> newest first, the revoked ones included
+     * @return list<ApiKey> newest first, the revoked ones included; the personal tokens too
      */
     public function all(): array;
+
+    /**
+     * A member's personal tokens.
+     *
+     * @return list<ApiKey> newest first, the revoked ones included
+     */
+    public function ofOwner(string $owner): array;
 
     public function find(string $id): ?ApiKey;
 

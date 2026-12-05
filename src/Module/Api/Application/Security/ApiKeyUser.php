@@ -5,8 +5,6 @@ declare(strict_types=1);
 namespace App\Module\Api\Application\Security;
 
 use App\Module\Api\Domain\ApiKey;
-use App\Shared\Api\ApiCaller;
-use Symfony\Component\Security\Core\User\UserInterface;
 
 /**
  * Who an /api/ request is: its key, acting as the key's role. The role is the token's, so the
@@ -16,10 +14,8 @@ use Symfony\Component\Security\Core\User\UserInterface;
  *
  * Its identifier, "api-key:<id>", is no email: no member's assignments are read for it.
  */
-final readonly class ApiKeyUser implements UserInterface, ApiCaller
+final readonly class ApiKeyUser implements ApiUser
 {
-    public const string ROLE = 'ROLE_API';
-
     public const string IDENTIFIER_PREFIX = 'api-key:';
 
     public function __construct(
@@ -29,7 +25,7 @@ final readonly class ApiKeyUser implements UserInterface, ApiCaller
 
     public function getRoles(): array
     {
-        return [self::ROLE, $this->key->role];
+        return [self::ROLE, (string) $this->key->role];
     }
 
     public function getUserIdentifier(): string
@@ -45,5 +41,21 @@ final readonly class ApiKeyUser implements UserInterface, ApiCaller
     public function apiKeyName(): string
     {
         return $this->key->name;
+    }
+
+    public function personal(): bool
+    {
+        return false;
+    }
+
+    /** Its role says what it writes. */
+    public function writes(): bool
+    {
+        return true;
+    }
+
+    public function apiKey(): ApiKey
+    {
+        return $this->key;
     }
 }

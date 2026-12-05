@@ -217,6 +217,31 @@ account:
         cancel: Cancel
         confirm: 'Delete account'
         done: 'Your account is deleted. An email confirms it.'
+    api_tokens:
+        title: 'API tokens'
+        intro: 'Personal tokens for your own scripts to call the REST API as you: they read and write what you may, no more, and stop working if you lose the permission or leave the workspace. For a system of the workspace, ask an admin for an API key instead.'
+        empty: 'No token yet.'
+        new: 'New token'
+        make: 'Make the token'
+        made: 'The token "%name%" was made.'
+        token_once: 'Copy the token now: it will not be shown again. Send it as "Authorization: Bearer <token>".'
+        name: Name
+        name_help: 'What it is for, e.g. "Monthly report".'
+        scope: Access
+        scopes:
+            read: 'Read only'
+            write: 'Read and write'
+        expires: Expires
+        expires_days_30: 'In 30 days'
+        expires_days_90: 'In 90 days'
+        expires_days_365: 'In a year'
+        prefix: Token
+        created: Made
+        last_used: 'Last used'
+        status: Status
+        revoke: Revoke
+        revoke_confirm: 'Revoke the token "%name%"? Whatever uses it stops working at once.'
+        revoked: 'The token "%name%" was revoked.'
     sessions:
         title: Your sessions
         intro: 'Where your account is signed in now, in every workspace and on the console. Sign out any of them but this one; this one signs out with Sign out.'
@@ -333,6 +358,7 @@ record:
             cascade: 'because %label% was deleted'
             cascade_hidden: 'because a record you may not see was deleted'
             api: 'by the API, key %label%'
+            api_token: 'by the API, token %label%'
         value:
             yes: 'Yes'
             no: 'No'
@@ -348,6 +374,7 @@ record:
             system: 'System'
             cascade: 'Delete elsewhere'
             api: 'API'
+            api_token: 'API, personal token'
         admin:
             title: 'History of the records'
             intro: 'Every write of the records you may read, newest first: open a record for its whole history.'
@@ -522,6 +549,10 @@ admin:
         revoke: Revoke
         revoke_confirm: 'Revoke the key "%name%"? Whatever uses it stops working at once.'
         revoked: 'The key "%name%" was revoked.'
+        personal: 'Personal token of %owner%'
+        scopes:
+            read: 'read only'
+            write: 'read and write'
     formula:
         check: Check
         values: 'For the first %count% record(s):'

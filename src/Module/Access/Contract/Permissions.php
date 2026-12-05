@@ -30,6 +30,9 @@ final class Permissions
     /** The workspace's API keys, each acting as a role (/admin/api-keys). */
     public const string API = 'admin.api';
 
+    /** A member's own personal API tokens, acting as them (/account/api-tokens). */
+    public const string API_TOKENS = 'api.tokens';
+
     /** Short-circuits every check (fedale_rbac.super_admin_role). */
     public const string SUPER_ADMIN_ROLE = 'ROLE_SUPER_ADMIN';
 

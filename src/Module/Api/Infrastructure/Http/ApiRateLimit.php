@@ -5,7 +5,7 @@ declare(strict_types=1);
 namespace App\Module\Api\Infrastructure\Http;
 
 use App\Module\Api\Application\Http\ApiProblem;
-use App\Module\Api\Application\Security\ApiKeyUser;
+use App\Module\Api\Application\Security\ApiUser;
 use Symfony\Bundle\SecurityBundle\Security;
 use Symfony\Component\DependencyInjection\Attribute\Autowire;
 use Symfony\Component\EventDispatcher\Attribute\AsEventListener;
@@ -40,10 +40,10 @@ final class ApiRateLimit
             return;
         }
         $user = $this->security->getUser();
-        if (!$user instanceof ApiKeyUser) {
+        if (!$user instanceof ApiUser) {
             return;
         }
-        $limit = $this->limiter->create($user->key->id)->consume();
+        $limit = $this->limiter->create($user->apiKey()->id)->consume();
         $event->getRequest()->attributes->set(self::ATTRIBUTE, $limit);
         if (!$limit->isAccepted()) {
             $event->setResponse(ApiProblem::response(

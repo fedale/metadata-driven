@@ -23,4 +23,6 @@ enum RecordActivityPath: string
     case Cascade = 'cascade';
     /** An API key's request (docs/api.md): path_ref is the key's id, path_label its name. */
     case Api = 'api';
+    /** A personal token's request: the member is the actor; path_ref the token's id, path_label its name. */
+    case ApiToken = 'api_token';
 }

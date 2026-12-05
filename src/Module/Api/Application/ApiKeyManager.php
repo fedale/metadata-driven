@@ -5,8 +5,10 @@ declare(strict_types=1);
 namespace App\Module\Api\Application;
 
 use App\Module\Access\Contract\AccessCheckerInterface;
+use App\Module\Access\Contract\Permissions;
 use App\Module\Access\Contract\WorkspaceRolesInterface;
 use App\Module\Api\Domain\ApiKey;
+use App\Module\Api\Domain\ApiKeyScope;
 use App\Module\Api\Domain\ApiKeyStorage;
 use App\Module\User\Contract\UserManagerInterface;
 use App\Shared\Workspace\CurrentWorkspace;
@@ -22,12 +24,18 @@ use Symfony\Component\Uid\Uuid;
  * and must still be able to, on every call, as an active member of the workspace (a member
  * removed or deactivated keeps their roles, unused). A key made on the command line (no one signed in) is
  * the installation's operator's: only its role must still exist.
+ *
+ * A personal token acts as its owner, within its scope: its owner must hold api.tokens, as an
+ * active member, on every call.
  */
 final readonly class ApiKeyManager
 {
     public const int NAME_MAX_LENGTH = 100;
 
     public const int MAX_EXPIRY_DAYS = 3650;
+
+    /** A personal token always expires, in a year at most. */
+    public const int MAX_TOKEN_EXPIRY_DAYS = 365;
 
     public function __construct(
         private ApiKeyStorage $keys,
@@ -78,7 +86,66 @@ final readonly class ApiKeyManager
     }
 
     /**
+     * A personal token, acting as $owner within $scope (phase 4 of docs/internal/rest-api-plan.md).
+     *
+     * @throws \InvalidArgumentException a blank or long name, an owner who may not make one
+     *                                   (api.tokens, an active member), a wrong expiry
+     */
+    public function createPersonal(string $name, string $owner, ApiKeyScope $scope, int $expiresInDays): IssuedApiKey
+    {
+        $name = trim($name);
+        if ('' === $name || mb_strlen($name) > self::NAME_MAX_LENGTH) {
+            throw new \InvalidArgumentException(\sprintf('A token is named, in %d characters at most.', self::NAME_MAX_LENGTH));
+        }
+        if (!$this->ownerAllowed($owner)) {
+            throw new \InvalidArgumentException('You may not make personal tokens in this workspace.');
+        }
+        if ($expiresInDays < 1 || $expiresInDays > self::MAX_TOKEN_EXPIRY_DAYS) {
+            throw new \InvalidArgumentException(\sprintf('A token expires in 1 to %d days.', self::MAX_TOKEN_EXPIRY_DAYS));
+        }
+
+        $now = $this->now();
+        $token = ApiKeyToken::generate(true);
+        $key = new ApiKey(
+            Uuid::v7()->toRfc4122(),
+            $name,
+            null,
+            $token->prefix,
+            $owner,
+            $now,
+            $now->modify(\sprintf('+%d days', $expiresInDays)),
+            owner: $owner,
+            scope: $scope,
+        );
+        $this->keys->add($key, $token->hash());
+
+        return new IssuedApiKey($key, (string) $token);
+    }
+
+    /**
+     * A member's personal tokens.
+     *
      * @return list<ApiKey> newest first
+     */
+    public function ownedBy(string $owner): array
+    {
+        return $this->keys->ofOwner($owner);
+    }
+
+    /**
+     * Revokes a personal token of $owner's only.
+     *
+     * @return bool false for no such token of theirs, or one revoked already
+     */
+    public function revokeOwn(string $id, string $owner): bool
+    {
+        $key = $this->find($id);
+
+        return null !== $key && $key->owner === $owner && $this->revoke($id);
+    }
+
+    /**
+     * @return list<ApiKey> newest first, the personal tokens too
      */
     public function all(): array
     {
@@ -122,7 +189,8 @@ final readonly class ApiKeyManager
     {
         $parsed = ApiKeyToken::parse($token) ?? throw ApiKeyRefused::invalid();
         [$key, $hash] = $this->keys->findByPrefix($parsed->prefix) ?? throw ApiKeyRefused::invalid();
-        if (!$parsed->matches($hash)) {
+        // A key's token is md_, a personal token's mdp_: the other way round is no token.
+        if (!$parsed->matches($hash) || $parsed->personal !== $key->isPersonal()) {
             throw ApiKeyRefused::invalid();
         }
         $now = $this->now();
@@ -132,8 +200,12 @@ final readonly class ApiKeyManager
         if ($key->isExpired($now)) {
             throw ApiKeyRefused::expired();
         }
-        if (!$this->roleStillGiven($key)) {
-            throw ApiKeyRefused::roleNoLongerGiven($key->role);
+        if (null !== $key->owner) {
+            if (!$this->ownerAllowed($key->owner)) {
+                throw ApiKeyRefused::ownerNoLongerAllowed();
+            }
+        } elseif (!$this->roleStillGiven($key)) {
+            throw ApiKeyRefused::roleNoLongerGiven((string) $key->role);
         }
         $this->keys->touch($key->id, $now, $ip);
 
@@ -148,7 +220,7 @@ final readonly class ApiKeyManager
     {
         $key = $this->find($id);
 
-        return null === $key || $key->isRevoked() || $key->isExpired($this->now()) || !$this->roleStillGiven($key) ? null : $key->role;
+        return null === $key || $key->isPersonal() || $key->isRevoked() || $key->isExpired($this->now()) || !$this->roleStillGiven($key) ? null : $key->role;
     }
 
     /**
@@ -157,9 +229,19 @@ final readonly class ApiKeyManager
      */
     private function roleStillGiven(ApiKey $key): bool
     {
+        $role = (string) $key->role;
+
         return null === $key->createdBy
-            ? \array_key_exists($key->role, $this->roles->roles())
-            : $this->users->isActiveMember($key->createdBy, $this->workspace->id()) && $this->access->userCanGrant($key->createdBy, $key->role);
+            ? \array_key_exists($role, $this->roles->roles())
+            : $this->users->isActiveMember($key->createdBy, $this->workspace->id()) && $this->access->userCanGrant($key->createdBy, $role);
+    }
+
+    /**
+     * A member may have personal tokens: an active member of the workspace holding api.tokens.
+     */
+    private function ownerAllowed(string $owner): bool
+    {
+        return $this->users->isActiveMember($owner, $this->workspace->id()) && $this->access->userHolds($owner, Permissions::API_TOKENS);
     }
 
     private function now(): \DateTimeImmutable

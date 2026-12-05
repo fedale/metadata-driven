@@ -892,7 +892,8 @@ md_3f9a0c12b4e7_Vb2...
 ```
 
 `api:key:list` shows each key's id, name, role, start of the key, maker, expiry, last use and
-status. `api:key:revoke` takes the id it shows.
+status; the members' personal tokens too, with their owner and access in place of a role (made on
+the account page only). `api:key:revoke` takes the id it shows.
 
 ## `metadata:files:gc`
 

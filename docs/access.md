@@ -108,7 +108,7 @@ being shared by every workspace:
   in" cookies;
 - it signs in nowhere: the sign-in page answers as for a wrong password;
 - it gets no password reset, and accepts no invitation;
-- the [API keys](api.md#a-key-follows-its-makers-rights) it made stop working, and so do the
+- the [API keys](api.md#a-key-follows-its-makers-rights) it made and its personal tokens stop working, and so do the
   workflow steps acting as a role (`act_as`) of the workflows it activated
   ([Workflows](workflows.md#permissions)).
 
@@ -246,7 +246,8 @@ whether chosen or inherited) and **Sign out**.
 
 The page has a menu of its sections on the left (above them on a narrow screen), **Profile**,
 **Preferences**, **Security**, **Your sessions** and **Delete account**, which marks the one being
-read as the page scrolls. Each setting is a row: its title and description, then its controls
+read as the page scrolls; and, for whoever holds `api.tokens`, **API tokens**, a page of its own
+([Personal tokens](api.md#personal-tokens--accountapi-tokens)). Each setting is a row: its title and description, then its controls
 (one below the other on a narrow screen).
 
 - **Profile**, saved together by **Save profile**:
@@ -321,7 +322,8 @@ The application checks these RBAC items:
 | `admin.settings` | permission | The settings page, `/admin/settings`: the theme, the language, the formats and the branding of the workspace (see [Settings](settings.md)) |
 | `admin.workflows` | permission | The workflows page, `/admin/workflows`: the workflows of the workspace, their versions and their runs (see [Workflows](workflows.md#permissions)) |
 | `admin.history` | permission | The history page, `/admin/history`: every write of the workspace's records, as far as the other permissions let read them (see [A record's history](history.md#the-workspaces-history)); not needed for a record's own History panel |
-| `admin.api` | permission | The API keys page, `/admin/api-keys`: making keys for the REST API, each acting as a role you may give, and revoking them (see [The REST API](api.md#api-keys--adminapi-keys)) |
+| `admin.api` | permission | The API keys page, `/admin/api-keys`: making keys for the REST API, each acting as a role you may give, and revoking them, the members' personal tokens too (see [The REST API](api.md#api-keys--adminapi-keys)) |
+| `api.tokens` | permission | Your own personal tokens for the REST API, `/account/api-tokens`, each acting as you (see [Personal tokens](api.md#personal-tokens--accountapi-tokens)) |
 | `field.<object>.<field>.read` | permission | Reading a field restricted for reading, on top of `record.<object>.read`; made when the field is restricted, removed when its restriction is lifted (see [Restricting a field](#restricting-a-field)) |
 | `field.<object>.<field>.write` | permission | Writing a restricted field, on top of `record.<object>.create` or `update` (and its `read`, when it is restricted for reading) |
 | `workflow.<workflow id>.run` | permission | Running a manual workflow, from a record's page; calling a workflow on `called` from another one, for whoever activates it (see [Sub-workflows](workflows.md#sub-workflows)); created when a manual or called version of it is activated, removed with the workflow (see [Manual workflows](workflows.md#manual-workflows)) |
@@ -487,6 +489,9 @@ member who holds only that role. Whoever makes a key gives only a role they coul
 key stops working when its maker no longer can (a role or a permission taken away, the maker
 removed from the workspace or deactivated), and when its role is deleted or renamed. See
 [A key follows its maker's rights](api.md#a-key-follows-its-makers-rights).
+
+A member holding `api.tokens` may also make **personal tokens**, acting as themselves, read only or
+read and write, always expiring. See [Personal tokens](api.md#personal-tokens--accountapi-tokens).
 
 ## Not yet available
 
