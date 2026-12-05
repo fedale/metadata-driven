@@ -27,6 +27,6 @@ final class ApiKeyRefused extends \RuntimeException
 
     public static function roleNoLongerGiven(string $role): self
     {
-        return new self(\sprintf('The API key acts as %s, which whoever made it can no longer give.', $role));
+        return new self(\sprintf('The API key acts as %s, which whoever made it can no longer give (or they left the workspace, or their account was deactivated).', $role));
     }
 }

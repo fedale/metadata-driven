@@ -112,7 +112,7 @@ final class RecordHistory
             }
         }
         if (true === ($change['changed'] ?? null)) {
-            return new HistoryChange($field->label, HistoryChange::SECRET);
+            return new HistoryChange($field->label, HistoryChange::SECRET, field: $field->name);
         }
         $target = $field->target();
         if (null !== $field->manyToMany()) {
@@ -121,6 +121,7 @@ final class RecordHistory
                 HistoryChange::LINKS,
                 added: array_map(fn (string $id): HistoryValue => $this->related((string) $target, $id, $labels), self::ids($change['added'] ?? [])),
                 removed: array_map(fn (string $id): HistoryValue => $this->related((string) $target, $id, $labels), self::ids($change['removed'] ?? [])),
+                field: $field->name,
             );
         }
         $value = fn (mixed $value): HistoryValue => null === $target ? $this->value($field, $value) : (null === $value ? HistoryValue::empty() : $this->related($target, (string) (\is_scalar($value) ? $value : ''), $labels));
@@ -131,6 +132,7 @@ final class RecordHistory
             $value($change['old'] ?? null),
             $value($change['new'] ?? null),
             transition: $transition,
+            field: $field->name,
         );
     }
 

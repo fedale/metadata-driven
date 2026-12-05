@@ -749,3 +749,7 @@ a:hover { color: var(--gv-color-link-hover); }
     text-decoration: none;
 }
 .md-type-list__card:hover { border-color: var(--gv-color-primary); }
+
+/* A new API key's token, shown once, and its copy button (admin/api_keys.html.twig). */
+.md-api-token__key { display: flex; flex-wrap: wrap; align-items: center; gap: .75rem; }
+.md-api-token__key code { word-break: break-all; }

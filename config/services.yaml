@@ -178,8 +178,8 @@ when@test:
         app.import.max_rows: 3
         app.import.batch_size: 2
         app.import.max_background_rows: 8
-        # Low enough for a test to reach it (ApiKeyTest).
-        app.api.rate_limit: 5
+        # Low enough for a test to reach it (ApiKeyTest), high enough for a test's calls.
+        app.api.rate_limit: 30
         # Tests have no request or command to name a workspace: every connection starts in the
         # installation's first one.
         app.workspace.fallback: 'default'

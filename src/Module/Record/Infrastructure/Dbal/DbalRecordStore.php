@@ -25,6 +25,7 @@ final class DbalRecordStore implements RecordStore
     public function __construct(
         private readonly Connection $connection,
         private readonly RecordTable $table,
+        private readonly RecordSearchTerm $searchTerm,
     ) {
     }
 
@@ -189,7 +190,7 @@ final class DbalRecordStore implements RecordStore
         );
     }
 
-    public function search(ObjectDefinitionDto $object, array $filters, ?string $sortField, bool $descending, int $limit): RecordSearchResult
+    public function search(ObjectDefinitionDto $object, array $filters, ?string $sortField, bool $descending, int $limit, ?string $after = null, ?string $term = null): RecordSearchResult
     {
         $where = [$this->table->quote('deleted_at').' IS NULL'];
         $params = [];
@@ -197,10 +198,25 @@ final class DbalRecordStore implements RecordStore
         foreach ($filters as $i => $filter) {
             $where[] = $this->searchClause($object, $filter, 'f'.$i, $params, $types);
         }
-        $from = \sprintf('FROM %s WHERE %s', $this->table->table($object), implode(' AND ', $where));
-        $order = null === $sortField ? '' : $this->searchColumn($object, $sortField)[0].($descending ? ' DESC' : ' ASC').', ';
+        if (null !== $term) {
+            [$conditions, $termParams] = $this->searchTerm->conditions($object, $term, null);
+            array_push($where, ...$conditions);
+            foreach ($termParams as $name => $value) {
+                $params[$name] = $value;
+                $types[$name] = ParameterType::STRING;
+            }
+        }
+        $sortColumn = null === $sortField ? null : $this->searchColumn($object, $sortField)[0];
+        // The table aliased as the object's search expects it (RecordSearchTerm::ALIAS).
+        $from = \sprintf('FROM %s %s WHERE %s', $this->table->table($object), $this->table->quote(RecordSearchTerm::ALIAS), implode(' AND ', $where));
+        $order = null === $sortColumn ? '' : $sortColumn.($descending ? ' DESC' : ' ASC').', ';
 
         $total = $this->connection->fetchOne('SELECT COUNT(*) '.$from, $params, $types);
+        if (null !== $after) {
+            $from .= ' AND '.$this->after($object, $sortColumn, $descending);
+            $params['after'] = $after;
+            $types['after'] = $this->table->idType($object);
+        }
         $rows = $this->connection->fetchAllAssociative(\sprintf(
             'SELECT %s %s ORDER BY %s%s, %s LIMIT %d',
             $this->table->selectList($object),
@@ -512,6 +528,29 @@ final class DbalRecordStore implements RecordStore
             'not_empty' => 'TEXT' === $cast ? \sprintf("(%1\$s IS NOT NULL AND %1\$s <> '')", $column) : $column.' IS NOT NULL',
             default => throw new InvalidRecordSearch(\sprintf('"%s" is no operator: one of %s.', $filter->operator, implode(', ', RecordFilter::OPERATORS))),
         };
+    }
+
+    /**
+     * The keyset condition of search(): the rows after the record bound as :after, in the order
+     * [sort column,] created_at, id. Its sort value and its creation are read from its row as it
+     * is now (a subquery on the table, unaliased: the outer row's columns stay the outer ones).
+     * PostgreSQL puts NULL last going up and first going down: a record with no value comes
+     * after every value going up, before them going down.
+     */
+    private function after(ObjectDefinitionDto $object, ?string $sortColumn, bool $descending): string
+    {
+        $table = $this->table->table($object);
+        $id = $this->table->quote('id');
+        $createdAt = $this->table->quote('created_at');
+        $tie = \sprintf('(%2$s, %3$s) > (SELECT %2$s, %3$s FROM %1$s WHERE %3$s = :after)', $table, $createdAt, $id);
+        if (null === $sortColumn) {
+            return $tie;
+        }
+        $cursor = \sprintf('(SELECT %s FROM %s WHERE %s = :after)', $sortColumn, $table, $id);
+
+        return $descending
+            ? \sprintf('(CASE WHEN %2$s IS NULL THEN (%1$s IS NOT NULL OR %3$s) ELSE (%1$s < %2$s OR (%1$s = %2$s AND %3$s)) END)', $sortColumn, $cursor, $tie)
+            : \sprintf('(CASE WHEN %2$s IS NULL THEN (%1$s IS NULL AND %3$s) ELSE (%1$s > %2$s OR %1$s IS NULL OR (%1$s = %2$s AND %3$s)) END)', $sortColumn, $cursor, $tie);
     }
 
     /**

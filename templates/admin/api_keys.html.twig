@@ -10,7 +10,11 @@
     {% for token in app.flashes('api_key_token') %}
         <div class="md-flash md-flash--success md-api-token" role="status">
             <p>{{ 'admin.api_key.token_once'|trans }}</p>
-            <p><code data-api-token>{{ token }}</code></p>
+            <p class="md-api-token__key" data-controller="clipboard" data-clipboard-text-value="{{ token }}">
+                <code data-api-token>{{ token }}</code>
+                <button type="button" class="gv-btn gv-btn-sm" data-action="clipboard#copy" data-clipboard-target="button"
+                        data-copied-label="{{ 'admin.api_key.copied'|trans }}">{{ 'admin.api_key.copy'|trans }}</button>
+            </p>
         </div>
     {% endfor %}
 

@@ -8,6 +8,8 @@ use App\Module\Access\Contract\AccessCheckerInterface;
 use App\Module\Access\Contract\WorkspaceRolesInterface;
 use App\Module\Api\Domain\ApiKey;
 use App\Module\Api\Domain\ApiKeyStorage;
+use App\Module\User\Contract\UserManagerInterface;
+use App\Shared\Workspace\CurrentWorkspace;
 use Psr\Clock\ClockInterface;
 use Symfony\Component\Uid\Uuid;
 
@@ -17,7 +19,8 @@ use Symfony\Component\Uid\Uuid;
  *
  * A key acts as one role of the workspace, as a workflow's act_as step does, and with the same
  * rule: whoever makes it gives only a role they could grant (AccessCheckerInterface::canGrant()),
- * and must still be able to, on every call. A key made on the command line (no one signed in) is
+ * and must still be able to, on every call, as an active member of the workspace (a member
+ * removed or deactivated keeps their roles, unused). A key made on the command line (no one signed in) is
  * the installation's operator's: only its role must still exist.
  */
 final readonly class ApiKeyManager
@@ -31,6 +34,8 @@ final readonly class ApiKeyManager
         private WorkspaceRolesInterface $roles,
         private AccessCheckerInterface $access,
         private ClockInterface $clock,
+        private UserManagerInterface $users,
+        private CurrentWorkspace $workspace,
     ) {
     }
 
@@ -129,7 +134,7 @@ final readonly class ApiKeyManager
         }
         $given = null === $key->createdBy
             ? \array_key_exists($key->role, $this->roles->roles())
-            : $this->access->userCanGrant($key->createdBy, $key->role);
+            : $this->users->isActiveMember($key->createdBy, $this->workspace->id()) && $this->access->userCanGrant($key->createdBy, $key->role);
         if (!$given) {
             throw ApiKeyRefused::roleNoLongerGiven($key->role);
         }

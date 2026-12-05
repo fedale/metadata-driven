@@ -492,6 +492,8 @@ admin:
         new: 'Nuova chiave'
         make: 'Crea la chiave'
         made: 'La chiave "%name%" è stata creata.'
+        copy: Copia
+        copied: Copiata
         token_once: 'Copia la chiave adesso: non verrà più mostrata. Inviala come "Authorization: Bearer <chiave>".'
         name: Nome
         name_help: 'A cosa serve, es. "Sincronizzazione negozio".'

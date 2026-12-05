@@ -59,6 +59,13 @@ interface UserManagerInterface
     public function removeFromWorkspace(string $email, string $workspaceId): bool;
 
     /**
+     * Whether the account exists, is active and is a member of the workspace: who may act there
+     * now. Roles kept by someone removed or deactivated (see removeFromWorkspace(), deactivate())
+     * count for nothing without it.
+     */
+    public function isActiveMember(string $email, string $workspaceId): bool;
+
+    /**
      * @return list<string> the emails of the workspace's members, sorted
      */
     public function membersOf(string $workspaceId): array;

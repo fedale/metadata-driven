@@ -4,15 +4,12 @@ declare(strict_types=1);
 
 namespace App\Module\Record\UI\Controller;
 
-use App\Module\Access\Contract\AccessCheckerInterface;
-use App\Module\Access\Contract\RecordAction;
 use App\Module\File\Contract\Dto\StoredFile;
 use App\Module\File\Contract\Dto\ThumbnailSize;
 use App\Module\File\Contract\Exception\FileNotFound;
 use App\Module\File\Contract\FileStorageInterface;
 use App\Module\File\Contract\ThumbnailerInterface;
-use App\Module\Record\Application\FieldAccess;
-use App\Module\Record\Domain\Repository\FileReferences;
+use App\Module\Record\Application\ReadableFiles;
 use Symfony\Bundle\FrameworkBundle\Controller\AbstractController;
 use Symfony\Component\HttpFoundation\HeaderUtils;
 use Symfony\Component\HttpFoundation\Request;
@@ -38,9 +35,7 @@ final class FileController extends AbstractController
     public function __construct(
         private readonly FileStorageInterface $files,
         private readonly ThumbnailerInterface $thumbnails,
-        private readonly FileReferences $references,
-        private readonly AccessCheckerInterface $access,
-        private readonly FieldAccess $fieldAccess,
+        private readonly ReadableFiles $readableFiles,
     ) {
     }
 
@@ -97,15 +92,7 @@ final class FileController extends AbstractController
 
     private function readable(string $id): StoredFile
     {
-        $file = $this->files->find($id);
-        // Through a field the user may read too: a file field restricted for reading restricts
-        // its downloads (docs/internal/field-permissions-plan.md, decision 8).
-        $readable = null !== $file && array_any(
-            $this->references->fieldsHolding($id),
-            fn (array $holding): bool => $this->access->canRecords($holding[0]->name, RecordAction::Read) && $this->fieldAccess->canRead($holding[0], $holding[1]),
-        );
-
-        return $readable ? $file : throw $this->createNotFoundException('File not found.');
+        return $this->readableFiles->find($id) ?? throw $this->createNotFoundException('File not found.');
     }
 
     /**

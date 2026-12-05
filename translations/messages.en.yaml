@@ -496,6 +496,8 @@ admin:
         new: 'New key'
         make: 'Make the key'
         made: 'The key "%name%" was made.'
+        copy: Copy
+        copied: Copied
         token_once: 'Copy the key now: it will not be shown again. Send it as "Authorization: Bearer <key>".'
         name: Name
         name_help: 'What it is for, e.g. "Shop sync".'

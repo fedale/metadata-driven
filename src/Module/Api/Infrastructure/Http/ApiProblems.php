@@ -10,6 +10,7 @@ use Symfony\Component\EventDispatcher\Attribute\AsEventListener;
 use Symfony\Component\HttpKernel\Event\ExceptionEvent;
 use Symfony\Component\HttpKernel\Exception\HttpExceptionInterface;
 use Symfony\Component\HttpKernel\KernelEvents;
+use Symfony\Component\Validator\Exception\ValidationFailedException;
 
 /**
  * Every error of an /api/ request as problem details (RFC 9457), never an HTML page: an HTTP
@@ -39,7 +40,21 @@ final readonly class ApiProblems
         if ($exception instanceof HttpExceptionInterface) {
             /** @var array<string, string> $headers */
             $headers = $exception->getHeaders();
-            $event->setResponse(ApiProblem::response($exception->getStatusCode(), $exception->getMessage(), headers: $headers));
+            $previous = $exception->getPrevious();
+            // A query or a body refused by its validation (#[MapQueryString], #[MapRequestPayload]):
+            // each error by its parameter.
+            $errors = [];
+            if ($previous instanceof ValidationFailedException) {
+                foreach ($previous->getViolations() as $violation) {
+                    $errors[$violation->getPropertyPath()][] = (string) $violation->getMessage();
+                }
+            }
+            $event->setResponse(ApiProblem::response(
+                $exception->getStatusCode(),
+                [] !== $errors ? 'The request is not valid.' : $exception->getMessage(),
+                [] === $errors ? [] : ['errors' => $errors],
+                $headers,
+            ));
 
             return;
         }

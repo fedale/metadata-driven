@@ -492,8 +492,8 @@ The translations are done (see "Other open items"). What is left, from the items
 - **A REST API for the records** (asked 2026-12-05): proposed in
   [rest-api-plan.md](rest-api-plan.md), approved on 2026-12-05 with every recommended option
   (workspace API keys acting as a role, a cursor, OpenAPI generated); personal tokens and maybe
-  OAuth 2 asked as phases 4 and 5. Phase 0 (the keys and the door) on branch `api_keys`, waiting
-  for review: `symfony/serializer` required with Flex; a module of its own, `src/Module/Api`
+  OAuth 2 asked as phases 4 and 5. Phase 0 (the keys and the door) merged into `main` on
+  2026-12-05: `symfony/serializer` required with Flex; a module of its own, `src/Module/Api`
   (deptrac: AccessContract and Shared only); `core.api_key` (migration `Version20261205092103`:
   run `make db` and `make db-test`); the `api` firewall (`^/api/`, stateless, `access_token` with
   `ApiKeyHandler`, its 401s as problem details); `ApiKeyUser`, whose token roles are `ROLE_API`
@@ -503,9 +503,26 @@ The translations are done (see "Other open items"). What is left, from the items
   line has no maker and only needs its role to exist. `admin.api` (run `access:sync`),
   `/admin/api-keys` (token shown once through a flash), `api:key:create|list|revoke`
   (`#[SystemCommand]` for create and revoke), problem details for every `/api/` error
-  (`ApiProblems`), `app.api.rate_limit` per key (`ApiRateLimit`, 5 in the tests), `GET
+  (`ApiProblems`), `app.api.rate_limit` per key (`ApiRateLimit`, 30 in the tests), `GET
   /api/v1/me`; docs/api.md. Phase 2 must give the `api` path an actor of its own: the
-  recorder falls back to the signed-in user's identifier, `api-key:<id>` for a key.
+  recorder falls back to the signed-in user's identifier, `api-key:<id>` for a key. On branch
+  `api_read`, two follow-ups of phase 0: a **Copy** button for the new key (the `clipboard`
+  controller, asked by the user), and a key refused once its maker is no active member of the
+  workspace (`UserManagerInterface::isActiveMember()`; a security review: a member removed or
+  deactivated keeps their roles, so `userCanGrant()` alone let their keys go on). The same gap
+  remains for a workflow's `act_as` against its activator: to decide with the user. Phase 1
+  (reading) on the same branch, waiting for review, no migration: `GET /api/v1/objects`,
+  `/objects/<object>`, `/objects/<object>/records` (filters, `q`, `sort`, a cursor),
+  `/records/<id>` (with junction `rows`), `/records/<id>/history`, `/api/v1/files/<id>`; the
+  controllers in `Record/UI/Api` (they need `RecordHistory`, `FieldAccess` and the readable
+  files, the Record module's own), `RecordJson` writing the values as the import takes them.
+  `RecordFinderInterface::search()` gained `$after` (keyset: the cursor's record's sort value
+  and creation read by subquery, NULL last going up and first going down) and `$term` (the
+  object's search, now `RecordSearchTerm`, shared with the grid's search box);
+  `ReadableFiles` out of `FileController`; `HistoryChange::$field`; `ApiProblems` lists the
+  violations of `#[MapQueryString]` as `errors`; test rate limit 30. The cursor carries the
+  id only, not the sort value: a boundary record whose sorted field changes moves the next page
+  (documented).
 - After the system console's finishing touches (done, see "In progress"): a domain per workspace,
   the system admins' log. (The second factor is done: account-plan.md, phase 1.) Both chosen by
   the user on 2026-12-03, proposed and approved the same day with every recommended option:
