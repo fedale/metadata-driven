@@ -66,6 +66,8 @@ final class RecordActivityAdminTest extends WebTestCase
         self::assertStringContainsString('Name', $rows[1]);
         self::assertStringNotContainsString('Salary', $rows[1]);
         self::assertStringContainsString('Created', $rows[2]);
+        // The grid sorts by time, newest first, as its header says (a sort the bundle knows: not SORT_DESC).
+        self::assertSelectorExists('th[data-col-key="at"].sorted--desc');
         // Nor do a search and a filter on the hidden label find it.
         self::assertSame([], $this->rows(['pathLabel' => 'Sales']));
         self::assertSame([], $this->rows(['_q' => 'Sales']));

@@ -95,6 +95,12 @@ Things that are not obvious from a single file, and that are easy to break.
   five `core.metadata_*` tables bump. **A new metadata table needs the trigger too** (see
   migration `Version20261107060749`), or its changes stay unseen by the other servers. The
   revision is read before the item it keys: never reverse that order.
+- **Grid sort directions**: a grid's `sort.default` takes the bundle's `Sort::ASC` / `Sort::DESC`
+  (`'asc'` / `'desc'`), never PHP's `SORT_ASC` / `SORT_DESC` (integers): `Sort::fetchOrders()`
+  then reads a missing key, a warning that breaks the page in dev once the profiler records it.
+  The tests do not see it: `phpunit.dist.xml` restricts warnings to `src/`, and a source with its
+  own default order hides the lost sort. Assert the sorted header instead
+  (`th[data-col-key="at"].sorted--desc`, as `RecordActivityAdminTest` does).
 - **Localized metadata**: `LocalizedMetadataRegistry` (`#[Target('localizedMetadata')]`) returns
   metadata with labels in the user's locale; only the Record and Validation modules use it. Metadata
   text is the default-locale fallback; translations live in `core.metadata_translation`.

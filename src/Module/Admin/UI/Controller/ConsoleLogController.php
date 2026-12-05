@@ -11,6 +11,7 @@ use Fedale\GridviewBundle\Column\Config\SelectColumn;
 use Fedale\GridviewBundle\Column\Config\TextColumn;
 use Fedale\GridviewBundle\Contract\SearchModelInterface;
 use Fedale\GridviewBundle\Grid\GridviewBuilderFactory;
+use Fedale\GridviewBundle\Sort\Sort;
 use Symfony\Bundle\FrameworkBundle\Controller\AbstractController;
 use Symfony\Component\HttpFoundation\Response;
 use Symfony\Component\Routing\Attribute\Route;
@@ -53,7 +54,7 @@ final class ConsoleLogController extends AbstractController
                 'model' => 'system_admin_log',
                 'identifier' => 'id',
                 'pagination' => ['defaultPageSize' => 50],
-                'sort' => ['default' => ['at' => SORT_DESC]],
+                'sort' => ['default' => ['at' => Sort::DESC]],
             ])
             ->setColumns([
                 DatetimeColumn::new('at')->label($this->translator->trans('console.log.at'))

@@ -212,6 +212,8 @@ final class SystemConsoleTest extends WebTestCase
         self::assertStringContainsString('name: Acme Corp', $rows[0]);
         self::assertStringContainsString('workspace.created', $rows[1]);
         self::assertStringContainsString('console.signed_in', $rows[2]);
+        // The grid sorts by time, newest first, as its header says (a sort the bundle knows: not SORT_DESC).
+        self::assertSelectorExists('th[data-col-key="at"].sorted--desc');
 
         $crawler = $this->client->request('GET', '/console/workspaces/beta');
         $this->client->click($crawler->selectLink('Its log')->link());
