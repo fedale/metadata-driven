@@ -185,14 +185,14 @@ own; a member's own choice, on their account page, comes first. See [Settings](s
 
 ## History — `/admin/history`
 
-For whoever holds `admin.history`, linked as **History** in the top bar: every write of the
+For whoever holds `admin.history`, linked as **History** on the admin's index: every write of the
 workspace's records, newest first, filtered by object, action, path, person and time, each line
 leading to its record's history. As far as your other permissions let you read the records: see
 [A record's history](history.md#the-workspaces-history).
 
 ## API keys — `/admin/api-keys`
 
-For whoever holds `admin.api`, linked as **API** in the top bar: the keys that let systems outside
+For whoever holds `admin.api`, linked as **API** on the admin's index: the keys that let systems outside
 the workspace call its [REST API](api.md). Each key acts as a role you may give, with the token
 shown once. Keys can expire and can be revoked. The members' [personal tokens](api.md#personal-tokens--accountapi-tokens)
 are listed there too, with their owner and access, and can be revoked. See
