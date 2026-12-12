@@ -93,7 +93,7 @@ final class TranslationTest extends KernelTestCase
 
     public function testRefusesWhatCannotBeTranslated(): void
     {
-        self::assertSame(['key' => ['"field.pet.nickname" is no key of the metadata (see Admin > Translations for the keys).']], $this->errorsOf('it', 'field.pet.nickname', 'Soprannome'));
+        self::assertSame(['key' => ['"field.pet.nickname" is no key of the metadata (see Manage > Translations for the keys).']], $this->errorsOf('it', 'field.pet.nickname', 'Soprannome'));
         self::assertSame(['locale' => ['In en, the text of "field.pet.name" is the one of the metadata: change the label itself.']], $this->errorsOf('en', 'field.pet.name', 'Name'));
         self::assertSame(['locale' => ['"fr" is no enabled language (en, it).']], $this->errorsOf('fr', 'field.pet.name', 'Nom'));
         self::assertSame(['key' => ['The text "text.welcome" is not defined: give it a text in en first.']], $this->errorsOf('it', 'text.welcome', 'Benvenuto'));
@@ -103,7 +103,7 @@ final class TranslationTest extends KernelTestCase
     public function testATokenNeedsItsTextAndKeepsIt(): void
     {
         self::createRegistrationForm(self::getContainer());
-        $missing = '{t:sign_in} is no text: define "text.sign_in" in en first (Admin > Translations > Texts).';
+        $missing = '{t:sign_in} is no text: define "text.sign_in" in en first (Manage > Translations > Custom text).';
         try {
             $this->manager()->saveView('pet', ViewKind::Form, 'main', '<h2>{t:sign_in}</h2>{name}');
             self::fail('The text is not defined.');

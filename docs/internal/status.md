@@ -371,6 +371,17 @@ Things that are not obvious from a single file, and that are easy to break.
   title an **Add …** button (`admin.add.*`), to a page (object, form, package, workflow) or to
   the page's own form (`#add-section`, `#add-member`, `#add-role`, `#add-key`, `.md-anchor`).
   The sub-pages (an object, a form, a role, a workflow…) keep their own layout.
+- **Translations sidebar, Manage, the bell** (asked 2026-12-12; merged 2026-12-12):
+  the Translations entry opens to Everything and Custom text (`.md-side-nav__child--special`,
+  accent colour), then the objects with their icon; the Metadata | Texts switch is gone
+  (`admin/_languages_nav.html.twig` unused, to delete by hand). The top bar's Admin is
+  **Manage** (Gestione), its first link; `admin.title` too, and the messages naming
+  "Admin > Translations". The bell's menu closes on a click outside it or Esc.
+- **Navigation: objects in no section** (asked 2026-12-12; merged 2026-12-12): each row not hidden has a section select and "Add to section", posting
+  `add_item` through a form of its own after the Hidden form (`form="place-<id>"`: forms can't
+  nest). Over the list, the check-list controller (new): select all / none / invert on the rows
+  shown, view all / selected (count), and a search box; the bar is rendered hidden for pages
+  without JavaScript.
 - **Navigation page redesigned** (asked 2026-12-12; merged 2026-12-12): `admin/navigation.html.twig` is a card per section (label edited in place, Rename shown
   on focus, ↑ ↓ and delete as icon buttons, `.md-icon-btn`), items as rows with a kind icon and
   icon tools, an "Add to this section…" select grouped by kind, then "Objects in no section"

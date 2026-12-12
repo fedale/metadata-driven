@@ -1,7 +1,7 @@
 # The texts of the application itself, in Italian (see messages.en.yaml).
 nav:
     records: Dati
-    admin: Amministrazione
+    admin: Gestione
     members: Membri
     workflows: Workflow
     language: Lingua
@@ -581,7 +581,7 @@ admin:
         check: Verifica
         values: 'Per i primi %count% record:'
         no_records: 'La formula è corretta; non c''è ancora nessun record su cui calcolarla.'
-    title: Amministrazione
+    title: Gestione
     actions: Azioni
     save: Salva
     create: Crea
@@ -663,6 +663,13 @@ admin:
         create_section: Crea la sezione
         cancel: Annulla
         unplaced: Oggetti in nessuna sezione
+        section: Sezione
+        place: Aggiungi alla sezione
+        select_all: Seleziona tutti
+        select_none: Nessuno
+        select_invert: Inverti selezione
+        view_all: Vedi tutti
+        view_selected: Vedi selezionati
         hidden: Nascosto
         hidden_help: 'La pagina Records li elenca in "Altro". Nascondi quelli che nessuno apre da sé, una tabella di collegamento o un elenco di valori: i loro record restano raggiungibili dalle relazioni.'
         save_hidden: Salva
@@ -908,8 +915,8 @@ admin:
         layout: Layout (HTML)
         grid_definition: Definizione della griglia (YAML)
         layout_or_grid: Layout (HTML) o definizione della griglia (YAML)
-        form_help: 'Metti un token {campo} dove va ciascun campo; i campi non indicati seguono il layout. Un token {t:nome} mostra un testo di Amministrazione > Traduzioni nella lingua dell''utente. Script, stili e attributi di evento vengono rimossi; gli attributi class restano.'
-        grid_help: 'Le colonne in ordine: il nome di un campo, o una mappa con field, label, renderer (truncate, badge, date), options, hidden, sortable, filter; una colonna virtuale ha un name e un template di token {campo}. Una label può contenere token {t:nome} (Amministrazione > Traduzioni). Facoltativi: sort e page_size.'
+        form_help: 'Metti un token {campo} dove va ciascun campo; i campi non indicati seguono il layout. Un token {t:nome} mostra un testo di Gestione > Traduzioni nella lingua dell''utente. Script, stili e attributi di evento vengono rimossi; gli attributi class restano.'
+        grid_help: 'Le colonne in ordine: il nome di un campo, o una mappa con field, label, renderer (truncate, badge, date), options, hidden, sortable, filter; una colonna virtuale ha un name e un template di token {campo}. Una label può contenere token {t:nome} (Gestione > Traduzioni). Facoltativi: sort e page_size.'
         both_help: 'Modulo: %form% Griglia: %grid%'
         fields_help: '%help% Campi: %tokens%.'
         default_view: Vista predefinita
@@ -1158,11 +1165,10 @@ admin:
         chain: Dati dell'esecuzione
     translation:
         everything: Tutto
-        metadata: Metadati
-        texts: Testi
+        custom: Testi personalizzati
         metadata_into: 'Metadati in %language%'
         language: Lingua
-        intro: 'Le etichette dei metadati (oggetti, campi, opzioni, moduli) sono scritte in %original%, la lingua predefinita. Qui ricevono il loro testo in %language%, mostrato agli utenti che leggono l''applicazione in %language%; una chiave lasciata vuota mostra il testo in %original%, in grigio dentro il campo. Il testo in %original% si cambia dove è definito: segui il suo link. I tuoi testi, messi nei layout con <code>{t:nome}</code>, sono in <a href="%texts%">Testi</a>.'
+        intro: 'Le etichette dei metadati (oggetti, campi, opzioni, moduli) sono scritte in %original%, la lingua predefinita. Qui ricevono il loro testo in %language%, mostrato agli utenti che leggono l''applicazione in %language%; una chiave lasciata vuota mostra il testo in %original%, in grigio dentro il campo. Il testo in %original% si cambia dove è definito: segui il suo link. I tuoi testi, messi nei layout con <code>{t:nome}</code>, sono in <a href="%texts%">Testi personalizzati</a>.'
         nothing: Ancora niente da tradurre.
         key: Chiave
         original: '%language% (originale)'

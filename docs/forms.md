@@ -264,7 +264,7 @@ fill in.
 
 ## Admin UI and console
 
-From the admin: **Admin → Forms** lists the forms; **New form** offers an example to start from,
+From the admin: **Manage → Forms** lists the forms; **New form** offers an example to start from,
 and lists the objects with their fields and relation fields next to the editor. **Edit** shows
 the definition as it was written, comments included; **Delete** removes the form, not its
 records.

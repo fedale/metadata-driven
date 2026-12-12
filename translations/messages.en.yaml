@@ -2,7 +2,7 @@
 # metadata are not here: they are translated in the database (see docs/i18n.md).
 nav:
     records: Records
-    admin: Admin
+    admin: Manage
     members: Members
     workflows: Workflows
     language: Language
@@ -585,7 +585,7 @@ admin:
         check: Check
         values: 'For the first %count% record(s):'
         no_records: 'The formula is right; there is no record yet to compute it for.'
-    title: Admin
+    title: Manage
     actions: Actions
     save: Save
     create: Create
@@ -667,6 +667,13 @@ admin:
         create_section: Create the section
         cancel: Cancel
         unplaced: Objects in no section
+        section: Section
+        place: Add to section
+        select_all: Select all
+        select_none: Select none
+        select_invert: Invert selection
+        view_all: View all
+        view_selected: View selected
         hidden: Hidden
         hidden_help: 'The Records page lists them under "Other". Hide those nobody opens on their own, a junction or a lookup list: their records stay reachable through their relations.'
         save_hidden: Save
@@ -912,8 +919,8 @@ admin:
         layout: Layout (HTML)
         grid_definition: Grid definition (YAML)
         layout_or_grid: Layout (HTML) or grid definition (YAML)
-        form_help: 'Put a {field} token where each field goes; the fields left out follow the layout. A {t:name} token shows a text of Admin > Translations in the user''s language. Scripts, styles and event attributes are removed; class attributes are kept.'
-        grid_help: 'The columns in order: a field name, or a map with field, label, renderer (truncate, badge, date), options, hidden, sortable, filter; a virtual column takes a name and a template of {field} tokens. A label may hold {t:name} tokens (Admin > Translations). Optional: sort and page_size.'
+        form_help: 'Put a {field} token where each field goes; the fields left out follow the layout. A {t:name} token shows a text of Manage > Translations in the user''s language. Scripts, styles and event attributes are removed; class attributes are kept.'
+        grid_help: 'The columns in order: a field name, or a map with field, label, renderer (truncate, badge, date), options, hidden, sortable, filter; a virtual column takes a name and a template of {field} tokens. A label may hold {t:name} tokens (Manage > Translations). Optional: sort and page_size.'
         both_help: 'Form: %form% Grid: %grid%'
         fields_help: '%help% Fields: %tokens%.'
         default_view: Default view
@@ -1162,11 +1169,10 @@ admin:
         chain: Data of the run
     translation:
         everything: Everything
-        metadata: Metadata
-        texts: Texts
+        custom: Custom text
         metadata_into: 'Metadata into %language%'
         language: Language
-        intro: 'The labels of the metadata (objects, fields, options, forms) are written in %original%, the default language. Here they get their %language% text, shown to the users reading the application in %language%; a key left empty shows the %original% text, in grey inside the input. The %original% text is changed where it is defined: follow its link. Your own texts, placed in the layouts with <code>{t:name}</code>, are under <a href="%texts%">Texts</a>.'
+        intro: 'The labels of the metadata (objects, fields, options, forms) are written in %original%, the default language. Here they get their %language% text, shown to the users reading the application in %language%; a key left empty shows the %original% text, in grey inside the input. The %original% text is changed where it is defined: follow its link. Your own texts, placed in the layouts with <code>{t:name}</code>, are under <a href="%texts%">Custom text</a>.'
         nothing: Nothing to translate yet.
         key: Key
         original: '%language% (original)'

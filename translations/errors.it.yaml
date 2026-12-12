@@ -283,10 +283,10 @@ metadata:
         invalid_text_name: 'Testo "%key%" non valido: dopo "text.", da 1 a 50 lettere minuscole, cifre e trattini bassi singoli, iniziando con una lettera.'
         text_not_defined: 'Il testo "%key%" non è definito: dagli prima un testo in %locale%.'
         text_still_placed: '{t:%name%} è ancora posizionato da %usages%: rimuovi prima i token.'
-        unknown_key: '"%key%" non è una chiave dei metadati (vedi Amministrazione > Traduzioni per le chiavi).'
+        unknown_key: '"%key%" non è una chiave dei metadati (vedi Gestione > Traduzioni per le chiavi).'
         unknown_locale: '"%locale%" non è una lingua abilitata (%locales%).'
-    undefined_text: '%where%: %tokens% non ha un testo: definisci %keys% in %locale% prima (Amministrazione > Traduzioni > Testi).'
-    undefined_texts: '%where%: %tokens% non hanno un testo: definisci %keys% in %locale% prima (Amministrazione > Traduzioni > Testi).'
+    undefined_text: '%where%: %tokens% non ha un testo: definisci %keys% in %locale% prima (Gestione > Traduzioni > Testi personalizzati).'
+    undefined_texts: '%where%: %tokens% non hanno un testo: definisci %keys% in %locale% prima (Gestione > Traduzioni > Testi personalizzati).'
     unique_together:
         already: 'questi campi sono già univoci insieme'
         duplicates: '%count% record hanno gli stessi valori di un altro; modificali o eliminali prima'

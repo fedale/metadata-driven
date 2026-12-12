@@ -12,7 +12,6 @@
 {% block body %}
     <div class="md-page__header">
         <h1>{{ 'admin.translations'|trans }} <span class="gv-muted">· {{ heading }}</span></h1>
-        {{ include('admin/_languages_nav.html.twig', {current: 'metadata'}) }}
     </div>
     {% if targets|length > 1 %}
         {# One language at a time: the inputs of a page are those of one language. #}
