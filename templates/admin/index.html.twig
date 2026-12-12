@@ -17,7 +17,8 @@
                     <th scope="col">{{ 'admin.object_heading'|trans }}</th>
                     <th scope="col">{{ 'admin.machine_name'|trans }}</th>
                     <th scope="col">{{ 'admin.table'|trans }}</th>
-                    <th scope="col">{{ 'admin.fields'|trans }}</th>
+                    <th scope="col" class="md-table__number">{{ 'admin.fields'|trans }}</th>
+                    <th scope="col" class="md-table__number">{{ 'admin.records'|trans }}</th>
                     <th scope="col"><span class="md-visually-hidden">{{ 'admin.actions'|trans }}</span></th>
                 </tr>
             </thead>
@@ -27,8 +28,9 @@
                         <td><a href="{{ path('admin_object_show', {object: object.name}) }}">{{ object.labelPlural }}</a></td>
                         <td><code>{{ object.name }}</code></td>
                         <td><code>data.{{ object.tableName }}</code></td>
-                        <td>{{ object.fields|length }}</td>
-                        <td><a href="{{ path('record_index', {object: object.name}) }}">{{ 'admin.records'|trans }}</a></td>
+                        <td class="md-table__number">{{ object.fields|length }}</td>
+                        <td class="md-table__number">{{ record_counts[object.name]|md_number }}</td>
+                        <td><a href="{{ path('record_index', {object: object.name}) }}">{{ 'admin.object.show_records'|trans }}</a></td>
                     </tr>
                 {% endfor %}
             </tbody>

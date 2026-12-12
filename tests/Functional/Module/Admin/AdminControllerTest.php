@@ -6,6 +6,8 @@ namespace App\Tests\Functional\Module\Admin;
 
 use App\Module\Metadata\Contract\Dto\ViewKind;
 use App\Module\Metadata\Contract\MetadataRegistryInterface;
+use App\Module\Record\Contract\Dto\RecordInput;
+use App\Module\Record\Contract\RecordManagerInterface;
 use App\Tests\Support\SignsIn;
 use Doctrine\DBAL\Connection;
 use Symfony\Bundle\FrameworkBundle\KernelBrowser;
@@ -402,6 +404,24 @@ final class AdminControllerTest extends WebTestCase
         self::assertResponseRedirects('/admin/objects/book/label-search', 303);
     }
 
+    public function testTheObjectsListCountsTheirRecords(): void
+    {
+        $this->createObject('book', 'Book', 'Books');
+        $this->addField('book', 'text', ['name' => 'title', 'label' => 'Title']);
+        $records = self::getContainer()->get(RecordManagerInterface::class);
+        $records->create(new RecordInput('book', ['title' => 'Dune']));
+        $records->create(new RecordInput('book', ['title' => 'Emma']));
+        $gone = $records->create(new RecordInput('book', ['title' => 'Gone']));
+        $records->delete('book', $gone->id);
+
+        $crawler = $this->client->request('GET', '/admin');
+
+        // Fields, records (the deleted one left out), the way to them.
+        $row = $crawler->filter('tr:contains("Books")');
+        self::assertSame(['1', '2'], $row->filter('td.md-table__number')->each(static fn ($cell): string => trim($cell->text())));
+        self::assertSame('/o/book', $row->selectLink('Show records')->attr('href'));
+    }
+
     public function testTheAdminsPagesShareASidebarAndEachOffersToAdd(): void
     {
         $crawler = $this->client->request('GET', '/admin');
@@ -410,7 +430,8 @@ final class AdminControllerTest extends WebTestCase
         // Every section the super admin may open, Objects first and current.
         self::assertSame(
             ['Objects', 'Forms', 'Translations', 'Navigation', 'Packages', 'Members', 'Roles', 'Workflows', 'History', 'API'],
-            $crawler->filter('.md-side-nav a')->each(static fn ($link): string => trim($link->text())),
+            // Its entries: links, and Translations, which opens to the objects' texts.
+            $crawler->filter('.md-side-nav > a, .md-side-nav > details > summary')->each(static fn ($link): string => trim($link->text())),
         );
         self::assertSelectorTextSame('.md-side-nav a[aria-current="page"]', 'Objects');
         // No buttons to the other sections over the list any more: its own "Add" only.
@@ -439,7 +460,7 @@ final class AdminControllerTest extends WebTestCase
             if ($this->client->getResponse()->isRedirect()) {
                 $this->client->followRedirect();
             }
-            self::assertSelectorTextSame('.md-side-nav a[aria-current="page"]', $current);
+            self::assertSelectorTextSame('.md-side-nav .md-side-nav__item--current', $current);
         }
     }
 

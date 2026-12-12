@@ -67,6 +67,34 @@ final class AdminTranslationControllerTest extends WebTestCase
         self::assertSame(['option.pet.species.dog' => 'Cane'], $this->translated('it'));
     }
 
+    public function testTheSidebarOpensOneObjectsTexts(): void
+    {
+        self::getContainer()->get(MetadataManagerInterface::class)->createObject('note', 'Note', 'Notes');
+        self::signInAsSuperAdmin($this->client);
+
+        // Elsewhere in the admin, the entry is closed; it lists every object, by label.
+        $crawler = $this->client->request('GET', '/admin');
+        self::assertSelectorExists('details.md-side-nav__group:not([open])');
+        self::assertSame(['Everything', 'Notes', 'Pets'], $crawler->filter('.md-side-nav__children a')->each(static fn (Crawler $link): string => trim($link->text())));
+        self::assertSame('/admin/translations?object=pet', $crawler->filter('.md-side-nav__children a:contains("Pets")')->attr('href'));
+
+        $this->client->request('GET', '/admin/translations?object=pet');
+        self::assertResponseRedirects('/admin/translations/it?object=pet');
+        $crawler = $this->client->followRedirect();
+        // Open, the object marked; its texts only.
+        self::assertSelectorExists('details.md-side-nav__group[open]');
+        self::assertSelectorTextSame('.md-side-nav__child[aria-current="page"]', 'Pets');
+        self::assertSelectorTextContains('h1', 'Pets');
+        self::assertSame(['Object pet'], $crawler->filter('main h2')->each(static fn (Crawler $heading): string => trim($heading->text())));
+
+        // Saved, back to the same object's texts.
+        $form = $crawler->selectButton('Save')->form();
+        $form[$this->inputOf($crawler, 'field.pet.name')] = 'Nome';
+        $this->client->submit($form);
+        self::assertResponseRedirects('/admin/translations/it?object=pet', 303);
+        self::assertSame(['field.pet.name' => 'Nome'], $this->translated('it'));
+    }
+
     public function testWritesTheTextsInEveryLanguage(): void
     {
         self::signInAsSuperAdmin($this->client);

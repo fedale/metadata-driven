@@ -21,6 +21,7 @@ use Symfony\Component\Form\FormFactoryInterface;
 use Symfony\Component\Form\FormInterface;
 use Symfony\Component\HttpFoundation\Request;
 use Symfony\Component\HttpFoundation\Response;
+use Symfony\Component\HttpKernel\Attribute\MapQueryParameter;
 use Symfony\Component\Intl\Languages;
 use Symfony\Component\Routing\Attribute\Route;
 use Symfony\Contracts\Translation\TranslatorInterface;
@@ -45,19 +46,22 @@ final class AdminTranslationController extends AbstractController
     ) {
     }
 
+    /**
+     * The first language to translate into; ?object=<name> keeps to that object's texts.
+     */
     #[Route('/translations', name: 'translation_index', methods: ['GET'])]
-    public function index(): Response
+    public function index(#[MapQueryParameter] ?string $object = null): Response
     {
         $this->denyUnlessAdministrator();
         $targets = $this->targetLocales();
 
         return [] === $targets
             ? $this->redirectToRoute('admin_text_index')
-            : $this->redirectToRoute('admin_translation_edit', ['locale' => $targets[0]]);
+            : $this->redirectToRoute('admin_translation_edit', array_filter(['locale' => $targets[0], 'object' => $object]));
     }
 
     #[Route('/translations/{locale}', name: 'translation_edit', requirements: ['locale' => '[a-z]{2,3}(?:_[A-Z]{2})?'], methods: ['GET', 'POST'])]
-    public function edit(string $locale, Request $request): Response
+    public function edit(string $locale, Request $request, #[MapQueryParameter] ?string $object = null): Response
     {
         $this->denyUnlessAdministrator();
         // Nothing to translate into the language the metadata is written in (e.g. an old link
@@ -68,9 +72,11 @@ final class AdminTranslationController extends AbstractController
         if (!\in_array($locale, $this->targetLocales(), true)) {
             throw $this->createNotFoundException(\sprintf('"%s" is no language to translate into.', $locale));
         }
+        // One object's texts only, when the sidebar picked it: the form saves those alone.
+        $group = null === $object ? null : 'Object '.$object;
         $entries = array_values(array_filter(
             $this->translations->entries($locale),
-            static fn (TranslationEntryDto $entry): bool => !$entry->isText(),
+            static fn (TranslationEntryDto $entry): bool => !$entry->isText() && (null === $group || $entry->group === $group),
         ));
 
         $data = [];
@@ -93,7 +99,7 @@ final class AdminTranslationController extends AbstractController
             if (null !== $saved) {
                 $this->flashSaved($saved);
 
-                return $this->redirectToRoute('admin_translation_edit', ['locale' => $locale], Response::HTTP_SEE_OTHER);
+                return $this->redirectToRoute('admin_translation_edit', array_filter(['locale' => $locale, 'object' => $object]), Response::HTTP_SEE_OTHER);
             }
         }
 
@@ -107,6 +113,7 @@ final class AdminTranslationController extends AbstractController
             'default_locale' => $this->translations->defaultLocale(),
             'targets' => $this->targetLocales(),
             'groups' => $groups,
+            'object' => $object,
             'form' => $form,
         ]);
     }

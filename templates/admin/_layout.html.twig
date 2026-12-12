@@ -34,7 +34,25 @@
             history: {route: 'admin_history', label: 'nav.history', permission: 'admin.history', icon: '<circle cx="12" cy="12" r="9"/><path d="M12 7v5l3 2"/>'},
             api: {route: 'admin_api_key_index', label: 'nav.api_keys', permission: 'admin.api', icon: '<circle cx="8" cy="15" r="4"/><path d="M11 12l9-9M17 6l3 3M14 9l2 2"/>'},
         } %}
-            {% if can(entry.permission) %}
+            {% if can(entry.permission) and page == 'translations' %}
+                {# Expandable: everything at once, else one object's texts (?object=<name>). Open on
+                   the translations' pages. #}
+                {% set translated_object = admin_current == 'translations' ? app.request.query.get('object') : null %}
+                <details class="md-side-nav__group"{% if admin_current == 'translations' %} open{% endif %}>
+                    <summary class="md-side-nav__item{{ page == admin_current ? ' md-side-nav__item--current' }}">
+                        <svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">{{ entry.icon|raw }}</svg>
+                        <span class="md-side-nav__label">{{ entry.label|trans }}</span>
+                        <svg class="md-side-nav__chevron" viewBox="0 0 24 24" width="14" height="14" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M9 6l6 6-6 6"/></svg>
+                    </summary>
+                    <div class="md-side-nav__children">
+                        {% set all_current = admin_current == 'translations' and translated_object is null %}
+                        <a href="{{ path(entry.route) }}" class="md-side-nav__child{{ all_current ? ' md-side-nav__child--current' }}"{% if all_current %} aria-current="page"{% endif %}>{{ 'admin.translation.everything'|trans }}</a>
+                        {% for name, label in translatable_objects() %}
+                            <a href="{{ path(entry.route, {object: name}) }}" class="md-side-nav__child{{ translated_object == name ? ' md-side-nav__child--current' }}"{% if translated_object == name %} aria-current="page"{% endif %}>{{ label }}</a>
+                        {% endfor %}
+                    </div>
+                </details>
+            {% elseif can(entry.permission) %}
                 <a href="{{ path(entry.route) }}" class="md-side-nav__item{{ page == admin_current ? ' md-side-nav__item--current' }}"
                    {%- if page == admin_current %} aria-current="page"{% endif %}>
                     <svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">{{ entry.icon|raw }}</svg>

@@ -12,8 +12,7 @@ use App\Module\Metadata\Contract\Dto\ObjectDefinitionDto;
 use App\Module\Metadata\Contract\Dto\ViewKind;
 use App\Module\Metadata\Contract\MetadataRegistryInterface;
 use App\Module\Metadata\Contract\WorkspaceNavigationInterface;
-use App\Module\Record\Application\Grid\RecordGridSourceInterface;
-use Fedale\GridviewBundle\DataSource\GridQuery;
+use App\Module\Record\Contract\RecordCounterInterface;
 use Symfony\Component\DependencyInjection\Attribute\Target;
 
 /**
@@ -32,7 +31,7 @@ final readonly class HomePage
         #[Target('localizedNavigation')]
         private WorkspaceNavigationInterface $navigation,
         private AccessCheckerInterface $access,
-        private RecordGridSourceInterface $records,
+        private RecordCounterInterface $records,
     ) {
     }
 
@@ -140,9 +139,7 @@ final readonly class HomePage
      */
     private function objectLink(ObjectDefinitionDto $object): HomeLink
     {
-        $count = $this->records->count(new GridQuery(source: ['object' => $object->name]));
-
-        return new HomeLink(NavigationItemKind::Object, $object->labelPlural, 'record_index', ['object' => $object->name], $count);
+        return new HomeLink(NavigationItemKind::Object, $object->labelPlural, 'record_index', ['object' => $object->name], $this->records->count($object->name));
     }
 
     private static function formLink(FormDefinitionDto $form): HomeLink
