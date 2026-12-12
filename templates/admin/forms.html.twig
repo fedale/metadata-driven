@@ -1,12 +1,11 @@
-{% extends 'base.html.twig' %}
+{% extends 'admin/_layout.html.twig' %}
 
 {% block title %}{{ 'admin.forms'|trans }} · {{ 'admin.title'|trans }}{% endblock %}
 
 {% block body %}
-    <p><a href="{{ path('admin_index') }}">&larr; {{ 'admin.objects'|trans }}</a></p>
     <div class="md-page__header">
         <h1>{{ 'admin.forms'|trans }}</h1>
-        <a class="gv-btn gv-btn-primary" href="{{ path('admin_form_new') }}">{{ 'admin.form.new'|trans }}</a>
+        <a class="gv-btn gv-btn-primary" href="{{ path('admin_form_new') }}">{{ 'admin.add.form'|trans }}</a>
     </div>
     <p class="gv-muted">{{ 'admin.form.intro'|trans }}</p>
 

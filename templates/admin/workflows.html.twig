@@ -1,14 +1,15 @@
-{% extends 'base.html.twig' %}
+{% extends wf_console ? 'base.html.twig' : 'admin/_layout.html.twig' %}
 
 {% block title %}{{ 'admin.workflows'|trans }} · {{ 'admin.title'|trans }}{% endblock %}
 
 {% block body %}
-    {% if wf_console %}<p><a href="{{ path('console_index') }}">&larr; {{ 'console.workspaces'|trans }}</a></p>{% else %}<p><a href="{{ path('admin_index') }}">&larr; {{ 'admin.objects'|trans }}</a></p>{% endif %}
+    {# In the admin, its sidebar; on the console, the way back to the workspaces. #}
+    {% if wf_console %}<p><a href="{{ path('console_index') }}">&larr; {{ 'console.workspaces'|trans }}</a></p>{% endif %}
     <div class="md-page__header">
         <h1>{{ 'admin.workflows'|trans }}</h1>
         <span>
             {% if not wf_console %}<a class="gv-btn" href="{{ path('admin_workflow_secret_index') }}">{{ 'admin.workflow.secrets'|trans }}</a>{% endif %}
-            <a class="gv-btn gv-btn-primary" href="{{ path(wf ~ 'new') }}">{{ 'admin.workflow.new'|trans }}</a>
+            <a class="gv-btn gv-btn-primary" href="{{ path(wf ~ 'new') }}">{{ 'admin.add.workflow'|trans }}</a>
         </span>
     </div>
     <p class="gv-muted">{{ 'admin.workflow.intro'|trans }}</p>

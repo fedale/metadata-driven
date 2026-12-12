@@ -313,7 +313,7 @@ Two layouts, one template each; a page picks one with `{% extends %}`:
 | Template | Layout | Used by |
 |---|---|---|
 | `base.html.twig` | Header (`header` block, the top bar), content (`body` block), footer (`footer` block) | Every page by default |
-| `base_sidebar.html.twig` | Header, a sidebar next to the content (`sidebar` block), footer | **My account**, whose menu of sections is the sidebar; the Records pages (`/` and `/forms`), whose sidebar switches between objects and forms (`md-side-nav`); an object's admin pages (`admin/object/_layout.html.twig`), whose sidebar links its four pages (`md-side-nav`) |
+| `base_sidebar.html.twig` | Header, a sidebar next to the content (`sidebar` block), footer | **My account**, whose menu of sections is the sidebar; the Records pages (`/` and `/forms`), whose sidebar switches between objects and forms (`md-side-nav`); an object's admin pages (`admin/object/_layout.html.twig`), whose sidebar links its four pages (`md-side-nav`); the admin's list pages (`admin/_layout.html.twig`), whose sidebar links the admin's sections |
 
 - **Width**: the content is centred and no wider than `--md-layout-max-width` (80rem, 1280px);
   below it, the layout follows the window. The header and the footer span the window, their
@@ -332,7 +332,7 @@ Two layouts, one template each; a page picks one with `{% extends %}`:
 - **Header links** (a workspace's; the console has its own): **Records**, **Members**,
   **Workflows**, **Admin**, **Settings**, in this order, each shown to whoever holds its permission
   (none for Records; `admin.members`, `admin.workflows`, `admin.metadata`, `admin.settings`).
-  Roles, History and API are buttons on the admin's index (`/admin`).
+  Roles, History and API are in the admin's sidebar.
 - **Footer**: `© <year>` and the workspace's name (the application's on the console and outside a
   workspace); the `footer_links` block adds a page's own links at its end. The sign-in page empties
   the header but keeps the footer.

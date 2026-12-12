@@ -1,9 +1,8 @@
-{% extends 'base.html.twig' %}
+{% extends 'admin/_layout.html.twig' %}
 
 {% block title %}{{ 'admin.translation.texts'|trans }} · {{ 'admin.translations'|trans }} · {{ 'admin.title'|trans }}{% endblock %}
 
 {% block body %}
-    <p><a href="{{ path('admin_index') }}">&larr; {{ 'admin.objects'|trans }}</a></p>
     <div class="md-page__header">
         <h1>{{ 'admin.translations'|trans }} <span class="gv-muted">· {{ 'admin.translation.texts'|trans }}</span></h1>
         {{ include('admin/_languages_nav.html.twig', {current: 'texts'}) }}

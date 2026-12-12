@@ -1,9 +1,12 @@
-{% extends 'base.html.twig' %}
+{% extends 'admin/_layout.html.twig' %}
 
 {% block title %}{{ 'admin.roles.title'|trans }} · {{ 'admin.title'|trans }}{% endblock %}
 
 {% block body %}
-    <h1>{{ 'admin.roles.title'|trans }}</h1>
+    <div class="md-page__header">
+        <h1>{{ 'admin.roles.title'|trans }}</h1>
+        <a class="gv-btn gv-btn-primary" href="#add-role">{{ 'admin.add.role'|trans }}</a>
+    </div>
     <p class="gv-muted">{{ 'admin.roles.intro'|trans }}</p>
 
     <table class="md-table">
@@ -40,7 +43,7 @@
         </tbody>
     </table>
 
-    <section class="md-admin__section">
+    <section class="md-admin__section md-anchor" id="add-role">
         <h2>{{ 'admin.roles.new'|trans }}</h2>
         <p class="gv-muted">{{ 'admin.roles.new_intro'|trans }}</p>
         {{ form_start(new_form, {attr: {class: 'md-form', novalidate: 'novalidate'}}) }}

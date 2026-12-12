@@ -1,4 +1,4 @@
-{% extends 'base.html.twig' %}
+{% extends 'admin/_layout.html.twig' %}
 
 {# Language names in the language of the page: "Italian" in English, "italiano" in Italian. #}
 {% set original = default_locale|locale_name(app.request.locale)|capitalize %}
@@ -8,7 +8,6 @@
 {% block title %}{{ heading }} · {{ 'admin.translations'|trans }} · {{ 'admin.title'|trans }}{% endblock %}
 
 {% block body %}
-    <p><a href="{{ path('admin_index') }}">&larr; {{ 'admin.objects'|trans }}</a></p>
     <div class="md-page__header">
         <h1>{{ 'admin.translations'|trans }} <span class="gv-muted">· {{ heading }}</span></h1>
         {{ include('admin/_languages_nav.html.twig', {current: 'metadata'}) }}

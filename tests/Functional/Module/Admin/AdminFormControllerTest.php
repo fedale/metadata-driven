@@ -32,7 +32,7 @@ final class AdminFormControllerTest extends WebTestCase
     {
         $crawler = $this->client->request('GET', '/admin/forms');
         self::assertSelectorTextContains('table', 'User registration');
-        $this->client->click($crawler->selectLink('New form')->link());
+        $this->client->click($crawler->selectLink('Add form')->link());
         self::assertSelectorTextContains('.md-facts', 'via profile → profile');
 
         $this->client->submitForm('Save', [

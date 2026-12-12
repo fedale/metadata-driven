@@ -533,6 +533,15 @@ import:
             title: 'L''importazione di %file% è fallita'
             text: 'Un errore l''ha fermata. Record creati prima: %created%, aggiornati: %updated%; restano scritti.'
 admin:
+    add:
+        object: Aggiungi oggetto
+        form: Aggiungi modulo
+        section: Aggiungi sezione
+        package: Aggiungi pacchetto
+        member: Aggiungi membro
+        role: Aggiungi ruolo
+        workflow: Aggiungi workflow
+        api_key: Aggiungi chiave
     api_key:
         title: 'Chiavi API'
         intro: "Chiavi per i sistemi esterni al workspace (un e-commerce, uno script, uno strumento di BI) che ne chiamano la REST API. Ogni chiave agisce come un ruolo: legge e scrive ciò che il ruolo concede, niente di più. Puoi dare solo un ruolo che potresti assegnare, e la chiave smette di funzionare quando chi l'ha creata non può più farlo."
@@ -748,7 +757,6 @@ admin:
         'yes': Sì
         'no': 'No'
     index:
-        new_object: Nuovo oggetto
         empty: 'Ancora nessun oggetto. Crea il primo: ha subito una tabella tutta sua.'
         archived: Archiviati
         archived_help: 'Fuori dall''applicazione; tabelle e record restano, e i loro nomi restano occupati. Ripristinane uno da qui; <code>metadata:purge</code> lo elimina per sempre.'

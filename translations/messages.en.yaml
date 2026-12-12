@@ -537,6 +537,15 @@ import:
 # The admin pages. A text holding HTML (a <code>, a link) is shown with |raw: its parameters
 # are escaped by the template.
 admin:
+    add:
+        object: Add object
+        form: Add form
+        section: Add section
+        package: Add package
+        member: Add member
+        role: Add role
+        workflow: Add workflow
+        api_key: Add key
     api_key:
         title: 'API keys'
         intro: 'Keys for systems outside the workspace (a shop, a script, a BI tool) to call its REST API. Each key acts as one role: it reads and writes what the role gives, no more. You may give only a role you could grant, and the key stops working once whoever made it no longer can.'
@@ -752,7 +761,6 @@ admin:
         'yes': 'Yes'
         'no': 'No'
     index:
-        new_object: New object
         empty: 'No objects yet. Create the first one: it gets its own table at once.'
         archived: Archived
         archived_help: 'Out of the application; their tables and records are kept, and their names stay taken. Restore one here; <code>metadata:purge</code> deletes one for good.'

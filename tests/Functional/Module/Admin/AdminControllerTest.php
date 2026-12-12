@@ -402,6 +402,47 @@ final class AdminControllerTest extends WebTestCase
         self::assertResponseRedirects('/admin/objects/book/label-search', 303);
     }
 
+    public function testTheAdminsPagesShareASidebarAndEachOffersToAdd(): void
+    {
+        $crawler = $this->client->request('GET', '/admin');
+
+        self::assertResponseIsSuccessful();
+        // Every section the super admin may open, Objects first and current.
+        self::assertSame(
+            ['Objects', 'Forms', 'Translations', 'Navigation', 'Packages', 'Members', 'Roles', 'Workflows', 'History', 'API'],
+            $crawler->filter('.md-side-nav a')->each(static fn ($link): string => trim($link->text())),
+        );
+        self::assertSelectorTextSame('.md-side-nav a[aria-current="page"]', 'Objects');
+        // No buttons to the other sections over the list any more: its own "Add" only.
+        self::assertSame(['Add object'], $crawler->filter('.md-page__header a.gv-btn')->each(static fn ($link): string => trim($link->text())));
+
+        foreach ([
+            '/admin/forms' => ['Forms', 'Add form', '/admin/forms/new'],
+            '/admin/navigation' => ['Navigation', 'Add section', '#add-section'],
+            '/admin/packages' => ['Packages', 'Add package', '/admin/packages/install'],
+            '/admin/members' => ['Members', 'Add member', '#add-member'],
+            '/admin/roles' => ['Roles', 'Add role', '#add-role'],
+            '/admin/workflows' => ['Workflows', 'Add workflow', '/admin/workflows/new'],
+            '/admin/api-keys' => ['API', 'Add key', '#add-key'],
+        ] as $url => [$current, $add, $href]) {
+            $crawler = $this->client->request('GET', $url);
+            self::assertResponseIsSuccessful($url);
+            self::assertSelectorTextSame('.md-side-nav a[aria-current="page"]', $current);
+            self::assertSame($href, $crawler->filter(\sprintf('.md-page__header a.gv-btn-primary:contains("%s")', $add))->attr('href'), $url);
+            if (str_starts_with($href, '#')) {
+                self::assertSelectorExists($href);
+            }
+            self::assertSelectorNotExists('main a:contains("← Objects")');
+        }
+        foreach (['/admin/translations' => 'Translations', '/admin/texts' => 'Translations', '/admin/history' => 'History'] as $url => $current) {
+            $this->client->request('GET', $url);
+            if ($this->client->getResponse()->isRedirect()) {
+                $this->client->followRedirect();
+            }
+            self::assertSelectorTextSame('.md-side-nav a[aria-current="page"]', $current);
+        }
+    }
+
     private function createObject(string $name, string $singular, string $plural): void
     {
         $this->client->request('GET', '/admin/objects/new');

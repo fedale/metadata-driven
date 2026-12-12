@@ -362,6 +362,15 @@ Things that are not obvious from a single file, and that are easy to break.
   (`AdminController::objectPage()`), and a change comes back to its page (`backToObject($object,
   $page)`, `OBJECT_PAGES`). The scroll-spy controller keeps the configurable current class, unused
   here now.
+- **Admin sidebar** (merged 2026-12-12): the buttons
+  over `/admin` (Forms, Translations, Navigation, Packages, Members, Roles, Workflows, History,
+  API) became a sidebar shared by those pages (`admin/_layout.html.twig`, Objects first and the
+  default page); the current entry comes from the route, so a page names nothing; each entry
+  shows to whoever holds its permission. The "← Objects" links over them are gone; the console's
+  workflows keep `base.html.twig` and their way back (`extends wf_console ? …`). Next to each
+  title an **Add …** button (`admin.add.*`), to a page (object, form, package, workflow) or to
+  the page's own form (`#add-section`, `#add-member`, `#add-role`, `#add-key`, `.md-anchor`).
+  The sub-pages (an object, a form, a role, a workflow…) keep their own layout.
 - **`public/assets` in a dev checkout**: when it holds a compiled asset map
   (`asset-map:compile`, git-ignored), AssetMapper serves those files even in dev, so a change to
   `assets/` does not show (seen on 2026-12-12 with the new layout). Delete the folder, or

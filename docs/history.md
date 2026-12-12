@@ -66,7 +66,7 @@ Whoever may read the record sees its history, as they may read it **today** (see
 ## The workspace's history
 
 `/admin/history`, for whoever holds `admin.history` (given on [the roles
-page](access.md#the-roles-page--adminroles)), linked as **History** on the admin's index: every write
+page](access.md#the-roles-page--adminroles)), linked as **History** in the admin's sidebar: every write
 of the workspace's records, newest first, 50 a page, with the fields each changed (by name),
 filtered by object, action, path, person and time, searched by person and path; each line leads
 to its record's history (a record deleted since, by its id). The same rules hold as for a
