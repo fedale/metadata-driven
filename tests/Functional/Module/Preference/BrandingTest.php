@@ -7,6 +7,8 @@ namespace App\Tests\Functional\Module\Preference;
 use App\Module\Preference\Application\Branding\WorkspaceBranding;
 use App\Module\Preference\Contract\BrandingFile;
 use App\Module\Preference\Contract\BrandingInterface;
+use App\Module\Preference\Contract\HeaderHeight;
+use App\Module\Preference\Contract\LayoutWidth;
 use App\Module\User\Contract\UserManagerInterface;
 use App\Shared\Infrastructure\Workspace\WorkspaceSwitcher;
 use App\Tests\Support\SignsIn;
@@ -22,7 +24,8 @@ use Symfony\Component\DomCrawler\Form;
 
 /**
  * A workspace's branding (/admin/settings, "Branding"): its colour, its files, its public note,
- * shown in its pages and on its sign-in page; its files served to anyone.
+ * shown in its pages and on its sign-in page; its files served to anyone. And its layout
+ * ("Layout"): the pages' width and the header's height, as the layout tokens' values.
  */
 final class BrandingTest extends WebTestCase
 {
@@ -156,6 +159,38 @@ final class BrandingTest extends WebTestCase
         self::assertNull($this->branding()->current()->file(BrandingFile::Logo));
     }
 
+    public function testTheAdminChoosesTheLayout(): void
+    {
+        self::signInAsSuperAdmin($this->client);
+        // None chosen: the standard ones, the stylesheet's defaults, nothing on <body>.
+        $crawler = $this->client->request('GET', '/admin/settings');
+        self::assertSelectorNotExists('body[style]');
+        self::assertSame('standard', $crawler->filter('#layout_width option[selected]')->attr('value'));
+        self::assertSelectorTextContains('#layout_width option[value="wide"]', 'Wide · 1600 px');
+
+        $form = $crawler->selectButton('Save layout')->form();
+        $form['layout[width]'] = 'full';
+        $form['layout[header_height]'] = 'tall';
+        $this->client->submit($form);
+        self::assertResponseRedirects('/admin/settings#layout', 303);
+        self::assertSame(LayoutWidth::Full, $this->branding()->current()->layoutWidth);
+        self::assertSame(HeaderHeight::Tall, $this->branding()->current()->headerHeight);
+
+        // Every page of the workspace: the tokens' values on <body>, where app.css defines them.
+        $this->client->request('GET', '/');
+        self::assertSelectorExists('body.md-layout[style="--md-layout-max-width: 100%; --md-header-height: 5rem;"]');
+
+        // Back to the standard ones: nothing kept, nothing on <body>.
+        $form = $this->client->request('GET', '/admin/settings')->selectButton('Save layout')->form();
+        $form['layout[width]'] = 'standard';
+        $form['layout[header_height]'] = 'standard';
+        $this->client->submit($form);
+        self::assertNull($this->branding()->current()->layoutWidth);
+        self::assertNull($this->branding()->current()->headerHeight);
+        $this->client->request('GET', '/');
+        self::assertSelectorNotExists('body[style]');
+    }
+
     public function testOnlyWhoHoldsThePermissionSeesThePreviewAndTheConsoleHasNoBranding(): void
     {
         $this->branding()->changeColor('#ffcc00');
@@ -197,9 +232,19 @@ final class BrandingTest extends WebTestCase
         self::assertSame('#00aa88', $this->branding()->current()->color);
         self::assertNotNull($this->branding()->current()->file(BrandingFile::Logo));
 
+        // The layout: one setting at a time, the other kept.
+        self::assertSame(Command::SUCCESS, $set->execute(['part' => 'layout_width', 'value' => 'wide']));
+        self::assertSame(Command::SUCCESS, $set->execute(['part' => 'header_height', 'value' => 'compact']));
+        self::assertSame(Command::INVALID, $set->execute(['part' => 'layout_width', 'value' => '1500px']));
+        self::assertSame(LayoutWidth::Wide, $this->branding()->current()->layoutWidth);
+        self::assertSame(HeaderHeight::Compact, $this->branding()->current()->headerHeight);
+
         $clear = new CommandTester($application->find('branding:clear'));
         self::assertSame(Command::SUCCESS, $clear->execute(['part' => 'logo']));
         self::assertNull($this->branding()->current()->file(BrandingFile::Logo));
+        self::assertSame(Command::SUCCESS, $clear->execute(['part' => 'layout_width']));
+        self::assertNull($this->branding()->current()->layoutWidth);
+        self::assertSame(HeaderHeight::Compact, $this->branding()->current()->headerHeight);
     }
 
     private function brandingForm(): Form

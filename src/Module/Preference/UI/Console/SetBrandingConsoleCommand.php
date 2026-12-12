@@ -7,6 +7,8 @@ namespace App\Module\Preference\UI\Console;
 use App\Module\Preference\Application\Branding\InvalidBranding;
 use App\Module\Preference\Application\Branding\WorkspaceBranding;
 use App\Module\Preference\Contract\BrandingFile;
+use App\Module\Preference\Contract\HeaderHeight;
+use App\Module\Preference\Contract\LayoutWidth;
 use App\Shared\SystemLog\SystemCommand;
 use Fedale\SettingBundle\Exception\SettingValidationException;
 use Symfony\Component\Console\Attribute\Argument;
@@ -16,9 +18,10 @@ use Symfony\Component\Console\Style\SymfonyStyle;
 
 /**
  * Sets a part of the branding of the workspace (--workspace, else the default one): its colour, its
- * note, or one of its files from a path. The counterpart of /admin/settings, "Branding".
+ * note, one of its files from a path, or its layout (the pages' width, the header's height). The
+ * counterpart of /admin/settings, "Branding" and "Layout".
  */
-#[AsCommand(name: 'branding:set', description: 'Set the colour, the note or a file (logo, foreground, background, favicon) of the workspace\'s branding')]
+#[AsCommand(name: 'branding:set', description: 'Set the colour, the note, a file (logo, foreground, background, favicon) or the layout (layout_width, header_height) of the workspace\'s branding')]
 #[SystemCommand]
 final class SetBrandingConsoleCommand
 {
@@ -28,8 +31,8 @@ final class SetBrandingConsoleCommand
 
     public function __invoke(
         SymfonyStyle $io,
-        #[Argument('What to set: color, note, logo, foreground, background or favicon')] string $part,
-        #[Argument('A colour (#6644ff), the note\'s Markdown, or the path of the file')] string $value,
+        #[Argument('What to set: color, note, logo, foreground, background, favicon, layout_width or header_height')] string $part,
+        #[Argument('A colour (#6644ff), the note\'s Markdown, the path of the file, a width (narrow, standard, wide, full) or a height (compact, standard, tall)')] string $value,
     ): int {
         try {
             $file = BrandingFile::tryFrom($part);
@@ -37,7 +40,15 @@ final class SetBrandingConsoleCommand
                 'color' === $part => $this->branding->changeColor($value),
                 'note' === $part => $this->branding->changeNote($value),
                 null !== $file => is_file($value) ? $this->branding->changeFile($file, $value) : throw new \InvalidArgumentException(\sprintf('No file "%s".', $value)),
-                default => throw new \InvalidArgumentException(\sprintf('Unknown part "%s": color, note, logo, foreground, background or favicon.', $part)),
+                'layout_width' === $part => $this->branding->changeLayout(
+                    LayoutWidth::tryFrom($value) ?? throw new \InvalidArgumentException(\sprintf('Unknown width "%s": narrow, standard, wide or full.', $value)),
+                    $this->branding->current()->headerHeight,
+                ),
+                'header_height' === $part => $this->branding->changeLayout(
+                    $this->branding->current()->layoutWidth,
+                    HeaderHeight::tryFrom($value) ?? throw new \InvalidArgumentException(\sprintf('Unknown height "%s": compact, standard or tall.', $value)),
+                ),
+                default => throw new \InvalidArgumentException(\sprintf('Unknown part "%s": color, note, logo, foreground, background, favicon, layout_width or header_height.', $part)),
             };
         } catch (InvalidBranding|\InvalidArgumentException $e) {
             $io->error($e->getMessage());

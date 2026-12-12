@@ -1,7 +1,7 @@
-{% extends 'base.html.twig' %}
+{% extends 'base_sidebar.html.twig' %}
 
 {#
-  The account page: a menu of its sections on the side (above them on a narrow screen), the one
+  The account page: a menu of its sections in the layout's sidebar (above them on a narrow screen), the one
   in view marked as the page scrolls (scroll-spy controller), and in each section a card of
   settings, one per row: its title and description, then its controls.
   The anchors #notifications (the account menu of the top bar), #photo, #theme, #language, #formats, #two-factor,
@@ -9,6 +9,18 @@
 #}
 
 {% block title %}{{ 'account.title'|trans }}{% endblock %}
+
+{% block sidebar %}
+    <nav class="md-account__nav" aria-label="{{ 'account.sections'|trans }}" data-controller="scroll-spy">
+        <a href="#profile" class="md-account__nav-item" data-scroll-spy-target="link">{{ 'account.profile'|trans }}</a>
+        <a href="#preferences" class="md-account__nav-item" data-scroll-spy-target="link">{{ 'account.preferences'|trans }}</a>
+        <a href="#security" class="md-account__nav-item" data-scroll-spy-target="link">{{ 'account.security'|trans }}</a>
+        <a href="#sessions" class="md-account__nav-item" data-scroll-spy-target="link">{{ 'account.sessions.title'|trans }}</a>
+        {# A page of its own (the Api module's): not a section of this one, so no scroll-spy target. #}
+        {% if can('api.tokens') %}<a href="{{ path('app_account_api_tokens') }}" class="md-account__nav-item">{{ 'account.api_tokens.title'|trans }}</a>{% endif %}
+        <a href="#danger-zone" class="md-account__nav-item md-account__nav-item--danger" data-scroll-spy-target="link">{{ 'account.delete.button'|trans }}</a>
+    </nav>
+{% endblock %}
 
 {% block body %}
     {% set full_name = [profile.firstName, profile.lastName]|filter(part => part is not empty)|join(' ') %}
@@ -20,358 +32,346 @@
         </div>
     </div>
 
-    <div class="md-account" data-controller="scroll-spy">
-        <nav class="md-account__nav" aria-label="{{ 'account.sections'|trans }}">
-            <a href="#profile" class="md-account__nav-item" data-scroll-spy-target="link">{{ 'account.profile'|trans }}</a>
-            <a href="#preferences" class="md-account__nav-item" data-scroll-spy-target="link">{{ 'account.preferences'|trans }}</a>
-            <a href="#security" class="md-account__nav-item" data-scroll-spy-target="link">{{ 'account.security'|trans }}</a>
-            <a href="#sessions" class="md-account__nav-item" data-scroll-spy-target="link">{{ 'account.sessions.title'|trans }}</a>
-            {# A page of its own (the Api module's): not a section of this one, so no scroll-spy target. #}
-            {% if can('api.tokens') %}<a href="{{ path('app_account_api_tokens') }}" class="md-account__nav-item">{{ 'account.api_tokens.title'|trans }}</a>{% endif %}
-            <a href="#danger-zone" class="md-account__nav-item md-account__nav-item--danger" data-scroll-spy-target="link">{{ 'account.delete.button'|trans }}</a>
-        </nav>
-
-        <div class="md-account__sections">
-            {# Profile: the photo and the name, saved together. "Remove" belongs to a form of its own,
-               outside this one (forms do not nest): its button points at it with form="…". #}
-            <section class="md-account__section" id="profile" aria-labelledby="profile-title">
-                <h2 id="profile-title">{{ 'account.profile'|trans }}</h2>
-                {{ form_start(profile_form, {attr: {class: 'md-account__card', novalidate: 'novalidate'}}) }}
-                    {{ form_errors(profile_form) }}
-                    <div class="md-setting" id="photo" data-controller="photo-picker">
-                        <div class="md-setting__label">
-                            <span class="md-setting__title">{{ 'account.photo.title'|trans }}</span>
-                            <p class="md-setting__description">{{ 'account.photo.help'|trans }}</p>
-                        </div>
-                        <div class="md-setting__controls">
-                            <div class="md-photo-picker">
-                                <span class="md-photo-picker__preview" data-photo-picker-target="preview">
-                                    {{- include('account/_avatar.html.twig', {user_id: profile.userId, photo: profile.photo, name: app.user.displayName, size: 'large'}) -}}
-                                </span>
-                                {{ form_widget(profile_form.photo, {attr: {class: 'md-photo-picker__input', 'data-photo-picker-target': 'input', 'data-action': 'photo-picker#show'}}) }}
-                                <label for="{{ profile_form.photo.vars.id }}" class="gv-btn">{{ 'account.photo.upload'|trans }}</label>
-                                {% if profile.photo %}
-                                    <button type="submit" form="photo-remove" class="gv-btn md-btn-quiet">{{ 'account.photo.remove'|trans }}</button>
-                                {% endif %}
-                                <span class="gv-muted md-photo-picker__name" data-photo-picker-target="name"></span>
-                            </div>
-                            {{ form_errors(profile_form.photo) }}
-                        </div>
+    <div class="md-account__sections">
+        {# Profile: the photo and the name, saved together. "Remove" belongs to a form of its own,
+           outside this one (forms do not nest): its button points at it with form="…". #}
+        <section class="md-account__section" id="profile" aria-labelledby="profile-title">
+            <h2 id="profile-title">{{ 'account.profile'|trans }}</h2>
+            {{ form_start(profile_form, {attr: {class: 'md-account__card', novalidate: 'novalidate'}}) }}
+                {{ form_errors(profile_form) }}
+                <div class="md-setting" id="photo" data-controller="photo-picker">
+                    <div class="md-setting__label">
+                        <span class="md-setting__title">{{ 'account.photo.title'|trans }}</span>
+                        <p class="md-setting__description">{{ 'account.photo.help'|trans }}</p>
                     </div>
-                    <div class="md-setting">
-                        <div class="md-setting__label">
-                            <span class="md-setting__title">{{ 'account.name'|trans }}</span>
-                            <p class="md-setting__description">{{ 'account.name_help'|trans }}</p>
+                    <div class="md-setting__controls">
+                        <div class="md-photo-picker">
+                            <span class="md-photo-picker__preview" data-photo-picker-target="preview">
+                                {{- include('account/_avatar.html.twig', {user_id: profile.userId, photo: profile.photo, name: app.user.displayName, size: 'large'}) -}}
+                            </span>
+                            {{ form_widget(profile_form.photo, {attr: {class: 'md-photo-picker__input', 'data-photo-picker-target': 'input', 'data-action': 'photo-picker#show'}}) }}
+                            <label for="{{ profile_form.photo.vars.id }}" class="gv-btn">{{ 'account.photo.upload'|trans }}</label>
+                            {% if profile.photo %}
+                                <button type="submit" form="photo-remove" class="gv-btn md-btn-quiet">{{ 'account.photo.remove'|trans }}</button>
+                            {% endif %}
+                            <span class="gv-muted md-photo-picker__name" data-photo-picker-target="name"></span>
                         </div>
-                        <div class="md-setting__controls md-setting__controls--fields">
-                            {{ form_row(profile_form.first_name) }}
-                            {{ form_row(profile_form.last_name) }}
-                        </div>
+                        {{ form_errors(profile_form.photo) }}
                     </div>
-                    {{ form_rest(profile_form) }}
-                    <div class="md-account__card-footer">
-                        <button type="submit" class="gv-btn gv-btn-primary">{{ 'account.save_profile'|trans }}</button>
-                    </div>
-                {{ form_end(profile_form) }}
-                {% if profile.photo %}
-                    <form method="post" action="{{ path('app_account_photo_remove') }}" id="photo-remove" hidden>
-                        <input type="hidden" name="_token" value="{{ csrf_token('submit') }}" data-controller="csrf-protection">
-                    </form>
-                {% endif %}
-            </section>
-
-            {# Preferences: each form saves itself as it changes (autosave controller), and says so
-               for a moment; its button, for the page without JavaScript, is hidden then. #}
-            <section class="md-account__section" id="preferences" aria-labelledby="preferences-title">
-                <div class="md-account__section-header">
-                    <h2 id="preferences-title">{{ 'account.preferences'|trans }}</h2>
-                    <span class="gv-muted md-account__hint">{{ 'account.autosave'|trans }}</span>
                 </div>
-                <div class="md-account__card">
-                    {{ form_start(appearance_form, {attr: {
-                        class: 'md-setting',
-                        id: 'theme',
-                        novalidate: 'novalidate',
-                        'data-controller': 'autosave theme-toggle',
-                        'data-action': 'change->theme-toggle#pick change->autosave#change submit->autosave#save',
-                        'data-autosave-saved-value': 'account.saved'|trans,
-                        'data-autosave-failed-value': 'account.not_saved'|trans,
-                    }}) }}
-                        <div class="md-setting__label">
-                            <span class="md-setting__title" id="theme-title">{{ 'account.theme'|trans }}</span>
-                            <p class="md-setting__description">{{ 'account.theme_help'|trans }}</p>
-                        </div>
-                        <div class="md-setting__controls md-setting__controls--inline">
-                            {{ form_errors(appearance_form) }}
-                            {# A card per choice, its theme drawn in it: the first one inherits, and
-                               draws (and applies, when picked) the theme it inherits. #}
-                            <div class="md-theme-cards" role="radiogroup" aria-labelledby="theme-title">
-                                {% for choice in appearance_form.theme %}
-                                    {% set shown = choice.vars.value == '' ? inherited_theme : choice.vars.value %}
-                                    <label class="md-theme-card">
-                                        {{ form_widget(choice, {attr: {class: 'md-theme-card__input', 'data-theme-effective': shown}}) }}
-                                        <span class="md-theme-card__preview" aria-hidden="true">
-                                            {% for scheme in shown == 'auto' ? ['light', 'dark'] : [shown] %}
-                                                <span class="md-theme-card__scheme" style="color-scheme: {{ scheme }}"><span class="md-theme-card__page">Aa</span></span>
-                                            {% endfor %}
-                                        </span>
-                                        <span class="md-theme-card__name">{{ choice.vars.label }}</span>
-                                    </label>
-                                {% endfor %}
-                            </div>
-                            {% do appearance_form.theme.setRendered %}
-                            {{ form_errors(appearance_form.theme) }}
-                            {{ form_rest(appearance_form) }}
-                            <button type="submit" class="gv-btn gv-btn-primary" data-autosave-target="submit">{{ 'account.save_theme'|trans }}</button>
-                            <span class="md-autosave" role="status" data-autosave-target="status"></span>
-                        </div>
-                    {{ form_end(appearance_form) }}
-                    {# The language: saved, the page comes back in it (the autosave controller's reload). #}
-                    {{ form_start(language_form, {attr: {
-                        class: 'md-setting',
-                        id: 'language',
-                        novalidate: 'novalidate',
-                        'data-controller': 'autosave',
-                        'data-action': 'change->autosave#change submit->autosave#save',
-                        'data-autosave-reload-value': 'true',
-                        'data-autosave-saved-value': 'account.saved'|trans,
-                        'data-autosave-failed-value': 'account.not_saved'|trans,
-                    }}) }}
-                        <div class="md-setting__label">
-                            <span class="md-setting__title" id="language-title">{{ 'account.language'|trans }}</span>
-                            <p class="md-setting__description">{{ 'account.language_help'|trans }}</p>
-                        </div>
-                        <div class="md-setting__controls md-setting__controls--inline">
-                            {{ form_errors(language_form) }}
-                            {{ form_widget(language_form.locale, {attr: {'aria-labelledby': 'language-title'}}) }}
-                            {{ form_errors(language_form.locale) }}
-                            {{ form_rest(language_form) }}
-                            <button type="submit" class="gv-btn gv-btn-primary" data-autosave-target="submit">{{ 'account.save_language'|trans }}</button>
-                            <span class="md-autosave" role="status" data-autosave-target="status"></span>
-                        </div>
-                    {{ form_end(language_form) }}
-                    {{ form_start(notifications_form, {attr: {
-                        class: 'md-setting',
-                        id: 'notifications',
-                        novalidate: 'novalidate',
-                        'data-controller': 'autosave',
-                        'data-action': 'change->autosave#change submit->autosave#save',
-                        'data-autosave-saved-value': 'account.saved'|trans,
-                        'data-autosave-failed-value': 'account.not_saved'|trans,
-                    }}) }}
-                        <div class="md-setting__label">
-                            <span class="md-setting__title">{{ 'account.notifications'|trans }}</span>
-                            <p class="md-setting__description">{{ 'account.by_email_help'|trans }}</p>
-                        </div>
-                        <div class="md-setting__controls md-setting__controls--inline">
-                            {{ form_errors(notifications_form) }}
-                            <div class="gv-form-row gv-form-row--switch">
-                                {{ form_label(notifications_form.by_email) }}
-                                {{ form_widget(notifications_form.by_email, {attr: {class: 'gv-switch', role: 'switch'}}) }}
-                            </div>
-                            {{ form_rest(notifications_form) }}
-                            <button type="submit" class="gv-btn gv-btn-primary" data-autosave-target="submit">{{ 'account.save_notifications'|trans }}</button>
-                            <span class="md-autosave" role="status" data-autosave-target="status"></span>
-                        </div>
-                    {{ form_end(notifications_form) }}
+                <div class="md-setting">
+                    <div class="md-setting__label">
+                        <span class="md-setting__title">{{ 'account.name'|trans }}</span>
+                        <p class="md-setting__description">{{ 'account.name_help'|trans }}</p>
+                    </div>
+                    <div class="md-setting__controls md-setting__controls--fields">
+                        {{ form_row(profile_form.first_name) }}
+                        {{ form_row(profile_form.last_name) }}
+                    </div>
                 </div>
+                {{ form_rest(profile_form) }}
+                <div class="md-account__card-footer">
+                    <button type="submit" class="gv-btn gv-btn-primary">{{ 'account.save_profile'|trans }}</button>
+                </div>
+            {{ form_end(profile_form) }}
+            {% if profile.photo %}
+                <form method="post" action="{{ path('app_account_photo_remove') }}" id="photo-remove" hidden>
+                    <input type="hidden" name="_token" value="{{ csrf_token('submit') }}" data-controller="csrf-protection">
+                </form>
+            {% endif %}
+        </section>
 
-                {# The formats: one form, a row per format, saving itself; the page comes back with
-                   them (the autosave controller's reload). #}
-                <h3 class="md-account__subtitle" id="formats-title">{{ 'preference.formats'|trans }}</h3>
-                {{ form_start(formats_form, {attr: {
-                    class: 'md-account__card',
-                    id: 'formats',
+        {# Preferences: each form saves itself as it changes (autosave controller), and says so
+           for a moment; its button, for the page without JavaScript, is hidden then. #}
+        <section class="md-account__section" id="preferences" aria-labelledby="preferences-title">
+            <div class="md-account__section-header">
+                <h2 id="preferences-title">{{ 'account.preferences'|trans }}</h2>
+                <span class="gv-muted md-account__hint">{{ 'account.autosave'|trans }}</span>
+            </div>
+            <div class="md-account__card">
+                {{ form_start(appearance_form, {attr: {
+                    class: 'md-setting',
+                    id: 'theme',
                     novalidate: 'novalidate',
-                    'aria-labelledby': 'formats-title',
+                    'data-controller': 'autosave theme-toggle',
+                    'data-action': 'change->theme-toggle#pick change->autosave#change submit->autosave#save',
+                    'data-autosave-saved-value': 'account.saved'|trans,
+                    'data-autosave-failed-value': 'account.not_saved'|trans,
+                }}) }}
+                    <div class="md-setting__label">
+                        <span class="md-setting__title" id="theme-title">{{ 'account.theme'|trans }}</span>
+                        <p class="md-setting__description">{{ 'account.theme_help'|trans }}</p>
+                    </div>
+                    <div class="md-setting__controls md-setting__controls--inline">
+                        {{ form_errors(appearance_form) }}
+                        {# A card per choice, its theme drawn in it: the first one inherits, and
+                           draws (and applies, when picked) the theme it inherits. #}
+                        <div class="md-theme-cards" role="radiogroup" aria-labelledby="theme-title">
+                            {% for choice in appearance_form.theme %}
+                                {% set shown = choice.vars.value == '' ? inherited_theme : choice.vars.value %}
+                                <label class="md-theme-card">
+                                    {{ form_widget(choice, {attr: {class: 'md-theme-card__input', 'data-theme-effective': shown}}) }}
+                                    <span class="md-theme-card__preview" aria-hidden="true">
+                                        {% for scheme in shown == 'auto' ? ['light', 'dark'] : [shown] %}
+                                            <span class="md-theme-card__scheme" style="color-scheme: {{ scheme }}"><span class="md-theme-card__page">Aa</span></span>
+                                        {% endfor %}
+                                    </span>
+                                    <span class="md-theme-card__name">{{ choice.vars.label }}</span>
+                                </label>
+                            {% endfor %}
+                        </div>
+                        {% do appearance_form.theme.setRendered %}
+                        {{ form_errors(appearance_form.theme) }}
+                        {{ form_rest(appearance_form) }}
+                        <button type="submit" class="gv-btn gv-btn-primary" data-autosave-target="submit">{{ 'account.save_theme'|trans }}</button>
+                        <span class="md-autosave" role="status" data-autosave-target="status"></span>
+                    </div>
+                {{ form_end(appearance_form) }}
+                {# The language: saved, the page comes back in it (the autosave controller's reload). #}
+                {{ form_start(language_form, {attr: {
+                    class: 'md-setting',
+                    id: 'language',
+                    novalidate: 'novalidate',
                     'data-controller': 'autosave',
                     'data-action': 'change->autosave#change submit->autosave#save',
                     'data-autosave-reload-value': 'true',
                     'data-autosave-saved-value': 'account.saved'|trans,
                     'data-autosave-failed-value': 'account.not_saved'|trans,
                 }}) }}
-                    {{ form_errors(formats_form) }}
-                    {% for name in ['timezone', 'date_format', 'time_format', 'number_format', 'week_start'] %}
-                        {% set field = formats_form[name] %}
-                        <div class="md-setting">
-                            <div class="md-setting__label">
-                                <label class="md-setting__title" for="{{ field.vars.id }}">{{ field.vars.label|trans }}</label>
-                                <p class="md-setting__description">{{ field.vars.help|trans }}</p>
-                            </div>
-                            <div class="md-setting__controls">
-                                {{ form_widget(field) }}
-                                {{ form_errors(field) }}
-                                {% if name == 'timezone' and device_timezone %}
-                                    <p class="md-setting__status">
-                                        <span class="gv-muted">{{ 'account.device_timezone'|trans({'%zone%': device_timezone}) }}</span>
-                                        <button type="submit" form="device-timezone" class="gv-btn">{{ 'account.use_device_timezone'|trans }}</button>
-                                    </p>
-                                {% endif %}
-                            </div>
-                        </div>
-                    {% endfor %}
-                    {{ form_rest(formats_form) }}
-                    <div class="md-account__card-footer" data-autosave-target="submit">
-                        <button type="submit" class="gv-btn gv-btn-primary">{{ 'account.save_formats'|trans }}</button>
+                    <div class="md-setting__label">
+                        <span class="md-setting__title" id="language-title">{{ 'account.language'|trans }}</span>
+                        <p class="md-setting__description">{{ 'account.language_help'|trans }}</p>
                     </div>
-                    <span class="md-autosave md-account__autosave" role="status" data-autosave-target="status"></span>
-                {{ form_end(formats_form) }}
-                {% if device_timezone %}
-                    <form method="post" action="{{ path('app_account_timezone') }}" id="device-timezone" hidden>
-                        <input type="hidden" name="_token" value="{{ csrf_token('submit') }}" data-controller="csrf-protection">
-                        <input type="hidden" name="timezone" value="{{ device_timezone }}">
-                    </form>
-                {% endif %}
-            </section>
-
-            <section class="md-account__section" id="security" aria-labelledby="security-title">
-                <h2 id="security-title">{{ 'account.security'|trans }}</h2>
-                <div class="md-account__card">
-                    {# The password: its form opens on demand, and stays open when it comes back refused. #}
-                    <div class="md-setting" id="password">
-                        <div class="md-setting__label">
-                            <span class="md-setting__title">{{ 'account.password'|trans }}</span>
-                            <p class="md-setting__description">{{ 'account.password_intro'|trans }}</p>
-                        </div>
-                        <details class="md-setting__controls md-disclosure"{% if password_form.vars.submitted %} open{% endif %}>
-                            <summary class="gv-btn">
-                                <span class="md-disclosure__closed">{{ 'account.password_open'|trans }}</span>
-                                <span class="md-disclosure__open">{{ 'account.password_cancel'|trans }}</span>
-                            </summary>
-                            {{ form_start(password_form, {attr: {class: 'md-form md-disclosure__body', novalidate: 'novalidate'}}) }}
-                                {{ form_errors(password_form) }}
-                                {{ form_rest(password_form) }}
-                                <button type="submit" class="gv-btn gv-btn-primary">{{ 'account.change_password'|trans }}</button>
-                            {{ form_end(password_form) }}
-                        </details>
+                    <div class="md-setting__controls md-setting__controls--inline">
+                        {{ form_errors(language_form) }}
+                        {{ form_widget(language_form.locale, {attr: {'aria-labelledby': 'language-title'}}) }}
+                        {{ form_errors(language_form.locale) }}
+                        {{ form_rest(language_form) }}
+                        <button type="submit" class="gv-btn gv-btn-primary" data-autosave-target="submit">{{ 'account.save_language'|trans }}</button>
+                        <span class="md-autosave" role="status" data-autosave-target="status"></span>
                     </div>
+                {{ form_end(language_form) }}
+                {{ form_start(notifications_form, {attr: {
+                    class: 'md-setting',
+                    id: 'notifications',
+                    novalidate: 'novalidate',
+                    'data-controller': 'autosave',
+                    'data-action': 'change->autosave#change submit->autosave#save',
+                    'data-autosave-saved-value': 'account.saved'|trans,
+                    'data-autosave-failed-value': 'account.not_saved'|trans,
+                }}) }}
+                    <div class="md-setting__label">
+                        <span class="md-setting__title">{{ 'account.notifications'|trans }}</span>
+                        <p class="md-setting__description">{{ 'account.by_email_help'|trans }}</p>
+                    </div>
+                    <div class="md-setting__controls md-setting__controls--inline">
+                        {{ form_errors(notifications_form) }}
+                        <div class="gv-form-row gv-form-row--switch">
+                            {{ form_label(notifications_form.by_email) }}
+                            {{ form_widget(notifications_form.by_email, {attr: {class: 'gv-switch', role: 'switch'}}) }}
+                        </div>
+                        {{ form_rest(notifications_form) }}
+                        <button type="submit" class="gv-btn gv-btn-primary" data-autosave-target="submit">{{ 'account.save_notifications'|trans }}</button>
+                        <span class="md-autosave" role="status" data-autosave-target="status"></span>
+                    </div>
+                {{ form_end(notifications_form) }}
+            </div>
 
-                    <div class="md-setting" id="two-factor">
+            {# The formats: one form, a row per format, saving itself; the page comes back with
+               them (the autosave controller's reload). #}
+            <h3 class="md-account__subtitle" id="formats-title">{{ 'preference.formats'|trans }}</h3>
+            {{ form_start(formats_form, {attr: {
+                class: 'md-account__card',
+                id: 'formats',
+                novalidate: 'novalidate',
+                'aria-labelledby': 'formats-title',
+                'data-controller': 'autosave',
+                'data-action': 'change->autosave#change submit->autosave#save',
+                'data-autosave-reload-value': 'true',
+                'data-autosave-saved-value': 'account.saved'|trans,
+                'data-autosave-failed-value': 'account.not_saved'|trans,
+            }}) }}
+                {{ form_errors(formats_form) }}
+                {% for name in ['timezone', 'date_format', 'time_format', 'number_format', 'week_start'] %}
+                    {% set field = formats_form[name] %}
+                    <div class="md-setting">
                         <div class="md-setting__label">
-                            <span class="md-setting__title">{{ 'account.two_factor.title'|trans }}</span>
-                            <p class="md-setting__description">{{ 'account.two_factor.intro'|trans }}</p>
+                            <label class="md-setting__title" for="{{ field.vars.id }}">{{ field.vars.label|trans }}</label>
+                            <p class="md-setting__description">{{ field.vars.help|trans }}</p>
                         </div>
                         <div class="md-setting__controls">
-                            {% if two_factor.enabled %}
+                            {{ form_widget(field) }}
+                            {{ form_errors(field) }}
+                            {% if name == 'timezone' and device_timezone %}
                                 <p class="md-setting__status">
-                                    <span class="md-badge md-badge--on">{{ 'account.two_factor.badge_on'|trans }}</span>
-                                    <span class="gv-muted">{{ 'account.two_factor.since'|trans({'%date%': two_factor.enabledAt|md_datetime}) }}
-                                        · {{ 'account.two_factor.codes_left'|trans({'%count%': two_factor.backupCodesLeft}) }}</span>
+                                    <span class="gv-muted">{{ 'account.device_timezone'|trans({'%zone%': device_timezone}) }}</span>
+                                    <button type="submit" form="device-timezone" class="gv-btn">{{ 'account.use_device_timezone'|trans }}</button>
                                 </p>
-                                <div class="md-setting__actions">
-                                    {{ include('account/_password_dialog.html.twig', {
-                                        id: 'two-factor-codes',
-                                        action: path('app_account_2fa_backup_codes'),
-                                        title: 'account.two_factor.new_codes'|trans,
-                                        text: 'account.two_factor.new_codes_intro'|trans,
-                                        button: 'account.two_factor.new_codes'|trans,
-                                        danger: false,
-                                    }) }}
-                                    {{ include('account/_password_dialog.html.twig', {
-                                        id: 'two-factor-disable',
-                                        action: path('app_account_2fa_disable'),
-                                        title: 'account.two_factor.disable_title'|trans,
-                                        text: 'account.two_factor.disable_confirm'|trans,
-                                        button: 'account.two_factor.disable'|trans,
-                                        danger: true,
-                                    }) }}
-                                </div>
-                            {% elseif two_factor.available %}
-                                <p class="md-setting__status"><span class="md-badge">{{ 'account.two_factor.badge_off'|trans }}</span></p>
-                                <div class="md-setting__actions">
-                                    <a href="{{ path('app_account_2fa_setup') }}" class="gv-btn gv-btn-primary">{{ 'account.two_factor.enable'|trans }}</a>
-                                </div>
-                            {% else %}
-                                <p class="gv-muted">{{ 'account.two_factor.unavailable'|trans }}</p>
                             {% endif %}
                         </div>
                     </div>
+                {% endfor %}
+                {{ form_rest(formats_form) }}
+                <div class="md-account__card-footer" data-autosave-target="submit">
+                    <button type="submit" class="gv-btn gv-btn-primary">{{ 'account.save_formats'|trans }}</button>
+                </div>
+                <span class="md-autosave md-account__autosave" role="status" data-autosave-target="status"></span>
+            {{ form_end(formats_form) }}
+            {% if device_timezone %}
+                <form method="post" action="{{ path('app_account_timezone') }}" id="device-timezone" hidden>
+                    <input type="hidden" name="_token" value="{{ csrf_token('submit') }}" data-controller="csrf-protection">
+                    <input type="hidden" name="timezone" value="{{ device_timezone }}">
+                </form>
+            {% endif %}
+        </section>
 
-                    {% if two_factor.enabled %}
-                        <div class="md-setting" id="trusted-devices">
-                            <div class="md-setting__label">
-                                <span class="md-setting__title">{{ 'account.two_factor.devices_title'|trans }}</span>
-                                <p class="md-setting__description">{{ 'account.two_factor.devices_intro'|trans }}</p>
+        <section class="md-account__section" id="security" aria-labelledby="security-title">
+            <h2 id="security-title">{{ 'account.security'|trans }}</h2>
+            <div class="md-account__card">
+                {# The password: its form opens on demand, and stays open when it comes back refused. #}
+                <div class="md-setting" id="password">
+                    <div class="md-setting__label">
+                        <span class="md-setting__title">{{ 'account.password'|trans }}</span>
+                        <p class="md-setting__description">{{ 'account.password_intro'|trans }}</p>
+                    </div>
+                    <details class="md-setting__controls md-disclosure"{% if password_form.vars.submitted %} open{% endif %}>
+                        <summary class="gv-btn">
+                            <span class="md-disclosure__closed">{{ 'account.password_open'|trans }}</span>
+                            <span class="md-disclosure__open">{{ 'account.password_cancel'|trans }}</span>
+                        </summary>
+                        {{ form_start(password_form, {attr: {class: 'md-form md-disclosure__body', novalidate: 'novalidate'}}) }}
+                            {{ form_errors(password_form) }}
+                            {{ form_rest(password_form) }}
+                            <button type="submit" class="gv-btn gv-btn-primary">{{ 'account.change_password'|trans }}</button>
+                        {{ form_end(password_form) }}
+                    </details>
+                </div>
+
+                <div class="md-setting" id="two-factor">
+                    <div class="md-setting__label">
+                        <span class="md-setting__title">{{ 'account.two_factor.title'|trans }}</span>
+                        <p class="md-setting__description">{{ 'account.two_factor.intro'|trans }}</p>
+                    </div>
+                    <div class="md-setting__controls">
+                        {% if two_factor.enabled %}
+                            <p class="md-setting__status">
+                                <span class="md-badge md-badge--on">{{ 'account.two_factor.badge_on'|trans }}</span>
+                                <span class="gv-muted">{{ 'account.two_factor.since'|trans({'%date%': two_factor.enabledAt|md_datetime}) }}
+                                    · {{ 'account.two_factor.codes_left'|trans({'%count%': two_factor.backupCodesLeft}) }}</span>
+                            </p>
+                            <div class="md-setting__actions">
+                                {{ include('account/_password_dialog.html.twig', {
+                                    id: 'two-factor-codes',
+                                    action: path('app_account_2fa_backup_codes'),
+                                    title: 'account.two_factor.new_codes'|trans,
+                                    text: 'account.two_factor.new_codes_intro'|trans,
+                                    button: 'account.two_factor.new_codes'|trans,
+                                    danger: false,
+                                }) }}
+                                {{ include('account/_password_dialog.html.twig', {
+                                    id: 'two-factor-disable',
+                                    action: path('app_account_2fa_disable'),
+                                    title: 'account.two_factor.disable_title'|trans,
+                                    text: 'account.two_factor.disable_confirm'|trans,
+                                    button: 'account.two_factor.disable'|trans,
+                                    danger: true,
+                                }) }}
                             </div>
-                            <form method="post" action="{{ path('app_account_2fa_forget_devices') }}" class="md-setting__controls md-setting__controls--end">
-                                <input type="hidden" name="_token" value="{{ csrf_token('submit') }}" data-controller="csrf-protection">
-                                <button type="submit" class="gv-btn">{{ 'account.two_factor.forget_devices'|trans }}</button>
-                            </form>
+                        {% elseif two_factor.available %}
+                            <p class="md-setting__status"><span class="md-badge">{{ 'account.two_factor.badge_off'|trans }}</span></p>
+                            <div class="md-setting__actions">
+                                <a href="{{ path('app_account_2fa_setup') }}" class="gv-btn gv-btn-primary">{{ 'account.two_factor.enable'|trans }}</a>
+                            </div>
+                        {% else %}
+                            <p class="gv-muted">{{ 'account.two_factor.unavailable'|trans }}</p>
+                        {% endif %}
+                    </div>
+                </div>
+
+                {% if two_factor.enabled %}
+                    <div class="md-setting" id="trusted-devices">
+                        <div class="md-setting__label">
+                            <span class="md-setting__title">{{ 'account.two_factor.devices_title'|trans }}</span>
+                            <p class="md-setting__description">{{ 'account.two_factor.devices_intro'|trans }}</p>
                         </div>
-                    {% endif %}
-                </div>
-            </section>
-
-            <section class="md-account__section" id="sessions" aria-labelledby="sessions-title">
-                <div class="md-account__section-header">
-                    <div>
-                        <h2 id="sessions-title">{{ 'account.sessions.title'|trans }}</h2>
-                        <p class="md-setting__description">{{ 'account.sessions.intro'|trans }}</p>
-                    </div>
-                    {% if sessions|filter(s => not s.current) is not empty %}
-                        <form method="post" action="{{ path('app_account_sessions_revoke_others') }}"
-                              data-turbo-confirm="{{ 'account.sessions.sign_out_others_confirm'|trans }}">
+                        <form method="post" action="{{ path('app_account_2fa_forget_devices') }}" class="md-setting__controls md-setting__controls--end">
                             <input type="hidden" name="_token" value="{{ csrf_token('submit') }}" data-controller="csrf-protection">
-                            <button type="submit" class="gv-btn">{{ 'account.sessions.sign_out_others'|trans }}</button>
+                            <button type="submit" class="gv-btn">{{ 'account.two_factor.forget_devices'|trans }}</button>
                         </form>
-                    {% endif %}
-                </div>
-                {# Scrolls sideways on a narrow screen, rather than squeezing the columns. #}
-                <div class="md-account__card md-table-scroll">
-                    <table class="md-table md-sessions">
-                        <thead>
-                            <tr>
-                                <th scope="col">{{ 'account.sessions.device'|trans }}</th>
-                                <th scope="col">{{ 'account.sessions.where'|trans }}</th>
-                                <th scope="col">{{ 'account.sessions.ip'|trans }}</th>
-                                <th scope="col">{{ 'account.sessions.started'|trans }}</th>
-                                <th scope="col">{{ 'account.sessions.last_seen'|trans }}</th>
-                                <th scope="col"><span class="md-visually-hidden">{{ 'account.sessions.actions'|trans }}</span></th>
-                            </tr>
-                        </thead>
-                        <tbody>
-                            {% for session in sessions %}
-                                <tr{% if session.current %} class="md-sessions__current"{% endif %}>
-                                    <td>{{ 'account.sessions.device_label'|trans({
-                                        '%browser%': session.browser ?? 'account.sessions.unknown_browser'|trans,
-                                        '%system%': session.system ?? 'account.sessions.unknown_system'|trans,
-                                    }) }}</td>
-                                    <td>{{ session.console ? 'account.sessions.console'|trans : (session.where ?? '—') }}</td>
-                                    <td>{{ session.ip ?? '—' }}</td>
-                                    <td>{{ session.started|md_datetime }}</td>
-                                    <td>{{ session.last_seen|md_datetime }}</td>
-                                    <td class="md-sessions__action">
-                                        {% if session.current %}
-                                            <span class="md-badge">{{ 'account.sessions.this_session'|trans }}</span>
-                                        {% else %}
-                                            <form method="post" action="{{ path('app_account_session_revoke', {id: session.id}) }}">
-                                                <input type="hidden" name="_token" value="{{ csrf_token('submit') }}" data-controller="csrf-protection">
-                                                <button type="submit" class="gv-btn gv-btn-sm">{{ 'account.sessions.sign_out'|trans }}</button>
-                                            </form>
-                                        {% endif %}
-                                    </td>
-                                </tr>
-                            {% endfor %}
-                        </tbody>
-                    </table>
-                </div>
-            </section>
-
-            <section class="md-account__section" id="danger-zone" aria-labelledby="danger-zone-title"
-                     data-controller="account-delete" data-account-delete-email-value="{{ email }}">
-                <h2 id="danger-zone-title">{{ 'account.delete.zone'|trans }}</h2>
-                <div class="md-danger-zone">
-                    <div class="md-danger-zone__text">
-                        <h3>{{ 'account.delete.button'|trans }}</h3>
-                        <p>{{ 'account.delete.zone_intro'|trans }}</p>
                     </div>
-                    {# Without JavaScript, the link opens the same form on a page of its own. #}
-                    <a href="{{ path('app_account_delete') }}" class="gv-btn gv-btn-danger" data-action="account-delete#open">{{ 'account.delete.open'|trans }}</a>
+                {% endif %}
+            </div>
+        </section>
+
+        <section class="md-account__section" id="sessions" aria-labelledby="sessions-title">
+            <div class="md-account__section-header">
+                <div>
+                    <h2 id="sessions-title">{{ 'account.sessions.title'|trans }}</h2>
+                    <p class="md-setting__description">{{ 'account.sessions.intro'|trans }}</p>
                 </div>
-                <dialog class="md-dialog md-dialog--danger" data-account-delete-target="dialog" aria-labelledby="delete-account-title">
-                    {{ include('account/_delete_form.html.twig', {error: null}) }}
-                </dialog>
-            </section>
-        </div>
+                {% if sessions|filter(s => not s.current) is not empty %}
+                    <form method="post" action="{{ path('app_account_sessions_revoke_others') }}"
+                          data-turbo-confirm="{{ 'account.sessions.sign_out_others_confirm'|trans }}">
+                        <input type="hidden" name="_token" value="{{ csrf_token('submit') }}" data-controller="csrf-protection">
+                        <button type="submit" class="gv-btn">{{ 'account.sessions.sign_out_others'|trans }}</button>
+                    </form>
+                {% endif %}
+            </div>
+            {# Scrolls sideways on a narrow screen, rather than squeezing the columns. #}
+            <div class="md-account__card md-table-scroll">
+                <table class="md-table md-sessions">
+                    <thead>
+                        <tr>
+                            <th scope="col">{{ 'account.sessions.device'|trans }}</th>
+                            <th scope="col">{{ 'account.sessions.where'|trans }}</th>
+                            <th scope="col">{{ 'account.sessions.ip'|trans }}</th>
+                            <th scope="col">{{ 'account.sessions.started'|trans }}</th>
+                            <th scope="col">{{ 'account.sessions.last_seen'|trans }}</th>
+                            <th scope="col"><span class="md-visually-hidden">{{ 'account.sessions.actions'|trans }}</span></th>
+                        </tr>
+                    </thead>
+                    <tbody>
+                        {% for session in sessions %}
+                            <tr{% if session.current %} class="md-sessions__current"{% endif %}>
+                                <td>{{ 'account.sessions.device_label'|trans({
+                                    '%browser%': session.browser ?? 'account.sessions.unknown_browser'|trans,
+                                    '%system%': session.system ?? 'account.sessions.unknown_system'|trans,
+                                }) }}</td>
+                                <td>{{ session.console ? 'account.sessions.console'|trans : (session.where ?? '—') }}</td>
+                                <td>{{ session.ip ?? '—' }}</td>
+                                <td>{{ session.started|md_datetime }}</td>
+                                <td>{{ session.last_seen|md_datetime }}</td>
+                                <td class="md-sessions__action">
+                                    {% if session.current %}
+                                        <span class="md-badge">{{ 'account.sessions.this_session'|trans }}</span>
+                                    {% else %}
+                                        <form method="post" action="{{ path('app_account_session_revoke', {id: session.id}) }}">
+                                            <input type="hidden" name="_token" value="{{ csrf_token('submit') }}" data-controller="csrf-protection">
+                                            <button type="submit" class="gv-btn gv-btn-sm">{{ 'account.sessions.sign_out'|trans }}</button>
+                                        </form>
+                                    {% endif %}
+                                </td>
+                            </tr>
+                        {% endfor %}
+                    </tbody>
+                </table>
+            </div>
+        </section>
+
+        <section class="md-account__section" id="danger-zone" aria-labelledby="danger-zone-title"
+                 data-controller="account-delete" data-account-delete-email-value="{{ email }}">
+            <h2 id="danger-zone-title">{{ 'account.delete.zone'|trans }}</h2>
+            <div class="md-danger-zone">
+                <div class="md-danger-zone__text">
+                    <h3>{{ 'account.delete.button'|trans }}</h3>
+                    <p>{{ 'account.delete.zone_intro'|trans }}</p>
+                </div>
+                {# Without JavaScript, the link opens the same form on a page of its own. #}
+                <a href="{{ path('app_account_delete') }}" class="gv-btn gv-btn-danger" data-action="account-delete#open">{{ 'account.delete.open'|trans }}</a>
+            </div>
+            <dialog class="md-dialog md-dialog--danger" data-account-delete-target="dialog" aria-labelledby="delete-account-title">
+                {{ include('account/_delete_form.html.twig', {error: null}) }}
+            </dialog>
+        </section>
     </div>
 {% endblock %}

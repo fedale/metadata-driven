@@ -1297,6 +1297,26 @@ branding:
     save: Save branding
     saved: 'Branding saved.'
 
+# The workspace's layout, on /admin/settings (docs/settings.md, "Layout").
+layout:
+    title: Layout
+    intro: 'How wide this workspace''s pages grow and how tall their header is. The console and the other workspaces keep theirs.'
+    width: Maximum width
+    width_help: 'The pages follow the window up to this width; content wider than it (a grid with many columns) scrolls sideways.'
+    width_choice:
+        narrow: 'Narrow · %pixels% px'
+        standard: 'Standard · %pixels% px'
+        wide: 'Wide · %pixels% px'
+        full: 'Full · the whole window'
+    header_height: Header height
+    header_height_help: 'The height of the top bar, at least: on a narrow screen its links wrap.'
+    header_height_choice:
+        compact: 'Compact · %pixels% px'
+        standard: 'Standard · %pixels% px'
+        tall: 'Tall · %pixels% px'
+    save: Save layout
+    saved: 'Layout saved.'
+
 # Every setting stored by fedale/setting-bundle, on the console (docs/settings.md).
 setting:
     title: Every stored setting

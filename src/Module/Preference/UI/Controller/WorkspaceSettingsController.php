@@ -10,11 +10,14 @@ use App\Module\Preference\Application\Branding\InvalidBranding;
 use App\Module\Preference\Application\Branding\NoteSetting;
 use App\Module\Preference\Application\Branding\WorkspaceBranding;
 use App\Module\Preference\Contract\BrandingFile;
+use App\Module\Preference\Contract\HeaderHeight;
+use App\Module\Preference\Contract\LayoutWidth;
 use App\Module\Preference\Contract\PreferenceLevel;
 use App\Shared\Message\MessageTranslator;
 use Fedale\GridviewBundle\Form\Control\NullableColorType;
 use Symfony\Bundle\FrameworkBundle\Controller\AbstractController;
 use Symfony\Component\Form\Extension\Core\Type\CheckboxType;
+use Symfony\Component\Form\Extension\Core\Type\EnumType;
 use Symfony\Component\Form\Extension\Core\Type\FileType;
 use Symfony\Component\Form\Extension\Core\Type\FormType;
 use Symfony\Component\Form\Extension\Core\Type\TextareaType;
@@ -25,12 +28,14 @@ use Symfony\Component\HttpFoundation\File\UploadedFile;
 use Symfony\Component\HttpFoundation\Request;
 use Symfony\Component\HttpFoundation\Response;
 use Symfony\Component\Routing\Attribute\Route;
+use Symfony\Component\Translation\TranslatableMessage;
 use Symfony\Component\Validator\Constraints\Length;
 use Symfony\Contracts\Translation\TranslatorInterface;
 
 /**
  * The workspace's settings, for whoever holds admin.settings: its theme, its language and its
- * formats, the defaults of its members and of its pages before signing in; and its branding.
+ * formats, the defaults of its members and of its pages before signing in; its branding; and its
+ * layout (the pages' width, the header's height).
  */
 final class WorkspaceSettingsController extends AbstractController
 {
@@ -63,12 +68,23 @@ final class WorkspaceSettingsController extends AbstractController
             return $this->redirectToRoute('admin_settings', ['_fragment' => 'branding'], Response::HTTP_SEE_OTHER);
         }
 
+        $layout = $this->layoutForm($request);
+        if ($layout->isSubmitted() && $layout->isValid()) {
+            $width = $layout->get('width')->getData();
+            $height = $layout->get('header_height')->getData();
+            $this->branding->changeLayout($width instanceof LayoutWidth ? $width : null, $height instanceof HeaderHeight ? $height : null);
+            $this->addFlash('success', $this->translator->trans('layout.saved'));
+
+            return $this->redirectToRoute('admin_settings', ['_fragment' => 'layout'], Response::HTTP_SEE_OTHER);
+        }
+
         return $this->render('preference/settings.html.twig', [
             'level' => PreferenceLevel::Workspace->value,
             'form' => $form->createView(),
             'branding_form' => $branding->createView(),
+            'layout_form' => $layout->createView(),
             'branding' => $this->branding->current(),
-        ], new Response(status: $form->isSubmitted() || $branding->isSubmitted() ? Response::HTTP_UNPROCESSABLE_ENTITY : Response::HTTP_OK));
+        ], new Response(status: $form->isSubmitted() || $branding->isSubmitted() || $layout->isSubmitted() ? Response::HTTP_UNPROCESSABLE_ENTITY : Response::HTTP_OK));
     }
 
     /**
@@ -83,6 +99,36 @@ final class WorkspaceSettingsController extends AbstractController
         }
 
         return $this->render('security/login.html.twig', ['last_email' => '', 'error' => null, 'takeover' => false, 'preview' => true]);
+    }
+
+    /**
+     * The pages' width and the header's height, each a choice among presets (the standard one when
+     * the workspace chose none), the pixels in their labels.
+     *
+     * @return FormInterface<mixed>
+     */
+    private function layoutForm(Request $request): FormInterface
+    {
+        $current = $this->branding->current();
+
+        return $this->forms->createNamedBuilder('layout', FormType::class, [
+            'width' => $current->layoutWidth ?? LayoutWidth::Standard,
+            'header_height' => $current->headerHeight ?? HeaderHeight::Standard,
+        ])
+            ->add('width', EnumType::class, [
+                'class' => LayoutWidth::class,
+                'label' => 'layout.width',
+                'help' => 'layout.width_help',
+                'choice_label' => static fn (LayoutWidth $width): TranslatableMessage => new TranslatableMessage('layout.width_choice.'.$width->value, ['%pixels%' => $width->pixels()]),
+            ])
+            ->add('header_height', EnumType::class, [
+                'class' => HeaderHeight::class,
+                'label' => 'layout.header_height',
+                'help' => 'layout.header_height_help',
+                'choice_label' => static fn (HeaderHeight $height): TranslatableMessage => new TranslatableMessage('layout.header_height_choice.'.$height->value, ['%pixels%' => $height->pixels()]),
+            ])
+            ->getForm()
+            ->handleRequest($request);
     }
 
     /**

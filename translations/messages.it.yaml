@@ -1291,6 +1291,26 @@ branding:
     save: Salva il branding
     saved: 'Branding salvato.'
 
+# The workspace's layout, on /admin/settings (docs/settings.md, "Layout").
+layout:
+    title: Layout
+    intro: "Quanto si allargano le pagine di questo spazio di lavoro e quanto è alta la loro intestazione. La console e gli altri spazi di lavoro mantengono le loro."
+    width: Larghezza massima
+    width_help: "Le pagine seguono la finestra fino a questa larghezza; un contenuto più largo (una griglia con molte colonne) scorre in orizzontale."
+    width_choice:
+        narrow: 'Stretta · %pixels% px'
+        standard: 'Standard · %pixels% px'
+        wide: 'Larga · %pixels% px'
+        full: "Piena · tutta la finestra"
+    header_height: Altezza dell'intestazione
+    header_height_help: "L'altezza minima della barra in alto: su uno schermo stretto i suoi link vanno a capo."
+    header_height_choice:
+        compact: 'Compatta · %pixels% px'
+        standard: 'Standard · %pixels% px'
+        tall: 'Alta · %pixels% px'
+    save: Salva il layout
+    saved: 'Layout salvato.'
+
 setting:
     title: Tutte le impostazioni salvate
     intro: 'I valori che fedale/setting-bundle conserva, del sistema e di ogni spazio di lavoro. Le pagine delle impostazioni ne cambiano la maggior parte; qui si cambia qualunque, con attenzione: un valore sbagliato può rompere una pagina.'

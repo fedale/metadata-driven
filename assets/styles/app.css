@@ -94,9 +94,44 @@
     --gv-accent-color: light-dark(color-mix(in oklch, var(--md-brand) 85%, black), var(--md-brand-dark));
 }
 
+/* ── Layout tokens ─────────────────────────────────────────────────────
+ *
+ * The page layout (base.html.twig, base_sidebar.html.twig) takes every size and colour from these
+ * --md-layout-* / --md-header-* / --md-sidebar-* / --md-footer-* tokens, as the grid takes its own
+ * from --gv-*: a stylesheet loaded after this one re-skins the layout by overriding them, e.g.
+ *   :root [data-gv-scope] { --md-layout-max-width: 100%; --md-header-height: 5rem; }
+ * The colours default to the --gv-* tokens, so they follow the theme and the workspace's colour.
+ * The breakpoint (48rem: the sidebar above the content, smaller gutters) is not a token: a media
+ * query cannot read a custom property.
+ */
+:root [data-gv-scope] {
+    --md-layout-max-width: 80rem;                 /* 1280px: header, content and footer */
+    --md-layout-gutter: 1.5rem;                   /* left and right of them */
+    --md-layout-bg: var(--gv-color-bg-subtle);
+    --md-content-padding-block: 1.75rem;
+    --md-header-height: 4rem;
+    --md-header-bg: var(--gv-color-bg);
+    --md-header-color: var(--gv-color-text);
+    --md-header-border: 1px solid var(--gv-color-border);
+    --md-header-shadow: none;
+    --md-sidebar-width: 14rem;
+    --md-sidebar-gap: 2.5rem;                     /* between the sidebar and the content */
+    --md-sidebar-bg: transparent;
+    --md-sidebar-padding: 0;
+    --md-sidebar-sticky-top: 1.5rem;
+    --md-footer-bg: var(--gv-color-bg);
+    --md-footer-color: var(--gv-color-text-muted);
+    --md-footer-border: 1px solid var(--gv-color-border);
+    --md-footer-padding-block: 1rem;
+    --md-footer-font-size: .8rem;
+}
+@media (max-width: 48rem) {
+    :root [data-gv-scope] { --md-layout-gutter: 1rem; --md-content-padding-block: 1.25rem; }
+}
+
 body {
     margin: 0;
-    background: var(--gv-color-bg-subtle);
+    background: var(--md-layout-bg);
     color: var(--gv-color-text);
     font: 15px/1.5 system-ui, -apple-system, "Segoe UI", sans-serif;
 }
@@ -106,21 +141,96 @@ a:hover { color: var(--gv-color-link-hover); }
 
 /* ── Page ──────────────────────────────────────────────────────────── */
 
+/* Header, content, footer: one column as tall as the window at least, the content taking the
+   height left, so the footer stays at the bottom of a short page. The header and the footer span
+   the window; their contents are aligned with the content, which is centred and no wider than
+   --md-layout-max-width (the padding of a full-width box that keeps its contents inside it). */
+.md-layout {
+    display: flex;
+    flex-direction: column;
+    min-height: 100dvh;
+    --md-layout-inset: max(var(--md-layout-gutter), (100% - var(--md-layout-max-width)) / 2 + var(--md-layout-gutter));
+}
+.md-layout__body {
+    flex: 1 0 auto;
+    display: flex;
+    flex-direction: column;
+    width: 100%;
+    max-width: var(--md-layout-max-width);
+    margin-inline: auto;
+    padding-inline: var(--md-layout-gutter);
+}
+/* The content: wider than the layout (a grid with many columns, a wide table), it scrolls
+   sideways in its own box instead of pushing the page past the window. min-width: 0 lets it
+   shrink inside the flex and grid boxes around it. */
+.md-page {
+    flex: 1 0 auto;
+    min-width: 0;
+    padding-block: var(--md-content-padding-block);
+    overflow-x: auto;
+}
+
+/* The second layout: the sidebar, then the content, side by side; on a narrow screen the sidebar
+   goes above the content. The sidebar stays in view as the page scrolls; taller than the window, it
+   scrolls on its own. */
+.md-layout--sidebar .md-layout__body {
+    display: grid;
+    grid-template-columns: var(--md-sidebar-width) minmax(0, 1fr);
+    align-items: start;
+    column-gap: var(--md-sidebar-gap);
+}
+.md-layout--sidebar .md-page { align-self: stretch; }
+.md-sidebar {
+    position: sticky;
+    top: var(--md-sidebar-sticky-top);
+    max-height: calc(100dvh - 2 * var(--md-sidebar-sticky-top));
+    overflow-y: auto;
+    margin-block: var(--md-content-padding-block);
+    padding: var(--md-sidebar-padding);
+    background: var(--md-sidebar-bg);
+}
+.md-sidebar:empty { display: none; }
+.md-layout--sidebar .md-layout__body:has(> .md-sidebar:empty) { grid-template-columns: minmax(0, 1fr); grid-template-rows: 1fr; }
+@media (max-width: 48rem) {
+    /* The content takes the height left, not half of it. */
+    .md-layout--sidebar .md-layout__body { grid-template-columns: minmax(0, 1fr); grid-template-rows: auto 1fr; }
+    .md-sidebar { position: static; max-height: none; margin-block-end: 0; }
+}
+
+.md-footer {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: .5rem 1.5rem;
+    padding: var(--md-footer-padding-block) var(--md-layout-inset);
+    background: var(--md-footer-bg);
+    border-top: var(--md-footer-border);
+    color: var(--md-footer-color);
+    font-size: var(--md-footer-font-size);
+}
+.md-footer a { color: inherit; }
+.md-footer__owner { margin-right: auto; }
+
+/* The header: taller than its contents (--md-header-height), which wrap on a narrow screen. */
 .md-topbar {
     display: flex;
+    flex-wrap: wrap;
     align-items: center;
-    gap: 1.5rem;
-    padding: .75rem 1rem;
-    background: var(--gv-color-bg);
-    border-bottom: 1px solid var(--gv-color-border);
+    gap: .5rem 1.5rem;
+    min-height: var(--md-header-height);
+    padding: .5rem var(--md-layout-inset);
+    background: var(--md-header-bg);
+    border-bottom: var(--md-header-border);
+    box-shadow: var(--md-header-shadow);
+    color: var(--md-header-color);
 }
-.md-topbar__brand { font-weight: 600; text-decoration: none; color: var(--gv-color-text); }
+.md-topbar__brand { font-weight: 600; font-size: 1.05rem; text-decoration: none; color: inherit; }
 .md-topbar__brand--logo { display: inline-flex; align-items: center; gap: .5rem; }
 /* A workspace's logo: white, drawn on its colour (the application's green without one). */
 .md-brand-logo { display: inline-flex; align-items: center; justify-content: center; flex: none; width: 2rem; height: 2rem; padding: .25rem; box-sizing: border-box; border-radius: 6px; background: var(--md-brand, var(--gv-color-primary)); }
 .md-brand-logo img { display: block; width: 100%; height: 100%; object-fit: contain; }
 .md-brand-logo--large { width: 3rem; height: 3rem; margin-bottom: 1rem; border-radius: 10px; }
-.md-topbar__nav { display: flex; gap: 1rem; }
+.md-topbar__nav { display: flex; flex-wrap: wrap; gap: .25rem 1rem; }
 .md-topbar__nav a { text-decoration: none; }
 .md-topbar__user { margin-left: auto; display: flex; align-items: center; gap: .5rem; color: var(--gv-color-text-muted); }
 
@@ -227,7 +337,6 @@ a:hover { color: var(--gv-color-link-hover); }
 .md-notification__meta { font-size: .75rem; color: var(--gv-color-text-muted); }
 .md-pager { display: flex; justify-content: center; align-items: center; gap: 1rem; margin-block-start: 1rem; }
 
-.md-page { max-width: 72rem; margin: 0 auto; padding: 1.5rem 1rem; }
 .md-page__header { display: flex; align-items: center; justify-content: space-between; gap: 1rem; }
 .md-page__actions { display: flex; gap: .5rem; margin-left: auto; }
 
@@ -248,7 +357,6 @@ a:hover { color: var(--gv-color-link-hover); }
     display: flex;
     flex-direction: column;
     justify-content: center;
-    min-height: 100dvh;
 }
 .md-page:has(> .md-login) > .md-flash { width: 100%; max-width: 24rem; margin: 0 auto 1rem; }
 .md-login { width: 100%; max-width: 24rem; margin: 0 auto; }
@@ -389,8 +497,7 @@ a:hover { color: var(--gv-color-link-hover); }
 
 /* The account page (account/show.html.twig): the menu of its sections on the side, sticky, the
    one in view marked (scroll-spy); above the sections, scrolling sideways, on a narrow screen. */
-.md-account { display: grid; grid-template-columns: 12rem minmax(0, 1fr); gap: 2.5rem; align-items: start; }
-.md-account__nav { position: sticky; top: 1.5rem; display: flex; flex-direction: column; gap: .15rem; }
+.md-account__nav { display: flex; flex-direction: column; gap: .15rem; }
 .md-account__nav-item { padding: .45rem .75rem; border-radius: var(--gv-radius); color: var(--gv-color-text-muted); text-decoration: none; white-space: nowrap; }
 .md-account__nav-item:hover { color: var(--gv-color-text); background: var(--gv-color-bg-hover); }
 .md-account__nav-item--current { color: var(--gv-color-text); background: var(--gv-color-bg-hover); font-weight: 600; }
@@ -488,8 +595,7 @@ a:hover { color: var(--gv-color-link-hover); }
 .md-confirm__form p { margin: 0; }
 
 @media (max-width: 48rem) {
-    .md-account { grid-template-columns: minmax(0, 1fr); gap: 1.5rem; }
-    .md-account__nav { position: static; flex-direction: row; overflow-x: auto; padding-bottom: .25rem; border-bottom: 1px solid var(--gv-color-border); }
+    .md-account__nav { flex-direction: row; overflow-x: auto; padding-bottom: .25rem; border-bottom: 1px solid var(--gv-color-border); }
     .md-setting { grid-template-columns: minmax(0, 1fr); padding: 1.25rem; }
     .md-disclosure > summary, .md-setting__controls--end { justify-self: start; justify-content: flex-start; }
 }

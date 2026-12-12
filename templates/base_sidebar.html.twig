@@ -1,0 +1,17 @@
+{% extends 'base.html.twig' %}
+
+{#
+  The second page layout: header, a sidebar next to the content, footer (docs/architecture.md,
+  "Page layout"). A page extends this template instead of base.html.twig and fills the sidebar
+  block (a menu of its sections, filters...); the body block stays the content. The sidebar is
+  --md-sidebar-width wide and stays in view as the page scrolls; on a narrow screen it goes above
+  the content.
+#}
+
+{% block layout_class %} md-layout--sidebar{% endblock %}
+
+{% block layout %}
+    {# On one line: an empty sidebar block leaves the aside :empty, which the layout then hides. #}
+    <aside class="md-sidebar">{% block sidebar %}{% endblock %}</aside>
+    {{ parent() }}
+{% endblock %}

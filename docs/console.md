@@ -56,7 +56,7 @@ symfony console <command> --help        # the same reference, from the command i
 | [`workspace:create`](#workspacecreate), [`workspace:list`](#workspacelist), [`workspace:rename`](#workspacerename), [`workspace:suspend`, `workspace:resume`](#workspacesuspend-workspaceresume), [`workspace:delete`](#workspacedelete), [`workspace:plan`](#workspaceplan), [`workspace:domain:*`](#workspacedomainset-verify-remove-check), [`workspace:run`](#workspacerun) | Create, list, rename, suspend, resume and delete workspaces, put one on a plan, give one a domain of its own; run a command for several of them |
 | [`workspace:files:move`](#workspacefilesmove) | Move the files stored before workspaces had directories into their workspace's directory, once |
 | [`preferences:show`, `preferences:set`](#preferencesshow-preferencesset) | Show or set the theme, the language and the formats of a workspace, or of the system with `--system` |
-| [`branding:set`, `branding:clear`](#brandingset-brandingclear) | Set or remove the colour, the note or a file of a workspace's branding |
+| [`branding:set`, `branding:clear`](#brandingset-brandingclear) | Set or remove the colour, the note, a file or the layout of a workspace's branding |
 | [`setting:list`, `setting:set`, `setting:delete`, `setting:scoped:set`, `setting:scoped:delete`](#settinglist-settingset-settingdelete) | List, write and delete any setting of `fedale/setting-bundle`, of the system or of a workspace |
 | `system:admin` | List, grant or revoke the system admins who may enter the system console — see [Workspaces](workspaces.md#the-system-console) |
 | `system:package:repo` | List, add or remove the package indexes offered to every workspace — see [Packages](packages.md#publishing-and-downloading) |
@@ -1162,14 +1162,17 @@ branding:clear <part>
 The branding of the command's workspace (`--workspace`, else the default one; see
 [Branding](settings.md#branding)). `part` is `color` (a colour, `#6644ff`), `note` (its Markdown),
 or a file, `logo`, `foreground`, `background` or `favicon`, whose `value` is the path of the file:
-checked and stored as from the settings page (an SVG sanitized, a picture resized to WebP). A
-refused value or file stops the command; nothing is saved then. `branding:clear` removes the
-part, and the file it held.
+checked and stored as from the settings page (an SVG sanitized, a picture resized to WebP). The
+[layout](settings.md#layout) too: `layout_width` (`narrow`, `standard`, `wide`, `full`) and
+`header_height` (`compact`, `standard`, `tall`). A refused value or file stops the command;
+nothing is saved then. `branding:clear` removes the part, and the file it held (for the layout,
+the standard value comes back).
 
 ```bash
 symfony console branding:set color '#6644ff' --workspace=acme
 symfony console branding:set favicon public/acme.ico --workspace=acme
 symfony console branding:clear note --workspace=acme
+symfony console branding:set layout_width full --workspace=acme
 ```
 
 ## `setting:list`, `setting:set`, `setting:delete`

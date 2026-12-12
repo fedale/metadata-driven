@@ -28,7 +28,18 @@
         <script src="https://cdn.jsdelivr.net/npm/frankenphp-hot-reload/+esm" type="module"></script>
         {% endif %}
     </head>
-    <body data-gv-scope>
+    {#
+      The page layout (docs/architecture.md, "Page layout"): header, content, footer, stacked so that
+      the footer stays at the bottom of a short page. The header and the footer span the window, their
+      contents aligned with the content, which is no wider than --md-layout-max-width; content wider
+      than that (a grid with many columns) scrolls sideways inside the content area.
+      base_sidebar.html.twig adds a sidebar next to the content, through the layout block.
+      The workspace's layout settings (its branding, docs/settings.md) override the tokens' defaults
+      on <body>, where app.css defines them.
+    #}
+    {% set layout_tokens = {'--md-layout-max-width': branding.layout_width, '--md-header-height': branding.header_height}|filter(value => value is not null) %}
+    <body data-gv-scope class="md-layout{% block layout_class %}{% endblock %}"
+          {%- if layout_tokens is not empty %} style="{% for token, value in layout_tokens %}{{ token }}: {{ value }};{{ loop.last ? '' : ' ' }}{% endfor %}"{% endif %}>
         {# A page without navigation (the sign-in) empties it. #}
         {% block header %}
         <header class="md-topbar">
@@ -98,14 +109,25 @@
             {% if not app.user %}{{ include('theme/_toggle.html.twig') }}{% endif %}
         </header>
         {% endblock %}
-        <main class="md-page">
-            {% for message in app.flashes('success') %}
-                <p class="md-flash md-flash--success" role="status">{{ message }}</p>
-            {% endfor %}
-            {% for message in app.flashes('error') %}
-                <p class="md-flash md-flash--error" role="alert">{{ message }}</p>
-            {% endfor %}
-            {% block body %}{% endblock %}
-        </main>
+        <div class="md-layout__body">
+            {% block layout %}
+            <main class="md-page" id="main">
+                {% for message in app.flashes('success') %}
+                    <p class="md-flash md-flash--success" role="status">{{ message }}</p>
+                {% endfor %}
+                {% for message in app.flashes('error') %}
+                    <p class="md-flash md-flash--error" role="alert">{{ message }}</p>
+                {% endfor %}
+                {% block body %}{% endblock %}
+            </main>
+            {% endblock %}
+        </div>
+        {% block footer %}
+        <footer class="md-footer">
+            <span class="md-footer__owner">&copy; {{ 'now'|date('Y') }} {{ branding.name ?: 'Metadata-driven' }}</span>
+            {# A page's own links, at the end of the footer. #}
+            {% block footer_links %}{% endblock %}
+        </footer>
+        {% endblock %}
     </body>
 </html>

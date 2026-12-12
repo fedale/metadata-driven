@@ -5,10 +5,13 @@ declare(strict_types=1);
 namespace App\Module\Preference\Contract\Dto;
 
 use App\Module\Preference\Contract\BrandingFile;
+use App\Module\Preference\Contract\HeaderHeight;
+use App\Module\Preference\Contract\LayoutWidth;
 
 /**
- * A workspace's branding: its colour, its files (the name each is stored under, <hash>.<ext>) and
- * its public note (Markdown). Everything null: none, the application's own look.
+ * A workspace's branding: its colour, its files (the name each is stored under, <hash>.<ext>), its
+ * public note (Markdown) and its layout (the pages' width, the header's height). Everything null:
+ * none, the application's own look.
  */
 final readonly class Branding
 {
@@ -20,6 +23,10 @@ final readonly class Branding
         public ?string $color = null,
         public array $files = [],
         public ?string $note = null,
+        /** Null: the standard width. */
+        public ?LayoutWidth $layoutWidth = null,
+        /** Null: the standard height. */
+        public ?HeaderHeight $headerHeight = null,
     ) {
     }
 
@@ -30,7 +37,8 @@ final readonly class Branding
 
     public function isEmpty(): bool
     {
-        return null === $this->color && [] === $this->files && null === $this->note;
+        return null === $this->color && [] === $this->files && null === $this->note
+            && null === $this->layoutWidth && null === $this->headerHeight;
     }
 
     /**

@@ -4,7 +4,7 @@ Internal notes for whoever (human or agent) picks the work up, on any machine. R
 starting a task; update it in the same branch whenever a decision is taken, a feature lands or the
 work queue changes. The user-facing documentation is in [../README.md](../README.md).
 
-Last updated: 2026-12-05.
+Last updated: 2026-12-12.
 
 ## Setting up on a new machine
 
@@ -310,6 +310,27 @@ Things that are not obvious from a single file, and that are easy to break.
   no top bar (the base layout's `header` block, emptied by `security/login.html.twig`), the form
   in a card centred in the viewport (`.md-page:has(> .md-login)`), "Forgot your password?" to
   the right of the "Sign in" button (`.md-login__actions`).
+- **Page layouts** (asked 2026-12-12; branch `page_layout`, waiting for review): two layouts,
+  `base.html.twig` (header, content, footer) and `base_sidebar.html.twig` (header, sidebar next to
+  the content, footer; the account page's section menu is its sidebar, the scroll-spy controller
+  now on the `<nav>`). Max width 80rem (1280px, the value proposed to the user, who asked for one),
+  header 4rem, footer at the bottom of a short page; content wider than the layout scrolls sideways
+  in `.md-page` (`overflow-x: auto`), which makes it a scroll container: **anything sticking out of
+  the content is clipped**, hence the autocompletes' dropdowns on `<body>` (`assets/app.js`,
+  not inside a `<dialog>`), and an `md-account__nav` that is no longer sticky itself (the sidebar
+  is: sticky does not work inside a scroll container that does not scroll vertically). Sizes and
+  colours are `--md-layout-*` / `--md-header-*` / `--md-sidebar-*` / `--md-footer-*` tokens
+  (architecture.md, "Page layout"). Then, asked the same day on the same branch, a workspace's
+  **Layout** on `/admin/settings` (settings.md, "Layout"): maximum width (narrow 1024 / standard
+  1280 / wide 1600 / full) and header height (compact 56 / standard 64 / tall 80), presets and
+  workspace-only (the user's choices); kept with the branding (`app.branding`, `layout_width`,
+  `header_height`; standard kept as none), written on `<body style>`; `branding:set|clear` take
+  them. A per-workspace choice of the sidebar layout: the user has not decided what the sidebar
+  would hold, so every page stays without one for now.
+- **`public/assets` in a dev checkout**: when it holds a compiled asset map
+  (`asset-map:compile`, git-ignored), AssetMapper serves those files even in dev, so a change to
+  `assets/` does not show (seen on 2026-12-12 with the new layout). Delete the folder, or
+  compile again after every change.
 - **Light theme and theme toggle** (merged 2026-11-21): the user liked the palette as a dark theme; the light one was redesigned to mirror it
   (same green, neutrals tinted towards it instead of the warm beige). Tokens written once with
   `light-dark()`; a toggle (top bar, corner of the sign-in page) forces the other theme through
