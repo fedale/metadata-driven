@@ -28,6 +28,7 @@ use App\Module\Metadata\Contract\Exception\ObjectDefinitionNotFound;
 use App\Module\Metadata\Contract\MetadataManagerInterface;
 use App\Module\Metadata\Contract\MetadataRegistryInterface;
 use App\Module\Metadata\Contract\SearchHandlerCatalogInterface;
+use App\Module\Record\Contract\RecordCounterInterface;
 use App\Module\Schema\Contract\DatabaseTablesInterface;
 use App\Module\Schema\Contract\SchemaSynchronizerInterface;
 use App\Shared\Message\MessageTranslator;
@@ -94,6 +95,7 @@ final class AdminController extends AbstractController
         private readonly CurrentWorkspace $workspace,
         private readonly FormulaPreviewInterface $formulaPreview,
         private readonly WorkspaceRolesInterface $roles,
+        private readonly RecordCounterInterface $records,
     ) {
     }
 
@@ -107,7 +109,13 @@ final class AdminController extends AbstractController
             $archived[$name] = ['object' => $object, 'restore_form' => $this->lifecycle->button('restore', $this->generateUrl('admin_object_restore', ['object' => $name]))->createView()];
         }
 
-        return $this->render('admin/index.html.twig', ['objects' => $this->metadata->allObjects(), 'archived' => $archived, 'tables' => $this->tables->unmanaged(), 'data_schema' => $this->workspace->dataSchema()]);
+        // How many records each object holds, linked to its grid.
+        $counts = [];
+        foreach ($this->metadata->allObjects() as $object) {
+            $counts[$object->name] = $this->records->count($object->name);
+        }
+
+        return $this->render('admin/index.html.twig', ['objects' => $this->metadata->allObjects(), 'record_counts' => $counts, 'archived' => $archived, 'tables' => $this->tables->unmanaged(), 'data_schema' => $this->workspace->dataSchema()]);
     }
 
     #[Route('/objects/new', name: 'object_new', methods: ['GET', 'POST'])]

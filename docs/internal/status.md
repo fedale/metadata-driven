@@ -371,6 +371,12 @@ Things that are not obvious from a single file, and that are easy to break.
   title an **Add …** button (`admin.add.*`), to a page (object, form, package, workflow) or to
   the page's own form (`#add-section`, `#add-member`, `#add-role`, `#add-key`, `.md-anchor`).
   The sub-pages (an object, a form, a role, a workflow…) keep their own layout.
+- **Records count and translations by object** (asked 2026-12-12; merged 2026-12-12): the objects' list on `/admin` has a Records column, through the new
+  `RecordCounterInterface` (Record contract: the Admin module may see no Record application
+  class), which the Records pages and the empty grid now use too. The admin sidebar's
+  Translations entry is a `<details>` (open on the translations' pages) listing Everything and
+  each object (`translatable_objects()`, Admin UI Twig), each to `?object=<name>`: the edit page
+  then shows and saves that object's group only, and the language switch keeps it.
 - **`public/assets` in a dev checkout**: when it holds a compiled asset map
   (`asset-map:compile`, git-ignored), AssetMapper serves those files even in dev, so a change to
   `assets/` does not show (seen on 2026-12-12 with the new layout). Delete the folder, or

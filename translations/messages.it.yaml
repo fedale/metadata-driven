@@ -1145,6 +1145,7 @@ admin:
         output: Output
         chain: Dati dell'esecuzione
     translation:
+        everything: Tutto
         metadata: Metadati
         texts: Testi
         metadata_into: 'Metadati in %language%'

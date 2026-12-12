@@ -4,6 +4,8 @@
 {% set original = default_locale|locale_name(app.request.locale)|capitalize %}
 {% set language = locale|locale_name(app.request.locale)|capitalize %}
 {% set heading = 'admin.translation.metadata_into'|trans({'%language%': language}) %}
+{# One object's texts (?object=<name>, from the sidebar): its label after the language. #}
+{% set heading = object ? heading ~ ' · ' ~ (translatable_objects()[object] ?? object) : heading %}
 
 {% block title %}{{ heading }} · {{ 'admin.translations'|trans }} · {{ 'admin.title'|trans }}{% endblock %}
 
@@ -16,7 +18,7 @@
         {# One language at a time: the inputs of a page are those of one language. #}
         <nav class="md-switch md-translations__languages" aria-label="{{ 'admin.translation.language'|trans }}">
             {% for item in targets %}
-                <a class="md-switch__item{{ locale == item ? ' md-switch__item--current' }}" href="{{ path('admin_translation_edit', {locale: item}) }}"
+                <a class="md-switch__item{{ locale == item ? ' md-switch__item--current' }}" href="{{ path('admin_translation_edit', {locale: item, object: object}) }}"
                    {% if locale == item %}aria-current="page"{% endif %}>{{ item|locale_name(app.request.locale)|capitalize }}</a>
             {% endfor %}
         </nav>

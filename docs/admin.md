@@ -15,8 +15,8 @@ role** and **Add key** lead to the form at the bottom of the page. **Settings** 
 
 ## Objects — `/admin`
 
-The list of objects, with their machine name, table and number of fields, and a link to their
-records. **New object** asks for the machine name, the two labels and the **Key**, the type of the
+The list of objects, with their machine name, table, number of fields and number of records (the
+deleted ones left out), and **Show records**, their grid. **New object** asks for the machine name, the two labels and the **Key**, the type of the
 records' id: a UUID made by the application (the default), or an integer the database numbers (1,
 2, 3…), fixed once the object exists (see [Field types](field-types.md#keys)). The labels are written in
 the default language (English); **Translations** gives them their text in the other languages.
@@ -117,7 +117,9 @@ Two tabs, one per kind of text (see [Languages](i18n.md#the-admin-pages)):
 - **Metadata** (`/admin/translations/<locale>`): every label of the metadata, by object and by
   form, with its original text, an **Edit** link to where that text is defined, and an input for
   one language (a switch picks it when there are several). Saving stores the inputs that
-  changed; emptying one removes its translation.
+  changed; emptying one removes its translation. **Translations**, in the admin's sidebar, opens
+  to **Everything** and each object, by label: an object keeps the page to its own texts
+  (`?object=<name>`), and saving to them.
 - **Texts** (`/admin/texts`): your own texts, placed by `{t:name}` tokens, an input per language
   side by side and the views and forms placing them; **New text** creates one. Emptying the
   default-language text removes the text, unless a token still places it.
