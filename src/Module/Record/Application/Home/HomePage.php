@@ -12,13 +12,17 @@ use App\Module\Metadata\Contract\Dto\ObjectDefinitionDto;
 use App\Module\Metadata\Contract\Dto\ViewKind;
 use App\Module\Metadata\Contract\MetadataRegistryInterface;
 use App\Module\Metadata\Contract\WorkspaceNavigationInterface;
+use App\Module\Record\Application\Grid\RecordGridSourceInterface;
+use Fedale\GridviewBundle\DataSource\GridQuery;
 use Symfony\Component\DependencyInjection\Attribute\Target;
 
 /**
- * The home page: the workspace's sections in their order, then what is in none, each link
- * shown only to whom may open it (an object's records to read, a form's objects to create). A
- * section with nothing to show the user is left out; so is an archived object, a hidden one,
- * and an object a section already lists (by itself or by a grid view of it).
+ * The Records pages: the workspace's sections in their order, then what is in none, each link
+ * shown only to whom may open it (an object's records to read, a form's objects to create).
+ * Split in two, as the sidebar of the pages is: the objects (with their grid views) and the
+ * forms, each a section's links of that kind. A section with nothing of a kind to show the user
+ * is left out of that page; so is an archived object, a hidden one, and an object a section
+ * already lists (by itself or by a grid view of it).
  */
 final readonly class HomePage
 {
@@ -28,12 +32,14 @@ final readonly class HomePage
         #[Target('localizedNavigation')]
         private WorkspaceNavigationInterface $navigation,
         private AccessCheckerInterface $access,
+        private RecordGridSourceInterface $records,
     ) {
     }
 
     /**
-     * @return array{sections: list<HomeSection>, objects: list<HomeLink>, forms: list<HomeLink>} the
-     *                                                                                            sections; the objects and the forms in none
+     * @return array{objects: list<HomeSection>, forms: list<HomeSection>} each page's sections,
+     *                                                                     the last one unlabelled
+     *                                                                     with what is in none
      */
     public function build(): array
     {
@@ -59,12 +65,13 @@ final readonly class HomePage
 
         $placed = [];
         $placedForms = [];
-        $sections = [];
+        $objectSections = [];
+        $formSections = [];
         foreach ($this->navigation->sections() as $section) {
             $links = [];
             foreach ($section->items as $item) {
                 $link = match ($item->kind) {
-                    NavigationItemKind::Object => isset($objects[$item->targetId]) ? self::objectLink($objects[$item->targetId]) : null,
+                    NavigationItemKind::Object => isset($objects[$item->targetId]) ? $this->objectLink($objects[$item->targetId]) : null,
                     NavigationItemKind::Form => isset($forms[$item->targetId]) ? self::formLink($forms[$item->targetId]) : null,
                     NavigationItemKind::View => isset($views[$item->targetId]) ? new HomeLink(NavigationItemKind::View, \sprintf('%s · %s', $views[$item->targetId][0]->labelPlural, ucfirst(str_replace('_', ' ', $views[$item->targetId][1]))), 'record_grid', ['object' => $views[$item->targetId][0]->name, 'grid' => $views[$item->targetId][1]]) : null,
                 };
@@ -79,18 +86,39 @@ final readonly class HomePage
                     $links[] = $link;
                 }
             }
-            if ([] !== $links) {
-                $sections[] = new HomeSection($section->label, $links);
+            $formLinks = array_values(array_filter($links, static fn (HomeLink $link): bool => NavigationItemKind::Form === $link->kind));
+            $objectLinks = array_values(array_filter($links, static fn (HomeLink $link): bool => NavigationItemKind::Form !== $link->kind));
+            if ([] !== $objectLinks) {
+                $objectSections[] = new HomeSection($section->label, $objectLinks);
+            }
+            if ([] !== $formLinks) {
+                $formSections[] = new HomeSection($section->label, $formLinks);
             }
         }
 
         $hidden = array_flip($this->navigation->hiddenObjects());
+        $otherObjects = array_values(array_map($this->objectLink(...), array_filter($objects, static fn (ObjectDefinitionDto $object): bool => !isset($placed[$object->id]) && !isset($hidden[$object->id]))));
+        $otherForms = array_values(array_map(self::formLink(...), array_filter($forms, static fn (FormDefinitionDto $form): bool => !isset($placedForms[$form->id]))));
 
         return [
-            'sections' => $sections,
-            'objects' => array_values(array_map(self::objectLink(...), array_filter($objects, static fn (ObjectDefinitionDto $object): bool => !isset($placed[$object->id]) && !isset($hidden[$object->id])))),
-            'forms' => array_values(array_map(self::formLink(...), array_filter($forms, static fn (FormDefinitionDto $form): bool => !isset($placedForms[$form->id])))),
+            'objects' => self::withOthers($objectSections, $otherObjects),
+            'forms' => self::withOthers($formSections, $otherForms),
         ];
+    }
+
+    /**
+     * @param list<HomeSection> $sections
+     * @param list<HomeLink>    $others   the links in no section
+     *
+     * @return list<HomeSection>
+     */
+    private static function withOthers(array $sections, array $others): array
+    {
+        if ([] !== $others) {
+            $sections[] = new HomeSection(null, $others);
+        }
+
+        return $sections;
     }
 
     /**
@@ -107,9 +135,14 @@ final readonly class HomePage
         return true;
     }
 
-    private static function objectLink(ObjectDefinitionDto $object): HomeLink
+    /**
+     * With how many records the object holds, as its grid counts them (the deleted ones left out).
+     */
+    private function objectLink(ObjectDefinitionDto $object): HomeLink
     {
-        return new HomeLink(NavigationItemKind::Object, $object->labelPlural, 'record_index', ['object' => $object->name]);
+        $count = $this->records->count(new GridQuery(source: ['object' => $object->name]));
+
+        return new HomeLink(NavigationItemKind::Object, $object->labelPlural, 'record_index', ['object' => $object->name], $count);
     }
 
     private static function formLink(FormDefinitionDto $form): HomeLink

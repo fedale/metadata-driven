@@ -155,12 +155,13 @@ A workspace (only a workspace, like its branding) chooses how its pages are laid
 |---|---|---|
 | **Maximum width** | **Narrow** (1024 px), **Standard** (1280 px), **Wide** (1600 px), **Full** (the whole window) | How wide the pages grow: they follow the window up to it, and content wider than it (a grid with many columns) scrolls sideways |
 | **Header height** | **Compact** (56 px), **Standard** (64 px), **Tall** (80 px) | The height of the top bar, at least: on a narrow screen its links wrap |
+| **Search box from** | A number, 0 to 1000; empty, **20** | A Records page (Objects, Forms) lists more than this many: it shows a search box under its title, filtering the tiles as one types (see [the home page](getting-started.md#the-home-page)); 0, always |
 
-**Standard** is the application's own, what a workspace that chooses nothing gets; choosing it
-again keeps nothing. One **Save layout** saves the section. The values are the layout's design
+**Standard** (and 20 for the search box) is the application's own, what a workspace that chooses
+nothing gets; choosing it again keeps nothing. One **Save layout** saves the section. The values are the layout's design
 tokens, `--md-layout-max-width` and `--md-header-height`, set on the workspace's pages (see
 [Architecture](architecture.md#page-layout)); they are kept with the branding (`app.branding`,
-keys `layout_width` and `header_height`). Whether a page has a sidebar is not a setting: the page
+keys `layout_width`, `header_height` and `search_threshold`, an int). Whether a page has a sidebar is not a setting: the page
 decides.
 
 From the console, one setting at a time; `branding:clear` goes back to the standard one:
@@ -168,6 +169,7 @@ From the console, one setting at a time; `branding:clear` goes back to the stand
 ```bash
 symfony console branding:set layout_width wide --workspace=acme
 symfony console branding:set header_height compact --workspace=acme
+symfony console branding:set search_threshold 10 --workspace=acme
 symfony console branding:clear layout_width --workspace=acme
 ```
 

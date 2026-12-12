@@ -327,11 +327,21 @@ Things that are not obvious from a single file, and that are easy to break.
   `header_height`; standard kept as none), written on `<body style>`; `branding:set|clear` take
   them. A per-workspace choice of the sidebar layout: the user has not decided what the sidebar
   would hold, so every page stays without one for now.
-- **Header menu** (asked 2026-12-12; branch `header_menu`, waiting for review): a workspace's top
+- **Header menu** (merged 2026-12-12): a workspace's top
   bar links Records, Members, Workflows, Admin, Settings, in that order (architecture.md, "Page
   layout"). Roles, History and API left it for buttons on `/admin` (the user's choice): whoever
   holds `admin.history` or `admin.api` without `admin.metadata` has no link to them now, only the
   URL.
+- **Records sidebar** (merged 2026-12-12): Records
+  split in two pages, Objects (`/`, `app_home`) and Forms (`/forms`, `app_home_forms`), switched
+  by the sidebar (`base_sidebar.html.twig`, `.md-side-nav`, a count per entry); `HomePage::build()`
+  returns each page's sections, a section's links split by kind (views go with the objects), the
+  unlabelled last section holding what is in none. The links are tiles (`.md-tiles`, `.md-tile`),
+  an icon per kind; an object's tile counts its records on the right (`HomeLink::$count`, through
+  `RecordGridSourceInterface::count()`: one query per object shown). **Add object** / **Add form** next to the title, for `admin.metadata` (what
+  `/admin/objects/new` and `/admin/forms/new` check). A search box under the title past the
+  workspace's `search_threshold` (Layout on `/admin/settings`, `app.branding`, an int, default
+  20, `branding:set|clear`), filtering the tiles in the page (`tile-filter` controller).
 - **`public/assets` in a dev checkout**: when it holds a compiled asset map
   (`asset-map:compile`, git-ignored), AssetMapper serves those files even in dev, so a change to
   `assets/` does not show (seen on 2026-12-12 with the new layout). Delete the folder, or

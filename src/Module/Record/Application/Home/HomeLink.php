@@ -16,6 +16,8 @@ final readonly class HomeLink
         public string $label,
         public string $route,
         public array $parameters,
+        /** An object's: how many records it holds; null for a view or a form. */
+        public ?int $count = null,
     ) {
     }
 }

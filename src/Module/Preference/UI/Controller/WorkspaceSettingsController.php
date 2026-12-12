@@ -10,6 +10,7 @@ use App\Module\Preference\Application\Branding\InvalidBranding;
 use App\Module\Preference\Application\Branding\NoteSetting;
 use App\Module\Preference\Application\Branding\WorkspaceBranding;
 use App\Module\Preference\Contract\BrandingFile;
+use App\Module\Preference\Contract\Dto\Branding;
 use App\Module\Preference\Contract\HeaderHeight;
 use App\Module\Preference\Contract\LayoutWidth;
 use App\Module\Preference\Contract\PreferenceLevel;
@@ -20,6 +21,7 @@ use Symfony\Component\Form\Extension\Core\Type\CheckboxType;
 use Symfony\Component\Form\Extension\Core\Type\EnumType;
 use Symfony\Component\Form\Extension\Core\Type\FileType;
 use Symfony\Component\Form\Extension\Core\Type\FormType;
+use Symfony\Component\Form\Extension\Core\Type\IntegerType;
 use Symfony\Component\Form\Extension\Core\Type\TextareaType;
 use Symfony\Component\Form\FormError;
 use Symfony\Component\Form\FormFactoryInterface;
@@ -29,6 +31,7 @@ use Symfony\Component\HttpFoundation\Request;
 use Symfony\Component\HttpFoundation\Response;
 use Symfony\Component\Routing\Attribute\Route;
 use Symfony\Component\Translation\TranslatableMessage;
+use Symfony\Component\Validator\Constraints as Assert;
 use Symfony\Component\Validator\Constraints\Length;
 use Symfony\Contracts\Translation\TranslatorInterface;
 
@@ -73,6 +76,8 @@ final class WorkspaceSettingsController extends AbstractController
             $width = $layout->get('width')->getData();
             $height = $layout->get('header_height')->getData();
             $this->branding->changeLayout($width instanceof LayoutWidth ? $width : null, $height instanceof HeaderHeight ? $height : null);
+            $threshold = $layout->get('search_threshold')->getData();
+            $this->branding->changeSearchThreshold(\is_int($threshold) ? $threshold : null);
             $this->addFlash('success', $this->translator->trans('layout.saved'));
 
             return $this->redirectToRoute('admin_settings', ['_fragment' => 'layout'], Response::HTTP_SEE_OTHER);
@@ -103,7 +108,8 @@ final class WorkspaceSettingsController extends AbstractController
 
     /**
      * The pages' width and the header's height, each a choice among presets (the standard one when
-     * the workspace chose none), the pixels in their labels.
+     * the workspace chose none), the pixels in their labels; from how many objects (or forms) the
+     * Records pages show a search box.
      *
      * @return FormInterface<mixed>
      */
@@ -114,6 +120,7 @@ final class WorkspaceSettingsController extends AbstractController
         return $this->forms->createNamedBuilder('layout', FormType::class, [
             'width' => $current->layoutWidth ?? LayoutWidth::Standard,
             'header_height' => $current->headerHeight ?? HeaderHeight::Standard,
+            'search_threshold' => $current->searchThreshold(),
         ])
             ->add('width', EnumType::class, [
                 'class' => LayoutWidth::class,
@@ -126,6 +133,15 @@ final class WorkspaceSettingsController extends AbstractController
                 'label' => 'layout.header_height',
                 'help' => 'layout.header_height_help',
                 'choice_label' => static fn (HeaderHeight $height): TranslatableMessage => new TranslatableMessage('layout.header_height_choice.'.$height->value, ['%pixels%' => $height->pixels()]),
+            ])
+            // Empty: the default again.
+            ->add('search_threshold', IntegerType::class, [
+                'label' => 'layout.search_threshold',
+                'help' => 'layout.search_threshold_help',
+                'help_translation_parameters' => ['%default%' => Branding::DEFAULT_SEARCH_THRESHOLD],
+                'required' => false,
+                'attr' => ['min' => 0, 'max' => Branding::MAX_SEARCH_THRESHOLD, 'placeholder' => Branding::DEFAULT_SEARCH_THRESHOLD],
+                'constraints' => [new Assert\Range(min: 0, max: Branding::MAX_SEARCH_THRESHOLD)],
             ])
             ->getForm()
             ->handleRequest($request);

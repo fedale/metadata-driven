@@ -167,14 +167,21 @@ final class BrandingTest extends WebTestCase
         self::assertSelectorNotExists('body[style]');
         self::assertSame('standard', $crawler->filter('#layout_width option[selected]')->attr('value'));
         self::assertSelectorTextContains('#layout_width option[value="wide"]', 'Wide · 1600 px');
+        self::assertSame('20', $crawler->filter('#layout_search_threshold')->attr('value'));
 
         $form = $crawler->selectButton('Save layout')->form();
         $form['layout[width]'] = 'full';
         $form['layout[header_height]'] = 'tall';
+        $form['layout[search_threshold]'] = '-1';
+        $this->client->submit($form);
+        self::assertResponseStatusCodeSame(422);
+        $form = $this->client->getCrawler()->selectButton('Save layout')->form();
+        $form['layout[search_threshold]'] = '5';
         $this->client->submit($form);
         self::assertResponseRedirects('/admin/settings#layout', 303);
         self::assertSame(LayoutWidth::Full, $this->branding()->current()->layoutWidth);
         self::assertSame(HeaderHeight::Tall, $this->branding()->current()->headerHeight);
+        self::assertSame(5, $this->branding()->current()->searchThreshold);
 
         // Every page of the workspace: the tokens' values on <body>, where app.css defines them.
         $this->client->request('GET', '/');
@@ -184,9 +191,12 @@ final class BrandingTest extends WebTestCase
         $form = $this->client->request('GET', '/admin/settings')->selectButton('Save layout')->form();
         $form['layout[width]'] = 'standard';
         $form['layout[header_height]'] = 'standard';
+        $form['layout[search_threshold]'] = '';
         $this->client->submit($form);
         self::assertNull($this->branding()->current()->layoutWidth);
         self::assertNull($this->branding()->current()->headerHeight);
+        self::assertNull($this->branding()->current()->searchThreshold);
+        self::assertSame(20, $this->branding()->current()->searchThreshold());
         $this->client->request('GET', '/');
         self::assertSelectorNotExists('body[style]');
     }
@@ -238,6 +248,10 @@ final class BrandingTest extends WebTestCase
         self::assertSame(Command::INVALID, $set->execute(['part' => 'layout_width', 'value' => '1500px']));
         self::assertSame(LayoutWidth::Wide, $this->branding()->current()->layoutWidth);
         self::assertSame(HeaderHeight::Compact, $this->branding()->current()->headerHeight);
+        self::assertSame(Command::SUCCESS, $set->execute(['part' => 'search_threshold', 'value' => '8']));
+        self::assertSame(Command::INVALID, $set->execute(['part' => 'search_threshold', 'value' => 'many']));
+        self::assertSame(Command::INVALID, $set->execute(['part' => 'search_threshold', 'value' => '5000']));
+        self::assertSame(8, $this->branding()->current()->searchThreshold);
 
         $clear = new CommandTester($application->find('branding:clear'));
         self::assertSame(Command::SUCCESS, $clear->execute(['part' => 'logo']));
@@ -245,6 +259,8 @@ final class BrandingTest extends WebTestCase
         self::assertSame(Command::SUCCESS, $clear->execute(['part' => 'layout_width']));
         self::assertNull($this->branding()->current()->layoutWidth);
         self::assertSame(HeaderHeight::Compact, $this->branding()->current()->headerHeight);
+        self::assertSame(Command::SUCCESS, $clear->execute(['part' => 'search_threshold']));
+        self::assertNull($this->branding()->current()->searchThreshold);
     }
 
     private function brandingForm(): Form

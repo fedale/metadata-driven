@@ -401,6 +401,49 @@ a:hover { color: var(--gv-color-link-hover); }
 
 .md-link-list { padding-left: 1.2rem; }
 
+/* A page's menu in the layout's sidebar (the Records pages): an icon, a label, a count; the
+   current page marked, the first one level with the page's title. Below 48rem, a row above the
+   content. */
+/* Its first entry level with the page's title: an h1's own top margin (.67em of its 2em). */
+.md-side-nav { display: flex; flex-direction: column; gap: .15rem; margin-top: calc(.67 * 2rem); }
+.md-side-nav__item { display: flex; align-items: center; gap: .6rem; padding: .5rem .75rem; border-radius: var(--gv-radius); color: var(--gv-color-text-muted); text-decoration: none; white-space: nowrap; }
+.md-side-nav__item:hover { color: var(--gv-color-text); background: var(--gv-color-bg-hover); }
+.md-side-nav__item--current { color: var(--gv-color-text); background: var(--gv-color-bg-hover); font-weight: 600; }
+.md-side-nav__item--current svg { color: var(--gv-accent-color); }
+.md-side-nav__label { flex: 1; }
+.md-side-nav__count { min-width: 1.5rem; padding: 0 .4rem; border-radius: 999px; background: var(--gv-color-bg-subtle); font-size: .75rem; font-weight: 500; text-align: center; color: var(--gv-color-text-muted); }
+@media (max-width: 48rem) {
+    .md-side-nav { flex-direction: row; overflow-x: auto; margin-top: 0; padding-bottom: .25rem; border-bottom: 1px solid var(--gv-color-border); }
+}
+
+/* The Records pages' search box, under the title: on its right, the lens while it is empty, the
+   button emptying it once one types (the browser's own cancel button hidden). */
+.md-home__search { position: relative; max-width: 28rem; margin: .25rem 0 1.5rem; }
+.md-home__search .gv-form-control { width: 100%; padding-right: 2.5rem; }
+.md-home__search .gv-form-control::-webkit-search-cancel-button { appearance: none; }
+.md-home__search-icon, .md-home__search-reset { position: absolute; top: 50%; right: .5rem; transform: translateY(-50%); color: var(--gv-color-text-muted); }
+.md-home__search-icon { right: .75rem; pointer-events: none; }
+.md-home__search-reset { display: grid; place-items: center; width: 1.75rem; height: 1.75rem; padding: 0; border: 0; border-radius: var(--gv-radius); background: none; cursor: pointer; }
+.md-home__search-reset:hover { color: var(--gv-color-text); background: var(--gv-color-bg-hover); }
+.md-home__search-icon[hidden], .md-home__search-reset[hidden] { display: none; }
+.md-tiles > li[hidden], .md-home-section[hidden] { display: none; }
+
+/* The Records pages' links: tiles in a grid, an icon by kind (object, grid view, form), the
+   label and what it opens, an object's count of records on the right. */
+.md-home-section + .md-home-section { margin-top: 2rem; }
+.md-home-section h2 { margin: 0 0 .75rem; font-size: .8rem; font-weight: 600; letter-spacing: .04em; text-transform: uppercase; color: var(--gv-color-text-muted); }
+.md-tiles { display: grid; grid-template-columns: repeat(auto-fill, minmax(15rem, 1fr)); gap: .75rem; margin: 0; padding: 0; list-style: none; }
+.md-tile { display: flex; align-items: center; gap: .85rem; height: 100%; padding: .85rem 1rem; border: 1px solid var(--gv-color-border); border-radius: calc(var(--gv-radius) * 2); background: var(--gv-color-bg); box-shadow: var(--gv-card-shadow); color: var(--gv-color-text); text-decoration: none; transition: border-color .15s, box-shadow .15s, transform .15s; }
+.md-tile:hover, .md-tile:focus-visible { border-color: var(--gv-accent-border); box-shadow: 0 4px 14px var(--gv-color-shadow); transform: translateY(-1px); color: var(--gv-color-text); }
+.md-tile__icon { display: grid; place-items: center; flex: none; width: 2.5rem; height: 2.5rem; border-radius: var(--gv-radius); background: var(--gv-accent-bg); color: var(--gv-accent-color); }
+.md-tile--form .md-tile__icon { background: var(--gv-color-highlight-bg); color: var(--gv-color-highlight-txt); }
+.md-tile__text { display: flex; flex-direction: column; flex: 1; min-width: 0; }
+.md-tile__label { overflow: hidden; font-weight: 600; text-overflow: ellipsis; white-space: nowrap; }
+.md-tile__hint { font-size: .8rem; color: var(--gv-color-text-muted); }
+.md-tile__count { flex: none; margin-left: auto; padding: .1rem .55rem; border-radius: 999px; background: var(--gv-color-bg-subtle); font-size: .8rem; font-weight: 600; font-variant-numeric: tabular-nums; color: var(--gv-color-text-muted); }
+.md-tile:hover .md-tile__count { background: var(--gv-accent-bg); color: var(--gv-accent-color); }
+@media (prefers-reduced-motion: reduce) { .md-tile { transition: none; } .md-tile:hover { transform: none; } }
+
 .md-related { margin-top: 2rem; }
 .md-related h2 { font-size: 1.1rem; }
 
