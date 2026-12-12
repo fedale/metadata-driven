@@ -64,7 +64,8 @@ final class LocalizedRecordPagesTest extends WebTestCase
         self::assertSelectorTextSame('.md-locale__option--current', 'IT');
         // The texts of the application itself, from translations/messages.it.yaml.
         self::assertSelectorTextSame('h1', 'Nuovo: animale');
-        self::assertSelectorTextSame('.md-topbar__nav a', 'Dati');
+        self::assertSelectorTextSame('.md-topbar__nav a[href="/"]', 'Dati');
+        self::assertSelectorTextSame('.md-topbar__nav a[href="/admin"]', 'Gestione');
         // In markup order: "Save" comes before "Save and new" (the stylesheet shows it last).
         // "Nomi tecnici" first: the user is an administrator.
         self::assertSame(['Nomi tecnici', 'Annulla', 'Salva', 'Salva e crea nuovo'], $crawler->filter('.md-sheet__header .md-sheet__actions > *')->each(static fn ($action): string => trim($action->text())));

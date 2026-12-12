@@ -4,7 +4,8 @@ import { Controller } from '@hotwired/stimulus';
  * The bell of the top bar: its count of unread notifications asked again every minute, while the
  * page is open (the application has no hub to push it). The menu is a lazy Turbo Frame: it loads
  * when the bell opens; opened again, it is loaded afresh. The timer stops with the controller,
- * so a Turbo visit replacing the top bar leaves none running.
+ * so a Turbo visit replacing the top bar leaves none running. A click outside the menu or Esc
+ * closes it, Esc putting the focus back on the bell.
  */
 const EVERY_MS = 60000;
 
@@ -18,11 +19,30 @@ export default class extends Controller {
         this.toggled = this.toggled.bind(this);
         this.timer = window.setInterval(this.refresh, EVERY_MS);
         this.element.addEventListener('toggle', this.toggled);
+        this.closeOutside = this.closeOutside.bind(this);
+        this.closeOnEscape = this.closeOnEscape.bind(this);
+        document.addEventListener('click', this.closeOutside);
+        document.addEventListener('keydown', this.closeOnEscape);
     }
 
     disconnect() {
         window.clearInterval(this.timer);
         this.element.removeEventListener('toggle', this.toggled);
+        document.removeEventListener('click', this.closeOutside);
+        document.removeEventListener('keydown', this.closeOnEscape);
+    }
+
+    closeOutside(event) {
+        if (this.element.open && !this.element.contains(event.target)) {
+            this.element.open = false;
+        }
+    }
+
+    closeOnEscape(event) {
+        if ('Escape' === event.key && this.element.open) {
+            this.element.open = false;
+            this.element.querySelector('summary')?.focus();
+        }
     }
 
     toggled() {

@@ -4,7 +4,9 @@
   The sections of the Records page (docs/admin.md#navigation): a card each, its label renamed in
   place, moved or deleted from its header, its items listed under it, each with its own tools,
   and what it may still take added at its foot. Then the objects in no section, which the
-  Records page lists under "Other", with those hidden from it ticked. "Add section" opens a
+  Records page lists under "Other", with those hidden from it ticked, each but those put into a
+  section from its row; a bar over them (check-list controller) ticks, filters and searches
+  them, in the page. "Add section" opens a
   dialog (confirm-dialog); without JavaScript the dialog is rendered open, at the page's foot.
   Every change is a form of its own, posted to admin_navigation_change with its action.
 #}
@@ -134,25 +136,68 @@
         </div>
 
         {% if objects is not empty %}
-            <section class="md-card md-nav-section" aria-labelledby="unplaced">
+            <section class="md-card md-nav-section" aria-labelledby="unplaced" data-controller="check-list">
                 <h2 id="unplaced" class="md-card__title">{{ 'admin.navigation.unplaced'|trans }}</h2>
                 <p class="md-card__description">{{ 'admin.navigation.hidden_help'|trans }}</p>
+                {# Small text actions, each doing what it says; the search box on the right. #}
+                <div class="md-check-tools" data-check-list-target="tools" hidden>
+                    <span class="md-check-tools__group">
+                        <button type="button" class="md-text-btn" data-action="check-list#selectAll">{{ 'admin.navigation.select_all'|trans }}</button>
+                        <span class="md-check-tools__sep" aria-hidden="true">|</span>
+                        <button type="button" class="md-text-btn" data-action="check-list#selectNone">{{ 'admin.navigation.select_none'|trans }}</button>
+                        <span class="md-check-tools__sep" aria-hidden="true">|</span>
+                        <button type="button" class="md-text-btn" data-action="check-list#invert">{{ 'admin.navigation.select_invert'|trans }}</button>
+                    </span>
+                    <span class="md-check-tools__group">
+                        <button type="button" class="md-text-btn" aria-pressed="true" data-check-list-target="viewAll" data-action="check-list#viewAll">{{ 'admin.navigation.view_all'|trans }}</button>
+                        <span class="md-check-tools__sep" aria-hidden="true">|</span>
+                        <button type="button" class="md-text-btn" aria-pressed="false" data-check-list-target="viewSelected" data-action="check-list#viewSelected">{{ 'admin.navigation.view_selected'|trans }} (<span data-check-list-target="count">{{ objects|filter(object => object.hidden)|length }}</span>)</button>
+                    </span>
+                    <span class="md-home__search md-check-tools__search">
+                        <input type="search" class="gv-form-control" placeholder="{{ 'home.search.objects'|trans }}" aria-label="{{ 'home.search.objects'|trans }}" autocomplete="off"
+                               data-check-list-target="input" data-action="input->check-list#refresh keydown.esc->check-list#clear">
+                        <svg class="md-home__search-icon" data-check-list-target="lens" viewBox="0 0 24 24" width="14" height="14" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><circle cx="11" cy="11" r="7"/><path d="M20 20l-3.5-3.5"/></svg>
+                        <button type="button" class="md-home__search-reset" data-check-list-target="reset" data-action="check-list#resetSearch" hidden
+                                title="{{ 'home.search.reset'|trans }}" aria-label="{{ 'home.search.reset'|trans }}">{{ nav.icon(icons.remove, 14) }}</button>
+                    </span>
+                </div>
                 <form method="post" action="{{ path('admin_navigation_change') }}">
                     <input type="hidden" name="_token" value="{{ csrf_token(csrf) }}">
                     <input type="hidden" name="action" value="hide">
                     <ul class="md-nav-items">
                         {% for object in objects %}
-                            <li>
+                            <li data-check-list-target="row" data-label="{{ object.label }} {{ object.name }}">
                                 <span class="md-nav-item__icon">{{ nav.icon(icons.object) }}</span>
                                 <span class="md-nav-item__label">{{ object.label }} <code>{{ object.name }}</code></span>
-                                <label class="md-nav-hide"><input type="checkbox" name="hidden[]" value="{{ object.id }}" {{ object.hidden ? 'checked' }}> {{ 'admin.navigation.hidden'|trans }}</label>
+                                {# Into a section, through a form of its own below this one (a form can't
+                                   hold another): a hidden object can't go into one. #}
+                                {% if sections is not empty and not object.hidden %}
+                                    <span class="md-nav-place">
+                                        <label for="place-{{ object.id }}-section" class="md-visually-hidden">{{ 'admin.navigation.section'|trans }}</label>
+                                        <select id="place-{{ object.id }}-section" name="section" form="place-{{ object.id }}" class="md-nav-select">
+                                            {% for section in sections %}<option value="{{ section.id }}">{{ section.label }}</option>{% endfor %}
+                                        </select>
+                                        <button type="submit" form="place-{{ object.id }}" class="gv-btn">{{ 'admin.navigation.place'|trans }}</button>
+                                    </span>
+                                {% endif %}
+                                <label class="md-nav-hide"><input type="checkbox" name="hidden[]" value="{{ object.id }}" data-check-list-target="box" data-action="check-list#refresh" {{ object.hidden ? 'checked' }}> {{ 'admin.navigation.hidden'|trans }}</label>
                             </li>
                         {% endfor %}
                     </ul>
+                    <p class="gv-muted md-check-tools__empty" data-check-list-target="empty" hidden>{{ 'home.search.none'|trans }}</p>
                     <div class="md-nav-section__footer">
                         <button type="submit" class="gv-btn">{{ 'admin.navigation.save_hidden'|trans }}</button>
                     </div>
                 </form>
+                {% for object in objects %}
+                    {% if sections is not empty and not object.hidden %}
+                        <form method="post" action="{{ path('admin_navigation_change') }}" id="place-{{ object.id }}" hidden>
+                            <input type="hidden" name="_token" value="{{ csrf_token(csrf) }}">
+                            <input type="hidden" name="action" value="add_item">
+                            <input type="hidden" name="target" value="object:{{ object.id }}">
+                        </form>
+                    {% endif %}
+                {% endfor %}
             </section>
         {% endif %}
 

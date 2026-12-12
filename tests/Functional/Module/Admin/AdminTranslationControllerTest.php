@@ -14,7 +14,7 @@ use Symfony\Bundle\FrameworkBundle\Test\WebTestCase;
 use Symfony\Component\DomCrawler\Crawler;
 
 /**
- * Admin > Translations: the keys of the metadata translated one language at a time, and the
+ * Manage > Translations: the keys of the metadata translated one language at a time, and the
  * texts of the {t:name} tokens written in every language at once.
  */
 final class AdminTranslationControllerTest extends WebTestCase
@@ -38,9 +38,10 @@ final class AdminTranslationControllerTest extends WebTestCase
         self::assertResponseRedirects('/admin/translations/it');
 
         $crawler = $this->client->followRedirect();
-        self::assertSelectorTextSame('.md-switch__item--current', 'Metadata');
+        // Everything, in the sidebar: no tabs over the page, the custom texts have their own entry.
+        self::assertSelectorTextSame('.md-side-nav__child[aria-current="page"]', 'Everything');
         self::assertSelectorTextContains('h1', 'Metadata into Italian');
-        self::assertSame(['Metadata', 'Texts'], $crawler->filter('.md-switch a')->each(static fn (Crawler $link): string => $link->text()));
+        self::assertSelectorNotExists('.md-page__header .md-switch');
         self::assertSame('Name Edit', $this->sourceOf($crawler, 'field.pet.name'));
         // The original text is changed where it is defined.
         self::assertSame('/admin/objects/pet/fields/species', $this->rowOf($crawler, 'option.pet.species.dog')->filter('a')->attr('href'));
@@ -75,7 +76,9 @@ final class AdminTranslationControllerTest extends WebTestCase
         // Elsewhere in the admin, the entry is closed; it lists every object, by label.
         $crawler = $this->client->request('GET', '/admin');
         self::assertSelectorExists('details.md-side-nav__group:not([open])');
-        self::assertSame(['Everything', 'Notes', 'Pets'], $crawler->filter('.md-side-nav__children a')->each(static fn (Crawler $link): string => trim($link->text())));
+        self::assertSame(['Everything', 'Custom text', 'Notes', 'Pets'], $crawler->filter('.md-side-nav__children a')->each(static fn (Crawler $link): string => trim($link->text())));
+        self::assertSame('/admin/texts', $crawler->filter('.md-side-nav__children a:contains("Custom text")')->attr('href'));
+        self::assertCount(2, $crawler->filter('.md-side-nav__child--special'));
         self::assertSame('/admin/translations?object=pet', $crawler->filter('.md-side-nav__children a:contains("Pets")')->attr('href'));
 
         $this->client->request('GET', '/admin/translations?object=pet');
@@ -99,6 +102,8 @@ final class AdminTranslationControllerTest extends WebTestCase
     {
         self::signInAsSuperAdmin($this->client);
         $crawler = $this->client->request('GET', '/admin/texts');
+        // Its own entry in the sidebar, marked.
+        self::assertSelectorTextSame('.md-side-nav__child[aria-current="page"]', 'Custom text');
         self::assertSelectorTextContains('main', 'No texts yet.');
 
         // The default language is required; the others may follow.

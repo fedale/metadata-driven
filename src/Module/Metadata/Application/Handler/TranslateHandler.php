@@ -51,7 +51,7 @@ final class TranslateHandler
         if (TranslationKey::isText($command->key)) {
             $this->assertText($command->key, $isDefault, $text);
         } elseif (!isset($this->keys->derived()[$command->key])) {
-            throw new MetadataInputInvalid(['key' => [new Message('metadata.translation.unknown_key', '"%key%" is no key of the metadata (see Admin > Translations for the keys).', ['key' => $command->key])]]);
+            throw new MetadataInputInvalid(['key' => [new Message('metadata.translation.unknown_key', '"%key%" is no key of the metadata (see Manage > Translations for the keys).', ['key' => $command->key])]]);
         } elseif ($isDefault) {
             throw new MetadataInputInvalid(['locale' => [new Message('metadata.translation.default_locale', 'In %locale%, the text of "%key%" is the one of the metadata: change the label itself.', ['locale' => $this->defaultLocale, 'key' => $command->key])]]);
         }

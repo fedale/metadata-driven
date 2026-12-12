@@ -1,6 +1,6 @@
 # Admin UI
 
-The no-code builder at `/admin` does what the [console commands](console.md) do, from the browser.
+The no-code builder at `/admin`, **Manage** in the top bar (its first link), does what the [console commands](console.md) do, from the browser.
 Every change takes effect at once, in one transaction with the DDL it triggers, exactly as from the
 console. It needs the `admin.metadata` permission (or `ROLE_SUPER_ADMIN`), see
 [Users and permissions](access.md).
@@ -102,7 +102,12 @@ section, then the objects in no section:
 - **Add to this section…**, at the card's foot, offers what no section holds yet, by kind.
 - **Objects in no section**: the Records page lists them under **Other**. Tick **Hidden** to leave
   one out, a junction or a lookup list nobody opens on its own, and **Save**. A hidden object
-  can't go into a section, and an object in a section can't be hidden.
+  can't go into a section, and an object in a section can't be hidden. Any other row picks a
+  section and **Add to section** puts the object at its end.
+- Over that list, in small text: **Select all**, **Select none** and **Invert selection** tick the
+  rows shown; **View all** and **View selected (N)** show every row or only the ticked ones; the
+  search box keeps the rows whose label or name holds what you type. None of them saves: **Save**
+  does.
 
 An item points at its object, view or form by id: a rename keeps it in place, a deletion takes it
 out. A section's label is translated like the other labels, under `navigation.<name>` on the
@@ -115,17 +120,18 @@ others, and an upgrade keeps what you did with them where it can (see
 
 ## Translations — `/admin/translations`
 
-Two tabs, one per kind of text (see [Languages](i18n.md#the-admin-pages)):
+**Translations**, in the admin's sidebar, opens to **Everything** and **Custom text** (in the
+accent colour), then each object by label, with its icon (see
+[Languages](i18n.md#the-admin-pages)):
 
-- **Metadata** (`/admin/translations/<locale>`): every label of the metadata, by object and by
+- **Everything** (`/admin/translations/<locale>`): every label of the metadata, by object and by
   form, with its original text, an **Edit** link to where that text is defined, and an input for
   one language (a switch picks it when there are several). Saving stores the inputs that
-  changed; emptying one removes its translation. **Translations**, in the admin's sidebar, opens
-  to **Everything** and each object, by label: an object keeps the page to its own texts
+  changed; emptying one removes its translation. An object keeps the page to its own labels
   (`?object=<name>`), and saving to them.
-- **Texts** (`/admin/texts`): your own texts, placed by `{t:name}` tokens, an input per language
-  side by side and the views and forms placing them; **New text** creates one. Emptying the
-  default-language text removes the text, unless a token still places it.
+- **Custom text** (`/admin/texts`): your own texts, placed by `{t:name}` tokens, an input per
+  language side by side and the views and forms placing them; **New text** creates one.
+  Emptying the default-language text removes the text, unless a token still places it.
 
 The language of the pages themselves is picked by each user in the account menu, under their avatar in the
 top bar (**EN / IT**).

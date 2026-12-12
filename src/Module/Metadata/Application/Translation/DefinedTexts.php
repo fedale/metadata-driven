@@ -54,7 +54,7 @@ final class DefinedTexts
         ];
 
         return 1 === \count($undefined)
-            ? new Message('metadata.undefined_text', '%where%: %tokens% is no text: define %keys% in %locale% first (Admin > Translations > Texts).', $parameters)
-            : new Message('metadata.undefined_texts', '%where%: %tokens% are no text: define %keys% in %locale% first (Admin > Translations > Texts).', $parameters);
+            ? new Message('metadata.undefined_text', '%where%: %tokens% is no text: define %keys% in %locale% first (Manage > Translations > Custom text).', $parameters)
+            : new Message('metadata.undefined_texts', '%where%: %tokens% are no text: define %keys% in %locale% first (Manage > Translations > Custom text).', $parameters);
     }
 }

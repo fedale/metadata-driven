@@ -45,10 +45,16 @@
                         <svg class="md-side-nav__chevron" viewBox="0 0 24 24" width="14" height="14" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M9 6l6 6-6 6"/></svg>
                     </summary>
                     <div class="md-side-nav__children">
-                        {% set all_current = admin_current == 'translations' and translated_object is null %}
-                        <a href="{{ path(entry.route) }}" class="md-side-nav__child{{ all_current ? ' md-side-nav__child--current' }}"{% if all_current %} aria-current="page"{% endif %}>{{ 'admin.translation.everything'|trans }}</a>
+                        {# First, in another colour: every label at once, and the custom texts ({t:name}). #}
+                        {% set texts_current = admin_route == 'admin_text_index' %}
+                        {% set all_current = admin_current == 'translations' and not texts_current and translated_object is null %}
+                        <a href="{{ path(entry.route) }}" class="md-side-nav__child md-side-nav__child--special{{ all_current ? ' md-side-nav__child--current' }}"{% if all_current %} aria-current="page"{% endif %}>{{ 'admin.translation.everything'|trans }}</a>
+                        <a href="{{ path('admin_text_index') }}" class="md-side-nav__child md-side-nav__child--special{{ texts_current ? ' md-side-nav__child--current' }}"{% if texts_current %} aria-current="page"{% endif %}>{{ 'admin.translation.custom'|trans }}</a>
                         {% for name, label in translatable_objects() %}
-                            <a href="{{ path(entry.route, {object: name}) }}" class="md-side-nav__child{{ translated_object == name ? ' md-side-nav__child--current' }}"{% if translated_object == name %} aria-current="page"{% endif %}>{{ label }}</a>
+                            <a href="{{ path(entry.route, {object: name}) }}" class="md-side-nav__child{{ translated_object == name ? ' md-side-nav__child--current' }}"{% if translated_object == name %} aria-current="page"{% endif %}>
+                                <svg viewBox="0 0 24 24" width="14" height="14" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><ellipse cx="12" cy="5" rx="8" ry="3"/><path d="M4 5v14c0 1.7 3.6 3 8 3s8-1.3 8-3V5M4 12c0 1.7 3.6 3 8 3s8-1.3 8-3"/></svg>
+                                <span class="md-side-nav__label">{{ label }}</span>
+                            </a>
                         {% endfor %}
                     </div>
                 </details>

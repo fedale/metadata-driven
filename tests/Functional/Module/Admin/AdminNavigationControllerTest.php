@@ -96,6 +96,32 @@ final class AdminNavigationControllerTest extends WebTestCase
         self::assertSelectorExists('dialog#add-section form button:contains("Create the section")');
     }
 
+    public function testPutsAnObjectInNoSectionIntoOneFromItsRow(): void
+    {
+        $shop = $this->navigation()->createSection('shop', 'Shop');
+        $this->navigation()->createSection('crm', 'Sales');
+        self::signInAsSuperAdmin($this->client);
+
+        $crawler = $this->client->request('GET', '/admin/navigation');
+        // Its row's section and button belong to a form of their own, after the hidden boxes'.
+        $row = $crawler->filter('#unplaced ~ form li')->reduce(static fn ($li): bool => str_contains($li->text(), 'product'));
+        $form = $row->selectButton('Add to section')->form();
+        $section = $form['section'];
+        self::assertInstanceOf(ChoiceFormField::class, $section);
+        $section->select($shop);
+        $this->client->submit($form);
+
+        self::assertSame([$this->product], array_map(static fn (NavigationItemDto $item): string => $item->targetId, $this->navigation()->sections()[0]->items));
+        $this->client->followRedirect();
+        // In a section now, out of the list; a hidden object is offered no section.
+        self::assertSelectorTextNotContains('#unplaced ~ form', 'product');
+        $this->navigation()->hideObject($this->category, true);
+        $crawler = $this->client->request('GET', '/admin/navigation');
+        self::assertCount(0, $crawler->filter('#unplaced ~ form button:contains("Add to section")'));
+        // The bar over the list, shown by its controller.
+        self::assertSelectorExists('[data-controller="check-list"] .md-check-tools[hidden] button:contains("Select all")');
+    }
+
     public function testARefusalIsShownAndChangesNothing(): void
     {
         self::signInAsSuperAdmin($this->client);

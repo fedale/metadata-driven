@@ -329,9 +329,10 @@ Two layouts, one template each; a page picks one with `{% extends %}`:
 - **Sidebar**: `--md-sidebar-width` (14rem) wide, it stays in view as the page scrolls (and
   scrolls on its own when taller than the window); below 48rem it goes above the content. An
   empty `sidebar` block hides it.
-- **Header links** (a workspace's; the console has its own): **Records**, **Members**,
-  **Workflows**, **Admin**, **Settings**, in this order, each shown to whoever holds its permission
-  (none for Records; `admin.members`, `admin.workflows`, `admin.metadata`, `admin.settings`).
+- **Header links** (a workspace's; the console has its own): **Manage** (the admin, `/admin`),
+  **Records**, **Members**, **Workflows**, **Settings**, in this order, each shown to whoever
+  holds its permission (`admin.metadata`; none for Records; `admin.members`, `admin.workflows`,
+  `admin.settings`).
   Roles, History and API are in the admin's sidebar.
 - **Footer**: `© <year>` and the workspace's name (the application's on the console and outside a
   workspace); the `footer_links` block adds a page's own links at its end. The sign-in page empties

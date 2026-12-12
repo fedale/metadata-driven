@@ -1,11 +1,10 @@
 {% extends 'admin/_layout.html.twig' %}
 
-{% block title %}{{ 'admin.translation.texts'|trans }} · {{ 'admin.translations'|trans }} · {{ 'admin.title'|trans }}{% endblock %}
+{% block title %}{{ 'admin.translation.custom'|trans }} · {{ 'admin.translations'|trans }} · {{ 'admin.title'|trans }}{% endblock %}
 
 {% block body %}
     <div class="md-page__header">
-        <h1>{{ 'admin.translations'|trans }} <span class="gv-muted">· {{ 'admin.translation.texts'|trans }}</span></h1>
-        {{ include('admin/_languages_nav.html.twig', {current: 'texts'}) }}
+        <h1>{{ 'admin.translations'|trans }} <span class="gv-muted">· {{ 'admin.translation.custom'|trans }}</span></h1>
     </div>
     <p class="gv-muted">
         {{ 'admin.translation.texts_intro'|trans({'%original%': default_locale|locale_name(app.request.locale)|capitalize|e})|raw }}

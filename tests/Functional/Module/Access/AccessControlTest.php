@@ -154,9 +154,9 @@ final class AccessControlTest extends WebTestCase
 
         $crawler = $this->client->request('GET', '/admin');
         self::assertResponseIsSuccessful();
-        // Records, Members, Workflows, Admin, Settings: in this order, and nothing else.
+        // Manage, Records, Members, Workflows, Settings: in this order, and nothing else.
         self::assertSame(
-            ['/', '/admin/members', '/admin/workflows', '/admin', '/admin/settings'],
+            ['/admin', '/', '/admin/members', '/admin/workflows', '/admin/settings'],
             $crawler->filter('.md-topbar__nav a')->each(static fn ($link): string => (string) $link->attr('href')),
         );
         // Roles, History and API are in the admin's sidebar instead.

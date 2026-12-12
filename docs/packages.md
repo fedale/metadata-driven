@@ -512,7 +512,7 @@ from another index than the package you named, so check you trust it before you 
 own requirements follow, as deep as they go, up to 20 packages for one install; packages
 requiring each other are refused. They're all installed in one transaction, requirements
 first: when one is refused, none is installed, and the reason names it (`fedale/geo-italy
-1.0.0: objects/…`). **Admin → Packages** previews the whole chain the same way, with the index
+1.0.0: objects/…`). **Manage → Packages** previews the whole chain the same way, with the index
 of each.
 
 A requirement installed already is never upgraded along the way: when its version doesn't fit
