@@ -374,7 +374,7 @@ Things that are not obvious from a single file, and that are easy to break.
 - **Translations sidebar, Manage, the bell** (asked 2026-12-12; merged 2026-12-12):
   the Translations entry opens to Everything and Custom text (`.md-side-nav__child--special`,
   accent colour), then the objects with their icon; the Metadata | Texts switch is gone
-  (`admin/_languages_nav.html.twig` unused, to delete by hand). The top bar's Admin is
+  (`admin/_languages_nav.html.twig` deleted, with the unused `admin/object_show.html.twig`). The top bar's Admin is
   **Manage** (Gestione), its first link; `admin.title` too, and the messages naming
   "Admin > Translations". The bell's menu closes on a click outside it or Esc.
 - **Navigation: objects in no section** (asked 2026-12-12; merged 2026-12-12): each row not hidden has a section select and "Add to section", posting
