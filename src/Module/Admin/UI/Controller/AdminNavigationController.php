@@ -135,23 +135,24 @@ final class AdminNavigationController extends AbstractController
     }
 
     /**
-     * Everything an item may open, by "<kind>:<id>": objects, their grid views, forms.
+     * Everything an item may open, by "<kind>:<id>": objects, their grid views, forms. The label
+     * is the one of a select's option; title and name show the item in its section.
      *
-     * @return array<string, array{kind: NavigationItemKind, id: string, label: string}>
+     * @return array<string, array{kind: NavigationItemKind, id: string, label: string, title: string, name: string}>
      */
     private function targets(): array
     {
         $targets = [];
         foreach ($this->metadata->allObjects() as $object) {
-            $targets[NavigationItemKind::Object->value.':'.$object->id] = ['kind' => NavigationItemKind::Object, 'id' => $object->id, 'label' => \sprintf('%s (%s)', $object->labelPlural, $object->name)];
+            $targets[NavigationItemKind::Object->value.':'.$object->id] = ['kind' => NavigationItemKind::Object, 'id' => $object->id, 'label' => \sprintf('%s (%s)', $object->labelPlural, $object->name), 'title' => $object->labelPlural, 'name' => $object->name];
             foreach ($object->views as $view) {
                 if (ViewKind::Grid === $view->kind) {
-                    $targets[NavigationItemKind::View->value.':'.$view->id] = ['kind' => NavigationItemKind::View, 'id' => $view->id, 'label' => \sprintf('%s · %s (%s/%s)', $object->labelPlural, $view->name, $object->name, $view->name)];
+                    $targets[NavigationItemKind::View->value.':'.$view->id] = ['kind' => NavigationItemKind::View, 'id' => $view->id, 'label' => \sprintf('%s · %s (%s/%s)', $object->labelPlural, $view->name, $object->name, $view->name), 'title' => \sprintf('%s · %s', $object->labelPlural, $view->name), 'name' => $object->name.'/'.$view->name];
                 }
             }
         }
         foreach ($this->metadata->allForms() as $form) {
-            $targets[NavigationItemKind::Form->value.':'.$form->id] = ['kind' => NavigationItemKind::Form, 'id' => $form->id, 'label' => \sprintf('%s (%s)', $form->label, $form->name)];
+            $targets[NavigationItemKind::Form->value.':'.$form->id] = ['kind' => NavigationItemKind::Form, 'id' => $form->id, 'label' => \sprintf('%s (%s)', $form->label, $form->name), 'title' => $form->label, 'name' => $form->name];
         }
 
         return $targets;

@@ -371,6 +371,13 @@ Things that are not obvious from a single file, and that are easy to break.
   title an **Add …** button (`admin.add.*`), to a page (object, form, package, workflow) or to
   the page's own form (`#add-section`, `#add-member`, `#add-role`, `#add-key`, `.md-anchor`).
   The sub-pages (an object, a form, a role, a workflow…) keep their own layout.
+- **Navigation page redesigned** (asked 2026-12-12; merged 2026-12-12): `admin/navigation.html.twig` is a card per section (label edited in place, Rename shown
+  on focus, ↑ ↓ and delete as icon buttons, `.md-icon-btn`), items as rows with a kind icon and
+  icon tools, an "Add to this section…" select grouped by kind, then "Objects in no section"
+  (was "Other") with a Hidden checkbox per row. "Add section" opens a dialog through the
+  confirm-dialog controller, whose `open()` now prevents a link opener's default; without
+  JavaScript the dialog is in the flow, at the foot. The controller's targets carry `title` and
+  `name` for the rows. No change to the actions posted.
 - **Records count and translations by object** (asked 2026-12-12; merged 2026-12-12): the objects' list on `/admin` has a Records column, through the new
   `RecordCounterInterface` (Record contract: the Admin module may see no Record application
   class), which the Records pages and the empty grid now use too. The admin sidebar's

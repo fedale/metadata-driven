@@ -88,18 +88,21 @@ next to the editor; saving reports every error of the definition at once, those 
 
 ## Navigation — `/admin/navigation`
 
-The sections of the home page, linked from the admin as **Navigation**. Each section has a name
-(lowercase, `shop`, fixed once created) and a label, and lists objects (their records), grid
-views of an object and forms, in an order you choose:
+The sections of the Records page (the home page), linked from the admin as **Navigation**. Each
+section has a name (lowercase, `shop`, fixed once created) and a label, and lists objects (their
+records), grid views of an object and forms, in an order you choose. The page shows a card per
+section, then the objects in no section:
 
-- **New section**: its name and label; it goes last. **Up** and **Down** reorder the sections,
-  **Rename** changes a label, **Delete the section** removes it with its items (what they open
-  stays, an object back under **Other**).
-- **Add to this section** offers what no section holds yet; each item can go up, down, to
-  another section, or out.
-- **Hidden from the home page**: the objects in no section, ticked to leave them out of
-  **Other**: a junction, a lookup list nobody opens on their own. A hidden object can't go into
-  a section, and an object in a section can't be hidden.
+- **Add section**, over the page, asks for a label and a name in a dialog; the section goes last.
+- A section's card: its label, which you edit in place and save with **Rename** (shown while you
+  edit it), its name, and on the right ↑ and ↓ to reorder the sections and the bin to delete it
+  with its items (what they open stays, an object back under **Other**).
+- Its items, one a row: an icon for the kind (object, grid view, form), the label and machine
+  name, and on the right ↑ and ↓, a section to move it to with →, and × to take it out.
+- **Add to this section…**, at the card's foot, offers what no section holds yet, by kind.
+- **Objects in no section**: the Records page lists them under **Other**. Tick **Hidden** to leave
+  one out, a junction or a lookup list nobody opens on its own, and **Save**. A hidden object
+  can't go into a section, and an object in a section can't be hidden.
 
 An item points at its object, view or form by id: a rename keeps it in place, a deletion takes it
 out. A section's label is translated like the other labels, under `navigation.<name>` on the

@@ -656,6 +656,43 @@ a:hover { color: var(--gv-color-link-hover); }
 .md-confirm .md-dialog:not(:modal) { position: static; width: 100%; margin: 0 0 .5rem; }
 .md-confirm__form { display: grid; gap: .75rem; }
 .md-confirm__form p { margin: 0; }
+/* A dialog of its own on a page (the navigation's "Add section"): in the flow without JavaScript. */
+.md-dialog--inline:not(:modal) { position: static; width: 100%; max-width: none; margin: 1.5rem 0 0; }
+
+/* An icon button (its label for screen readers and as its tooltip): a quiet one, red when it deletes. */
+.gv-btn.md-icon-btn { display: inline-flex; align-items: center; justify-content: center; padding: .35rem; border-color: transparent; background: transparent; box-shadow: none; color: var(--gv-color-text-muted); }
+.gv-btn.md-icon-btn:hover { background: var(--gv-color-bg-hover); color: var(--gv-color-text); }
+.md-icon-btn-spacer { display: inline-block; width: calc(16px + .7rem + 2px); flex: none; }
+.gv-btn.md-icon-btn--danger:hover { color: var(--gv-btn-danger-bg, #b42318); }
+
+/* The navigation's sections (admin/navigation.html.twig): a card each, its label renamed in place,
+   its tools on the right, its items as rows. */
+.md-nav-sections { display: grid; gap: 1rem; margin-bottom: 1rem; }
+.md-nav-section__header { display: flex; align-items: center; gap: .75rem; margin-bottom: 1rem; }
+.md-nav-section__name { color: var(--gv-color-text-muted); font-size: .8rem; }
+.md-nav-section__header .md-nav-tools { margin-left: auto; }
+.md-nav-section__empty { margin: 0; }
+.md-nav-section > .md-card__description { margin-bottom: 1rem; }
+.md-nav-section__footer { display: flex; justify-content: flex-end; margin-top: .75rem; }
+.md-nav-rename { display: inline-flex; align-items: center; gap: .4rem; min-width: 0; margin: 0; }
+.md-nav-rename input { field-sizing: content; min-width: 6rem; max-width: 100%; padding: .15rem .4rem; border: 1px solid transparent; border-radius: var(--gv-radius); background: transparent; color: var(--gv-color-text); font: inherit; font-size: 1.2rem; font-weight: 600; }
+.md-nav-rename input:hover { border-color: var(--gv-color-border); }
+.md-nav-rename input:focus { border-color: var(--gv-color-primary); outline: none; }
+/* Rename shows while the label is being edited. */
+.md-nav-rename > button.gv-btn { display: none; }
+.md-nav-rename:focus-within > button.gv-btn { display: inline-flex; }
+.md-nav-tools { display: inline-flex; align-items: center; gap: .15rem; flex: none; }
+.md-nav-items { margin: 0; padding: 0; list-style: none; border: 1px solid var(--gv-color-border); border-radius: var(--gv-radius); }
+.md-nav-items > li { display: flex; align-items: center; gap: .6rem; padding: .4rem .4rem .4rem .75rem; }
+.md-nav-items > li + li { border-top: 1px solid var(--gv-color-border); }
+.md-nav-item__icon { display: inline-flex; flex: none; color: var(--gv-color-text-muted); }
+.md-nav-item__label { flex: 1; min-width: 0; }
+.md-nav-item__label code { margin-left: .35rem; color: var(--gv-color-text-muted); font-size: .8rem; }
+.md-nav-select { max-width: 14rem; padding: .3rem .5rem; border: 1px solid var(--gv-color-border); border-radius: var(--gv-radius); background: var(--gv-color-bg); color: var(--gv-color-text); font: inherit; font-size: .875rem; }
+.md-nav-move { align-items: center; margin-left: .35rem; }
+.md-nav-add { display: flex; align-items: center; gap: .5rem; margin: .75rem 0 0; }
+.md-nav-add .md-nav-select { max-width: 24rem; }
+.md-nav-hide { display: inline-flex; align-items: center; gap: .4rem; color: var(--gv-color-text-muted); font-size: .875rem; white-space: nowrap; }
 
 @media (max-width: 48rem) {
     .md-account__nav { flex-direction: row; overflow-x: auto; padding-bottom: .25rem; border-bottom: 1px solid var(--gv-color-border); }

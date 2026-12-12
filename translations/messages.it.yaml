@@ -637,9 +637,11 @@ admin:
             admin_api: 'Chiavi API'
     navigation:
         title: Navigazione
-        help: 'Le sezioni della home, nel loro ordine: ognuna elenca oggetti, viste griglia e moduli, mostrati a chi può aprirli. Un oggetto in nessuna sezione è elencato in "Altro", a meno che sia nascosto.'
+        help: 'Le sezioni della pagina Records, nel loro ordine: ognuna elenca oggetti, viste griglia e moduli, mostrati a chi può aprirli.'
+        empty: 'Ancora nessuna sezione: la pagina Records elenca ogni oggetto in "Altro".'
         label: Etichetta
         relabel: Rinomina
+        relabel_help: "Modifica l'etichetta, poi Rinomina"
         up: Su
         down: Giù
         delete_section: Elimina la sezione
@@ -649,10 +651,20 @@ admin:
         remove_item: Togli
         add_item: 'Aggiungi a questa sezione'
         add: Aggiungi
+        kind:
+            object: Oggetto
+            view: Vista griglia
+            form: Modulo
+        kinds:
+            object: Oggetti
+            view: Viste griglia
+            form: Moduli
         new_section: Nuova sezione
         create_section: Crea la sezione
-        hidden: Nascosti dalla home
-        hidden_help: 'Gli oggetti in nessuna sezione. Nascondi quelli che nessuno apre da sé: una tabella di collegamento, un elenco di valori.'
+        cancel: Annulla
+        unplaced: Oggetti in nessuna sezione
+        hidden: Nascosto
+        hidden_help: 'La pagina Records li elenca in "Altro". Nascondi quelli che nessuno apre da sé, una tabella di collegamento o un elenco di valori: i loro record restano raggiungibili dalle relazioni.'
         save_hidden: Salva
         saved: 'Navigazione salvata.'
     members:
