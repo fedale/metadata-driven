@@ -1,13 +1,15 @@
 import { Controller } from '@hotwired/stimulus';
 
 /*
- * A menu of the sections of a page (the account page): each link points at a section by its id,
- * and the link of the section being read is marked (aria-current, md-account__nav-item--current).
+ * A menu of the sections of a page (the account page, an object's admin page): each link points at
+ * a section by its id, and the link of the section being read is marked (aria-current, and the
+ * current class: data-scroll-spy-current-class, else md-account__nav-item--current).
  * The section being read is the last one whose top has passed a line a third down the window;
  * at the bottom of the page, the last one, however short.
  */
 export default class extends Controller {
     static targets = ['link'];
+    static classes = ['current'];
 
     connect() {
         this.sections = this.linkTargets.map((link) => document.getElementById(link.hash.slice(1)));
@@ -45,7 +47,7 @@ export default class extends Controller {
         }
         this.linkTargets.forEach((link, index) => {
             const isCurrent = index === current;
-            link.classList.toggle('md-account__nav-item--current', isCurrent);
+            link.classList.toggle(this.hasCurrentClass ? this.currentClass : 'md-account__nav-item--current', isCurrent);
             isCurrent ? link.setAttribute('aria-current', 'location') : link.removeAttribute('aria-current');
         });
     }

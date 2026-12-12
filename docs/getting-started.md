@@ -88,7 +88,10 @@ symfony console workspace:create acme --name="Acme Corp" --admin-email=you@examp
 # then sign in at http://acme.localhost:8000
 ```
 
-The home page lists the objects; each object has its grid at `/o/<object>`.
+The home page lists the objects; each object has its grid at `/o/<object>`. An object without any
+record shows a message in place of the grid, its count and its pager: without fields yet, with
+**Add a field** for whoever holds `admin.metadata`; else that there are none yet, and where to create
+or import them for whoever may. A filter that matches nothing keeps the grid, to clear it.
 
 ### The home page
 

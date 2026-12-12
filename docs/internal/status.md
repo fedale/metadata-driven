@@ -342,6 +342,18 @@ Things that are not obvious from a single file, and that are easy to break.
   `/admin/objects/new` and `/admin/forms/new` check). A search box under the title past the
   workspace's `search_threshold` (Layout on `/admin/settings`, `app.branding`, an int, default
   20, `branding:set|clear`), filtering the tiles in the page (`tile-filter` controller).
+- **Object admin pages** (merged 2026-12-12): on
+  **New object**, "← Objects" left its line above the title for a button, "Return to Objects"
+  after an arrow icon, on the right of the title row (`.md-page__actions`), without background or
+  border (`.gv-btn.md-btn-plain`, app.css). An object's admin page (`/admin/objects/<object>`) got
+  the same button left of **Records**, and a sidebar of its sections, Fields (with Pointed at by),
+  Views, Label & Search (labels, record label, search), Other (unique together, table, machine
+  name, archive): one page, `md-side-nav` driven by the scroll-spy controller (its current class
+  now configurable); each change comes back to its section
+  (`AdminController::backToObject($object, $section)`, `_fragment`). And `/o/<object>` without any
+  record (`RecordGridSourceInterface::count()` unfiltered is 0) shows `.md-empty` in place of the
+  grid, with an `h1` (the grid's title goes with it): the gridview only has a row-level
+  `emptyText`. The other pages keep their "← …" link above the title.
 - **`public/assets` in a dev checkout**: when it holds a compiled asset map
   (`asset-map:compile`, git-ignored), AssetMapper serves those files even in dev, so a change to
   `assets/` does not show (seen on 2026-12-12 with the new layout). Delete the folder, or

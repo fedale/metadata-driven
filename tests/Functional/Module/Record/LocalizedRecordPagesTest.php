@@ -6,6 +6,8 @@ namespace App\Tests\Functional\Module\Record;
 
 use App\Module\Metadata\Contract\Dto\ViewKind;
 use App\Module\Metadata\Contract\MetadataManagerInterface;
+use App\Module\Record\Contract\Dto\RecordInput;
+use App\Module\Record\Contract\RecordManagerInterface;
 use App\Module\User\Contract\UserManagerInterface;
 use App\Tests\Support\CreatesPetObject;
 use App\Tests\Support\SignsIn;
@@ -43,6 +45,8 @@ final class LocalizedRecordPagesTest extends WebTestCase
     public function testThePagesFollowTheLanguageOfTheProfile(): void
     {
         self::getContainer()->get(UserManagerInterface::class)->changeLocale('admin@example.com', 'it');
+        // A record: without any, a message stands in place of the grid.
+        self::getContainer()->get(RecordManagerInterface::class)->create(new RecordInput('pet', ['name' => 'Rex']));
 
         $crawler = $this->client->request('GET', '/o/pet');
         self::assertResponseIsSuccessful();

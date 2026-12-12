@@ -339,6 +339,16 @@ a:hover { color: var(--gv-color-link-hover); }
 
 .md-page__header { display: flex; align-items: center; justify-content: space-between; gap: 1rem; }
 .md-page__actions { display: flex; gap: .5rem; margin-left: auto; }
+/* A button without background or border (a way back next to a page's title, its icon before the
+   text): only its hover's tint. */
+.gv-btn.md-btn-plain { display: inline-flex; align-items: center; gap: .4rem; border-color: transparent; background: transparent; box-shadow: none; color: var(--gv-color-text-muted); }
+.gv-btn.md-btn-plain:hover { background: var(--gv-color-bg-hover); color: var(--gv-color-text); }
+
+/* A grid page without any record: a message in place of the grid, its count and its pager. */
+.md-empty { display: flex; flex-direction: column; align-items: center; gap: .5rem; margin-top: 1.5rem; padding: 3rem 1.5rem; border: 1px dashed var(--gv-color-border); border-radius: calc(var(--gv-radius) * 2); text-align: center; }
+.md-empty__icon { margin-bottom: .25rem; color: var(--gv-color-text-muted); }
+.md-empty__text { max-width: 36rem; margin: 0; }
+.md-empty .gv-btn { margin-top: .75rem; }
 
 /* The grid views of an object, side by side: the current one filled. */
 .md-switch { display: inline-flex; border: 1px solid var(--gv-color-border); border-radius: var(--gv-radius); overflow: hidden; }
@@ -882,6 +892,17 @@ a:hover { color: var(--gv-color-link-hover); }
 .md-archived { list-style: none; margin: 0; padding: 0; }
 .md-archived li { display: flex; align-items: center; justify-content: space-between; gap: 1rem; padding: .4rem 0; border-bottom: 1px solid var(--gv-color-border); }
 .md-admin__columns { display: grid; grid-template-columns: repeat(auto-fit, minmax(18rem, 1fr)); gap: 0 2rem; }
+/* An object's admin page: its four sections (the sidebar's entries), each after a line; in a
+   section, its parts headed by an h3, closer together. */
+.md-object__section { scroll-margin-top: 1.5rem; }
+.md-object__section + .md-object__section { margin-top: 2.5rem; padding-top: 2rem; border-top: 1px solid var(--gv-color-border); }
+.md-object__section > h2, .md-object__section > .md-page__header h2 { margin: 0 0 1rem; font-size: 1.25rem; font-weight: 600; }
+.md-object__section > .md-page__header { margin-bottom: 1rem; }
+.md-object__section > .md-page__header h2 { margin-bottom: 0; }
+.md-object__section > h3 { margin: 1.75rem 0 .5rem; font-size: 1rem; }
+.md-object__section .md-admin__section { margin-top: 1.5rem; }
+.md-object__section > h2 + .md-admin__section, .md-object__section > h2 + .md-admin__columns > .md-admin__section { margin-top: 0; }
+.md-object__section .md-admin__section h3 { margin: 0 0 .5rem; }
 
 .md-settings { font-size: .85em; color: var(--gv-color-text-muted); word-break: break-all; }
 .md-sql code { font-size: .85em; word-break: break-all; }

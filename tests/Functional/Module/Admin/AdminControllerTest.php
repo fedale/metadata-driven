@@ -297,7 +297,7 @@ final class AdminControllerTest extends WebTestCase
         $this->client->click($crawler->selectLink('Add a view')->link());
         self::assertSelectorTextContains('main form', '{full_name} {city}');
         $this->client->submitForm('Save', ['view[name]' => 'main', 'view[source]' => '<div class="grid">{city}<script>alert(1)</script></div>']);
-        self::assertResponseRedirects('/admin/objects/author', 303);
+        self::assertResponseRedirects('/admin/objects/author#views', 303);
         $this->client->followRedirect();
         self::assertSelectorTextContains('.md-flash--success', 'View "main" created.');
 
@@ -333,7 +333,7 @@ final class AdminControllerTest extends WebTestCase
 
         $definition = "columns:\n  - { field: city, label: Town }\n  - full_name";
         $this->client->submitForm('Save', ['view[name]' => 'list', 'view[kind]' => 'grid', 'view[source]' => $definition]);
-        self::assertResponseRedirects('/admin/objects/author', 303);
+        self::assertResponseRedirects('/admin/objects/author#views', 303);
         self::assertSame(['city', 'full_name'], array_map(static fn ($column): string => $column->key, $this->registry()->getObject('author')->view(ViewKind::Grid)->grid->columns ?? []));
 
         $crawler = $this->client->request('GET', '/admin/objects/author/views/grid/list');
@@ -358,6 +358,40 @@ final class AdminControllerTest extends WebTestCase
         $this->client->followRedirect();
         self::assertSelectorTextContains('.md-flash--success', '2 changes applied to the table.');
         self::assertSelectorNotExists('.md-sql');
+    }
+
+    public function testTheNewObjectPageLeadsBackNextToItsTitle(): void
+    {
+        $this->client->request('GET', '/admin/objects/new');
+
+        self::assertResponseIsSuccessful();
+        self::assertSelectorTextContains('.md-page__header h1', 'New object');
+        self::assertSelectorTextContains('.md-page__header .md-page__actions a.gv-btn.md-btn-plain[href="/admin"]', 'Return to Objects');
+    }
+
+    public function testTheObjectPageHasASidebarOfItsSections(): void
+    {
+        $this->createObject('book', 'Book', 'Books');
+
+        $crawler = $this->client->request('GET', '/admin/objects/book');
+
+        self::assertResponseIsSuccessful();
+        // The sidebar: each section of the page, how many fields and views it has (none yet).
+        self::assertSame(
+            [['#fields', 'Fields 0'], ['#views', 'Views 0'], ['#label-search', 'Label & Search'], ['#other', 'Other']],
+            $crawler->filter('.md-side-nav[data-controller=scroll-spy] a[data-scroll-spy-target=link]')->each(static fn ($link): array => [$link->attr('href'), preg_replace('/\s+/', ' ', trim($link->text()))]),
+        );
+        foreach (['fields', 'views', 'label-search', 'other'] as $id) {
+            self::assertSelectorExists(\sprintf('section.md-object__section#%s', $id));
+        }
+        self::assertSelectorExists('#label-search form[name="labels"]');
+        self::assertSelectorExists('#other form[name="rename"]');
+        // Next to the title: the way back, then the records, rightmost.
+        self::assertSame(['Return to Objects', 'Records'], $crawler->filter('.md-page__header .md-page__actions')->first()->filter('a')->each(static fn ($link): string => trim($link->text())));
+
+        // A change comes back to its section.
+        $this->client->submit($crawler->filter('form[name="labels"]')->form());
+        self::assertResponseRedirects('/admin/objects/book#label-search', 303);
     }
 
     private function createObject(string $name, string $singular, string $plural): void

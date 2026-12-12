@@ -32,6 +32,7 @@ use App\Module\Record\Contract\RecordTransitionsInterface;
 use App\Module\Record\UI\Form\RecordFormFactory;
 use App\Module\Record\UI\Grid\RecordGridFactory;
 use App\Shared\Message\MessageTranslator;
+use Fedale\GridviewBundle\DataSource\GridQuery;
 use Fedale\GridviewBundle\Export\GridExporterRegistry;
 use Symfony\Bundle\FrameworkBundle\Controller\AbstractController;
 use Symfony\Component\DependencyInjection\Attribute\AutowireIterator;
@@ -69,6 +70,7 @@ final class RecordController extends AbstractController
         #[AutowireIterator('app.record_actions')]
         private readonly iterable $actions,
         private readonly RecordTransitionsInterface $transitions,
+        private readonly RecordGridSourceInterface $gridSource,
     ) {
     }
 
@@ -348,6 +350,8 @@ final class RecordController extends AbstractController
             'object' => $object,
             'grid_view' => $view,
             'can_create' => $this->access->canRecords($object->name, RecordAction::Create),
+            // No record at all, whatever the filters: a message in place of the grid.
+            'empty' => 0 === $this->gridSource->count(new GridQuery(source: ['object' => $object->name])),
         ]);
     }
 

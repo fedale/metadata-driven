@@ -21,18 +21,24 @@ adopted (see [Adopting a table](database-tables.md#adopting-a-table)). Then the 
 
 ## An object — `/admin/objects/<object>`
 
-| Section | What it does | Console equivalent |
-|---|---|---|
-| Fields | Every field with its column, type, rules and settings; **Add a field**, **Edit** (label, settings, condition, restriction, machine name, archive); the archived fields, with **Restore** | `metadata:field:create`, `metadata:field:condition`, `metadata:field:restrict`, `metadata:list <object>` |
-| Views | The layouts of the record form and the columns of the record grid; **Add a view**, **Edit**, **Delete** (see [Views](views.md)) | `metadata:view:save`, `metadata:view:delete` |
-| Pointed at by | The relation and `many_to_many` fields of other objects pointing at this one, with their delete rule | |
-| Labels | Rename the singular and plural labels | |
-| Record label | The field that names the records in relations and lookups | `metadata:object:label` |
-| Search | The search handler and the searched fields (a relation or a many-to-many field, ticked, is searched on the labels of its records); the search indexes follow | `metadata:object:search` |
-| Unique together | The sets of fields no two records may share all the values of, each with **Remove**; **Make unique together** adds one from the fields ticked (at least two) | `metadata:object:unique` |
-| Table | Whether the table matches the metadata; **Apply** adds what is missing | `schema:sync <object>` |
-| Machine name | Renames the object, its table and everything named after it | `metadata:rename <object> <new-name>` |
-| Archive | Takes the object out of the application, its records kept; refused while a relation or a form uses it | `metadata:archive <object>` |
+Next to the title, **Return to Objects** (back to `/admin`) and **Records** (its grid). The
+sidebar lists the page's four sections, **Fields** and **Views** with how many there are, the one
+being read marked as the page scrolls; a change made in a section comes back to it
+(`#fields`, `#views`, `#label-search`, `#other`). **New object** (`/admin/objects/new`) has
+**Return to Objects** next to its title too.
+
+| Section | Part | What it does | Console equivalent |
+|---|---|---|---|
+| Fields | Fields | Every field with its column, type, rules and settings; **Add a field**, **Edit** (label, settings, condition, restriction, machine name, archive); the archived fields, with **Restore** | `metadata:field:create`, `metadata:field:condition`, `metadata:field:restrict`, `metadata:list <object>` |
+| | Pointed at by | The relation and `many_to_many` fields of other objects pointing at this one, with their delete rule | |
+| Views | Views | The layouts of the record form and the columns of the record grid; **Add a view**, **Edit**, **Delete** (see [Views](views.md)) | `metadata:view:save`, `metadata:view:delete` |
+| Label & Search | Labels | Rename the singular and plural labels | |
+| | Record label | The field that names the records in relations and lookups | `metadata:object:label` |
+| | Search | The search handler and the searched fields (a relation or a many-to-many field, ticked, is searched on the labels of its records); the search indexes follow | `metadata:object:search` |
+| Other | Unique together | The sets of fields no two records may share all the values of, each with **Remove**; **Make unique together** adds one from the fields ticked (at least two) | `metadata:object:unique` |
+| | Table | Whether the table matches the metadata; **Apply** adds what is missing | `schema:sync <object>` |
+| | Machine name | Renames the object, its table and everything named after it | `metadata:rename <object> <new-name>` |
+| | Archive | Takes the object out of the application, its records kept; refused while a relation or a form uses it | `metadata:archive <object>` |
 
 The **Table** section never drops anything: differences that would lose data (a column the metadata
 does not define, a column defined differently) are listed, and only
