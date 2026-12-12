@@ -79,6 +79,23 @@ final class AdminNavigationControllerTest extends WebTestCase
         self::assertSame([$this->category], $this->navigation()->hiddenObjects());
     }
 
+    public function testListsEachSectionsItemsAndTheObjectsInNoSection(): void
+    {
+        $shop = $this->navigation()->createSection('shop', 'Shop');
+        $this->navigation()->addItem($shop, NavigationItemKind::Object, $this->product);
+        self::signInAsSuperAdmin($this->client);
+
+        $crawler = $this->client->request('GET', '/admin/navigation');
+
+        // The section's label, editable in place, and its item with its kind and machine name.
+        self::assertSame('Shop', $crawler->filter('.md-nav-rename input[name="label"]')->attr('value'));
+        self::assertSame('Products product (Object)', $crawler->filter('.md-nav-section ol .md-nav-item__label')->text());
+        // The objects in no section, under their own heading; "Add section" opens its dialog.
+        self::assertSelectorTextSame('#unplaced', 'Objects in no section');
+        self::assertSelectorTextContains('.md-nav-section ul .md-nav-item__label', 'Categories');
+        self::assertSelectorExists('dialog#add-section form button:contains("Create the section")');
+    }
+
     public function testARefusalIsShownAndChangesNothing(): void
     {
         self::signInAsSuperAdmin($this->client);

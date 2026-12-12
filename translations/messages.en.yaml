@@ -641,9 +641,11 @@ admin:
             admin_api: 'API keys'
     navigation:
         title: Navigation
-        help: 'The sections of the home page, in their order: each lists objects, grid views and forms, shown to whom may open them. An object in no section is listed under "Other", unless hidden.'
+        help: 'The sections of the Records page, in their order: each lists objects, grid views and forms, shown to whom may open them.'
+        empty: 'No section yet: the Records page lists every object under "Other".'
         label: Label
         relabel: Rename
+        relabel_help: 'Edit the label, then Rename'
         up: Up
         down: Down
         delete_section: Delete the section
@@ -653,10 +655,20 @@ admin:
         remove_item: Remove
         add_item: 'Add to this section'
         add: Add
+        kind:
+            object: Object
+            view: Grid view
+            form: Form
+        kinds:
+            object: Objects
+            view: Grid views
+            form: Forms
         new_section: New section
         create_section: Create the section
-        hidden: Hidden from the home page
-        hidden_help: 'The objects in no section. Hide those nobody opens on their own: a junction, a lookup list.'
+        cancel: Cancel
+        unplaced: Objects in no section
+        hidden: Hidden
+        hidden_help: 'The Records page lists them under "Other". Hide those nobody opens on their own, a junction or a lookup list: their records stay reachable through their relations.'
         save_hidden: Save
         saved: 'Navigation saved.'
     members:
