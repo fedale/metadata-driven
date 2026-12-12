@@ -14,7 +14,8 @@ use Twig\Attribute\AsTwigFunction;
 
 /**
  * The workspace's branding as the layout and the sign-in page draw it (docs/settings.md): its
- * colour and the text on it, the addresses of its files, its note as HTML, its name. Everything
+ * colour and the text on it, the addresses of its files, its note as HTML, its name, the values of
+ * its layout tokens (--md-layout-max-width, --md-header-height). Everything
  * null on the console, or for a workspace with no branding.
  */
 final class BrandingView
@@ -29,7 +30,7 @@ final class BrandingView
     }
 
     /**
-     * @return array{color: ?string, text_color: ?string, logo: ?string, foreground: ?string, background: ?string, favicon: ?string, note: ?string, name: ?string}
+     * @return array{color: ?string, text_color: ?string, logo: ?string, foreground: ?string, background: ?string, favicon: ?string, note: ?string, name: ?string, layout_width: ?string, header_height: ?string}
      */
     #[AsTwigFunction('md_branding')]
     public function view(): array
@@ -46,6 +47,8 @@ final class BrandingView
             'favicon' => $url(BrandingFile::Favicon),
             'note' => null === $branding->note ? null : $this->note->toHtml($branding->note),
             'name' => $this->workspace->isSelected() ? $this->workspaces->byId($this->workspace->id())?->name : null,
+            'layout_width' => $branding->layoutWidth?->css(),
+            'header_height' => $branding->headerHeight?->css(),
         ];
     }
 }

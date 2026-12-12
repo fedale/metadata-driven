@@ -269,7 +269,7 @@ The application follows the CSS grammar of fedale/gridview-bundle, whose stylesh
 | Prefix | What | Where |
 |---|---|---|
 | `gv-` | Generic components: form rows, labels, controls and errors (the bundle's form theme, `gv_form_theme.html.twig`, set for every form in `config/packages/twig.yaml`), the required marker and note, buttons (`gv-btn`), the switch, the segmented choice, the password meter and eye, repeatable rows (`gv-collection`) | fedale/gridview-bundle: `_forms.scss` and its Stimulus controllers, see its guide `19_form-components.md` |
-| `md-` | Components of this application only: page, top bar, flash messages, admin, form sections, view layouts | `assets/styles/app.css` |
+| `md-` | Components of this application only: page layout (top bar, content, sidebar, footer), flash messages, admin, form sections, view layouts | `assets/styles/app.css` |
 
 Both follow `block__element--modifier`, and every colour and size comes from the bundle's
 `--gv-*` design tokens, defined on `<body data-gv-scope>`: the grid's theme, its dark mode and its
@@ -305,6 +305,53 @@ the workspace's, else the system's, else the device's (`md_theme()`, `AccountThe
 
 `base.html.twig` sets the attribute in the page it sends, so a forced theme shows from the first
 paint, without a flash of the other one.
+
+### Page layout
+
+Two layouts, one template each; a page picks one with `{% extends %}`:
+
+| Template | Layout | Used by |
+|---|---|---|
+| `base.html.twig` | Header (`header` block, the top bar), content (`body` block), footer (`footer` block) | Every page by default |
+| `base_sidebar.html.twig` | Header, a sidebar next to the content (`sidebar` block), footer | **My account**, whose menu of sections is the sidebar |
+
+- **Width**: the content is centred and no wider than `--md-layout-max-width` (80rem, 1280px);
+  below it, the layout follows the window. The header and the footer span the window, their
+  contents aligned with the content.
+- **Wide content**: content wider than the layout (a grid with many columns, a wide table)
+  scrolls sideways inside the content area (`.md-page`, `overflow-x: auto`); the page itself
+  never does. Being a scroll container, the content clips what sticks out of it: the
+  autocompletes' dropdowns (UX Autocomplete) hang on the `<body>` for that (`assets/app.js`),
+  except inside a `<dialog>`.
+- **Height**: the page is at least as tall as the window, the content taking the height left, so
+  the footer stays at the bottom of a short page. The header is `--md-header-height` (4rem) tall
+  at least; on a narrow screen its links wrap.
+- **Sidebar**: `--md-sidebar-width` (14rem) wide, it stays in view as the page scrolls (and
+  scrolls on its own when taller than the window); below 48rem it goes above the content. An
+  empty `sidebar` block hides it.
+- **Footer**: `© <year>` and the workspace's name (the application's on the console and outside a
+  workspace); the `footer_links` block adds a page's own links at its end. The sign-in page empties
+  the header but keeps the footer.
+
+The layout's sizes and colours are design tokens, as the grid's are: `--md-layout-*`,
+`--md-content-*`, `--md-header-*`, `--md-sidebar-*` and `--md-footer-*`, defined at the top of
+`assets/styles/app.css` (`:root [data-gv-scope]`) with their defaults. A stylesheet loaded after
+it changes the layout by overriding them, for instance full width and a taller header:
+
+```css
+:root [data-gv-scope] {
+    --md-layout-max-width: 100%;
+    --md-header-height: 5rem;
+    --md-header-bg: var(--gv-color-primary);
+    --md-header-color: var(--gv-btn-primary-color);
+}
+```
+
+Their colours default to the `--gv-*` tokens, so they follow the theme and the workspace's colour.
+The breakpoint (48rem) is not a token: a media query cannot read a custom property. A workspace
+chooses the maximum width and the header's height among presets (see
+[Settings](settings.md#layout)): `base.html.twig` writes them on `<body>` (`style`), where they
+take the place of the defaults, and of a stylesheet's overrides too.
 
 ## The grid
 

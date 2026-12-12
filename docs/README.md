@@ -18,7 +18,7 @@ Objects are defined from the admin UI at `/admin` or from the console.
 | [Languages](i18n.md) | Translations of the labels, options and titles, `{t:name}` texts in layouts, the language of each user |
 | [Importing records](import.md) | CSV files into an object, all or nothing: the wizard of the records page (columns mapped, a check first) and `record:import` |
 | [Users and permissions](access.md) | Signing in, users, the permissions of every object and of a restricted field, roles |
-| [Settings](settings.md) | The theme, the language and the formats chosen by the system, a workspace or an account, each level inheriting the one above; a workspace's branding; every stored setting, on the console: `/console/settings`, `/admin/settings`, My account, `preferences:*`, `branding:*`, `setting:*` |
+| [Settings](settings.md) | The theme, the language and the formats chosen by the system, a workspace or an account, each level inheriting the one above; a workspace's branding and layout (maximum width, header height); every stored setting, on the console: `/console/settings`, `/admin/settings`, My account, `preferences:*`, `branding:*`, `setting:*` |
 | [Workspaces](workspaces.md) | Several customers on one installation, each with its own model, records, roles and files: hosts, the `workspace:*` commands, users in several workspaces, production setup |
 | [Renaming and archiving](lifecycle.md) | New machine names for objects and fields (table, columns and every reference follow), archiving with the data kept, restoring, purging for good |
 | [Workflows](workflows.md) | When something happens to a record, a series of steps: before the write (change or refuse it) or after it (write other records); or run by someone from a record's page (manual, with a form); YAML from `/admin/workflows`, with permissions, versions and runs |
@@ -30,7 +30,7 @@ Objects are defined from the admin UI at `/admin` or from the console.
 | [Console commands](console.md) | Every command, its arguments and options, what it changes in the database |
 | [Field types](field-types.md) | The twelve field types, their settings, columns, validation and grid behaviour |
 | [Glossary](glossary.md) | The names of the parts of the application, one word per concept: objects, records, views, forms, packages, workspaces |
-| [Architecture](architecture.md) | Modules and layers, the boundaries Deptrac enforces, how a definition becomes a table |
+| [Architecture](architecture.md) | Modules and layers, the boundaries Deptrac enforces, how a definition becomes a table; the styles, the theme and the page layouts with their design tokens |
 
 ## At a glance
 

@@ -16,6 +16,12 @@ import './styles/app.css';
 // always do.
 document.addEventListener('autocomplete:pre-connect', (event) => {
     const options = event.detail.options;
+    // The content scrolls sideways (docs/architecture.md, "Page layout"), so it clips what sticks
+    // out of it: a dropdown opened near its bottom would scroll inside it. Hang the dropdown on the
+    // body instead, except in a dialog, whose top layer would cover a dropdown outside it.
+    if (!(event.target instanceof Element && event.target.closest('dialog'))) {
+        options.dropdownParent = 'body';
+    }
     if (typeof options.load !== 'function') {
         return;
     }

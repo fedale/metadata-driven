@@ -146,6 +146,31 @@ symfony console branding:set note 'Questions? Write to **help@acme.example**.' -
 symfony console branding:clear background --workspace=acme
 ```
 
+## Layout
+
+A workspace (only a workspace, like its branding) chooses how its pages are laid out, on
+`/admin/settings` under **Layout**, for whoever holds `admin.settings`:
+
+| Setting | Choices | What |
+|---|---|---|
+| **Maximum width** | **Narrow** (1024 px), **Standard** (1280 px), **Wide** (1600 px), **Full** (the whole window) | How wide the pages grow: they follow the window up to it, and content wider than it (a grid with many columns) scrolls sideways |
+| **Header height** | **Compact** (56 px), **Standard** (64 px), **Tall** (80 px) | The height of the top bar, at least: on a narrow screen its links wrap |
+
+**Standard** is the application's own, what a workspace that chooses nothing gets; choosing it
+again keeps nothing. One **Save layout** saves the section. The values are the layout's design
+tokens, `--md-layout-max-width` and `--md-header-height`, set on the workspace's pages (see
+[Architecture](architecture.md#page-layout)); they are kept with the branding (`app.branding`,
+keys `layout_width` and `header_height`). Whether a page has a sidebar is not a setting: the page
+decides.
+
+From the console, one setting at a time; `branding:clear` goes back to the standard one:
+
+```bash
+symfony console branding:set layout_width wide --workspace=acme
+symfony console branding:set header_height compact --workspace=acme
+symfony console branding:clear layout_width --workspace=acme
+```
+
 ## Every stored setting
 
 The system admins see and change every value `fedale/setting-bundle` keeps, of the system and of
@@ -163,8 +188,8 @@ so a wrong value can break a page.
   `grid:users`). A new one picks a declared setting and a scope; its value is checked against the
   setting (its type, its choices, its rules, the scopes it may be set at). **Change** changes the
   value only. A value whose setting is no longer declared is marked **not declared**, and can only
-  be deleted. The branding's values (`app.branding`) are changed on the workspace's settings page
-  only, with their files.
+  be deleted. The branding's values (`app.branding`, the layout's too) are changed on the
+  workspace's settings page only, with their files.
 
 Both lists filter by where (the system, or a workspace by its name and number) and, for the scoped
 ones, by namespace. Every change goes through the bundle, so its cache follows at once.

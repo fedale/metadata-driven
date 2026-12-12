@@ -7,6 +7,8 @@ namespace App\Module\Preference\Application\Branding;
 use App\Module\Preference\Contract\BrandingFile;
 use App\Module\Preference\Contract\BrandingInterface;
 use App\Module\Preference\Contract\Dto\Branding;
+use App\Module\Preference\Contract\HeaderHeight;
+use App\Module\Preference\Contract\LayoutWidth;
 use App\Shared\Workspace\CurrentWorkspace;
 use Fedale\SettingBundle\Contract\TenantProviderInterface;
 use Fedale\SettingBundle\Manager\SettingsManager;
@@ -48,7 +50,21 @@ final class WorkspaceBranding implements BrandingInterface
             \is_string($values['color'] ?? null) ? $values['color'] : null,
             $files,
             \is_string($values['note'] ?? null) && '' !== trim($values['note']) ? $values['note'] : null,
+            \is_string($values['layout_width'] ?? null) ? LayoutWidth::tryFrom($values['layout_width']) : null,
+            \is_string($values['header_height'] ?? null) ? HeaderHeight::tryFrom($values['header_height']) : null,
         );
+    }
+
+    /**
+     * The pages' width and the header's height; the standard ones, or null, are kept as none, so
+     * the workspace follows the application's defaults.
+     */
+    public function changeLayout(?LayoutWidth $width, ?HeaderHeight $height): void
+    {
+        $this->save([
+            'layout_width' => LayoutWidth::Standard === $width ? null : $width?->value,
+            'header_height' => HeaderHeight::Standard === $height ? null : $height?->value,
+        ]);
     }
 
     /**

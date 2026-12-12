@@ -3,7 +3,8 @@
 {#
   The settings of a workspace (/admin/settings) or of the system (/console/settings): one card per
   section, one row per setting, as on the account page. level: workspace or system. A workspace's
-  select starts with "System's · …", what it inherits; the system's with "Automatic".
+  select starts with "System's · …", what it inherits; the system's with "Automatic". A workspace's
+  page adds its branding and its layout, each a form of its own.
 #}
 
 {% block title %}{{ ('preference.title.' ~ level)|trans }}{% endblock %}
@@ -96,6 +97,35 @@
                     <button type="submit" class="gv-btn gv-btn-primary">{{ 'branding.save'|trans }}</button>
                 </div>
             {{ form_end(branding_form) }}
+        </section>
+    {% endif %}
+
+    {# The workspace's layout (none for the system): the pages' width, the header's height; a form
+       of its own, one row per setting, as the appearance. #}
+    {% if layout_form is defined %}
+        <section class="md-account__section md-settings-page" id="layout" aria-labelledby="layout-title">
+            <h2 id="layout-title">{{ 'layout.title'|trans }}</h2>
+            <p class="gv-muted">{{ 'layout.intro'|trans }}</p>
+            {{ form_start(layout_form, {attr: {class: 'md-account__card', novalidate: 'novalidate'}}) }}
+                {{ form_errors(layout_form) }}
+                {% for name in ['width', 'header_height'] %}
+                    {% set field = layout_form[name] %}
+                    <div class="md-setting" id="layout-{{ name }}">
+                        <div class="md-setting__label">
+                            <label class="md-setting__title" for="{{ field.vars.id }}">{{ field.vars.label|trans }}</label>
+                            <p class="md-setting__description">{{ field.vars.help|trans }}</p>
+                        </div>
+                        <div class="md-setting__controls">
+                            {{ form_widget(field) }}
+                            {{ form_errors(field) }}
+                        </div>
+                    </div>
+                {% endfor %}
+                {{ form_rest(layout_form) }}
+                <div class="md-account__card-footer">
+                    <button type="submit" class="gv-btn gv-btn-primary">{{ 'layout.save'|trans }}</button>
+                </div>
+            {{ form_end(layout_form) }}
         </section>
     {% endif %}
 {% endblock %}
