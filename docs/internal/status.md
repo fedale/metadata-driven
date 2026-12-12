@@ -327,6 +327,11 @@ Things that are not obvious from a single file, and that are easy to break.
   `header_height`; standard kept as none), written on `<body style>`; `branding:set|clear` take
   them. A per-workspace choice of the sidebar layout: the user has not decided what the sidebar
   would hold, so every page stays without one for now.
+- **Header menu** (asked 2026-12-12; branch `header_menu`, waiting for review): a workspace's top
+  bar links Records, Members, Workflows, Admin, Settings, in that order (architecture.md, "Page
+  layout"). Roles, History and API left it for buttons on `/admin` (the user's choice): whoever
+  holds `admin.history` or `admin.api` without `admin.metadata` has no link to them now, only the
+  URL.
 - **`public/assets` in a dev checkout**: when it holds a compiled asset map
   (`asset-map:compile`, git-ignored), AssetMapper serves those files even in dev, so a change to
   `assets/` does not show (seen on 2026-12-12 with the new layout). Delete the folder, or
