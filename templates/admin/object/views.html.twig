@@ -1,0 +1,34 @@
+{% extends 'admin/object/_layout.html.twig' %}
+
+{# An object's views: the layouts of its record form and the columns of its grid. #}
+
+{% block section %}
+    <div class="md-page__header">
+        <h2 id="object-page-title">{{ 'admin.views'|trans }}</h2>
+        <a class="gv-btn gv-btn-primary" href="{{ path('admin_view_new', {object: object.name}) }}">{{ 'admin.object.add_view'|trans }}</a>
+    </div>
+    {% if object.views is empty %}
+        <p class="gv-muted">{{ 'admin.object.no_views'|trans }}</p>
+    {% else %}
+        <table class="md-table">
+            <thead>
+                <tr>
+                    <th scope="col">{{ 'admin.name'|trans }}</th>
+                    <th scope="col">{{ 'admin.object.used_for'|trans }}</th>
+                    <th scope="col">{{ 'admin.object.default'|trans }}</th>
+                    <th scope="col"><span class="md-visually-hidden">{{ 'admin.actions'|trans }}</span></th>
+                </tr>
+            </thead>
+            <tbody>
+                {% for view in object.views %}
+                    <tr>
+                        <td><code>{{ view.name }}</code></td>
+                        <td>{{ ('admin.view.kind.' ~ view.kind.value)|trans }}</td>
+                        <td>{{ view.isDefault ? 'admin.object.is_default'|trans : '' }}</td>
+                        <td><a href="{{ path('admin_view_edit', {object: object.name, kind: view.kind.value, view: view.name}) }}">{{ 'admin.edit'|trans }}</a></td>
+                    </tr>
+                {% endfor %}
+            </tbody>
+        </table>
+    {% endif %}
+{% endblock %}

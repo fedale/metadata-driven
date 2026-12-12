@@ -1,0 +1,65 @@
+{% extends 'admin/object/_layout.html.twig' %}
+
+{# An object's sets of fields unique together, its table, its machine name, archiving it. #}
+
+{% block section %}
+    <h2 id="object-page-title">{{ 'admin.object.other'|trans }}</h2>
+    <section class="md-admin__section">
+        <h3>{{ 'admin.object.unique_together'|trans }}</h3>
+        <p class="gv-muted">{{ 'admin.object.unique_together_help'|trans }}</p>
+        {% if unique_together is not empty %}
+            <ul class="md-archived">
+                {% for entry in unique_together %}
+                    <li>
+                        <span>{{ entry.labels|join(', ') }}</span>
+                        {{ form_start(entry.remove_form) }}
+                            <button type="submit" class="gv-btn">{{ 'admin.remove'|trans }}</button>
+                        {{ form_end(entry.remove_form) }}
+                    </li>
+                {% endfor %}
+            </ul>
+        {% endif %}
+        {{ form_start(unique_form, {attr: {class: 'md-form'}}) }}
+            {{ form_rest(unique_form) }}
+            <button type="submit" class="gv-btn gv-btn-primary">{{ 'admin.object.make_unique'|trans }}</button>
+        {{ form_end(unique_form) }}
+    </section>
+
+    <section class="md-admin__section">
+        <h3>{{ 'admin.table'|trans }} <code>data.{{ object.tableName }}</code></h3>
+        <p>{{ 'admin.object.key_type'|trans }}: {{ ('admin.object.key.' ~ object.keyType.value)|trans }}</p>
+        {% if plan.isEmpty and plan.skipped is empty %}
+            <p class="md-flash md-flash--success">{{ 'admin.object.table_matches'|trans }}</p>
+        {% else %}
+            {% if not plan.isEmpty %}
+                <p>{{ 'admin.object.table_missing'|trans }}</p>
+                <ul class="md-sql">
+                    {% for statement in plan.statements %}<li><code>{{ statement }}</code></li>{% endfor %}
+                </ul>
+                {{ form_start(sync_form) }}
+                    <button type="submit" class="gv-btn gv-btn-primary">{{ 'admin.apply'|trans }}</button>
+                {{ form_end(sync_form) }}
+            {% endif %}
+            {% if plan.skipped is not empty %}
+                <p>{{ 'admin.object.table_skipped'|trans|raw }}</p>
+                <ul>{% for skipped in plan.skipped %}<li>{{ skipped }}</li>{% endfor %}</ul>
+            {% endif %}
+        {% endif %}
+    </section>
+
+    <section class="md-admin__section">
+        <h3>{{ 'admin.machine_name'|trans }}</h3>
+        {{ form_start(rename_form, {attr: {class: 'md-form', novalidate: 'novalidate'}}) }}
+            {{ form_rest(rename_form) }}
+            <button type="submit" class="gv-btn gv-btn-primary">{{ 'admin.rename'|trans }}</button>
+        {{ form_end(rename_form) }}
+    </section>
+
+    <section class="md-admin__section md-admin__section--danger">
+        <h3>{{ 'admin.archive'|trans }}</h3>
+        <p class="gv-muted">{{ 'admin.object.archive_help'|trans }}</p>
+        {{ form_start(archive_form, {attr: {class: 'md-delete-form', 'data-turbo-confirm': 'admin.object.archive_confirm'|trans({'%objects%': object.labelPlural})}}) }}
+            <button type="submit" class="gv-btn gv-btn-danger">{{ 'admin.object.archive_button'|trans({'%objects%': object.labelPlural|lower}) }}</button>
+        {{ form_end(archive_form) }}
+    </section>
+{% endblock %}

@@ -46,10 +46,10 @@ final class IntegerKeysControllerTest extends WebTestCase
         $crawler = $this->client->request('GET', '/admin/objects/new');
         self::assertSame('uuid', $crawler->filter('input[name="object[keyType]"][checked]')->attr('value'));
         $this->client->submitForm('Create', ['object[name]' => 'ticket', 'object[labelSingular]' => 'Ticket', 'object[labelPlural]' => 'Tickets', 'object[keyType]' => 'integer']);
-        self::assertResponseRedirects('/admin/objects/ticket', 303);
+        self::assertResponseRedirects('/admin/objects/ticket/fields', 303);
 
         self::assertSame(KeyType::Integer, $this->registry()->getObject('ticket')->keyType);
-        $this->client->followRedirect();
+        $this->client->request('GET', '/admin/objects/ticket/other');
         self::assertSelectorTextContains('body', 'Integer, numbered by the database');
     }
 

@@ -313,7 +313,7 @@ Two layouts, one template each; a page picks one with `{% extends %}`:
 | Template | Layout | Used by |
 |---|---|---|
 | `base.html.twig` | Header (`header` block, the top bar), content (`body` block), footer (`footer` block) | Every page by default |
-| `base_sidebar.html.twig` | Header, a sidebar next to the content (`sidebar` block), footer | **My account**, whose menu of sections is the sidebar; the Records pages (`/` and `/forms`), whose sidebar switches between objects and forms (`md-side-nav`); an object's admin page, whose sidebar lists its sections (`md-side-nav` with the scroll-spy controller) |
+| `base_sidebar.html.twig` | Header, a sidebar next to the content (`sidebar` block), footer | **My account**, whose menu of sections is the sidebar; the Records pages (`/` and `/forms`), whose sidebar switches between objects and forms (`md-side-nav`); an object's admin pages (`admin/object/_layout.html.twig`), whose sidebar links its four pages (`md-side-nav`) |
 
 - **Width**: the content is centred and no wider than `--md-layout-max-width` (80rem, 1280px);
   below it, the layout follows the window. The header and the footer span the window, their

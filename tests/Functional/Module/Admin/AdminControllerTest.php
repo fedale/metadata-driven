@@ -29,7 +29,7 @@ final class AdminControllerTest extends WebTestCase
     public function testBuildsAnObjectWithFieldsFromTheUi(): void
     {
         $this->createObject('book', 'Book', 'Books');
-        self::assertResponseRedirects('/admin/objects/book', 303);
+        self::assertResponseRedirects('/admin/objects/book/fields', 303);
         $this->client->followRedirect();
         self::assertSelectorTextContains('.md-flash--success', 'Object "book" created, with its table.');
 
@@ -130,7 +130,7 @@ final class AdminControllerTest extends WebTestCase
         self::assertSame('author', $relation->target);
         self::assertSame('books', $relation->inverseName);
 
-        $this->client->request('GET', '/admin/objects/author');
+        $this->client->request('GET', '/admin/objects/author/fields');
         self::assertSelectorTextContains('main', 'Pointed at by');
         self::assertSelectorTextContains('main', 'book.author');
     }
@@ -152,7 +152,7 @@ final class AdminControllerTest extends WebTestCase
         self::assertSame('tag', $settings->target);
         self::assertSame(5, $settings->max);
 
-        $this->client->request('GET', '/admin/objects/tag');
+        $this->client->request('GET', '/admin/objects/tag/fields');
         self::assertSelectorTextContains('main', 'contact.tags, many-to-many');
         self::assertSelectorTextContains('main', 'on delete: restrict');
     }
@@ -163,7 +163,7 @@ final class AdminControllerTest extends WebTestCase
         $this->addField('author', 'text', ['name' => 'full_name', 'label' => 'Full name']);
         $this->addField('author', 'text', ['name' => 'city', 'label' => 'City']);
 
-        $this->client->request('GET', '/admin/objects/author');
+        $this->client->request('GET', '/admin/objects/author/label-search');
         $this->client->submitForm('Save labels', ['labels[labelSingular]' => 'Writer', 'labels[labelPlural]' => 'Writers']);
         $this->client->followRedirect();
         $this->client->submitForm('Save record label', ['label_field[field]' => 'city']);
@@ -190,7 +190,7 @@ final class AdminControllerTest extends WebTestCase
         $this->addField('seat', 'text', ['name' => 'number', 'label' => 'Number']);
         $this->addField('seat', 'password', ['name' => 'code', 'label' => 'Code']);
 
-        $crawler = $this->client->request('GET', '/admin/objects/seat');
+        $crawler = $this->client->request('GET', '/admin/objects/seat/other');
         // A write-only field cannot be unique.
         self::assertCount(0, $crawler->filter('input[name="unique[fields][]"][value="code"]'));
         $this->client->submitForm('Make unique together', ['unique[fields]' => ['room']]);
@@ -229,7 +229,7 @@ final class AdminControllerTest extends WebTestCase
         self::assertSame('\d{5}', $member->field('zipcode')->settings['pattern']);
 
         // A password can neither be searched nor name the records: the admin does not offer it.
-        $crawler = $this->client->request('GET', '/admin/objects/member');
+        $crawler = $this->client->request('GET', '/admin/objects/member/label-search');
         self::assertCount(0, $crawler->filter('input[name="search[fields][]"][value="secret"]'));
         self::assertCount(0, $crawler->filter('select[name="label_field[field]"] option[value="secret"]'));
     }
@@ -293,11 +293,11 @@ final class AdminControllerTest extends WebTestCase
         $this->addField('author', 'text', ['name' => 'full_name', 'label' => 'Full name']);
         $this->addField('author', 'text', ['name' => 'city', 'label' => 'City']);
 
-        $crawler = $this->client->request('GET', '/admin/objects/author');
+        $crawler = $this->client->request('GET', '/admin/objects/author/views');
         $this->client->click($crawler->selectLink('Add a view')->link());
         self::assertSelectorTextContains('main form', '{full_name} {city}');
         $this->client->submitForm('Save', ['view[name]' => 'main', 'view[source]' => '<div class="grid">{city}<script>alert(1)</script></div>']);
-        self::assertResponseRedirects('/admin/objects/author#views', 303);
+        self::assertResponseRedirects('/admin/objects/author/views', 303);
         $this->client->followRedirect();
         self::assertSelectorTextContains('.md-flash--success', 'View "main" created.');
 
@@ -333,7 +333,7 @@ final class AdminControllerTest extends WebTestCase
 
         $definition = "columns:\n  - { field: city, label: Town }\n  - full_name";
         $this->client->submitForm('Save', ['view[name]' => 'list', 'view[kind]' => 'grid', 'view[source]' => $definition]);
-        self::assertResponseRedirects('/admin/objects/author#views', 303);
+        self::assertResponseRedirects('/admin/objects/author/views', 303);
         self::assertSame(['city', 'full_name'], array_map(static fn ($column): string => $column->key, $this->registry()->getObject('author')->view(ViewKind::Grid)->grid->columns ?? []));
 
         $crawler = $this->client->request('GET', '/admin/objects/author/views/grid/list');
@@ -350,7 +350,7 @@ final class AdminControllerTest extends WebTestCase
         $connection->executeStatement('ALTER TABLE data.c_author DROP COLUMN full_name');
         $connection->executeStatement('ALTER TABLE data.c_author ADD legacy TEXT');
 
-        $this->client->request('GET', '/admin/objects/author');
+        $this->client->request('GET', '/admin/objects/author/other');
         self::assertSelectorTextContains('.md-sql', 'ADD full_name');
         self::assertSelectorTextContains('main', 'Column "legacy" is not defined in the metadata: not dropped.');
 
@@ -369,29 +369,37 @@ final class AdminControllerTest extends WebTestCase
         self::assertSelectorTextContains('.md-page__header .md-page__actions a.gv-btn.md-btn-plain[href="/admin"]', 'Return to Objects');
     }
 
-    public function testTheObjectPageHasASidebarOfItsSections(): void
+    public function testTheObjectHasAPageForEachEntryOfItsSidebar(): void
     {
         $this->createObject('book', 'Book', 'Books');
 
-        $crawler = $this->client->request('GET', '/admin/objects/book');
+        // The object's address leads to its fields.
+        $this->client->request('GET', '/admin/objects/book');
+        self::assertResponseRedirects('/admin/objects/book/fields');
 
+        $crawler = $this->client->request('GET', '/admin/objects/book/fields');
         self::assertResponseIsSuccessful();
-        // The sidebar: each section of the page, how many fields and views it has (none yet).
+        // The sidebar: each page, how many fields and views there are (none yet), this one current.
         self::assertSame(
-            [['#fields', 'Fields 0'], ['#views', 'Views 0'], ['#label-search', 'Label & Search'], ['#other', 'Other']],
-            $crawler->filter('.md-side-nav[data-controller=scroll-spy] a[data-scroll-spy-target=link]')->each(static fn ($link): array => [$link->attr('href'), preg_replace('/\s+/', ' ', trim($link->text()))]),
+            [['/admin/objects/book/fields', 'Fields 0', 'page'], ['/admin/objects/book/views', 'Views 0', null], ['/admin/objects/book/label-search', 'Label & Search', null], ['/admin/objects/book/other', 'Other', null]],
+            $crawler->filter('.md-side-nav a')->each(static fn ($link): array => [$link->attr('href'), preg_replace('/\s+/', ' ', trim($link->text())), $link->attr('aria-current')]),
         );
-        foreach (['fields', 'views', 'label-search', 'other'] as $id) {
-            self::assertSelectorExists(\sprintf('section.md-object__section#%s', $id));
-        }
-        self::assertSelectorExists('#label-search form[name="labels"]');
-        self::assertSelectorExists('#other form[name="rename"]');
         // Next to the title: the way back, then the records, rightmost.
-        self::assertSame(['Return to Objects', 'Records'], $crawler->filter('.md-page__header .md-page__actions')->first()->filter('a')->each(static fn ($link): string => trim($link->text())));
+        self::assertSame(['Return to Objects', 'Show records'], $crawler->filter('.md-page__header .md-page__actions')->first()->filter('a')->each(static fn ($link): string => trim($link->text())));
+        // Each page holds its part only.
+        self::assertSelectorNotExists('form[name="labels"]');
+        foreach (['views' => 'a[href="/admin/objects/book/views/new"]', 'label-search' => 'form[name="labels"]', 'other' => 'form[name="rename"]'] as $page => $selector) {
+            $this->client->request('GET', '/admin/objects/book/'.$page);
+            self::assertResponseIsSuccessful();
+            self::assertSelectorExists($selector);
+            self::assertSelectorExists(\sprintf('.md-side-nav a[aria-current="page"][href="/admin/objects/book/%s"]', $page));
+        }
+        self::assertSelectorNotExists('.md-table');
 
-        // A change comes back to its section.
+        // A change comes back to its page.
+        $crawler = $this->client->request('GET', '/admin/objects/book/label-search');
         $this->client->submit($crawler->filter('form[name="labels"]')->form());
-        self::assertResponseRedirects('/admin/objects/book#label-search', 303);
+        self::assertResponseRedirects('/admin/objects/book/label-search', 303);
     }
 
     private function createObject(string $name, string $singular, string $plural): void

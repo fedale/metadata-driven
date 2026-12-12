@@ -755,6 +755,7 @@ admin:
     object:
         new: Nuovo oggetto
         back: Torna agli oggetti
+        show_records: Mostra i record
         sections: Sezioni dell'oggetto
         label_search: Etichetta e ricerca
         other: Altro

@@ -60,6 +60,13 @@ use Symfony\Contracts\Translation\TranslatorInterface;
 #[Route('/admin', name: 'admin_')]
 final class AdminController extends AbstractController
 {
+    /** An object's admin pages (templates/admin/object/), by name: their routes. */
+    private const array OBJECT_PAGES = [
+        'fields' => 'admin_object_show',
+        'views' => 'admin_object_views',
+        'label_search' => 'admin_object_label_search',
+        'other' => 'admin_object_other',
+    ];
     private const array TYPE_ORDER = ['text', 'number', 'date', 'time', 'boolean', 'select', 'tags', 'email', 'tel', 'url', 'color', 'country', 'language', 'currency', 'password', 'file', 'relation'];
     private const string GRID_VIEW_EXAMPLE = <<<'YAML'
         columns:
@@ -136,20 +143,62 @@ final class AdminController extends AbstractController
         return $this->render('admin/object_new.html.twig', ['form' => $form]);
     }
 
-    #[Route('/objects/{object}', name: 'object_show', methods: ['GET'])]
-    public function showObject(string $object): Response
+    /**
+     * The object's admin pages start with its fields; kept for the links made before they split.
+     */
+    #[Route('/objects/{object}', name: 'object', methods: ['GET'])]
+    public function object(string $object): Response
+    {
+        $this->denyUnlessAdministrator();
+
+        return $this->redirectToRoute('admin_object_show', ['object' => $this->objectOr404($object)->name]);
+    }
+
+    #[Route('/objects/{object}/fields', name: 'object_show', methods: ['GET'])]
+    public function objectFields(string $object): Response
     {
         $this->denyUnlessAdministrator();
         $definition = $this->objectOr404($object);
 
-        return $this->render('admin/object_show.html.twig', [
-            'object' => $definition,
+        return $this->objectPage($definition, 'fields', [
             'types' => $this->fieldTypes->all(),
             'incoming' => [...$this->metadata->incomingRelations($definition->name), ...$this->metadata->incomingManyToMany($definition->name)],
-            'plan' => $this->schema->plan($definition->name),
+            'archived_fields' => array_map(
+                fn (FieldDefinitionDto $field): array => ['field' => $field, 'restore_form' => $this->lifecycle->button('restore', $this->generateUrl('admin_field_restore', ['object' => $definition->name, 'field' => $field->name]))->createView()],
+                $definition->archivedFields,
+            ),
+        ]);
+    }
+
+    #[Route('/objects/{object}/views', name: 'object_views', methods: ['GET'])]
+    public function objectViews(string $object): Response
+    {
+        $this->denyUnlessAdministrator();
+
+        return $this->objectPage($this->objectOr404($object), 'views', []);
+    }
+
+    #[Route('/objects/{object}/label-search', name: 'object_label_search', methods: ['GET'])]
+    public function objectLabelSearch(string $object): Response
+    {
+        $this->denyUnlessAdministrator();
+        $definition = $this->objectOr404($object);
+
+        return $this->objectPage($definition, 'label_search', [
             'labels_form' => $this->labelsForm($definition)->createView(),
             'label_field_form' => $this->labelFieldForm($definition)->createView(),
             'search_form' => $this->searchForm($definition)->createView(),
+        ]);
+    }
+
+    #[Route('/objects/{object}/other', name: 'object_other', methods: ['GET'])]
+    public function objectOther(string $object): Response
+    {
+        $this->denyUnlessAdministrator();
+        $definition = $this->objectOr404($object);
+
+        return $this->objectPage($definition, 'other', [
+            'plan' => $this->schema->plan($definition->name),
             'unique_together' => array_map(
                 fn (array $set): array => [
                     'labels' => array_map(static fn (string $field): string => $definition->field($field)->label, $set),
@@ -161,10 +210,6 @@ final class AdminController extends AbstractController
             'sync_form' => $this->actionForm('sync', 'admin_object_sync', $definition)->createView(),
             'rename_form' => $this->lifecycle->rename($this->generateUrl('admin_object_rename', ['object' => $definition->name]), $definition->name, 'admin.object.rename_help')->createView(),
             'archive_form' => $this->lifecycle->button('archive', $this->generateUrl('admin_object_archive', ['object' => $definition->name]))->createView(),
-            'archived_fields' => array_map(
-                fn (FieldDefinitionDto $field): array => ['field' => $field, 'restore_form' => $this->lifecycle->button('restore', $this->generateUrl('admin_field_restore', ['object' => $definition->name, 'field' => $field->name]))->createView()],
-                $definition->archivedFields,
-            ),
         ]);
     }
 
@@ -181,7 +226,7 @@ final class AdminController extends AbstractController
             );
         }
 
-        return $this->backToObject($definition, 'label-search');
+        return $this->backToObject($definition, 'label_search');
     }
 
     #[Route('/objects/{object}/label-field', name: 'object_label_field', methods: ['POST'])]
@@ -198,7 +243,7 @@ final class AdminController extends AbstractController
             );
         }
 
-        return $this->backToObject($definition, 'label-search');
+        return $this->backToObject($definition, 'label_search');
     }
 
     #[Route('/objects/{object}/search', name: 'object_search', methods: ['POST'])]
@@ -221,7 +266,7 @@ final class AdminController extends AbstractController
             );
         }
 
-        return $this->backToObject($definition, 'label-search');
+        return $this->backToObject($definition, 'label_search');
     }
 
     #[Route('/objects/{object}/unique', name: 'object_unique', methods: ['POST'])]
@@ -917,10 +962,23 @@ final class AdminController extends AbstractController
     }
 
     /**
-     * @param 'fields'|'views'|'label-search'|'other' $section the page's section the change was made in
+     * One of the object's admin pages (templates/admin/object/), its sidebar marking it.
+     *
+     * @param 'fields'|'views'|'label_search'|'other' $page
+     * @param array<string, mixed>                    $parameters the page's own
      */
-    private function backToObject(ObjectDefinitionDto $object, string $section): Response
+    private function objectPage(ObjectDefinitionDto $object, string $page, array $parameters): Response
     {
-        return $this->redirectToRoute('admin_object_show', ['object' => $object->name, '_fragment' => $section], Response::HTTP_SEE_OTHER);
+        return $this->render(\sprintf('admin/object/%s.html.twig', $page), ['object' => $object, 'current' => $page] + $parameters);
+    }
+
+    /**
+     * Back to the object's admin page the change was made on.
+     *
+     * @param 'fields'|'views'|'label_search'|'other' $page
+     */
+    private function backToObject(ObjectDefinitionDto $object, string $page): Response
+    {
+        return $this->redirectToRoute(self::OBJECT_PAGES[$page], ['object' => $object->name], Response::HTTP_SEE_OTHER);
     }
 }
