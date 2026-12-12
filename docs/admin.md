@@ -5,6 +5,14 @@ Every change takes effect at once, in one transaction with the DDL it triggers, 
 console. It needs the `admin.metadata` permission (or `ROLE_SUPER_ADMIN`), see
 [Users and permissions](access.md).
 
+The admin's pages share a sidebar, each entry shown to whoever holds its permission: **Objects**
+(`/admin`, the first page), **Forms**, **Translations**, **Navigation**, **Packages**
+(`admin.metadata`), **Members** (`admin.members`), **Roles** (`admin.roles`), **Workflows**
+(`admin.workflows`), **History** (`admin.history`), **API** (`admin.api`); the page open is marked.
+Next to each page's title, its **Add …** button where it makes something: **Add object**, **Add
+form**, **Add package** and **Add workflow** open their page, **Add section**, **Add member**, **Add
+role** and **Add key** lead to the form at the bottom of the page. **Settings** stays in the top bar.
+
 ## Objects — `/admin`
 
 The list of objects, with their machine name, table and number of fields, and a link to their
@@ -191,14 +199,14 @@ own; a member's own choice, on their account page, comes first. See [Settings](s
 
 ## History — `/admin/history`
 
-For whoever holds `admin.history`, linked as **History** on the admin's index: every write of the
+For whoever holds `admin.history`, linked as **History** in the admin's sidebar: every write of the
 workspace's records, newest first, filtered by object, action, path, person and time, each line
 leading to its record's history. As far as your other permissions let you read the records: see
 [A record's history](history.md#the-workspaces-history).
 
 ## API keys — `/admin/api-keys`
 
-For whoever holds `admin.api`, linked as **API** on the admin's index: the keys that let systems outside
+For whoever holds `admin.api`, linked as **API** in the admin's sidebar: the keys that let systems outside
 the workspace call its [REST API](api.md). Each key acts as a role you may give, with the token
 shown once. Keys can expire and can be revoked. The members' [personal tokens](api.md#personal-tokens--accountapi-tokens)
 are listed there too, with their owner and access, and can be revoked. See

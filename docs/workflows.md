@@ -23,7 +23,7 @@ steps:
 
 ## The page
 
-`/admin/workflows`, linked from the top bar as **Workflows** and from the admin's index:
+`/admin/workflows`, linked from the top bar as **Workflows** and from the admin's sidebar:
 
 - **The list**: each workflow with its trigger, its active version, its last run and the runs that
   failed in the last day. The workflows of one event run **in the list's order**: ↑ and ↓ move

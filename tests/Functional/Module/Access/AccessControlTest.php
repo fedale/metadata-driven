@@ -159,9 +159,9 @@ final class AccessControlTest extends WebTestCase
             ['/', '/admin/members', '/admin/workflows', '/admin', '/admin/settings'],
             $crawler->filter('.md-topbar__nav a')->each(static fn ($link): string => (string) $link->attr('href')),
         );
-        // Roles, History and API are on the admin's index instead.
+        // Roles, History and API are in the admin's sidebar instead.
         foreach (['/admin/roles', '/admin/history', '/admin/api-keys'] as $url) {
-            self::assertSelectorExists(\sprintf('.md-page__actions a[href="%s"]', $url), $url);
+            self::assertSelectorExists(\sprintf('.md-side-nav a[href="%s"]', $url), $url);
         }
     }
 

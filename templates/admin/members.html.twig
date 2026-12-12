@@ -1,10 +1,11 @@
-{% extends 'base.html.twig' %}
+{% extends 'admin/_layout.html.twig' %}
 
 {% block title %}{{ 'admin.members.title'|trans }} · {{ 'admin.title'|trans }}{% endblock %}
 
 {% block body %}
     <div class="md-page__header">
         <h1>{{ 'admin.members.title'|trans }}</h1>
+        <a class="gv-btn gv-btn-primary" href="#add-member">{{ 'admin.add.member'|trans }}</a>
     </div>
     <p class="gv-muted">{{ 'admin.members.intro'|trans }}</p>
 
@@ -83,7 +84,7 @@
         </section>
     {% endif %}
 
-    <section class="md-admin__section">
+    <section class="md-admin__section md-anchor" id="add-member">
         <h2>{{ 'admin.members.add'|trans }}</h2>
         <p class="gv-muted">{{ 'admin.members.add_intro'|trans }}</p>
         {{ form_start(add_form, {attr: {class: 'md-form', novalidate: 'novalidate'}}) }}

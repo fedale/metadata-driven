@@ -18,7 +18,7 @@ A member may also call it with a **personal token**, acting as themselves: see
 
 ## API keys — `/admin/api-keys`
 
-The **API** button on the admin's index (`/admin`) opens the keys page. You need the `admin.api` permission to see it.
+**API**, in the admin's sidebar, opens the keys page. You need the `admin.api` permission to see it.
 Each row shows:
 
 - the key's name and the role it acts as;

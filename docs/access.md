@@ -402,7 +402,7 @@ definition: a restriction hides values, not the field's existence.
 ### The roles page — `/admin/roles`
 
 Whoever holds `admin.roles` (or the super admin role) defines the workspace's roles from the admin,
-linked from the admin's index as **Roles**: a new role (`ROLE_` and capitals, a description, its
+linked from the admin's sidebar as **Roles**: a new role (`ROLE_` and capitals, a description, its
 permissions, grouped by object: an object's [restricted fields](#restricting-a-field) under it,
 "Employees: Salary, read"), a role's permissions changed, a role deleted. Members get roles on
 [the members page](#the-members-page--adminmembers). Defining roles never gives more than you have:

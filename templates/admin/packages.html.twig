@@ -1,10 +1,12 @@
-{% extends 'base.html.twig' %}
+{% extends 'admin/_layout.html.twig' %}
 
 {% block title %}{{ 'admin.packages'|trans }} · {{ 'admin.title'|trans }}{% endblock %}
 
 {% block body %}
-    <p><a href="{{ path('admin_index') }}">&larr; {{ 'admin.objects'|trans }}</a></p>
-    <h1>{{ 'admin.packages'|trans }}</h1>
+    <div class="md-page__header">
+        <h1>{{ 'admin.packages'|trans }}</h1>
+        <a class="gv-btn gv-btn-primary" href="{{ path('admin_package_install') }}">{{ 'admin.add.package'|trans }}</a>
+    </div>
     <p class="gv-muted">{{ 'admin.package_admin.intro'|trans }}</p>
 
     <section class="md-admin__section" id="package-files">

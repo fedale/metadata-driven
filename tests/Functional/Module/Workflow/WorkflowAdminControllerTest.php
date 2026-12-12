@@ -71,7 +71,7 @@ final class WorkflowAdminControllerTest extends WebTestCase
         self::signInAsSuperAdmin($this->client);
         $crawler = $this->client->request('GET', '/admin');
         $this->client->click($crawler->selectLink('Workflows')->link());
-        $this->client->clickLink('New workflow');
+        $this->client->clickLink('Add workflow');
         $this->client->submitForm('Create the draft', ['workflow[name]' => 'Welcome', 'workflow[definition]' => "trigger: { on: created, object: dragon, when: after }\nsteps: [{ key: a, type: filter, when: { field: \$trigger.record.x, op: empty } }]"]);
         self::assertResponseRedirects();
         $edit = (string) $this->client->getResponse()->headers->get('Location');

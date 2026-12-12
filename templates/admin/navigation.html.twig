@@ -1,4 +1,4 @@
-{% extends 'base.html.twig' %}
+{% extends 'admin/_layout.html.twig' %}
 
 {% macro action(name, fields, label, csrf, class = 'gv-btn') %}
     <form method="post" action="{{ path('admin_navigation_change') }}" class="md-inline-form">
@@ -13,8 +13,10 @@
 
 {% block body %}
     {% import _self as nav %}
-    <p><a href="{{ path('admin_index') }}">&larr; {{ 'admin.title'|trans }}</a></p>
-    <h1>{{ 'admin.navigation.title'|trans }}</h1>
+    <div class="md-page__header">
+        <h1>{{ 'admin.navigation.title'|trans }}</h1>
+        <a class="gv-btn gv-btn-primary" href="#add-section">{{ 'admin.add.section'|trans }}</a>
+    </div>
     <p class="gv-muted">{{ 'admin.navigation.help'|trans }}</p>
 
     {% for section in sections %}
@@ -79,7 +81,7 @@
         </section>
     {% endfor %}
 
-    <section class="md-card" aria-labelledby="new-section">
+    <section class="md-card md-anchor" id="add-section" aria-labelledby="new-section">
         <h2 id="new-section">{{ 'admin.navigation.new_section'|trans }}</h2>
         <form method="post" action="{{ path('admin_navigation_change') }}" class="md-form">
             <input type="hidden" name="_token" value="{{ csrf_token(csrf) }}">

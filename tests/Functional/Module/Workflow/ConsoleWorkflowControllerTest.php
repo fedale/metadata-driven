@@ -38,7 +38,9 @@ final class ConsoleWorkflowControllerTest extends WebTestCase
 
         $this->client->request('GET', '/console/workflows');
         self::assertResponseIsSuccessful();
-        $this->client->clickLink('New workflow');
+        // The console's: no admin sidebar.
+        self::assertSelectorNotExists('.md-side-nav');
+        $this->client->clickLink('Add workflow');
         self::assertStringContainsString('workspace_created', (string) $this->client->getCrawler()->filter('textarea')->text());
         $this->client->submitForm('Create the draft', ['workflow[name]' => 'Clerks']);
         $this->client->followRedirect();
