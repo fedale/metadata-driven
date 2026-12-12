@@ -181,7 +181,7 @@ final class AdminController extends AbstractController
             );
         }
 
-        return $this->backToObject($definition);
+        return $this->backToObject($definition, 'label-search');
     }
 
     #[Route('/objects/{object}/label-field', name: 'object_label_field', methods: ['POST'])]
@@ -198,7 +198,7 @@ final class AdminController extends AbstractController
             );
         }
 
-        return $this->backToObject($definition);
+        return $this->backToObject($definition, 'label-search');
     }
 
     #[Route('/objects/{object}/search', name: 'object_search', methods: ['POST'])]
@@ -221,7 +221,7 @@ final class AdminController extends AbstractController
             );
         }
 
-        return $this->backToObject($definition);
+        return $this->backToObject($definition, 'label-search');
     }
 
     #[Route('/objects/{object}/unique', name: 'object_unique', methods: ['POST'])]
@@ -238,7 +238,7 @@ final class AdminController extends AbstractController
             );
         }
 
-        return $this->backToObject($definition);
+        return $this->backToObject($definition, 'other');
     }
 
     #[Route('/objects/{object}/unique/{fields}/remove', name: 'object_unique_remove', requirements: ['fields' => '[a-z0-9_]+(,[a-z0-9_]+)+'], methods: ['POST'])]
@@ -254,7 +254,7 @@ final class AdminController extends AbstractController
             );
         }
 
-        return $this->backToObject($definition);
+        return $this->backToObject($definition, 'other');
     }
 
     /**
@@ -274,7 +274,7 @@ final class AdminController extends AbstractController
                 : $this->translator->trans('admin.object.table_synced', ['%count%' => \count($plan->statements)]));
         }
 
-        return $this->backToObject($definition);
+        return $this->backToObject($definition, 'other');
     }
 
     #[Route('/objects/{object}/fields/new', name: 'field_type', methods: ['GET'])]
@@ -324,7 +324,7 @@ final class AdminController extends AbstractController
             if ($done) {
                 $this->addFlash('success', $this->translator->trans('admin.field.created', ['%name%' => $name]));
 
-                return $this->backToObject($definition);
+                return $this->backToObject($definition, 'fields');
             }
         }
 
@@ -347,7 +347,7 @@ final class AdminController extends AbstractController
             if ($this->apply($form, fn () => $this->manager->relabelField($definition->name, $field, $this->text($form, 'label')))) {
                 $this->addFlash('success', $this->translator->trans('admin.field.saved'));
 
-                return $this->backToObject($definition);
+                return $this->backToObject($definition, 'fields');
             }
         }
 
@@ -484,7 +484,7 @@ final class AdminController extends AbstractController
             if ($kind instanceof ViewKind && $this->saveView($form, $definition, $kind, $name)) {
                 $this->addFlash('success', $this->translator->trans('admin.view.created', ['%name%' => $name]));
 
-                return $this->backToObject($definition);
+                return $this->backToObject($definition, 'views');
             }
         }
 
@@ -502,7 +502,7 @@ final class AdminController extends AbstractController
         if ($form->isSubmitted() && $form->isValid() && $this->saveView($form, $definition, $kind, $view)) {
             $this->addFlash('success', $this->translator->trans('admin.view.saved'));
 
-            return $this->backToObject($definition);
+            return $this->backToObject($definition, 'views');
         }
 
         return $this->render('admin/view_edit.html.twig', [
@@ -523,7 +523,7 @@ final class AdminController extends AbstractController
             $this->applyAndFlash(fn () => $this->manager->deleteView($definition->name, $kind, $view), $this->translator->trans('admin.view.deleted', ['%name%' => $view]));
         }
 
-        return $this->backToObject($definition);
+        return $this->backToObject($definition, 'views');
     }
 
     /**
@@ -916,8 +916,11 @@ final class AdminController extends AbstractController
         }
     }
 
-    private function backToObject(ObjectDefinitionDto $object): Response
+    /**
+     * @param 'fields'|'views'|'label-search'|'other' $section the page's section the change was made in
+     */
+    private function backToObject(ObjectDefinitionDto $object, string $section): Response
     {
-        return $this->redirectToRoute('admin_object_show', ['object' => $object->name], Response::HTTP_SEE_OTHER);
+        return $this->redirectToRoute('admin_object_show', ['object' => $object->name, '_fragment' => $section], Response::HTTP_SEE_OTHER);
     }
 }

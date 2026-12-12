@@ -45,6 +45,26 @@ final class RecordControllerTest extends WebTestCase
         self::assertSelectorTextContains('.md-tile__label', 'Pets');
     }
 
+    public function testWithoutRecordsAMessageStandsInPlaceOfTheGrid(): void
+    {
+        $this->client->request('GET', '/o/pet');
+
+        self::assertResponseIsSuccessful();
+        self::assertSelectorTextSame('h1', 'Pets');
+        self::assertSelectorTextContains('.md-empty', 'There are no pets yet.');
+        // No grid, no count of results, no pager.
+        self::assertSelectorNotExists('table[data-gv]');
+        self::assertSelectorNotExists('main nav.pagination, main .gv-pagination');
+        self::assertSelectorTextNotContains('main', 'results');
+        self::assertSelectorExists('.md-page__actions a[href="/o/pet/new"]');
+
+        // An object without fields: the way to add the first one.
+        self::getContainer()->get(MetadataManagerInterface::class)->createObject('note', 'Note', 'Notes');
+        $this->client->request('GET', '/o/note');
+        self::assertSelectorTextContains('.md-empty', 'There are no notes yet, and no fields to describe them');
+        self::assertSelectorExists('.md-empty a[href="/admin/objects/note/fields/new"]');
+    }
+
     public function testFormIsBuiltFromMetadata(): void
     {
         $crawler = $this->client->request('GET', '/o/pet/new');

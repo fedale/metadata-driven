@@ -341,6 +341,10 @@ home:
         view: A saved grid view
         form: Fill it in
 record:
+    empty:
+        no_fields: 'There are no %objects% yet, and no fields to describe them: add the first field to start.'
+        no_records: 'There are no %objects% yet.'
+        create_hint: 'Create the first %object%, or import them from a CSV file, with the buttons above.'
     new: 'New %object%'
     new_title: 'New %object%'
     edit_title: 'Edit %object%'
@@ -754,6 +758,10 @@ admin:
         archived_help: 'Out of the application; their tables and records are kept, and their names stay taken. Restore one here; <code>metadata:purge</code> deletes one for good.'
     object:
         new: New object
+        back: Return to Objects
+        sections: Sections of the object
+        label_search: Label & Search
+        other: Other
         name_help: 'Lowercase letters, digits and single underscores, starting with a letter. The table is data.c_<name>.'
         singular_label: Singular label
         plural_label: Plural label

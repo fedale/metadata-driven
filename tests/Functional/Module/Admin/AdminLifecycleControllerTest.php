@@ -33,7 +33,7 @@ final class AdminLifecycleControllerTest extends WebTestCase
     {
         $crawler = $this->client->request('GET', '/admin/objects/profile');
         $this->client->submit($crawler->filter('form[name="rename"]')->form(['rename[name]' => 'person']));
-        self::assertResponseRedirects('/admin/objects/person', 303);
+        self::assertResponseRedirects('/admin/objects/person#other', 303);
         $this->client->followRedirect();
         self::assertSelectorTextContains('.md-flash--success', 'Object "profile" is now "person", with its table. Rewritten to name the new one: form "registration"');
         self::assertSelectorTextContains('h1', 'person');
@@ -60,7 +60,7 @@ final class AdminLifecycleControllerTest extends WebTestCase
 
         $crawler = $this->client->request('GET', '/admin/objects/profile/fields/birthdate');
         $this->client->submit($crawler->filter('form[name="archive"]')->form());
-        self::assertResponseRedirects('/admin/objects/profile', 303);
+        self::assertResponseRedirects('/admin/objects/profile#fields', 303);
         $crawler = $this->client->followRedirect();
         self::assertSelectorTextContains('.md-archived', 'birthdate');
         $this->client->request('GET', '/admin/objects/profile/fields/birthdate');

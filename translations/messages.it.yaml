@@ -340,6 +340,10 @@ home:
         view: Una vista salvata della griglia
         form: Compilalo
 record:
+    empty:
+        no_fields: 'Non ci sono ancora %objects%, né campi per descriverli: aggiungi il primo campo per cominciare.'
+        no_records: 'Non ci sono ancora %objects%.'
+        create_hint: 'Crea il primo record di tipo %object%, oppure importali da un file CSV, con i pulsanti in alto.'
     new: 'Nuovo: %object%'
     new_title: 'Nuovo: %object%'
     edit_title: 'Modifica: %object%'
@@ -750,6 +754,10 @@ admin:
         archived_help: 'Fuori dall''applicazione; tabelle e record restano, e i loro nomi restano occupati. Ripristinane uno da qui; <code>metadata:purge</code> lo elimina per sempre.'
     object:
         new: Nuovo oggetto
+        back: Torna agli oggetti
+        sections: Sezioni dell'oggetto
+        label_search: Etichetta e ricerca
+        other: Altro
         name_help: 'Lettere minuscole, cifre e trattini bassi singoli, a partire da una lettera. La tabella è data.c_<nome>.'
         singular_label: Etichetta al singolare
         plural_label: Etichetta al plurale
