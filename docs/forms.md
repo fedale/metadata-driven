@@ -258,8 +258,9 @@ Unknown keys are refused too, so a typo does not go unnoticed.
 | Open an existing one | `read` |
 | Save an existing one | `create`, `update` and `delete` (rows are added and removed) |
 
-Without the save permissions an existing form opens read-only. The home page lists the forms
-the user may fill in.
+Without the save permissions an existing form opens read-only. The **Forms** page of Records
+(`/forms`, see [the home page](getting-started.md#the-home-page)) lists the forms the user may
+fill in.
 
 ## Admin UI and console
 

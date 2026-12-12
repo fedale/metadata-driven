@@ -89,8 +89,8 @@ views of an object and forms, in an order you choose:
 
 An item points at its object, view or form by id: a rename keeps it in place, a deletion takes it
 out. A section's label is translated like the other labels, under `navigation.<name>` on the
-**Metadata** tab of the translations. Without sections the home page lists every object, as
-before. See [the home page](getting-started.md#the-home-page).
+**Metadata** tab of the translations. Without sections the home page lists every object, and **Forms**
+every form, as before. See [the home page](getting-started.md#the-home-page).
 
 A package can bring sections of its own, and hide its objects: they're yours to change like the
 others, and an upgrade keeps what you did with them where it can (see

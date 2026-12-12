@@ -21,7 +21,7 @@ use Symfony\Component\Console\Style\SymfonyStyle;
  * note, one of its files from a path, or its layout (the pages' width, the header's height). The
  * counterpart of /admin/settings, "Branding" and "Layout".
  */
-#[AsCommand(name: 'branding:set', description: 'Set the colour, the note, a file (logo, foreground, background, favicon) or the layout (layout_width, header_height) of the workspace\'s branding')]
+#[AsCommand(name: 'branding:set', description: 'Set the colour, the note, a file (logo, foreground, background, favicon) or the layout (layout_width, header_height, search_threshold) of the workspace\'s branding')]
 #[SystemCommand]
 final class SetBrandingConsoleCommand
 {
@@ -31,8 +31,8 @@ final class SetBrandingConsoleCommand
 
     public function __invoke(
         SymfonyStyle $io,
-        #[Argument('What to set: color, note, logo, foreground, background, favicon, layout_width or header_height')] string $part,
-        #[Argument('A colour (#6644ff), the note\'s Markdown, the path of the file, a width (narrow, standard, wide, full) or a height (compact, standard, tall)')] string $value,
+        #[Argument('What to set: color, note, logo, foreground, background, favicon, layout_width, header_height or search_threshold')] string $part,
+        #[Argument('A colour (#6644ff), the note\'s Markdown, the path of the file, a width (narrow, standard, wide, full), a height (compact, standard, tall) or a number (search_threshold, 0 to 1000)')] string $value,
     ): int {
         try {
             $file = BrandingFile::tryFrom($part);
@@ -48,7 +48,10 @@ final class SetBrandingConsoleCommand
                     $this->branding->current()->layoutWidth,
                     HeaderHeight::tryFrom($value) ?? throw new \InvalidArgumentException(\sprintf('Unknown height "%s": compact, standard or tall.', $value)),
                 ),
-                default => throw new \InvalidArgumentException(\sprintf('Unknown part "%s": color, note, logo, foreground, background, favicon, layout_width or header_height.', $part)),
+                'search_threshold' === $part => $this->branding->changeSearchThreshold(
+                    ctype_digit($value) ? (int) $value : throw new \InvalidArgumentException(\sprintf('"%s" is not a number of 0 or more.', $value)),
+                ),
+                default => throw new \InvalidArgumentException(\sprintf('Unknown part "%s": color, note, logo, foreground, background, favicon, layout_width, header_height or search_threshold.', $part)),
             };
         } catch (InvalidBranding|\InvalidArgumentException $e) {
             $io->error($e->getMessage());

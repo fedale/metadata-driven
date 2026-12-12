@@ -42,7 +42,7 @@ final class RecordControllerTest extends WebTestCase
         $this->client->request('GET', '/');
 
         self::assertResponseIsSuccessful();
-        self::assertSelectorTextContains('.md-link-list a', 'Pets');
+        self::assertSelectorTextContains('.md-tile__label', 'Pets');
     }
 
     public function testFormIsBuiltFromMetadata(): void

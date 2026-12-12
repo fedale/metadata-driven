@@ -10,11 +10,16 @@ use App\Module\Preference\Contract\LayoutWidth;
 
 /**
  * A workspace's branding: its colour, its files (the name each is stored under, <hash>.<ext>), its
- * public note (Markdown) and its layout (the pages' width, the header's height). Everything null:
- * none, the application's own look.
+ * public note (Markdown) and its layout (the pages' width, the header's height, from how many
+ * objects or forms the Records pages show a search box). Everything null: none, the application's
+ * own look.
  */
 final readonly class Branding
 {
+    /** From how many objects (or forms) a Records page shows its search box, when none is chosen. */
+    public const int DEFAULT_SEARCH_THRESHOLD = 20;
+    public const int MAX_SEARCH_THRESHOLD = 1000;
+
     /**
      * @param array<string, string> $files a BrandingFile's value => its stored name
      */
@@ -27,7 +32,18 @@ final readonly class Branding
         public ?LayoutWidth $layoutWidth = null,
         /** Null: the standard height. */
         public ?HeaderHeight $headerHeight = null,
+        /** Null: DEFAULT_SEARCH_THRESHOLD. */
+        public ?int $searchThreshold = null,
     ) {
+    }
+
+    /**
+     * A Records page shows its search box when it lists more objects (or forms) than this; 0:
+     * always.
+     */
+    public function searchThreshold(): int
+    {
+        return $this->searchThreshold ?? self::DEFAULT_SEARCH_THRESHOLD;
     }
 
     public function file(BrandingFile $kind): ?string
@@ -38,7 +54,7 @@ final readonly class Branding
     public function isEmpty(): bool
     {
         return null === $this->color && [] === $this->files && null === $this->note
-            && null === $this->layoutWidth && null === $this->headerHeight;
+            && null === $this->layoutWidth && null === $this->headerHeight && null === $this->searchThreshold;
     }
 
     /**

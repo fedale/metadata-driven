@@ -92,12 +92,25 @@ The home page lists the objects; each object has its grid at `/o/<object>`.
 
 ### The home page
 
-**Records**, in the top bar, leads to the home page: the workspace's sections first, in their
-order, each listing the objects, grid views and forms an admin put there (see
-[Navigation](admin.md#navigation--adminnavigation)); then **Other**, the objects in no section
-and not hidden; then **Forms**, the forms in no section. Each user sees only what they may open:
-an object whose records they may read, a form whose objects they may create. A section with
-nothing to show them is left out; an archived object too, until it's restored.
+**Records**, in the top bar, leads to the home page. Its sidebar has two entries, each with how
+many links it holds:
+
+- **Objects** (`/`, the home page): the objects and the grid views of the workspace's sections,
+  in their order (see [Navigation](admin.md#navigation--adminnavigation)); then **Other**, the
+  objects in no section and not hidden.
+- **Forms** (`/forms`): the forms of the sections, in their order; then **Other**, the forms in
+  no section.
+
+Each link is a tile: an icon for its kind (object, grid view, form), its label and what it opens;
+an object's tile shows on the right how many records it holds (the deleted ones left out).
+Each user sees only what they may open: an object whose records they may read, a form whose
+objects they may create. A section with nothing of that kind to show them is left out of the
+page; an archived object too, until it's restored. Next to the title, **Add object** (on Objects)
+and **Add form** (on Forms) open the admin's page to create one, for whoever holds
+`admin.metadata`. When the page lists more than 20 (the workspace's
+[Layout](settings.md#layout) changes the number), a search box under the title keeps only the
+tiles whose label holds every word typed, ignoring case and accents. On its right, the lens gives
+way to **×** once something is typed: it empties the box, as **Esc** does.
 
 ## Working on the bundles
 

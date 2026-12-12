@@ -65,9 +65,9 @@ final class AdminFormControllerTest extends WebTestCase
         self::assertTrue($this->registry()->hasForm('registration'));
     }
 
-    public function testTheHomePageOffersTheForms(): void
+    public function testTheFormsPageOfRecordsOffersTheForms(): void
     {
-        $this->client->request('GET', '/');
+        $this->client->request('GET', '/forms');
         self::assertSelectorTextContains('main', 'User registration');
     }
 

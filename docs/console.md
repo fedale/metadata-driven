@@ -1164,15 +1164,17 @@ The branding of the command's workspace (`--workspace`, else the default one; se
 or a file, `logo`, `foreground`, `background` or `favicon`, whose `value` is the path of the file:
 checked and stored as from the settings page (an SVG sanitized, a picture resized to WebP). The
 [layout](settings.md#layout) too: `layout_width` (`narrow`, `standard`, `wide`, `full`) and
-`header_height` (`compact`, `standard`, `tall`). A refused value or file stops the command;
-nothing is saved then. `branding:clear` removes the part, and the file it held (for the layout,
-the standard value comes back).
+`header_height` (`compact`, `standard`, `tall`), and `search_threshold` (a number, 0 to 1000: from
+how many objects or forms the Records pages show a search box). A refused value or file stops the
+command; nothing is saved then. `branding:clear` removes the part, and the file it held (for the
+layout, the standard value comes back; for `search_threshold`, 20).
 
 ```bash
 symfony console branding:set color '#6644ff' --workspace=acme
 symfony console branding:set favicon public/acme.ico --workspace=acme
 symfony console branding:clear note --workspace=acme
 symfony console branding:set layout_width full --workspace=acme
+symfony console branding:set search_threshold 10 --workspace=acme
 ```
 
 ## `setting:list`, `setting:set`, `setting:delete`

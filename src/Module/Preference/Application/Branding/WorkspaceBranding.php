@@ -52,6 +52,7 @@ final class WorkspaceBranding implements BrandingInterface
             \is_string($values['note'] ?? null) && '' !== trim($values['note']) ? $values['note'] : null,
             \is_string($values['layout_width'] ?? null) ? LayoutWidth::tryFrom($values['layout_width']) : null,
             \is_string($values['header_height'] ?? null) ? HeaderHeight::tryFrom($values['header_height']) : null,
+            \is_int($values['search_threshold'] ?? null) ? $values['search_threshold'] : null,
         );
     }
 
@@ -65,6 +66,15 @@ final class WorkspaceBranding implements BrandingInterface
             'layout_width' => LayoutWidth::Standard === $width ? null : $width?->value,
             'header_height' => HeaderHeight::Standard === $height ? null : $height?->value,
         ]);
+    }
+
+    /**
+     * From how many objects (or forms) the Records pages show a search box; the default, or null,
+     * is kept as none.
+     */
+    public function changeSearchThreshold(?int $threshold): void
+    {
+        $this->save(['search_threshold' => Branding::DEFAULT_SEARCH_THRESHOLD === $threshold ? null : $threshold]);
     }
 
     /**
@@ -120,7 +130,7 @@ final class WorkspaceBranding implements BrandingInterface
     }
 
     /**
-     * @param array<string, string|null> $values
+     * @param array<string, string|int|null> $values
      */
     private function save(array $values): void
     {

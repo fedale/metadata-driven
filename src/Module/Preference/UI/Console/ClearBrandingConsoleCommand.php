@@ -16,7 +16,7 @@ use Symfony\Component\Console\Style\SymfonyStyle;
 /**
  * Removes a part of the branding of the workspace (--workspace, else the default one): the
  * application's own look comes back for it (for the layout_width and the header_height, the
- * standard ones).
+ * standard ones; for the search_threshold, the default).
  */
 #[AsCommand(name: 'branding:clear', description: 'Remove the colour, the note, a file or a layout setting of the workspace\'s branding')]
 #[SystemCommand]
@@ -28,7 +28,7 @@ final class ClearBrandingConsoleCommand
 
     public function __invoke(
         SymfonyStyle $io,
-        #[Argument('What to remove: color, note, logo, foreground, background, favicon, layout_width or header_height')] string $part,
+        #[Argument('What to remove: color, note, logo, foreground, background, favicon, layout_width, header_height or search_threshold')] string $part,
     ): int {
         try {
             $file = BrandingFile::tryFrom($part);
@@ -38,7 +38,8 @@ final class ClearBrandingConsoleCommand
                 null !== $file => $this->branding->removeFile($file),
                 'layout_width' === $part => $this->branding->changeLayout(null, $this->branding->current()->headerHeight),
                 'header_height' === $part => $this->branding->changeLayout($this->branding->current()->layoutWidth, null),
-                default => throw new \InvalidArgumentException(\sprintf('Unknown part "%s": color, note, logo, foreground, background, favicon, layout_width or header_height.', $part)),
+                'search_threshold' === $part => $this->branding->changeSearchThreshold(null),
+                default => throw new \InvalidArgumentException(\sprintf('Unknown part "%s": color, note, logo, foreground, background, favicon, layout_width, header_height or search_threshold.', $part)),
             };
         } catch (InvalidBranding|\InvalidArgumentException $e) {
             $io->error($e->getMessage());

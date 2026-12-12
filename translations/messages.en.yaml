@@ -322,9 +322,24 @@ login:
 home:
     title: Objects
     forms: Forms
+    add_object: Add object
+    add_form: Add form
+    record_count: '{0} No records|{1} One record|]1,Inf[ %count% records'
+    records: records
+    search:
+        objects: Search the objects
+        forms: Search the forms
+        none: 'Nothing matches.'
+        reset: Clear the search
     other: Other
     empty: 'There is nothing you can open yet: ask an administrator for access.'
     empty_admin: 'No objects yet. <a href="%url%">Create the first one</a>.'
+    forms_empty: 'There is no form you can fill in yet.'
+    forms_empty_admin: 'No forms yet. <a href="%url%">Create the first one</a>.'
+    hint:
+        object: Browse the records
+        view: A saved grid view
+        form: Fill it in
 record:
     new: 'New %object%'
     new_title: 'New %object%'
@@ -1314,6 +1329,8 @@ layout:
         compact: 'Compact · %pixels% px'
         standard: 'Standard · %pixels% px'
         tall: 'Tall · %pixels% px'
+    search_threshold: Search box from
+    search_threshold_help: 'The Records pages (objects, forms) show a box to search them when they list more than this many: %default% when empty, 0 always.'
     save: Save layout
     saved: 'Layout saved.'
 

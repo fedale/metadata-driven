@@ -76,7 +76,7 @@ final class AccessControlTest extends WebTestCase
 
         // Read: the grid, the record, the lookups and the export.
         $this->client->request('GET', '/');
-        self::assertSame(['Pets'], $this->client->getCrawler()->filter('.md-link-list a')->each(static fn ($link): string => $link->text()));
+        self::assertSame(['Pets'], $this->client->getCrawler()->filter('.md-tile__label')->each(static fn ($link): string => $link->text()));
         $this->client->request('GET', '/o/pet');
         self::assertResponseIsSuccessful();
         self::assertSelectorNotExists('a[href="/o/pet/new"]');

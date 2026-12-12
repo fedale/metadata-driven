@@ -321,9 +321,24 @@ login:
 home:
     title: Oggetti
     forms: Moduli
+    add_object: Aggiungi oggetto
+    add_form: Aggiungi modulo
+    record_count: '{0} Nessun record|{1} Un record|]1,Inf[ %count% record'
+    records: record
+    search:
+        objects: Cerca tra gli oggetti
+        forms: Cerca tra i moduli
+        none: 'Nessun risultato.'
+        reset: Cancella la ricerca
     other: Altro
     empty: 'Non c''è ancora niente che tu possa aprire: chiedi l''accesso a un amministratore.'
     empty_admin: 'Ancora nessun oggetto. <a href="%url%">Crea il primo</a>.'
+    forms_empty: 'Non c''è ancora nessun modulo che tu possa compilare.'
+    forms_empty_admin: 'Ancora nessun modulo. <a href="%url%">Crea il primo</a>.'
+    hint:
+        object: Sfoglia i record
+        view: Una vista salvata della griglia
+        form: Compilalo
 record:
     new: 'Nuovo: %object%'
     new_title: 'Nuovo: %object%'
@@ -1308,6 +1323,8 @@ layout:
         compact: 'Compatta · %pixels% px'
         standard: 'Standard · %pixels% px'
         tall: 'Alta · %pixels% px'
+    search_threshold: Casella di ricerca da
+    search_threshold_help: 'Le pagine dei Dati (oggetti, moduli) mostrano una casella per cercarli quando ne elencano più di questi: %default% se vuoto, 0 sempre.'
     save: Salva il layout
     saved: 'Layout salvato.'
 
