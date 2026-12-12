@@ -759,6 +759,7 @@ admin:
     object:
         new: New object
         back: Return to Objects
+        show_records: Show records
         sections: Sections of the object
         label_search: Label & Search
         other: Other

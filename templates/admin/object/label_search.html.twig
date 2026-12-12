@@ -1,0 +1,33 @@
+{% extends 'admin/object/_layout.html.twig' %}
+
+{# An object's labels, the field that names its records, its search. #}
+
+{% block section %}
+    <h2 id="object-page-title">{{ 'admin.object.label_search'|trans }}</h2>
+    <div class="md-admin__columns">
+        <section class="md-admin__section">
+            <h3>{{ 'admin.object.labels'|trans }}</h3>
+            {{ form_start(labels_form, {attr: {class: 'md-form', novalidate: 'novalidate'}}) }}
+                {{ form_rest(labels_form) }}
+                <button type="submit" class="gv-btn gv-btn-primary">{{ 'admin.object.save_labels'|trans }}</button>
+            {{ form_end(labels_form) }}
+        </section>
+
+        <section class="md-admin__section">
+            <h3>{{ 'admin.object.record_label'|trans }}</h3>
+            <p class="gv-muted">{{ 'admin.object.record_label_help'|trans }}</p>
+            {{ form_start(label_field_form, {attr: {class: 'md-form'}}) }}
+                {{ form_rest(label_field_form) }}
+                <button type="submit" class="gv-btn gv-btn-primary">{{ 'admin.object.save_record_label'|trans }}</button>
+            {{ form_end(label_field_form) }}
+        </section>
+    </div>
+
+    <section class="md-admin__section">
+        <h3>{{ 'admin.object.search'|trans }}</h3>
+        {{ form_start(search_form, {attr: {class: 'md-form'}}) }}
+            {{ form_rest(search_form) }}
+            <button type="submit" class="gv-btn gv-btn-primary">{{ 'admin.object.save_search'|trans }}</button>
+        {{ form_end(search_form) }}
+    </section>
+{% endblock %}

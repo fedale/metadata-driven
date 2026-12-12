@@ -892,10 +892,9 @@ a:hover { color: var(--gv-color-link-hover); }
 .md-archived { list-style: none; margin: 0; padding: 0; }
 .md-archived li { display: flex; align-items: center; justify-content: space-between; gap: 1rem; padding: .4rem 0; border-bottom: 1px solid var(--gv-color-border); }
 .md-admin__columns { display: grid; grid-template-columns: repeat(auto-fit, minmax(18rem, 1fr)); gap: 0 2rem; }
-/* An object's admin page: its four sections (the sidebar's entries), each after a line; in a
-   section, its parts headed by an h3, closer together. */
-.md-object__section { scroll-margin-top: 1.5rem; }
-.md-object__section + .md-object__section { margin-top: 2.5rem; padding-top: 2rem; border-top: 1px solid var(--gv-color-border); }
+/* An object's admin pages: the page's own section under the title; its parts headed by an h3,
+   closer together. */
+.md-object__section { margin-top: 1rem; }
 .md-object__section > h2, .md-object__section > .md-page__header h2 { margin: 0 0 1rem; font-size: 1.25rem; font-weight: 600; }
 .md-object__section > .md-page__header { margin-bottom: 1rem; }
 .md-object__section > .md-page__header h2 { margin-bottom: 0; }

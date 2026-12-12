@@ -354,6 +354,14 @@ Things that are not obvious from a single file, and that are easy to break.
   record (`RecordGridSourceInterface::count()` unfiltered is 0) shows `.md-empty` in place of the
   grid, with an `h1` (the grid's title goes with it): the gridview only has a row-level
   `emptyText`. The other pages keep their "← …" link above the title.
+- **Object admin pages, one per entry** (merged 2026-12-12): the sidebar's sections became pages of their own, `/admin/objects/<object>/fields`
+  (`admin_object_show`, so the links to the object land there), `/views`, `/label-search`,
+  `/other`; `/admin/objects/<object>` (`admin_object`) redirects to the fields. One template per
+  page under `templates/admin/object/`, on `_layout.html.twig` (the header with **Return to
+  Objects** and **Show records**, the sidebar); each action renders only what its page shows
+  (`AdminController::objectPage()`), and a change comes back to its page (`backToObject($object,
+  $page)`, `OBJECT_PAGES`). The scroll-spy controller keeps the configurable current class, unused
+  here now.
 - **`public/assets` in a dev checkout**: when it holds a compiled asset map
   (`asset-map:compile`, git-ignored), AssetMapper serves those files even in dev, so a change to
   `assets/` does not show (seen on 2026-12-12 with the new layout). Delete the folder, or

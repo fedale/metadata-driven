@@ -31,9 +31,9 @@ final class AdminLifecycleControllerTest extends WebTestCase
 
     public function testRenamesAnObjectAndAField(): void
     {
-        $crawler = $this->client->request('GET', '/admin/objects/profile');
+        $crawler = $this->client->request('GET', '/admin/objects/profile/other');
         $this->client->submit($crawler->filter('form[name="rename"]')->form(['rename[name]' => 'person']));
-        self::assertResponseRedirects('/admin/objects/person#other', 303);
+        self::assertResponseRedirects('/admin/objects/person/other', 303);
         $this->client->followRedirect();
         self::assertSelectorTextContains('.md-flash--success', 'Object "profile" is now "person", with its table. Rewritten to name the new one: form "registration"');
         self::assertSelectorTextContains('h1', 'person');
@@ -60,7 +60,7 @@ final class AdminLifecycleControllerTest extends WebTestCase
 
         $crawler = $this->client->request('GET', '/admin/objects/profile/fields/birthdate');
         $this->client->submit($crawler->filter('form[name="archive"]')->form());
-        self::assertResponseRedirects('/admin/objects/profile#fields', 303);
+        self::assertResponseRedirects('/admin/objects/profile/fields', 303);
         $crawler = $this->client->followRedirect();
         self::assertSelectorTextContains('.md-archived', 'birthdate');
         $this->client->request('GET', '/admin/objects/profile/fields/birthdate');
@@ -73,7 +73,7 @@ final class AdminLifecycleControllerTest extends WebTestCase
 
         // An object nothing uses: archived, listed apart, restored.
         self::getContainer()->get(MetadataManagerInterface::class)->createObject('note', 'Note', 'Notes');
-        $crawler = $this->client->request('GET', '/admin/objects/note');
+        $crawler = $this->client->request('GET', '/admin/objects/note/other');
         $this->client->submit($crawler->filter('form[name="archive"]')->form());
         self::assertResponseRedirects('/admin', 303);
         $crawler = $this->client->followRedirect();
@@ -82,7 +82,7 @@ final class AdminLifecycleControllerTest extends WebTestCase
         self::assertResponseStatusCodeSame(404);
 
         $this->client->submit($crawler->filter('form[name="restore"]')->form());
-        self::assertResponseRedirects('/admin/objects/note', 303);
+        self::assertResponseRedirects('/admin/objects/note/fields', 303);
         $this->client->request('GET', '/o/note');
         self::assertResponseIsSuccessful();
     }

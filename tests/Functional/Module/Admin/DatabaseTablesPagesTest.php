@@ -113,7 +113,7 @@ final class DatabaseTablesPagesTest extends WebTestCase
 
         $crawler = $this->client->getCrawler();
         $this->client->submit($crawler->selectButton('Adopt')->form(['adopt[t0][name]' => 'project', 'adopt[t0][labelPlural]' => 'Projects', 'adopt[t0][columns][c0][label]' => 'Project title']));
-        self::assertResponseRedirects('/admin/objects/project', 303);
+        self::assertResponseRedirects('/admin/objects/project/fields', 303);
         $this->client->followRedirect();
         self::assertSelectorTextContains('.md-flash--success', 'Table "project" is the object "project" now.');
         $object = self::getContainer()->get(MetadataRegistryInterface::class)->getObject('project');

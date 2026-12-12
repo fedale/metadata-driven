@@ -19,15 +19,15 @@ database](database-tables.md)); with none, the section says where to load them. 
 can become an object has **Make it an object…**: the field each column becomes, tried first, then
 adopted (see [Adopting a table](database-tables.md#adopting-a-table)). Then the **Archived** objects, each with **Restore** (see [Renaming and archiving](lifecycle.md)).
 
-## An object — `/admin/objects/<object>`
+## An object — `/admin/objects/<object>/…`
 
-Next to the title, **Return to Objects** (back to `/admin`) and **Records** (its grid). The
-sidebar lists the page's four sections, **Fields** and **Views** with how many there are, the one
-being read marked as the page scrolls; a change made in a section comes back to it
-(`#fields`, `#views`, `#label-search`, `#other`). **New object** (`/admin/objects/new`) has
-**Return to Objects** next to its title too.
+An object has four pages, one per entry of their sidebar (**Fields** and **Views** with how many
+there are, the current one marked): `/admin/objects/<object>/fields`, `/views`, `/label-search` and
+`/other`; `/admin/objects/<object>` leads to the fields. Next to the title, **Return to Objects**
+(back to `/admin`) and **Show records** (its grid). A change made on a page comes back to it.
+**New object** (`/admin/objects/new`) has **Return to Objects** next to its title too.
 
-| Section | Part | What it does | Console equivalent |
+| Page | Part | What it does | Console equivalent |
 |---|---|---|---|
 | Fields | Fields | Every field with its column, type, rules and settings; **Add a field**, **Edit** (label, settings, condition, restriction, machine name, archive); the archived fields, with **Restore** | `metadata:field:create`, `metadata:field:condition`, `metadata:field:restrict`, `metadata:list <object>` |
 | | Pointed at by | The relation and `many_to_many` fields of other objects pointing at this one, with their delete rule | |

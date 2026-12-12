@@ -1,0 +1,69 @@
+{% extends 'admin/object/_layout.html.twig' %}
+
+{# An object's fields: every one with its column, type, rules and settings; the archived ones; the
+   relations of other objects pointing at it. #}
+
+{% block section %}
+    <div class="md-page__header">
+        <h2 id="object-page-title">{{ 'admin.fields'|trans }}</h2>
+        <a class="gv-btn gv-btn-primary" href="{{ path('admin_field_type', {object: object.name}) }}">{{ 'admin.object.add_field'|trans }}</a>
+    </div>
+    {% if object.fields is empty %}
+        <p class="gv-muted">{{ 'admin.object.no_fields'|trans }}</p>
+    {% else %}
+        <table class="md-table">
+            <thead>
+                <tr>
+                    <th scope="col">{{ 'admin.label'|trans }}</th>
+                    <th scope="col">{{ 'admin.column'|trans }}</th>
+                    <th scope="col">{{ 'admin.type'|trans }}</th>
+                    <th scope="col">{{ 'admin.rules'|trans }}</th>
+                    <th scope="col">{{ 'admin.settings'|trans }}</th>
+                    <th scope="col"><span class="md-visually-hidden">{{ 'admin.actions'|trans }}</span></th>
+                </tr>
+            </thead>
+            <tbody>
+                {% for name, field in object.fields %}
+                    <tr>
+                        <td>{{ field.label }}</td>
+                        <td><code>{{ field.columnName }}</code></td>
+                        <td>{{ types[field.type] is defined ? field_type_label(types[field.type]) : field.type }}</td>
+                        <td>
+                            {%- if field.isRequired %}{{ 'admin.rule.required'|trans }}{% endif -%}
+                            {%- if field.isRequired and field.isUnique %}, {% endif -%}
+                            {%- if field.isUnique %}{{ 'admin.rule.unique'|trans }}{% endif -%}
+                        </td>
+                        <td><code class="md-settings">{{ field.settings ? field.settings|json_encode : '' }}</code></td>
+                        <td><a href="{{ path('admin_field_edit', {object: object.name, field: name}) }}">{{ 'admin.edit'|trans }}</a></td>
+                    </tr>
+                {% endfor %}
+            </tbody>
+        </table>
+    {% endif %}
+    {% if archived_fields is not empty %}
+        <h3>{{ 'admin.object.archived_fields'|trans }}</h3>
+        <p class="gv-muted">{{ 'admin.object.archived_fields_help'|trans({'%object%': object.name|e})|raw }}</p>
+        <ul class="md-archived">
+            {% for name, entry in archived_fields %}
+                <li>
+                    <span>{{ entry.field.label }} <code>{{ name }}</code></span>
+                    {{ form_start(entry.restore_form) }}
+                        <button type="submit" class="gv-btn">{{ 'admin.restore'|trans }}</button>
+                    {{ form_end(entry.restore_form) }}
+                </li>
+            {% endfor %}
+        </ul>
+    {% endif %}
+    {% if incoming is not empty %}
+        <h3>{{ 'admin.object.pointed_at_by'|trans }}</h3>
+        <ul>
+            {% for reference in incoming %}
+                <li>
+                    <a href="{{ path('admin_object_show', {object: reference.object.name}) }}">{{ reference.object.labelPlural }}</a>
+                    · {{ reference.field.label }} (<code>{{ reference.object.name }}.{{ reference.field.name }}</code>{% if not reference.field.storesColumn %}, {{ 'admin.object.many_to_many'|trans }}{% endif %})
+                    · {{ 'admin.object.on_delete'|trans({'%rule%': ('admin.object.on_delete_rule.' ~ reference.settings.onDelete.value)|trans}) }}
+                </li>
+            {% endfor %}
+        </ul>
+    {% endif %}
+{% endblock %}

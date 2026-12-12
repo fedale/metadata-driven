@@ -43,10 +43,10 @@ final class AdminLifecycleController extends AbstractController
         $form = $this->forms->rename('', $object, '')->handleRequest($request);
         $name = $this->submittedName($form);
         if (null !== $name && $this->run(fn (): array => $this->manager->renameObject($object, $name), $this->translator->trans('admin.object.renamed', ['%old%' => $object, '%new%' => $name]))) {
-            return $this->redirectToRoute('admin_object_show', ['object' => $name, '_fragment' => 'other'], Response::HTTP_SEE_OTHER);
+            return $this->redirectToRoute('admin_object_other', ['object' => $name], Response::HTTP_SEE_OTHER);
         }
 
-        return $this->redirectToRoute('admin_object_show', ['object' => $object, '_fragment' => 'other'], Response::HTTP_SEE_OTHER);
+        return $this->redirectToRoute('admin_object_other', ['object' => $object], Response::HTTP_SEE_OTHER);
     }
 
     #[Route('/objects/{object}/archive', name: 'object_archive', methods: ['POST'])]
@@ -57,7 +57,7 @@ final class AdminLifecycleController extends AbstractController
             return $this->redirectToRoute('admin_index', [], Response::HTTP_SEE_OTHER);
         }
 
-        return $this->redirectToRoute('admin_object_show', ['object' => $object, '_fragment' => 'other'], Response::HTTP_SEE_OTHER);
+        return $this->redirectToRoute('admin_object_other', ['object' => $object], Response::HTTP_SEE_OTHER);
     }
 
     #[Route('/archived/{object}/restore', name: 'object_restore', methods: ['POST'])]
@@ -89,7 +89,7 @@ final class AdminLifecycleController extends AbstractController
     {
         $this->denyUnlessAdministrator();
         if ($this->submitted('archive', $request) && $this->run(fn () => $this->manager->archiveField($object, $field), $this->translator->trans('admin.field.archived', ['%name%' => $field]))) {
-            return $this->redirectToRoute('admin_object_show', ['object' => $object, '_fragment' => 'fields'], Response::HTTP_SEE_OTHER);
+            return $this->redirectToRoute('admin_object_show', ['object' => $object], Response::HTTP_SEE_OTHER);
         }
 
         return $this->redirectToRoute('admin_field_edit', ['object' => $object, 'field' => $field], Response::HTTP_SEE_OTHER);
@@ -103,7 +103,7 @@ final class AdminLifecycleController extends AbstractController
             $this->run(fn () => $this->manager->restoreField($object, $field), $this->translator->trans('admin.field.restored', ['%name%' => $field]));
         }
 
-        return $this->redirectToRoute('admin_object_show', ['object' => $object, '_fragment' => 'fields'], Response::HTTP_SEE_OTHER);
+        return $this->redirectToRoute('admin_object_show', ['object' => $object], Response::HTTP_SEE_OTHER);
     }
 
     /**

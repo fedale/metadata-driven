@@ -35,7 +35,10 @@ final class LocalizedAdminPagesTest extends WebTestCase
         foreach ([
             '/admin' => 'Oggetti',
             '/admin/objects/new' => 'Nuovo oggetto',
-            '/admin/objects/pet' => 'Pets',
+            '/admin/objects/pet/fields' => 'Pets',
+            '/admin/objects/pet/views' => 'Pets',
+            '/admin/objects/pet/label-search' => 'Pets',
+            '/admin/objects/pet/other' => 'Pets',
             '/admin/objects/pet/fields/new' => 'Nuovo campo: scegli il tipo',
             '/admin/objects/pet/fields/new/text' => 'Nuovo campo (testo) su Pets',
             '/admin/objects/pet/fields/species' => 'Species',
@@ -56,10 +59,12 @@ final class LocalizedAdminPagesTest extends WebTestCase
 
     public function testTheFormsAndTheMessagesAreTranslatedToo(): void
     {
-        $this->client->request('GET', '/admin/objects/pet');
-        self::assertSelectorTextContains('label[for="labels_labelSingular"]', 'Etichetta al singolare');
+        $this->client->request('GET', '/admin/objects/pet/fields');
         self::assertSelectorTextContains('.md-table', 'obbligatorio');
+        $this->client->request('GET', '/admin/objects/pet/other');
         self::assertSelectorTextContains('.md-flash--success', 'La tabella corrisponde ai metadati.');
+        $this->client->request('GET', '/admin/objects/pet/label-search');
+        self::assertSelectorTextContains('label[for="labels_labelSingular"]', 'Etichetta al singolare');
 
         $this->client->submitForm('Salva le etichette', ['labels[labelSingular]' => 'Pet', 'labels[labelPlural]' => 'Pets']);
         $this->client->followRedirect();
@@ -71,7 +76,7 @@ final class LocalizedAdminPagesTest extends WebTestCase
         $this->client->request('GET', '/admin/objects/pet/fields/new/select');
         self::assertSelectorTextContains('label[for="field_settings_display"]', 'Aspetto');
         self::assertSelectorTextContains('select[name="field[settings][display]"]', 'Menu a tendina');
-        $this->client->request('GET', '/admin/objects/pet');
+        $this->client->request('GET', '/admin/objects/pet/fields');
         self::assertSelectorTextContains('.md-table', 'Scelta');
 
         $crawler = $this->client->request('GET', '/admin/texts');

@@ -1,0 +1,49 @@
+{% extends 'base_sidebar.html.twig' %}
+
+{#
+  The layout of an object's admin pages (AdminController): in the sidebar, the pages, Fields and
+  Views with how many there are, the current one marked; over the content, the object's name, the
+  way back to the objects and its records. Each page fills the section block:
+  /admin/objects/<object>/fields (the fields, the archived ones, the relations pointing at the
+  object), /views, /label-search (the labels, the record's label, the search) and /other (unique
+  together, the table, the machine name, archiving). `current` names the page.
+#}
+
+{% set page_labels = {fields: 'admin.fields', views: 'admin.views', label_search: 'admin.object.label_search', other: 'admin.object.other'} %}
+
+{% block title %}{{ page_labels[current]|trans }} · {{ object.labelPlural }} · {{ 'admin.title'|trans }}{% endblock %}
+
+{% block sidebar %}
+    <nav class="md-side-nav" aria-label="{{ 'admin.object.sections'|trans }}">
+        {% for page, entry in {
+            fields: {route: 'admin_object_show', count: object.fields|length, icon: '<path d="M8 6h13M8 12h13M8 18h13M3 6h.01M3 12h.01M3 18h.01"/>'},
+            views: {route: 'admin_object_views', count: object.views|length, icon: '<rect x="3" y="4" width="18" height="16" rx="2"/><path d="M3 10h18M9 10v10"/>'},
+            label_search: {route: 'admin_object_label_search', count: null, icon: '<circle cx="11" cy="11" r="7"/><path d="M20 20l-3.5-3.5"/>'},
+            other: {route: 'admin_object_other', count: null, icon: '<circle cx="12" cy="12" r="3"/><path d="M12 2v3M12 19v3M4.2 4.2l2.1 2.1M17.7 17.7l2.1 2.1M2 12h3M19 12h3M4.2 19.8l2.1-2.1M17.7 6.3l2.1-2.1"/>'},
+        } %}
+            <a href="{{ path(entry.route, {object: object.name}) }}" class="md-side-nav__item{{ page == current ? ' md-side-nav__item--current' }}"
+               {%- if page == current %} aria-current="page"{% endif %}>
+                <svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">{{ entry.icon|raw }}</svg>
+                <span class="md-side-nav__label">{{ page_labels[page]|trans }}</span>
+                {% if entry.count is not null %}<span class="md-side-nav__count">{{ entry.count }}</span>{% endif %}
+            </a>
+        {% endfor %}
+    </nav>
+{% endblock %}
+
+{% block body %}
+    <div class="md-page__header">
+        <h1>{{ object.labelPlural }} <span class="gv-muted">· <code>{{ object.name }}</code></span></h1>
+        <div class="md-page__actions">
+            <a class="gv-btn md-btn-plain" href="{{ path('admin_index') }}">
+                <svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M19 12H5M12 19l-7-7 7-7"/></svg>
+                {{ 'admin.object.back'|trans }}
+            </a>
+            <a class="gv-btn" href="{{ path('record_index', {object: object.name}) }}">{{ 'admin.object.show_records'|trans }}</a>
+        </div>
+    </div>
+
+    <section class="md-object__section" aria-labelledby="object-page-title">
+        {% block section %}{% endblock %}
+    </section>
+{% endblock %}
