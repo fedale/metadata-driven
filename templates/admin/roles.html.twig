@@ -1,11 +1,14 @@
 {% extends 'admin/_layout.html.twig' %}
 
+{# The roles and what each gives: the first of the pages under Roles & Permissions in the admin's
+   sidebar, with Add role and Permissions (docs/access.md#the-roles-page--adminroles). #}
+
 {% block title %}{{ 'admin.roles.title'|trans }} · {{ 'admin.title'|trans }}{% endblock %}
 
 {% block body %}
     <div class="md-page__header">
         <h1>{{ 'admin.roles.title'|trans }}</h1>
-        <a class="gv-btn gv-btn-primary" href="#add-role">{{ 'admin.add.role'|trans }}</a>
+        <a class="gv-btn gv-btn-primary" href="{{ path('admin_role_new') }}">{{ 'admin.add.role'|trans }}</a>
     </div>
     <p class="gv-muted">{{ 'admin.roles.intro'|trans }}</p>
 
@@ -42,14 +45,4 @@
             {% endfor %}
         </tbody>
     </table>
-
-    <section class="md-admin__section md-anchor" id="add-role">
-        <h2>{{ 'admin.roles.new'|trans }}</h2>
-        <p class="gv-muted">{{ 'admin.roles.new_intro'|trans }}</p>
-        {{ form_start(new_form, {attr: {class: 'md-form', novalidate: 'novalidate'}}) }}
-            {{ form_errors(new_form) }}
-            {{ form_rest(new_form) }}
-            <button type="submit" class="gv-btn gv-btn-primary">{{ 'admin.create'|trans }}</button>
-        {{ form_end(new_form) }}
-    </section>
 {% endblock %}

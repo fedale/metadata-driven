@@ -23,7 +23,8 @@ use Symfony\Contracts\Translation\TranslatorInterface;
 
 /**
  * The roles of the workspace: which permissions each gives (docs/internal/tenant-admin-ui-plan.md,
- * part D). Who holds them is the members page's.
+ * part D). Who holds them is the members page's. A page each, under Roles & Permissions in the
+ * admin's sidebar: Roles, Add role, Permissions (every permission, and the roles giving it).
  *
  * No way to more power, nor to take from those above:
  * - a role gets only permissions you hold;
@@ -49,8 +50,63 @@ final class AdminRoleController extends AbstractController
     ) {
     }
 
-    #[Route('', name: 'index', methods: ['GET', 'POST'])]
-    public function index(Request $request): Response
+    /**
+     * The roles, what each gives and how many hold it: the first page of the roles.
+     */
+    #[Route('', name: 'index', methods: ['GET'])]
+    public function index(): Response
+    {
+        $this->denyUnlessAllowed();
+        $rows = [];
+        foreach ($this->roles->roles() as $role => $description) {
+            $editable = $this->isEditable($role);
+            $rows[] = [
+                'name' => $role,
+                'description' => $description,
+                'permissions' => array_map($this->permissionLabel(...), $this->roles->permissionsOf($role)),
+                'roles' => $this->roles->childRolesOf($role),
+                'holders' => \count($this->holdersOf($role)),
+                'editable' => $editable,
+                'delete_form' => $editable && $this->isDeletable($role) ? $this->deleteForm($role)->createView() : null,
+            ];
+        }
+
+        return $this->render('admin/roles.html.twig', ['rows' => $rows]);
+    }
+
+    /**
+     * Every permission of the workspace, grouped as on a role's form, with its description and
+     * the roles giving it (themselves, not through a role they contain).
+     */
+    #[Route('/permissions', name: 'permissions', methods: ['GET'])]
+    public function permissions(): Response
+    {
+        $this->denyUnlessAllowed();
+        $givenBy = [];
+        foreach (array_keys($this->roles->roles()) as $role) {
+            foreach ($this->roles->permissionsOf($role) as $permission) {
+                $givenBy[$permission][] = $role;
+            }
+        }
+        $groups = [];
+        foreach ($this->roles->permissions() as $permission => $description) {
+            $groups[$this->permissionGroup($permission)][] = [
+                'name' => $permission,
+                'label' => $this->permissionLabel($permission),
+                'description' => $description,
+                'roles' => $givenBy[$permission] ?? [],
+            ];
+        }
+        ksort($groups);
+
+        return $this->render('admin/role_permissions.html.twig', ['groups' => $groups]);
+    }
+
+    /**
+     * A new role: its name, description and permissions, among those you hold.
+     */
+    #[Route('/new', name: 'new', methods: ['GET', 'POST'])]
+    public function new(Request $request): Response
     {
         $this->denyUnlessAllowed();
         $new = $this->forms->createNamedBuilder('new_role', FormType::class)
@@ -71,22 +127,7 @@ final class AdminRoleController extends AbstractController
             }
         }
 
-        $rows = [];
-        foreach ($this->roles->roles() as $role => $description) {
-            $editable = $this->isEditable($role);
-            $rows[] = [
-                'name' => $role,
-                'description' => $description,
-                'permissions' => array_map($this->permissionLabel(...), $this->roles->permissionsOf($role)),
-                'roles' => $this->roles->childRolesOf($role),
-                'holders' => \count($this->holdersOf($role)),
-                'editable' => $editable,
-                'delete_form' => $editable && $this->isDeletable($role) ? $this->deleteForm($role)->createView() : null,
-            ];
-        }
-
-        return $this->render('admin/roles.html.twig', [
-            'rows' => $rows,
+        return $this->render('admin/role_new.html.twig', [
             'new_form' => $new->createView(),
             // A form submitted and still here (a successful one redirected) is one to correct.
         ], new Response(status: $new->isSubmitted() ? Response::HTTP_UNPROCESSABLE_ENTITY : Response::HTTP_OK));

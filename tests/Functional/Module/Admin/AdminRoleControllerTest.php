@@ -36,7 +36,7 @@ final class AdminRoleControllerTest extends WebTestCase
     {
         self::signInAsSuperAdmin($this->client);
 
-        $this->client->request('GET', '/admin/roles');
+        $this->client->request('GET', '/admin/roles/new');
         $this->client->submitForm('Create', ['new_role[name]' => 'pet reader']);
         self::assertResponseStatusCodeSame(422, 'A malformed name.');
 
@@ -50,6 +50,30 @@ final class AdminRoleControllerTest extends WebTestCase
         $crawler = $this->client->request('GET', '/admin/roles');
         $this->client->submit($crawler->filter('form[name="delete_role_pet_reader"]')->form());
         self::assertArrayNotHasKey('ROLE_PET_READER', $this->roles()->roles());
+    }
+
+    public function testEachPageOfTheRolesHasItsEntryInTheSidebar(): void
+    {
+        $rbac = self::getContainer()->get(RbacManagerInterface::class);
+        $rbac->addItem('ROLE_PET_READER', AuthItemType::ROLE);
+        $rbac->addChild('ROLE_PET_READER', Permissions::record('pet', RecordAction::Read));
+        self::signInAsSuperAdmin($this->client);
+
+        $crawler = $this->client->request('GET', '/admin/roles');
+        self::assertSelectorTextSame('.md-side-nav__item--current', 'Roles & Permissions');
+        self::assertSame(['Roles', 'Add role', 'Permissions'], $crawler->filter('details.md-side-nav__group[open] .md-side-nav__child')->each(static fn ($link): string => trim($link->text())));
+        self::assertSame('/admin/roles/new', $crawler->filter('.md-page__header a.gv-btn-primary')->attr('href'));
+        foreach (['/admin/roles' => 'Roles', '/admin/roles/new' => 'Add role', '/admin/roles/permissions' => 'Permissions', '/admin/roles/ROLE_PET_READER' => 'Roles'] as $url => $current) {
+            $this->client->request('GET', $url);
+            self::assertResponseIsSuccessful($url);
+            self::assertSelectorTextSame('.md-side-nav__child[aria-current="page"]', $current, $url);
+        }
+
+        // Every permission, with the roles giving it.
+        $crawler = $this->client->request('GET', '/admin/roles/permissions');
+        $row = $crawler->filter('tr')->reduce(static fn ($tr): bool => str_contains($tr->text(), Permissions::record('pet', RecordAction::Read)));
+        self::assertCount(1, $row);
+        self::assertStringContainsString('ROLE_PET_READER', $row->text());
     }
 
     public function testARoleHeldBySomeoneIsNotDeleted(): void
@@ -92,13 +116,13 @@ final class AdminRoleControllerTest extends WebTestCase
         $rbac->addChild('ROLE_DESIGNER', Permissions::ADMINISTER);
         self::signIn($this->client, 'lena@example.com', ['ROLE_ROLES']);
 
-        $crawler = $this->client->request('GET', '/admin/roles');
+        $crawler = $this->client->request('GET', '/admin/roles/new');
         $offered = $crawler->filter('form[name="new_role"] input[type="checkbox"]')->each(static fn ($input): string => (string) $input->attr('value'));
         self::assertEqualsCanonicalizing([Permissions::ROLES, Permissions::record('pet', RecordAction::Read)], $offered);
 
         // A permission she doesn't hold, forged in: no valid form, no role.
         $token = (string) $crawler->filter('form[name="new_role"] input[name="new_role[_token]"]')->attr('value');
-        $this->client->request('POST', '/admin/roles', ['new_role' => ['name' => 'ROLE_SNEAKY', 'permissions' => [Permissions::ADMINISTER], '_token' => $token]]);
+        $this->client->request('POST', '/admin/roles/new', ['new_role' => ['name' => 'ROLE_SNEAKY', 'permissions' => [Permissions::ADMINISTER], '_token' => $token]]);
         self::assertResponseStatusCodeSame(422);
         self::assertArrayNotHasKey('ROLE_SNEAKY', $this->roles()->roles());
 

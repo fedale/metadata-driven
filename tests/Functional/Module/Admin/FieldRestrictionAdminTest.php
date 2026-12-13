@@ -78,7 +78,7 @@ final class FieldRestrictionAdminTest extends WebTestCase
     {
         self::getContainer()->get(MetadataManagerInterface::class)->restrictField('employee', 'salary', FieldRestriction::Read);
 
-        $crawler = $this->client->request('GET', '/admin/roles');
+        $crawler = $this->client->request('GET', '/admin/roles/new');
         self::assertResponseIsSuccessful();
         $labels = [];
         $crawler->filter('input[name="new_role[permissions][]"]')->each(static function (Crawler $choice) use ($crawler, &$labels): void {

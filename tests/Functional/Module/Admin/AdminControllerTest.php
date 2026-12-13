@@ -429,7 +429,7 @@ final class AdminControllerTest extends WebTestCase
         self::assertResponseIsSuccessful();
         // Every section the super admin may open, Objects first and current.
         self::assertSame(
-            ['Objects', 'Forms', 'Translations', 'Navigation', 'Packages', 'Members', 'Roles', 'Workflows', 'History', 'API'],
+            ['Objects', 'Forms', 'Translations', 'Navigation', 'Packages', 'Members', 'Roles & Permissions', 'Workflows', 'History', 'API'],
             // Its entries: links, and Translations, which opens to the objects' texts.
             $crawler->filter('.md-side-nav > a, .md-side-nav > details > summary')->each(static fn ($link): string => trim($link->text())),
         );
@@ -442,7 +442,7 @@ final class AdminControllerTest extends WebTestCase
             '/admin/navigation' => ['Navigation', 'Add section', '#add-section'],
             '/admin/packages' => ['Packages', 'Add package', '/admin/packages/install'],
             '/admin/members' => ['Members', 'Add member', '/admin/members/invite'],
-            '/admin/roles' => ['Roles', 'Add role', '#add-role'],
+            '/admin/roles' => ['Roles & Permissions', 'Add role', '/admin/roles/new'],
             '/admin/workflows' => ['Workflows', 'Add workflow', '/admin/workflows/new'],
             '/admin/api-keys' => ['API', 'Add key', '#add-key'],
         ] as $url => [$current, $add, $href]) {

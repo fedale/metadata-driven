@@ -1,0 +1,46 @@
+{% extends 'admin/_layout.html.twig' %}
+
+{# Every permission of the workspace, grouped as on a role's form (an object's, the workflows',
+   the administration's), with its description and the roles giving it. Read only: a role's
+   permissions change on its own page. #}
+
+{% block title %}{{ 'admin.roles.permissions_page'|trans }} · {{ 'admin.roles.title'|trans }} · {{ 'admin.title'|trans }}{% endblock %}
+
+{% block body %}
+    <div class="md-page__header">
+        <h1>{{ 'admin.roles.title'|trans }} <span class="gv-muted">· {{ 'admin.roles.permissions_page'|trans }}</span></h1>
+        <a class="gv-btn gv-btn-primary" href="{{ path('admin_role_new') }}">{{ 'admin.add.role'|trans }}</a>
+    </div>
+    <p class="gv-muted">{{ 'admin.roles.permissions_intro'|trans }}</p>
+
+    {% for group, permissions in groups %}
+        <section class="md-admin__section">
+            <h2>{{ group }}</h2>
+            <table class="md-table">
+                <thead>
+                    <tr>
+                        <th scope="col">{{ 'admin.roles.permission_label'|trans }}</th>
+                        <th scope="col">{{ 'admin.name'|trans }}</th>
+                        <th scope="col">{{ 'admin.roles.given_by'|trans }}</th>
+                    </tr>
+                </thead>
+                <tbody>
+                    {% for permission in permissions %}
+                        <tr>
+                            <td>
+                                {{ permission.label }}
+                                {% if permission.description and permission.description != permission.label %}<br><span class="gv-muted">{{ permission.description }}</span>{% endif %}
+                            </td>
+                            <td><code>{{ permission.name }}</code></td>
+                            <td>
+                                {% for role in permission.roles %}<code>{{ role }}</code>{% if not loop.last %}, {% endif %}{% else %}<span class="gv-muted">—</span>{% endfor %}
+                            </td>
+                        </tr>
+                    {% endfor %}
+                </tbody>
+            </table>
+        </section>
+    {% else %}
+        <p class="gv-muted">{{ 'admin.roles.no_permissions'|trans }}</p>
+    {% endfor %}
+{% endblock %}
