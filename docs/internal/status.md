@@ -371,6 +371,13 @@ Things that are not obvious from a single file, and that are easy to break.
   title an **Add …** button (`admin.add.*`), to a page (object, form, package, workflow) or to
   the page's own form (`#add-section`, `#add-member`, `#add-role`, `#add-key`, `.md-anchor`).
   The sub-pages (an object, a form, a role, a workflow…) keep their own layout.
+- **Members, a page each** (asked 2026-12-13; merged 2026-12-13):
+  the sidebar's Members opens to Members (`/admin/members`), Invitations
+  (`/admin/members/invitations`) and Invite (`/admin/members/invite`, posting to
+  `admin_member_add` as before). An invitation sent lands on Invitations with its link; a
+  refused one, and an invalid form (422), stay on Invite; a revoke goes back to Invitations.
+  `_layout.html.twig` builds Packages and Members from one block: an entry with `children`,
+  each child current on its `routes`, the `default` one on the entry's other routes.
 - **Packages, a page each** (asked 2026-12-13; merged 2026-12-13):
   the sidebar's Packages opens to Install (`/admin/packages/install` without a package: upload,
   or a package named from an index, a GET back to the same route), Installed (`/admin/packages`),

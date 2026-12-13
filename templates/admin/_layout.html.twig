@@ -4,7 +4,9 @@
   The layout of the admin's pages: in the sidebar, its sections, each shown to whoever holds its
   permission (docs/admin.md): Objects (/admin, the admin's first page), Forms, Translations,
   Navigation, Packages (admin.metadata), Members, Roles, Workflows, History, API (each its own).
-  Translations and Packages open to their own pages, open while one of them is shown.
+  Translations, Packages and Members open to their own pages, open while one of them is shown.
+  Among the packages' pages, the install and upgrade previews mark the page they start from, the
+  export Installed, whose button it is.
   The current one is found from the route: a page needs to name nothing. A page keeps its
   title and its content in the body block, as on base.html.twig.
 #}
@@ -28,8 +30,17 @@
             forms: {route: 'admin_form_index', label: 'admin.forms', permission: 'admin.metadata', icon: '<path d="M14 3H6a2 2 0 0 0-2 2v14a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V9z"/><path d="M14 3v6h6M8 13h8M8 17h5"/>'},
             translations: {route: 'admin_translation_index', label: 'admin.translations', permission: 'admin.metadata', icon: '<path d="M4 5h8M8 3v2M6 5c0 4 2 7 6 9M10 5c0 4-3 8-6 9"/><path d="M13 21l4-9 4 9M14.5 18h5"/>'},
             navigation: {route: 'admin_navigation_index', label: 'admin.navigation.title', permission: 'admin.metadata', icon: '<path d="M3 6h18M3 12h12M3 18h6"/>'},
-            packages: {route: 'admin_package_index', label: 'admin.packages', permission: 'admin.metadata', icon: '<path d="M21 8l-9-5-9 5 9 5 9-5z"/><path d="M3 8v8l9 5 9-5V8M12 13v8"/>'},
-            members: {route: 'admin_member_index', label: 'admin.members.title', permission: 'admin.members', icon: '<circle cx="9" cy="8" r="4"/><path d="M2 21a7 7 0 0 1 14 0M16 4a4 4 0 0 1 0 8M22 21a7 7 0 0 0-4-6.3"/>'},
+            packages: {route: 'admin_package_index', label: 'admin.packages', permission: 'admin.metadata', icon: '<path d="M21 8l-9-5-9 5 9 5 9-5z"/><path d="M3 8v8l9 5 9-5V8M12 13v8"/>', children: {
+                install: {routes: ['admin_package_install', 'admin_package_uploaded'], label: 'admin.package_admin.install'},
+                installed: {routes: ['admin_package_index', 'admin_package_export'], label: 'admin.package_admin.installed_page', default: true},
+                available: {routes: ['admin_package_available', 'admin_package_upgrade'], label: 'admin.package_admin.available'},
+                indexes: {routes: ['admin_package_indexes'], label: 'admin.package_admin.indexes'},
+            }},
+            members: {route: 'admin_member_index', label: 'admin.members.title', permission: 'admin.members', icon: '<circle cx="9" cy="8" r="4"/><path d="M2 21a7 7 0 0 1 14 0M16 4a4 4 0 0 1 0 8M22 21a7 7 0 0 0-4-6.3"/>', children: {
+                members: {routes: ['admin_member_index'], label: 'admin.members.title', default: true},
+                invitations: {routes: ['admin_member_invitations'], label: 'admin.members.invitations_page'},
+                invite: {routes: ['admin_member_invite', 'admin_member_add'], label: 'admin.members.invite'},
+            }},
             roles: {route: 'admin_role_index', label: 'admin.roles.title', permission: 'admin.roles', icon: '<path d="M12 3l8 3v6c0 5-3.5 8-8 9-4.5-1-8-4-8-9V6z"/>'},
             workflows: {route: 'admin_workflow_index', label: 'admin.workflows', permission: 'admin.workflows', icon: '<circle cx="6" cy="6" r="2.5"/><circle cx="18" cy="18" r="2.5"/><path d="M8.5 6H14a4 4 0 0 1 4 4v5.5"/>'},
             history: {route: 'admin_history', label: 'nav.history', permission: 'admin.history', icon: '<circle cx="12" cy="12" r="9"/><path d="M12 7v5l3 2"/>'},
@@ -59,27 +70,23 @@
                         {% endfor %}
                     </div>
                 </details>
-            {% elseif can(entry.permission) and page == 'packages' %}
-                {# Expandable: a page each. The install and upgrade previews mark the page they
-                   start from, the export Installed, whose button it is. #}
-                {% set package_page = admin_route in ['admin_package_install', 'admin_package_uploaded'] ? 'install'
-                    : admin_route in ['admin_package_available', 'admin_package_upgrade'] ? 'available'
-                    : admin_route == 'admin_package_indexes' ? 'indexes'
-                    : admin_current == 'packages' ? 'installed' : null %}
-                <details class="md-side-nav__group"{% if admin_current == 'packages' %} open{% endif %}>
+            {% elseif can(entry.permission) and entry.children is defined %}
+                {# Expandable, a page each (Packages, Members), open while one is shown. A child
+                   is current on its routes; the first, on any other of the entry's. #}
+                {% set current_child = null %}
+                {% for child, item in entry.children %}
+                    {% if current_child is null and admin_route in item.routes %}{% set current_child = child %}{% endif %}
+                {% endfor %}
+                {% set current_child = current_child ?? (page == admin_current ? entry.children|keys|filter(child => entry.children[child].default ?? false)|first : null) %}
+                <details class="md-side-nav__group"{% if page == admin_current %} open{% endif %}>
                     <summary class="md-side-nav__item{{ page == admin_current ? ' md-side-nav__item--current' }}">
                         <svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">{{ entry.icon|raw }}</svg>
                         <span class="md-side-nav__label">{{ entry.label|trans }}</span>
                         <svg class="md-side-nav__chevron" viewBox="0 0 24 24" width="14" height="14" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M9 6l6 6-6 6"/></svg>
                     </summary>
                     <div class="md-side-nav__children">
-                        {% for child, item in {
-                            install: {route: 'admin_package_install', label: 'admin.package_admin.install'},
-                            installed: {route: 'admin_package_index', label: 'admin.package_admin.installed_page'},
-                            available: {route: 'admin_package_available', label: 'admin.package_admin.available'},
-                            indexes: {route: 'admin_package_indexes', label: 'admin.package_admin.indexes'},
-                        } %}
-                            <a href="{{ path(item.route) }}" class="md-side-nav__child{{ package_page == child ? ' md-side-nav__child--current' }}"{% if package_page == child %} aria-current="page"{% endif %}>{{ item.label|trans }}</a>
+                        {% for child, item in entry.children %}
+                            <a href="{{ path(item.routes|first) }}" class="md-side-nav__child{{ current_child == child ? ' md-side-nav__child--current' }}"{% if current_child == child %} aria-current="page"{% endif %}>{{ item.label|trans }}</a>
                         {% endfor %}
                     </div>
                 </details>

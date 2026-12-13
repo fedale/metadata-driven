@@ -188,7 +188,10 @@ signs the account out of the workspaces too, and the other way round.
 ### The members page — `/admin/members`
 
 The same, from the admin, for whoever holds `admin.members` (or the super admin role), in each
-workspace: linked from the top bar as **Members**.
+workspace: linked from the top bar as **Members**. **Members**, in the admin's sidebar, opens to
+a page each: **Members** (`/admin/members`, the list, with each one's roles), **Invitations**
+(`/admin/members/invitations`, those pending, to revoke, and the link of one just sent) and
+**Invite** (`/admin/members/invite`, the form; **Add member** over the other two leads there).
 
 - **The members** of the workspace: name, email, roles, last sign-in. Members of other workspaces
   aren't listed.

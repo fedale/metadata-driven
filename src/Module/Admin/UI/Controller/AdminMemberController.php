@@ -29,6 +29,7 @@ use Symfony\Contracts\Translation\TranslatorInterface;
 /**
  * The members of the current workspace: who may sign in to it, with which of its roles
  * (docs/internal/tenant-admin-ui-plan.md, parts A and A2). New members come by invitation.
+ * A page each, under Members in the admin's sidebar: Members, Invitations, Invite.
  *
  * A member is named in the forms by a short hash of their email, not the email: no address in
  * a URL, and an id of its own for each row's forms.
@@ -55,12 +56,41 @@ final class AdminMemberController extends AbstractController
     ) {
     }
 
+    /**
+     * The members, their roles: the first page of the members.
+     */
     #[Route('', name: 'index', methods: ['GET'])]
     public function index(): Response
     {
         $this->denyUnlessAllowed();
 
-        return $this->page($this->addForm());
+        return $this->membersPage();
+    }
+
+    /**
+     * The invitations not accepted yet, and the link of the one just sent.
+     */
+    #[Route('/invitations', name: 'invitations', methods: ['GET'])]
+    public function invitations(): Response
+    {
+        $this->denyUnlessAllowed();
+        $invitations = [];
+        foreach ($this->users->invitations($this->workspace->id()) as $invitation) {
+            $invitations[] = ['invitation' => $invitation, 'revoke_form' => $this->revokeForm($invitation->id)->createView()];
+        }
+
+        return $this->render('admin/member_invitations.html.twig', ['invitations' => $invitations]);
+    }
+
+    /**
+     * The form inviting someone, posted to add.
+     */
+    #[Route('/invite', name: 'invite', methods: ['GET'])]
+    public function invite(): Response
+    {
+        $this->denyUnlessAllowed();
+
+        return $this->invitePage($this->addForm());
     }
 
     #[Route('/add', name: 'add', methods: ['POST'])]
@@ -69,7 +99,7 @@ final class AdminMemberController extends AbstractController
         $this->denyUnlessAllowed();
         $form = $this->addForm()->handleRequest($request);
         if (!$form->isSubmitted() || !$form->isValid()) {
-            return $this->page($form, Response::HTTP_UNPROCESSABLE_ENTITY);
+            return $this->invitePage($form, Response::HTTP_UNPROCESSABLE_ENTITY);
         }
         $email = self::text($form, 'email');
         // The same answer whether the email has an account or not: an invitation, accepted by
@@ -83,7 +113,7 @@ final class AdminMemberController extends AbstractController
         if (!$this->invitationMail->allow($this->yourEmail())) {
             $this->addFlash('error', $this->translator->trans('admin.members.invitation_limit'));
 
-            return $this->redirectToRoute('admin_member_index', [], Response::HTTP_SEE_OTHER);
+            return $this->redirectToRoute('admin_member_invite', [], Response::HTTP_SEE_OTHER);
         }
         $workspace = $this->workspaces->byId($this->workspace->id()) ?? throw new \LogicException('The current workspace is gone.');
         try {
@@ -91,7 +121,7 @@ final class AdminMemberController extends AbstractController
         } catch (UserException $e) {
             $this->addFlash('error', $messages->trans($e->text));
 
-            return $this->redirectToRoute('admin_member_index', [], Response::HTTP_SEE_OTHER);
+            return $this->redirectToRoute('admin_member_invite', [], Response::HTTP_SEE_OTHER);
         }
         // The link is shown once whatever the email does: for an address that receives no mail.
         $this->addFlash('invitation', $this->invitationMail->link($workspace, $token));
@@ -102,7 +132,8 @@ final class AdminMemberController extends AbstractController
             $this->addFlash('error', $this->translator->trans('admin.members.invitation_not_sent', ['%email%' => $email]));
         }
 
-        return $this->redirectToRoute('admin_member_index', [], Response::HTTP_SEE_OTHER);
+        // Among the invitations, with its link.
+        return $this->redirectToRoute('admin_member_invitations', [], Response::HTTP_SEE_OTHER);
     }
 
     #[Route('/invitations/{id}/revoke', name: 'invitation_revoke', requirements: ['id' => '[0-9a-f-]{36}'], methods: ['POST'])]
@@ -135,7 +166,7 @@ final class AdminMemberController extends AbstractController
             $this->addFlash('success', $this->translator->trans('admin.members.invitation_revoked'));
         }
 
-        return $this->redirectToRoute('admin_member_index', [], Response::HTTP_SEE_OTHER);
+        return $this->redirectToRoute('admin_member_invitations', [], Response::HTTP_SEE_OTHER);
     }
 
     #[Route('/{key}/roles', name: 'roles', requirements: ['key' => '[0-9a-f]{12}'], methods: ['POST'])]
@@ -182,10 +213,7 @@ final class AdminMemberController extends AbstractController
         return $this->redirectToRoute('admin_member_index', [], Response::HTTP_SEE_OTHER);
     }
 
-    /**
-     * @param FormInterface<mixed> $add
-     */
-    private function page(FormInterface $add, int $status = Response::HTTP_OK): Response
+    private function membersPage(): Response
     {
         $you = $this->yourEmail();
         $grantable = $this->grantable();
@@ -204,16 +232,15 @@ final class AdminMemberController extends AbstractController
             ];
         }
 
-        $invitations = [];
-        foreach ($this->users->invitations($this->workspace->id()) as $invitation) {
-            $invitations[] = ['invitation' => $invitation, 'revoke_form' => $this->revokeForm($invitation->id)->createView()];
-        }
+        return $this->render('admin/members.html.twig', ['rows' => $rows]);
+    }
 
-        return $this->render('admin/members.html.twig', [
-            'rows' => $rows,
-            'invitations' => $invitations,
-            'add_form' => $add->createView(),
-        ], new Response(status: $status));
+    /**
+     * @param FormInterface<mixed> $add
+     */
+    private function invitePage(FormInterface $add, int $status = Response::HTTP_OK): Response
+    {
+        return $this->render('admin/member_invite.html.twig', ['add_form' => $add->createView()], new Response(status: $status));
     }
 
     /**

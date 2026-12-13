@@ -441,7 +441,7 @@ final class AdminControllerTest extends WebTestCase
             '/admin/forms' => ['Forms', 'Add form', '/admin/forms/new'],
             '/admin/navigation' => ['Navigation', 'Add section', '#add-section'],
             '/admin/packages' => ['Packages', 'Add package', '/admin/packages/install'],
-            '/admin/members' => ['Members', 'Add member', '#add-member'],
+            '/admin/members' => ['Members', 'Add member', '/admin/members/invite'],
             '/admin/roles' => ['Roles', 'Add role', '#add-role'],
             '/admin/workflows' => ['Workflows', 'Add workflow', '/admin/workflows/new'],
             '/admin/api-keys' => ['API', 'Add key', '#add-key'],
