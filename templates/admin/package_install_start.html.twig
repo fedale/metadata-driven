@@ -1,0 +1,50 @@
+{% extends 'admin/_layout.html.twig' %}
+
+{#
+  The ways to install a package: an archive to upload (its trial install follows, on
+  admin_package_uploaded), or a package named from an index (a GET to this page with package and
+  repo: its trial install). The packages' pages share the admin's sidebar, where Packages opens
+  to Install, Installed, Available and Indexes (docs/admin.md#packages).
+#}
+
+{% block title %}{{ 'admin.package_admin.install'|trans }} · {{ 'admin.packages'|trans }} · {{ 'admin.title'|trans }}{% endblock %}
+
+{% block body %}
+    <div class="md-page__header">
+        <h1>{{ 'admin.packages'|trans }} <span class="gv-muted">· {{ 'admin.package_admin.install'|trans }}</span></h1>
+    </div>
+    <p class="gv-muted">{{ 'admin.package_admin.install_intro'|trans }}</p>
+
+    <section class="md-admin__section" id="from-archive">
+        <h2>{{ 'admin.package_admin.from_archive'|trans }}</h2>
+        {{ form_start(upload_form, {attr: {class: 'md-form', 'data-turbo': 'false'}}) }}
+            {{ form_row(upload_form.archive) }}
+            <button type="submit" class="gv-btn gv-btn-primary">{{ 'admin.package_admin.upload_button'|trans }}</button>
+        {{ form_end(upload_form) }}
+    </section>
+
+    <section class="md-admin__section" id="from-index">
+        <h2>{{ 'admin.package_admin.from_index'|trans }}</h2>
+        {% if indexes is empty %}
+            <p class="gv-muted">{{ 'admin.package_admin.no_offer_no_index'|trans({'%indexes%': path('admin_package_indexes')|e})|raw }}</p>
+        {% else %}
+            <p class="gv-muted">{{ 'admin.package_admin.from_index_help'|trans({'%available%': path('admin_package_available')|e})|raw }}</p>
+            <form method="get" action="{{ path('admin_package_install') }}" class="md-form">
+                <div class="gv-form-row">
+                    <label class="gv-form-label required" for="install-package">{{ 'admin.package_heading'|trans }}</label>
+                    <input id="install-package" name="package" class="gv-form-control" required placeholder="vendor/name@1.0.0"
+                           pattern="[a-z][a-z0-9\-]*/[a-z][a-z0-9\-]*(@\d+\.\d+\.\d+)?">
+                    <p class="gv-form-help">{{ 'admin.package_admin.package_name_help'|trans }}</p>
+                </div>
+                <div class="gv-form-row">
+                    <label class="gv-form-label" for="install-repo">{{ 'admin.package_admin.index'|trans }}</label>
+                    <select id="install-repo" name="repo" class="gv-form-control">
+                        <option value="">{{ 'admin.package_admin.any_index'|trans }}</option>
+                        {% for name in indexes %}<option value="{{ name }}">{{ name }}</option>{% endfor %}
+                    </select>
+                </div>
+                <button type="submit" class="gv-btn">{{ 'admin.package_admin.try_install'|trans }}</button>
+            </form>
+        {% endif %}
+    </section>
+{% endblock %}

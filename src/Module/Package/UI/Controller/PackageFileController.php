@@ -128,14 +128,14 @@ final class PackageFileController extends AbstractController
             }
             $this->addFlash('error', [] === $errors ? $this->translator->trans('admin.package_admin.upload_missing') : implode(' ', $errors));
 
-            return $this->redirectToRoute('admin_package_index', [], Response::HTTP_SEE_OTHER);
+            return $this->redirectToRoute('admin_package_install', [], Response::HTTP_SEE_OTHER);
         }
         try {
             $token = $this->uploads->store($file->getPathname(), $file->getClientOriginalName());
         } catch (PackageSourceFailed $e) {
             $this->addFlash('error', $this->messageTranslator->trans($e->text()));
 
-            return $this->redirectToRoute('admin_package_index', [], Response::HTTP_SEE_OTHER);
+            return $this->redirectToRoute('admin_package_install', [], Response::HTTP_SEE_OTHER);
         }
 
         return $this->redirectToRoute('admin_package_uploaded', ['token' => $token], Response::HTTP_SEE_OTHER);
@@ -183,7 +183,7 @@ final class PackageFileController extends AbstractController
             $this->uploads->discard($token);
         }
 
-        return $this->redirectToRoute('admin_package_index', [], Response::HTTP_SEE_OTHER);
+        return $this->redirectToRoute('admin_package_install', [], Response::HTTP_SEE_OTHER);
     }
 
     /**

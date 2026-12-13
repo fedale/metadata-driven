@@ -538,6 +538,7 @@ admin:
         form: Aggiungi modulo
         section: Aggiungi sezione
         package: Aggiungi pacchetto
+        index: Aggiungi indice
         member: Aggiungi membro
         role: Aggiungi ruolo
         workflow: Aggiungi workflow
@@ -1216,7 +1217,19 @@ admin:
         from: Da
         available: Disponibili
         no_offer: Gli indici non offrono pacchetti.
-        no_offer_no_index: 'Gli indici non offrono pacchetti: aggiungi un indice qui sotto.'
+        no_offer_no_index: 'Nessun indice offre ancora pacchetti: <a href="%indexes%">aggiungine uno</a>.'
+        install: Installa
+        installed_page: Installati
+        install_intro: "Da un archivio, esportato da un'altra istanza; o da un indice, per nome. Prima viene un'installazione di prova: non cambia niente finché non confermi."
+        from_archive: Da un archivio
+        from_index: Da un indice
+        from_index_help: 'Indica il pacchetto, e la sua versione se non la più recente; <a href="%available%">Disponibili</a> elenca cosa offrono gli indici, ognuno con il suo link.'
+        package_name_help: 'vendor/nome, o vendor/nome@1.0.0 per una versione.'
+        any_index: Qualsiasi indice
+        try_install: "Prova l'installazione"
+        available_intro: "Cosa offrono gli indici, la versione più recente di ciascuno: installalo, o aggiorna quello installato qui."
+        indexes_intro: 'I cataloghi che offrono i pacchetti. Quelli offerti a ogni spazio di lavoro non si possono rimuovere da qui.'
+        no_index: Ancora nessun indice.
         newest_version: Versione più recente
         index: Indice
         install_link: Installa…

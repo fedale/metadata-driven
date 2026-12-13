@@ -542,6 +542,7 @@ admin:
         form: Add form
         section: Add section
         package: Add package
+        index: Add index
         member: Add member
         role: Add role
         workflow: Add workflow
@@ -1220,7 +1221,19 @@ admin:
         from: From
         available: Available
         no_offer: The indexes offer no package.
-        no_offer_no_index: 'The indexes offer no package: add an index below.'
+        no_offer_no_index: 'No index offers packages yet: <a href="%indexes%">add one</a>.'
+        install: Install
+        installed_page: Installed
+        install_intro: 'From an archive, exported from another instance; or from an index, by name. A trial install comes first: nothing changes until you confirm.'
+        from_archive: From an archive
+        from_index: From an index
+        from_index_help: 'Name the package, and its version if not the newest; <a href="%available%">Available</a> lists what the indexes offer, each with its link.'
+        package_name_help: 'vendor/name, or vendor/name@1.0.0 for a version.'
+        any_index: Any index
+        try_install: Try the install
+        available_intro: 'What the indexes offer, the newest version of each: install it, or upgrade the one installed here.'
+        indexes_intro: 'The catalogs the packages are offered by. Those offered to every workspace cannot be removed here.'
+        no_index: No index yet.
         newest_version: Newest version
         index: Index
         install_link: Install…

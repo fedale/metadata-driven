@@ -1,9 +1,8 @@
-{% extends 'base.html.twig' %}
+{% extends 'admin/_layout.html.twig' %}
 
 {% block title %}{{ 'admin.package_admin.upgrade_title'|trans({'%package%': package}) }} · {{ 'admin.title'|trans }}{% endblock %}
 
 {% block body %}
-    <p><a href="{{ path('admin_package_index') }}">&larr; {{ 'admin.packages'|trans }}</a></p>
     <h1>
         {%- if preview -%}
             {{ 'admin.package_admin.upgrade_heading_versions'|trans({'%package%': package|e, '%from%': preview.from|e, '%to%': preview.to|e})|raw }}
