@@ -1036,6 +1036,7 @@ admin:
         webhook_confirm: 'The address it has will answer no more. Make a new one?'
         webhook_made: 'Its address, shown this once (POST, a JSON body): %url%'
         secrets: 'Secrets'
+        add_list: 'Add & List'
         secrets_intro: 'Tokens and keys for the HTTP requests of the workflows, encrypted: {{ $secrets.name }} in a request''s address, headers or body, nowhere else. A value is never shown again, nor written in the runs (there it is [secret]).'
         secrets_empty: 'No secret yet.'
         secret_name: 'Name'

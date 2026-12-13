@@ -4,7 +4,8 @@
   The layout of the admin's pages: in the sidebar, its sections, each shown to whoever holds its
   permission (docs/admin.md): Objects (/admin, the admin's first page), Forms, Translations,
   Navigation, Packages (admin.metadata), Members, Roles, Workflows, History, API (each its own).
-  Translations, Packages, Members and Roles & Permissions open to their own pages, open while one of them is shown.
+  Translations, Packages, Members, Roles & Permissions and Workflows open to their own pages, open
+  while one of them is shown; a workflow's own pages (its editor, versions, runs) mark Add & List.
   Among the packages' pages, the install and upgrade previews mark the page they start from, the
   export Installed, whose button it is.
   The current one is found from the route: a page needs to name nothing. A page keeps its
@@ -46,7 +47,10 @@
                 new: {routes: ['admin_role_new'], label: 'admin.add.role'},
                 permissions: {routes: ['admin_role_permissions'], label: 'admin.roles.permissions_page'},
             }},
-            workflows: {route: 'admin_workflow_index', label: 'admin.workflows', permission: 'admin.workflows', icon: '<circle cx="6" cy="6" r="2.5"/><circle cx="18" cy="18" r="2.5"/><path d="M8.5 6H14a4 4 0 0 1 4 4v5.5"/>'},
+            workflows: {route: 'admin_workflow_index', label: 'admin.workflows', permission: 'admin.workflows', icon: '<circle cx="6" cy="6" r="2.5"/><circle cx="18" cy="18" r="2.5"/><path d="M8.5 6H14a4 4 0 0 1 4 4v5.5"/>', children: {
+                list: {routes: ['admin_workflow_index', 'admin_workflow_new'], label: 'admin.workflow.add_list', default: true},
+                secrets: {routes: ['admin_workflow_secret_index'], label: 'admin.workflow.secrets'},
+            }},
             history: {route: 'admin_history', label: 'nav.history', permission: 'admin.history', icon: '<circle cx="12" cy="12" r="9"/><path d="M12 7v5l3 2"/>'},
             api: {route: 'admin_api_key_index', label: 'nav.api_keys', permission: 'admin.api', icon: '<circle cx="8" cy="15" r="4"/><path d="M11 12l9-9M17 6l3 3M14 9l2 2"/>'},
         } %}

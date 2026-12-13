@@ -76,6 +76,8 @@ final class WorkflowAdminControllerTest extends WebTestCase
         self::assertResponseRedirects();
         $edit = (string) $this->client->getResponse()->headers->get('Location');
         $this->client->followRedirect();
+        // A workflow's page has the admin's sidebar, Add & List marked.
+        self::assertSelectorTextSame('.md-side-nav__child[aria-current="page"]', 'Add & List');
         $this->yaml();
         self::assertSelectorTextContains('body', 'Not running: activate the draft.');
 

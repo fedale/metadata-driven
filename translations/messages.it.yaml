@@ -1032,6 +1032,7 @@ admin:
         webhook_confirm: 'L''indirizzo che ha non risponderà più. Crearne uno nuovo?'
         webhook_made: 'Il suo indirizzo, mostrato solo ora (POST, corpo JSON): %url%'
         secrets: 'Segreti'
+        add_list: 'Aggiungi ed elenca'
         secrets_intro: 'Token e chiavi per le richieste HTTP dei workflow, cifrati: {{ $secrets.nome }} nell''indirizzo, negli header o nel corpo di una richiesta, da nessun''altra parte. Un valore non viene più mostrato, né scritto nelle run (lì è [secret]).'
         secrets_empty: 'Nessun segreto.'
         secret_name: 'Nome'
