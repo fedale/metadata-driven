@@ -695,6 +695,10 @@ admin:
         invitation_limit: 'You sent many invitations in the last hour: try again later.'
         invitation_link: 'The invitation''s link, shown once: pass it on if the email does not arrive.'
         invitations: Pending invitations
+        invite: Invite
+        invitations_page: Invitations
+        invitations_intro: 'Who was invited and has not accepted yet. An invitation lasts 7 days; revoked, its link stops working.'
+        no_invitations: No invitation waiting.
         invited_by: Invited by
         expires: Expires
         revoke: Revoke

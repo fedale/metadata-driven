@@ -1,0 +1,52 @@
+{% extends 'admin/_layout.html.twig' %}
+
+{# The invitations not accepted yet, each to revoke; the link of one just sent, shown once. #}
+
+{% block title %}{{ 'admin.members.invitations_page'|trans }} · {{ 'admin.members.title'|trans }} · {{ 'admin.title'|trans }}{% endblock %}
+
+{% block body %}
+    <div class="md-page__header">
+        <h1>{{ 'admin.members.title'|trans }} <span class="gv-muted">· {{ 'admin.members.invitations_page'|trans }}</span></h1>
+        <a class="gv-btn gv-btn-primary" href="{{ path('admin_member_invite') }}">{{ 'admin.add.member'|trans }}</a>
+    </div>
+    <p class="gv-muted">{{ 'admin.members.invitations_intro'|trans }}</p>
+
+    {% for link in app.flashes('invitation') %}
+        <div class="md-flash md-flash--success" role="status">
+            <p>{{ 'admin.members.invitation_link'|trans }}</p>
+            <input type="text" class="gv-form-control" value="{{ link }}" readonly aria-label="{{ 'admin.members.invitation_link'|trans }}">
+        </div>
+    {% endfor %}
+
+    {% if invitations is empty %}
+        <p class="gv-muted">{{ 'admin.members.no_invitations'|trans }}</p>
+    {% else %}
+        <section class="md-admin__section">
+            <table class="md-table">
+                <thead>
+                    <tr>
+                        <th scope="col">{{ 'admin.members.email'|trans }}</th>
+                        <th scope="col">{{ 'admin.members.invited_by'|trans }}</th>
+                        <th scope="col">{{ 'admin.members.expires'|trans }}</th>
+                        <th scope="col"><span class="md-visually-hidden">{{ 'admin.actions'|trans }}</span></th>
+                    </tr>
+                </thead>
+                <tbody>
+                    {% for row in invitations %}
+                        <tr>
+                            <td>{{ row.invitation.email }}</td>
+                            <td>{{ row.invitation.invitedBy }}</td>
+                            <td>{{ row.invitation.expiresAt|md_datetime }}</td>
+                            <td>
+                                {{ form_start(row.revoke_form, {attr: {'data-turbo-confirm': 'admin.members.revoke_confirm'|trans({'%email%': row.invitation.email})}}) }}
+                                    <button type="submit" class="gv-btn">{{ 'admin.members.revoke'|trans }}</button>
+                                {{ form_end(row.revoke_form) }}
+                            </td>
+                        </tr>
+                    {% endfor %}
+                </tbody>
+            </table>
+        </section>
+    {% endif %}
+
+{% endblock %}
