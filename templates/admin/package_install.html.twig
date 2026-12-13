@@ -1,9 +1,8 @@
-{% extends 'base.html.twig' %}
+{% extends 'admin/_layout.html.twig' %}
 
 {% block title %}{{ 'admin.package_admin.install_title'|trans({'%package%': package}) }} · {{ 'admin.title'|trans }}{% endblock %}
 
 {% block body %}
-    <p><a href="{{ path('admin_package_index') }}">&larr; {{ 'admin.packages'|trans }}</a></p>
     <h1>{{ 'admin.package_admin.install_heading'|trans({'%package%': package|e})|raw }}</h1>
 
     {% if reasons is not empty %}

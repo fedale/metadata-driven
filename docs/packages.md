@@ -731,8 +731,8 @@ symfony console metadata:package:upgrade acme/shop            # from the index i
   nobody can list a yanked version again. It does not cover the index as a whole: an old copy
   of the index, from before the version was yanked, still verifies, until the catalog signs its
   indexes with an expiry.
-- **In the admin**: `/admin/packages` lists the installed packages and those the indexes
-  offer, previews an install or an upgrade, and resolves an upgrade's conflicts item by item
+- **In the admin**: **Manage → Packages** has a page each for installing, the installed
+  packages, those the indexes offer, and the indexes; it previews an install or an upgrade, and resolves an upgrade's conflicts item by item
   (see [Admin UI](admin.md#packages--adminpackages)).
 
 ## The package catalog

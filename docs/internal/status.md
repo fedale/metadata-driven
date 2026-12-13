@@ -371,6 +371,13 @@ Things that are not obvious from a single file, and that are easy to break.
   title an **Add …** button (`admin.add.*`), to a page (object, form, package, workflow) or to
   the page's own form (`#add-section`, `#add-member`, `#add-role`, `#add-key`, `.md-anchor`).
   The sub-pages (an object, a form, a role, a workflow…) keep their own layout.
+- **Packages, a page each** (asked 2026-12-13; merged 2026-12-13):
+  the sidebar's Packages opens to Install (`/admin/packages/install` without a package: upload,
+  or a package named from an index, a GET back to the same route), Installed (`/admin/packages`),
+  Available (`/admin/packages/available`) and Indexes (`/admin/packages/indexes`, the add form
+  posting there). Upload errors and a discarded upload go back to Install, the index forms to
+  Indexes. The previews and the export extend `admin/_layout.html.twig` now, the "← Packages"
+  links gone. "Add package" led to a 404 before (the install route wanted a package).
 - **Translations sidebar, Manage, the bell** (asked 2026-12-12; merged 2026-12-12):
   the Translations entry opens to Everything and Custom text (`.md-side-nav__child--special`,
   accent colour), then the objects with their icon; the Metadata | Texts switch is gone

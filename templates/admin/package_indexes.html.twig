@@ -1,0 +1,62 @@
+{% extends 'admin/_layout.html.twig' %}
+
+{#
+  The indexes the packages are offered by, and one to add.
+  The packages' pages share the admin's sidebar, where Packages opens to Install, Installed,
+  Available and Indexes (docs/admin.md#packages).
+#}
+
+{% block title %}{{ 'admin.package_admin.indexes'|trans }} · {{ 'admin.packages'|trans }} · {{ 'admin.title'|trans }}{% endblock %}
+
+{% block body %}
+    <div class="md-page__header">
+        <h1>{{ 'admin.packages'|trans }} <span class="gv-muted">· {{ 'admin.package_admin.indexes'|trans }}</span></h1>
+        <a class="gv-btn gv-btn-primary" href="#add-index">{{ 'admin.add.index'|trans }}</a>
+    </div>
+    <p class="gv-muted">{{ 'admin.package_admin.indexes_intro'|trans }}</p>
+    {% if unreachable %}
+        <p class="md-flash md-flash--error" role="alert">{{ unreachable }}</p>
+    {% endif %}
+
+    {% if indexes is not empty %}
+        <table class="md-table">
+            <thead>
+                <tr>
+                    <th scope="col">{{ 'admin.name'|trans }}</th>
+                    <th scope="col">{{ 'admin.package_admin.address'|trans }}</th>
+                    <th scope="col">{{ 'admin.package_admin.signed'|trans }}</th>
+                    <th scope="col"><span class="md-visually-hidden">{{ 'admin.actions'|trans }}</span></th>
+                </tr>
+            </thead>
+            <tbody>
+                {% for index in indexes %}
+                    <tr>
+                        <td>{{ index.name }}</td>
+                        <td class="md-file__name">{{ index.url }}</td>
+                        <td>{{ (index.key is null ? 'admin.package_admin.signed_no' : 'admin.package_admin.signed_yes')|trans }}</td>
+                        <td>
+                            {% if remove_forms[index.name] %}
+                                {{ form_start(remove_forms[index.name], {action: path('admin_package_index_remove', {name: index.name}), attr: {'data-turbo-confirm': 'admin.package_admin.remove_confirm'|trans({'%name%': index.name})}}) }}
+                                    <button type="submit" class="gv-btn">{{ 'admin.remove'|trans }}</button>
+                                {{ form_end(remove_forms[index.name]) }}
+                            {% endif %}
+                        </td>
+                    </tr>
+                {% endfor %}
+            </tbody>
+        </table>
+    {% endif %}
+
+    {% if indexes is empty %}
+        <p class="gv-muted">{{ 'admin.package_admin.no_index'|trans }}</p>
+    {% endif %}
+
+    <section class="md-admin__section md-anchor" id="add-index">
+        <h2>{{ 'admin.package_admin.add_index'|trans }}</h2>
+        {{ form_start(add_form, {attr: {class: 'md-form', novalidate: 'novalidate'}}) }}
+            {{ form_errors(add_form) }}
+            {{ form_rest(add_form) }}
+            <button type="submit" class="gv-btn gv-btn-primary">{{ 'admin.package_admin.add_the_index'|trans }}</button>
+        {{ form_end(add_form) }}
+    </section>
+{% endblock %}

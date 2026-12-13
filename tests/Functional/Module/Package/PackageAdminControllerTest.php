@@ -52,22 +52,24 @@ final class PackageAdminControllerTest extends WebTestCase
     {
         $this->publish(['1.0.0' => $this->archive('1.0.0')]);
 
-        $this->client->request('GET', '/admin/packages');
+        $this->client->request('GET', '/admin/packages/indexes');
         self::assertResponseIsSuccessful();
         $this->client->submitForm('Add the index', ['index[name]' => 'acme', 'index[url]' => self::INDEX, 'index[unsigned]' => true]);
-        self::assertResponseRedirects('/admin/packages');
+        self::assertResponseRedirects('/admin/packages/indexes');
 
-        $crawler = $this->client->followRedirect();
+        $this->client->followRedirect();
         self::assertSelectorTextContains('.md-flash--success', 'Index "acme" added.');
-        self::assertSame('/admin/packages/install?package=acme/shop@1.0.0&repo=acme', $crawler->filter('a:contains("Install…")')->attr('href'));
         self::assertAnySelectorTextContains('table', 'No: accepted unsigned');
+        // What it offers is on Available, with its link.
+        $crawler = $this->client->request('GET', '/admin/packages/available');
+        self::assertSame('/admin/packages/install?package=acme/shop@1.0.0&repo=acme', $crawler->filter('a:contains("Install…")')->attr('href'));
     }
 
     public function testRefusesAnIndexWithoutKeyOrConsent(): void
     {
         $this->publish(['1.0.0' => $this->archive('1.0.0')]);
 
-        $this->client->request('GET', '/admin/packages');
+        $this->client->request('GET', '/admin/packages/indexes');
         $this->client->submitForm('Add the index', ['index[name]' => 'acme', 'index[url]' => self::INDEX]);
 
         self::assertResponseStatusCodeSame(422);
@@ -135,11 +137,37 @@ final class PackageAdminControllerTest extends WebTestCase
         $this->publish(['1.0.0' => $this->archive('1.0.0')]);
         self::getContainer()->get(PackageSources::class)->add('acme', self::INDEX, unsigned: true);
 
-        $this->client->request('GET', '/admin/packages');
+        $this->client->request('GET', '/admin/packages/indexes');
         $this->client->submitForm('Remove');
 
-        self::assertResponseRedirects('/admin/packages');
+        self::assertResponseRedirects('/admin/packages/indexes');
         self::assertSame([], self::getContainer()->get(PackageSources::class)->indexes());
+    }
+
+    public function testEachPageOfThePackagesHasItsEntryInTheSidebar(): void
+    {
+        $this->publish(['1.0.0' => $this->archive('1.0.0')]);
+        self::getContainer()->get(PackageSources::class)->add('acme', self::INDEX, unsigned: true);
+
+        $crawler = $this->client->request('GET', '/admin/packages');
+        self::assertSame(['Install', 'Installed', 'Available', 'Indexes'], $crawler->filter('details.md-side-nav__group[open] .md-side-nav__child')->reduce(static fn ($link): bool => str_starts_with((string) $link->attr('href'), '/admin/packages'))->each(static fn ($link): string => trim($link->text())));
+        foreach ([
+            '/admin/packages' => 'Installed',
+            '/admin/packages/install' => 'Install',
+            '/admin/packages/available' => 'Available',
+            '/admin/packages/indexes' => 'Indexes',
+            '/admin/packages/export' => 'Installed',
+            '/admin/packages/install?package=acme/shop@1.0.0&repo=acme' => 'Install',
+        ] as $url => $current) {
+            $this->client->request('GET', $url);
+            self::assertResponseIsSuccessful($url);
+            self::assertSelectorTextSame('.md-side-nav__child[aria-current="page"]', $current, $url);
+        }
+        // The Install page: an archive to upload, or a package named from an index.
+        $crawler = $this->client->request('GET', '/admin/packages/install');
+        self::assertSame(['From an archive', 'From an index'], $crawler->filter('main h2')->each(static fn ($heading): string => $heading->text()));
+        $this->client->submit($crawler->selectButton('Try the install')->form(['package' => 'acme/shop', 'repo' => 'acme']));
+        self::assertSelectorExists('button:contains("Install acme/shop 1.0.0")');
     }
 
     public function testNamesPackagesNeverPaths(): void

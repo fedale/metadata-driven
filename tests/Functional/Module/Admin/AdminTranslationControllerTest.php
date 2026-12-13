@@ -76,7 +76,8 @@ final class AdminTranslationControllerTest extends WebTestCase
         // Elsewhere in the admin, the entry is closed; it lists every object, by label.
         $crawler = $this->client->request('GET', '/admin');
         self::assertSelectorExists('details.md-side-nav__group:not([open])');
-        self::assertSame(['Everything', 'Custom text', 'Notes', 'Pets'], $crawler->filter('.md-side-nav__children a')->each(static fn (Crawler $link): string => trim($link->text())));
+        // Translations is the first expandable entry (Packages the other one).
+        self::assertSame(['Everything', 'Custom text', 'Notes', 'Pets'], $crawler->filter('details.md-side-nav__group')->first()->filter('.md-side-nav__children a')->each(static fn (Crawler $link): string => trim($link->text())));
         self::assertSame('/admin/texts', $crawler->filter('.md-side-nav__children a:contains("Custom text")')->attr('href'));
         self::assertCount(2, $crawler->filter('.md-side-nav__child--special'));
         self::assertSame('/admin/translations?object=pet', $crawler->filter('.md-side-nav__children a:contains("Pets")')->attr('href'));

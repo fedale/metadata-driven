@@ -4,6 +4,7 @@
   The layout of the admin's pages: in the sidebar, its sections, each shown to whoever holds its
   permission (docs/admin.md): Objects (/admin, the admin's first page), Forms, Translations,
   Navigation, Packages (admin.metadata), Members, Roles, Workflows, History, API (each its own).
+  Translations and Packages open to their own pages, open while one of them is shown.
   The current one is found from the route: a page needs to name nothing. A page keeps its
   title and its content in the body block, as on base.html.twig.
 #}
@@ -55,6 +56,30 @@
                                 <svg viewBox="0 0 24 24" width="14" height="14" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><ellipse cx="12" cy="5" rx="8" ry="3"/><path d="M4 5v14c0 1.7 3.6 3 8 3s8-1.3 8-3V5M4 12c0 1.7 3.6 3 8 3s8-1.3 8-3"/></svg>
                                 <span class="md-side-nav__label">{{ label }}</span>
                             </a>
+                        {% endfor %}
+                    </div>
+                </details>
+            {% elseif can(entry.permission) and page == 'packages' %}
+                {# Expandable: a page each. The install and upgrade previews mark the page they
+                   start from, the export Installed, whose button it is. #}
+                {% set package_page = admin_route in ['admin_package_install', 'admin_package_uploaded'] ? 'install'
+                    : admin_route in ['admin_package_available', 'admin_package_upgrade'] ? 'available'
+                    : admin_route == 'admin_package_indexes' ? 'indexes'
+                    : admin_current == 'packages' ? 'installed' : null %}
+                <details class="md-side-nav__group"{% if admin_current == 'packages' %} open{% endif %}>
+                    <summary class="md-side-nav__item{{ page == admin_current ? ' md-side-nav__item--current' }}">
+                        <svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">{{ entry.icon|raw }}</svg>
+                        <span class="md-side-nav__label">{{ entry.label|trans }}</span>
+                        <svg class="md-side-nav__chevron" viewBox="0 0 24 24" width="14" height="14" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M9 6l6 6-6 6"/></svg>
+                    </summary>
+                    <div class="md-side-nav__children">
+                        {% for child, item in {
+                            install: {route: 'admin_package_install', label: 'admin.package_admin.install'},
+                            installed: {route: 'admin_package_index', label: 'admin.package_admin.installed_page'},
+                            available: {route: 'admin_package_available', label: 'admin.package_admin.available'},
+                            indexes: {route: 'admin_package_indexes', label: 'admin.package_admin.indexes'},
+                        } %}
+                            <a href="{{ path(item.route) }}" class="md-side-nav__child{{ package_page == child ? ' md-side-nav__child--current' }}"{% if package_page == child %} aria-current="page"{% endif %}>{{ item.label|trans }}</a>
                         {% endfor %}
                     </div>
                 </details>

@@ -139,17 +139,23 @@ top bar (**EN / IT**).
 ## Packages — `/admin/packages`
 
 A model packaged to be installed in one go, and upgraded later (see [Packages](packages.md)).
-The page has four parts:
+**Packages**, in the admin's sidebar, opens to a page each:
 
-- **Package files**: **Export a package…** and the upload of an archive (below).
+- **Install** (`/admin/packages/install`): **From an archive**, the upload of one (below); **From
+  an index**, a package named `vendor/name` or `vendor/name@1.0.0`, from any index or one of
+  them, whose trial install opens as for **Install…**.
+- **Installed** (`/admin/packages`, the first page): each package, its version, when it was
+  installed and upgraded, and the index it came from. **Export a package…** and **Add package**
+  (to Install) are over the list.
+- **Available** (`/admin/packages/available`): the newest version of every package the indexes
+  offer, with **Install…**, or **Upgrade from …** when an older version is installed.
+- **Indexes** (`/admin/packages/indexes`): where packages come from, signed or accepted
+  unsigned, with **Remove** (what was installed from an index stays); **Add an index** takes its
+  name, the address of its `index.json`, and either its public key or the box accepting it
+  unsigned.
 
-- **Installed**: each package, its version, when it was installed and upgraded, and the index
-  it came from.
-- **Available**: the newest version of every package the indexes offer, with **Install…**, or
-  **Upgrade from …** when an older version is installed.
-- **Indexes**: where packages come from, signed or accepted unsigned, with **Remove** (what
-  was installed from an index stays); **Add an index** takes its name, the address of its
-  `index.json`, and either its public key or the box accepting it unsigned.
+The previews of an install and of an upgrade, and the export, keep the sidebar: an install marks
+Install, an upgrade Available, the export Installed.
 
 **Install…** first runs a trial install, rolled back: the page lists what installing creates
 (objects, fields, views, forms, translations, records), or every reason it cannot. The button

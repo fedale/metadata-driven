@@ -110,7 +110,7 @@ final class PackageFilesTest extends WebTestCase
         $crawler = $this->upload($this->exampleArchive());
         $page = (string) parse_url($this->client->getRequest()->getUri(), \PHP_URL_PATH);
         $this->client->submit($crawler->selectButton('Give it up')->form());
-        self::assertResponseRedirects('/admin/packages', 303);
+        self::assertResponseRedirects('/admin/packages/install', 303);
 
         $this->client->request('GET', $page);
         self::assertResponseStatusCodeSame(404);
@@ -124,7 +124,7 @@ final class PackageFilesTest extends WebTestCase
         file_put_contents($path, 'no archive at all');
 
         $this->upload($path);
-        self::assertSame('/admin/packages', parse_url($this->client->getRequest()->getUri(), \PHP_URL_PATH));
+        self::assertSame('/admin/packages/install', parse_url($this->client->getRequest()->getUri(), \PHP_URL_PATH));
         self::assertSelectorTextContains('.md-flash--error', 'notes.tar.gz');
     }
 
@@ -161,7 +161,7 @@ final class PackageFilesTest extends WebTestCase
 
     private function upload(string $path): \Symfony\Component\DomCrawler\Crawler
     {
-        $crawler = $this->client->request('GET', '/admin/packages');
+        $crawler = $this->client->request('GET', '/admin/packages/install');
         $form = $crawler->selectButton('Upload and try it')->form();
         $file = $form['upload[archive]'];
         self::assertInstanceOf(FileFormField::class, $file);

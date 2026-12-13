@@ -448,7 +448,7 @@ final class AdminControllerTest extends WebTestCase
         ] as $url => [$current, $add, $href]) {
             $crawler = $this->client->request('GET', $url);
             self::assertResponseIsSuccessful($url);
-            self::assertSelectorTextSame('.md-side-nav a[aria-current="page"]', $current);
+            self::assertSelectorTextSame('.md-side-nav .md-side-nav__item--current', $current);
             self::assertSame($href, $crawler->filter(\sprintf('.md-page__header a.gv-btn-primary:contains("%s")', $add))->attr('href'), $url);
             if (str_starts_with($href, '#')) {
                 self::assertSelectorExists($href);

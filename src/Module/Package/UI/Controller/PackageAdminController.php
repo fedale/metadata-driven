@@ -17,6 +17,7 @@ use App\Module\Package\Application\Upgrade\Strategy;
 use App\Module\Package\Domain\Exception\InstallRefused;
 use App\Module\Package\Domain\Exception\PackageSourceFailed;
 use App\Module\Package\Domain\Exception\UpgradeRefused;
+use App\Module\Package\Domain\Model\PackageInstallation;
 use App\Module\Package\Domain\Repository\PackageInstallationRepository;
 use App\Module\Package\UI\Form\PackageUploadForm;
 use App\Shared\Message\MessageTranslator;
@@ -38,8 +39,9 @@ use Symfony\Component\Routing\Attribute\Route;
 use Symfony\Contracts\Translation\TranslatorInterface;
 
 /**
- * Packages in the admin: the ones installed, the ones the indexes offer, and the indexes.
- * Installing and upgrading go through a preview first: an install's is a dry run; an upgrade's
+ * Packages in the admin, a page each (the admin's sidebar lists them): Install (an archive to
+ * upload, or a package named from an index), Installed, Available (what the indexes offer) and
+ * Indexes. Installing and upgrading go through a preview first: an install's is a dry run; an upgrade's
  * lists its changes and its conflicts, both versions of each side by side, for the user to
  * choose item by item.
  *
@@ -64,42 +66,35 @@ final class PackageAdminController extends AbstractController
     ) {
     }
 
-    #[Route('', name: 'index', methods: ['GET', 'POST'])]
-    public function index(Request $request): Response
+    /**
+     * The packages installed: the first page of the packages.
+     */
+    #[Route('', name: 'index', methods: ['GET'])]
+    public function index(): Response
     {
         $this->denyUnlessAdministrator();
-        $add = $this->indexForm()->handleRequest($request);
-        if ($add->isSubmitted() && $add->isValid()) {
-            try {
-                $key = self::text($add, 'key');
-                $this->sources->add(self::text($add, 'name'), self::text($add, 'url'), '' === $key ? null : $key, true === $add->get('unsigned')->getData());
-                $this->addFlash('success', $this->translator->trans('admin.package_admin.index_added', ['%name%' => self::text($add, 'name')]));
 
-                return $this->redirectToRoute('admin_package_index', [], Response::HTTP_SEE_OTHER);
-            } catch (PackageSourceFailed $e) {
-                $add->addError(new FormError($this->messageTranslator->trans($e->text())));
-            }
-        }
+        return $this->render('admin/packages.html.twig', ['installed' => $this->installed()]);
+    }
 
+    /**
+     * What the indexes offer, each with what it would do here: install, upgrade, or nothing.
+     */
+    #[Route('/available', name: 'available', methods: ['GET'])]
+    public function available(): Response
+    {
+        $this->denyUnlessAdministrator();
         $available = [];
+        $indexes = [];
         $unreachable = null;
         try {
             $available = $this->sources->search();
+            $indexes = $this->sources->indexes();
         } catch (PackageSourceFailed $e) {
             $unreachable = $this->messageTranslator->trans($e->text());
         }
-        $installed = [];
-        foreach ($this->installations->all() as $installation) {
-            $installed[$installation->getName()] = $installation;
-        }
-        $indexes = [];
-        try {
-            $indexes = $this->sources->indexes();
-        } catch (PackageSourceFailed $e) {
-            $unreachable ??= $this->messageTranslator->trans($e->text());
-        }
+        $installed = $this->installed();
 
-        // What each one offers: install, upgrade, or nothing newer than what is here.
         $offers = [];
         foreach ($available as $located) {
             $here = $installed[$located->entry->name] ?? null;
@@ -114,11 +109,43 @@ final class PackageAdminController extends AbstractController
             ];
         }
 
-        return $this->render('admin/packages.html.twig', [
-            'installed' => $installed,
+        return $this->render('admin/package_available.html.twig', [
             'available' => $offers,
             'unreachable' => $unreachable,
+            'has_indexes' => [] !== $indexes,
+        ]);
+    }
+
+    /**
+     * The indexes, and one to add.
+     */
+    #[Route('/indexes', name: 'indexes', methods: ['GET', 'POST'])]
+    public function indexes(Request $request): Response
+    {
+        $this->denyUnlessAdministrator();
+        $add = $this->indexForm()->handleRequest($request);
+        if ($add->isSubmitted() && $add->isValid()) {
+            try {
+                $key = self::text($add, 'key');
+                $this->sources->add(self::text($add, 'name'), self::text($add, 'url'), '' === $key ? null : $key, true === $add->get('unsigned')->getData());
+                $this->addFlash('success', $this->translator->trans('admin.package_admin.index_added', ['%name%' => self::text($add, 'name')]));
+
+                return $this->redirectToRoute('admin_package_indexes', [], Response::HTTP_SEE_OTHER);
+            } catch (PackageSourceFailed $e) {
+                $add->addError(new FormError($this->messageTranslator->trans($e->text())));
+            }
+        }
+        $indexes = [];
+        $unreachable = null;
+        try {
+            $indexes = $this->sources->indexes();
+        } catch (PackageSourceFailed $e) {
+            $unreachable = $this->messageTranslator->trans($e->text());
+        }
+
+        return $this->render('admin/package_indexes.html.twig', [
             'indexes' => $indexes,
+            'unreachable' => $unreachable,
             // The indexes offered to every workspace (the catalog, configured; the system admin's,
             // system:package:repo) cannot be removed here.
             'remove_forms' => array_combine(
@@ -126,7 +153,6 @@ final class PackageAdminController extends AbstractController
                 array_map(fn (array $index): ?FormView => $index['shared'] ? null : $this->confirmForm('remove_index', [])->createView(), $indexes),
             ),
             'add_form' => $add->createView(),
-            'upload_form' => $this->uploadForm->create()->createView(),
         ], new Response(status: $add->isSubmitted() && !$add->isValid() ? Response::HTTP_UNPROCESSABLE_ENTITY : Response::HTTP_OK));
     }
 
@@ -144,13 +170,30 @@ final class PackageAdminController extends AbstractController
             }
         }
 
-        return $this->redirectToRoute('admin_package_index', [], Response::HTTP_SEE_OTHER);
+        return $this->redirectToRoute('admin_package_indexes', [], Response::HTTP_SEE_OTHER);
     }
 
+    /**
+     * Without a package named, the ways to install one: an archive to upload, or a package
+     * named from an index. With one, its trial install, then the install (its confirmation).
+     */
     #[Route('/install', name: 'install', methods: ['GET', 'POST'])]
     public function install(Request $request): Response
     {
         $this->denyUnlessAdministrator();
+        if ($request->isMethod('GET') && '' === $request->query->getString('package')) {
+            $indexes = [];
+            try {
+                $indexes = $this->sources->indexes();
+            } catch (PackageSourceFailed) {
+                // The indexes are read again on the trial install, which says what went wrong.
+            }
+
+            return $this->render('admin/package_install_start.html.twig', [
+                'upload_form' => $this->uploadForm->create()->createView(),
+                'indexes' => array_column($indexes, 'name'),
+            ]);
+        }
         [$package, $repo] = $this->named($request, 'install');
         $confirm = $this->confirmForm('install', ['package' => $package, 'repo' => $repo ?? ''])->handleRequest($request);
         $real = $confirm->isSubmitted() && $confirm->isValid();
@@ -229,6 +272,21 @@ final class PackageAdminController extends AbstractController
             'reasons' => $reasons,
             'choices' => $choices?->createView(),
         ], new Response(status: [] === $reasons ? Response::HTTP_OK : Response::HTTP_UNPROCESSABLE_ENTITY));
+    }
+
+    /**
+     * The packages installed, by name.
+     *
+     * @return array<string, PackageInstallation>
+     */
+    private function installed(): array
+    {
+        $installed = [];
+        foreach ($this->installations->all() as $installation) {
+            $installed[$installation->getName()] = $installation;
+        }
+
+        return $installed;
     }
 
     /**
