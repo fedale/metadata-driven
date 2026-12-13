@@ -43,6 +43,19 @@ final class WorkflowSecretControllerTest extends WebTestCase
         self::assertSame([], self::getContainer()->get(WorkflowSecrets::class)->names());
     }
 
+    public function testTheWorkflowsOpenToAddAndListAndSecretsInTheSidebar(): void
+    {
+        self::signIn($this->client, 'anna@example.com', ['admin.workflows']);
+        $crawler = $this->client->request('GET', '/admin/workflows');
+        self::assertSelectorTextSame('.md-side-nav__item--current', 'Workflows');
+        self::assertSame(['Add & List', 'Secrets'], $crawler->filter('details.md-side-nav__group[open] .md-side-nav__child')->each(static fn ($link): string => trim($link->text())));
+        foreach (['/admin/workflows' => 'Add & List', '/admin/workflows/new' => 'Add & List', '/admin/workflows/secrets' => 'Secrets'] as $url => $current) {
+            $this->client->request('GET', $url);
+            self::assertResponseIsSuccessful($url);
+            self::assertSelectorTextSame('.md-side-nav__child[aria-current="page"]', $current, $url);
+        }
+    }
+
     public function testOnlyWhoHoldsAdminWorkflows(): void
     {
         self::signIn($this->client, 'bob@example.com', ['admin.metadata']);

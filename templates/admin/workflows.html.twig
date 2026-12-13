@@ -8,7 +8,6 @@
     <div class="md-page__header">
         <h1>{{ 'admin.workflows'|trans }}</h1>
         <span>
-            {% if not wf_console %}<a class="gv-btn" href="{{ path('admin_workflow_secret_index') }}">{{ 'admin.workflow.secrets'|trans }}</a>{% endif %}
             <a class="gv-btn gv-btn-primary" href="{{ path(wf ~ 'new') }}">{{ 'admin.add.workflow'|trans }}</a>
         </span>
     </div>

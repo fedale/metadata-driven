@@ -1,11 +1,12 @@
-{% extends 'base.html.twig' %}
+{# In the admin, its sidebar; on the console, the page alone. #}
+{% extends wf_console ? 'base.html.twig' : 'admin/_layout.html.twig' %}
 
 {% set heading = workflow ? workflow.name : 'admin.workflow.new'|trans %}
 
 {% block title %}{{ heading }} · {{ 'admin.workflows'|trans }}{% endblock %}
 
 {% block body %}
-    <p><a href="{{ path(wf ~ 'index') }}">&larr; {{ 'admin.workflows'|trans }}</a></p>
+    {% if wf_console %}<p><a href="{{ path(wf ~ 'index') }}">&larr; {{ 'admin.workflows'|trans }}</a></p>{% endif %}
     <h1>{{ heading }}</h1>
 
     {% if workflow %}

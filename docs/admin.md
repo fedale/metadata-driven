@@ -197,7 +197,9 @@ For whoever holds `admin.workflows`: what runs when a record is written, or when
 from a record's page (a manual workflow, its permission then given on the roles page). The list
 sets the order in which the workflows of one event run; a workflow's page edits its draft,
 visually or in YAML, and activates it once checked, every problem listed by its place in the
-definition; its versions and its runs are a link away. See [Workflows](workflows.md).
+definition; its versions and its runs are a link away. In the sidebar, **Workflows** opens to
+**Add & List** (the list, and the pages of a workflow) and **Secrets** (`/admin/workflows/secrets`,
+the tokens and keys the requests use). See [Workflows](workflows.md).
 
 ## A formula field
 

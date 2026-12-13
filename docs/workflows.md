@@ -396,8 +396,8 @@ steps:
 - In after-runs, manual runs and the system admin's workflows; never before a write (no call to
   the outside while a write waits). The request and its answer are in the run's log. A
   [test on a record](#the-page) sends nothing.
-- **Secrets**: tokens and keys go on the **Secrets** page of the workflows
-  (`/admin/workflows/secrets`, `admin.workflows`), encrypted (`WORKFLOW_SECRETS_KEY`), a value
+- **Secrets**: tokens and keys go on the **Secrets** page of the workflows (in the admin's
+  sidebar, under Workflows; `/admin/workflows/secrets`, `admin.workflows`), encrypted (`WORKFLOW_SECRETS_KEY`), a value
   never shown again once written. `{{ $secrets.crm_token }}` reads one in a request's `url`,
   `headers` and `body` only (anywhere else the activation refuses it: it could be written down in
   a record or a message); each value is `[secret]` in the run's log, its answer and its errors

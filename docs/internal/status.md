@@ -371,6 +371,12 @@ Things that are not obvious from a single file, and that are easy to break.
   title an **Add …** button (`admin.add.*`), to a page (object, form, package, workflow) or to
   the page's own form (`#add-section`, `#add-member`, `#add-role`, `#add-key`, `.md-anchor`).
   The sub-pages (an object, a form, a role, a workflow…) keep their own layout.
+- **Workflows, a page each** (asked 2026-12-13; merged 2026-12-13): the
+  sidebar's Workflows opens to Add & List (`/admin/workflows`, Aggiungi ed elenca; a workflow's
+  editor, versions and runs mark it) and Secrets (`/admin/workflows/secrets`). The Secrets button
+  over the list is gone. The secrets page and a workflow's pages (editor, versions, runs, a run)
+  extend the admin's layout in the admin; on the console they keep `base.html.twig`, and the
+  editor its way back to the list there only.
 - **The form editor redesigned** (asked 2026-12-13; merged 2026-12-13):
   `/admin/forms/<form>` (and `/admin/forms/new`) extends the admin's layout. The label with the name, the object and the number of sections, **Open the
   form** and **Save** (the definition's form, by `form="form-definition"`; Ctrl/Cmd+S too). The
