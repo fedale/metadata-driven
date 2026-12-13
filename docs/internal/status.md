@@ -371,6 +371,21 @@ Things that are not obvious from a single file, and that are easy to break.
   title an **Add …** button (`admin.add.*`), to a page (object, form, package, workflow) or to
   the page's own form (`#add-section`, `#add-member`, `#add-role`, `#add-key`, `.md-anchor`).
   The sub-pages (an object, a form, a role, a workflow…) keep their own layout.
+- **The form editor redesigned** (asked 2026-12-13; merged 2026-12-13):
+  `/admin/forms/<form>` (and `/admin/forms/new`) extends the admin's layout. The label with the name, the object and the number of sections, **Open the
+  form** and **Save** (the definition's form, by `form="form-definition"`; Ctrl/Cmd+S too). The
+  definition is edited with CodeMirror 6 (`form-editor` controller; `codemirror`,
+  `@codemirror/*`, `@lezer/highlight` and `yaml` through the importmap) over the textarea it keeps
+  filled in: line numbers, the YAML coloured, `{tokens}` and HTML tags marked; a status bar (YAML
+  valid or its first error, lines, cursor), a star while unsaved, **Format** (the `yaml`
+  library's printing), full screen (Esc leaves). The **Preview** tab is the saved form, in a frame
+  of `/f/<form>/new`. Below: where labels are translated (now pointing at **Custom text**), the
+  structure of the saved definition (a node a row: object, via, many, min/max, fields, service
+  fields), the objects (those of the form first, each with its parent's object and the fields it
+  shows; the others, five then **Show all**; searched by name or field, `tile-filter`), and
+  **Delete form** in a danger zone. Without JavaScript the textarea stays. No date of last change:
+  the form has none stored. The title sits as on the other pages (`.md-page__header`), and
+  `html { scrollbar-gutter: stable }` keeps a short page from shifting sideways from a long one.
 - **Roles & Permissions, a page each** (asked 2026-12-13; merged 2026-12-13): the sidebar's Roles is **Roles & Permissions** (Ruoli e permessi), opening to Roles
   (`/admin/roles`, and a role's page), Add role (`/admin/roles/new`, the form that was at the
   list's foot) and Permissions (`/admin/roles/permissions`, new, read only: each permission by

@@ -1,54 +1,188 @@
-{% extends 'base.html.twig' %}
+{% extends 'admin/_layout.html.twig' %}
+
+{#
+  A form's editor (docs/forms.md#admin-ui-and-console), also the page of a new one:
+  - the header: the label and the name, the object and the number of sections, then Open the
+    form and Save (the button of the definition's form);
+  - the definition, a YAML editor (form-editor controller, CodeMirror) over its textarea, with
+    a Preview tab showing the saved form; without JavaScript, the textarea itself;
+  - where the labels are translated; the structure of the saved definition; the objects, those
+    of the form first, each with its fields and where its relations point (the "via" of a
+    section), filtered as one types (tile-filter controller);
+  - the deletion of the form, apart.
+#}
 
 {% set heading = definition ? definition.label : 'admin.form.new'|trans %}
+{% set sections = structure|length > 0 ? structure|length - 1 : 0 %}
 
-{% block title %}{{ heading }} · {{ 'admin.forms'|trans }}{% endblock %}
+{% block title %}{{ heading }} · {{ 'admin.forms'|trans }} · {{ 'admin.title'|trans }}{% endblock %}
 
 {% block body %}
-    <p><a href="{{ path('admin_form_index') }}">&larr; {{ 'admin.forms'|trans }}</a></p>
-    <h1>{{ heading }}{% if definition %} <span class="gv-muted">· <code>{{ definition.name }}</code></span>{% endif %}</h1>
-
-    {% if definition %}
-        <p><a href="{{ path('form_new', {form: definition.name}) }}">{{ 'admin.form.open_form'|trans }}</a></p>
-    {% endif %}
-
-    <div class="md-admin__columns">
-        <section class="md-admin__section">
-            {{ form_start(form, {attr: {class: 'md-form', novalidate: 'novalidate'}}) }}
-                {{ form_errors(form) }}
-                {{ form_rest(form) }}
-                <button type="submit" class="gv-btn gv-btn-primary">{{ 'admin.save'|trans }}</button>
-            {{ form_end(form) }}
-
-            {% if delete_form is defined %}
-                {{ form_start(delete_form, {attr: {class: 'md-delete-form', 'data-turbo-confirm': 'admin.form.delete_confirm'|trans({'%name%': definition.name})}}) }}
-                    <button type="submit" class="gv-btn gv-btn-danger">{{ 'admin.delete'|trans }}</button>
-                {{ form_end(delete_form) }}
+    <div class="md-form-editor" data-controller="form-editor"
+         data-form-editor-valid-value="{{ 'admin.form.yaml_valid'|trans }}"
+         data-form-editor-lines-value="{{ 'admin.form.lines'|trans }}"
+         data-form-editor-cursor-value="{{ 'admin.form.cursor'|trans }}">
+        {# The title as on the other admin pages (.md-page__header), the object and sections under it. #}
+        <header class="md-form-editor__header">
+            <div class="md-page__header">
+                <div class="md-form-editor__heading">
+                    <h1>{{ heading }}</h1>
+                    {% if definition %}<code class="md-chip">{{ definition.name }}</code>{% endif %}
+                </div>
+                <div class="md-page__actions">
+                    {% if definition %}
+                        <a class="gv-btn md-form-editor__open" href="{{ path('form_new', {form: definition.name}) }}">
+                            {{ 'admin.form.open_form'|trans }}
+                            <svg viewBox="0 0 24 24" width="15" height="15" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M7 17 17 7M8 7h9v9"/></svg>
+                        </a>
+                    {% endif %}
+                    <button type="submit" form="form-definition" class="gv-btn gv-btn-primary">
+                        {{ 'admin.save'|trans }}
+                        <kbd class="md-kbd" data-form-editor-target="shortcut" hidden>Ctrl S</kbd>
+                    </button>
+                </div>
+            </div>
+            {% if definition %}
+                <p class="md-form-editor__meta">
+                    <span>{{ 'admin.form.object'|trans }} <code>{{ definition.root.object }}</code></span>
+                    <span aria-hidden="true">·</span>
+                    <span>{{ 'admin.form.sections_count'|trans({'%count%': sections}) }}</span>
+                </p>
             {% endif %}
+        </header>
+
+        {{ form_start(form, {attr: {id: 'form-definition', class: 'md-form-editor__form', novalidate: 'novalidate', 'data-form-editor-target': 'form'}}) }}
+            {{ form_errors(form) }}
+            {% if form.name is defined %}
+                <div class="md-form-editor__name">{{ form_row(form.name) }}</div>
+            {% endif %}
+
+            <section class="md-editor" data-form-editor-target="card" aria-label="{{ 'admin.form.definition'|trans }}">
+                <div class="md-editor__bar" data-form-editor-target="bar" hidden>
+                    <div role="tablist" class="md-editor__tabs">
+                        <button type="button" role="tab" class="md-editor__tab" aria-selected="true" data-form-editor-target="yamlTab" data-action="form-editor#showYaml">
+                            {{ 'admin.form.yaml_tab'|trans }}<span class="md-editor__dirty" data-form-editor-target="dirty" hidden aria-label="{{ 'admin.form.unsaved'|trans }}">*</span>
+                        </button>
+                        {% if definition %}
+                            <button type="button" role="tab" class="md-editor__tab" aria-selected="false" data-form-editor-target="previewTab" data-action="form-editor#showPreview">{{ 'admin.form.preview_tab'|trans }}</button>
+                        {% endif %}
+                    </div>
+                    <div class="md-editor__tools">
+                        <button type="button" class="gv-btn md-icon-btn" title="{{ 'admin.form.format'|trans }}" data-action="form-editor#format">
+                            <svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M21 6H3M15 12H3M17 18H3"/></svg>
+                            <span class="md-visually-hidden">{{ 'admin.form.format'|trans }}</span>
+                        </button>
+                        <button type="button" class="gv-btn md-icon-btn" title="{{ 'admin.form.fullscreen'|trans }}" aria-pressed="false" data-form-editor-target="fullscreen" data-action="form-editor#toggleFullscreen">
+                            <svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M8 3H5a2 2 0 0 0-2 2v3M21 8V5a2 2 0 0 0-2-2h-3M3 16v3a2 2 0 0 0 2 2h3M16 21h3a2 2 0 0 0 2-2v-3"/></svg>
+                            <span class="md-visually-hidden">{{ 'admin.form.fullscreen'|trans }}</span>
+                        </button>
+                    </div>
+                </div>
+                <div class="md-editor__panel" data-form-editor-target="yamlPanel">
+                    {{ form_label(form.definition, null, {label_attr: {class: 'md-visually-hidden'}}) }}
+                    {{ form_widget(form.definition, {attr: {'data-form-editor-target': 'textarea'}}) }}
+                    {{ form_errors(form.definition) }}
+                    <div class="md-editor__host" data-form-editor-target="host"></div>
+                </div>
+                {% if definition %}
+                    <div class="md-editor__panel md-editor__preview" data-form-editor-target="previewPanel" hidden>
+                        <p class="gv-muted">{{ 'admin.form.preview_help'|trans }}</p>
+                        <iframe title="{{ 'admin.form.preview_tab'|trans }}" data-form-editor-target="frame" data-src="{{ path('form_new', {form: definition.name}) }}"></iframe>
+                    </div>
+                {% endif %}
+                <div class="md-editor__status" data-form-editor-target="statusBar" hidden>
+                    <span class="md-editor__validity" data-form-editor-target="validity"></span>
+                    <span data-form-editor-target="lines"></span>
+                    <span class="md-editor__cursor" data-form-editor-target="cursor"></span>
+                </div>
+            </section>
+        {{ form_end(form) }}
+
+        <div class="md-callout" role="note">
+            <svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="10"/><path d="M12 16v-4M12 8h.01"/></svg>
+            <p>{{ 'admin.form.languages_help'|trans({'%translations%': path('admin_translation_index')|e, '%texts%': path('admin_text_index')|e})|raw }}</p>
+        </div>
+
+        <section class="md-card md-form-structure" aria-labelledby="form-structure">
+            <div class="md-form-structure__head">
+                <h2 id="form-structure" class="md-card__title">{{ 'admin.form.structure'|trans }}</h2>
+                {% if structure is not empty %}<span class="gv-muted">{{ 'admin.form.from_saved'|trans }}</span>{% endif %}
+            </div>
+            {% for node in structure %}
+                <div class="md-form-structure__node" style="--depth: {{ node.depth }}">
+                    <span class="md-form-structure__label">
+                        {{ node.label }}
+                        {% if node.many %}<span class="md-badge">many</span>{% endif %}
+                    </span>
+                    <span class="md-form-structure__facts">
+                        <code>{{ node.object }}</code>
+                        {% if node.via %} · via <code>{{ node.via }}</code>{% endif %}
+                        · {{ 'admin.form.fields_count'|trans({'%count%': node.fields}) }}{% if node.service %} {{ 'admin.form.service_count'|trans({'%count%': node.service}) }}{% endif %}
+                        {% if node.many and node.min > 0 %} · min {{ node.min }}{% endif %}
+                        {% if node.many and node.max %} · max {{ node.max }}{% endif %}
+                    </span>
+                </div>
+            {% else %}
+                <p class="gv-muted">{{ 'admin.form.structure_after_save'|trans }}</p>
+            {% endfor %}
         </section>
 
-        <section class="md-admin__section">
-            <h2>{{ 'admin.form.languages'|trans }}</h2>
-            <p class="gv-muted">
-                {{ 'admin.form.languages_help'|trans({'%translations%': path('admin_translation_index')|e, '%texts%': path('admin_text_index')|e})|raw }}
-            </p>
+        <section class="md-card md-form-objects" aria-labelledby="form-objects" data-controller="tile-filter">
+            <h2 id="form-objects" class="md-card__title">{{ 'admin.form.objects_relations'|trans }}</h2>
+            <p class="md-card__description">{{ 'admin.form.objects_relations_help'|trans|raw }}</p>
+            <div class="md-home__search md-form-objects__search">
+                <input type="search" class="gv-form-control" placeholder="{{ 'admin.form.search_objects'|trans }}" aria-label="{{ 'admin.form.search_objects'|trans }}" autocomplete="off"
+                       data-tile-filter-target="input" data-action="input->tile-filter#filter input->form-editor#showAllObjects keydown.esc->tile-filter#clear">
+                <svg class="md-home__search-icon" data-tile-filter-target="lens" viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><circle cx="11" cy="11" r="7"/><path d="M20 20l-3.5-3.5"/></svg>
+                <button type="button" class="md-home__search-reset" data-tile-filter-target="reset" data-action="tile-filter#reset" hidden title="{{ 'home.search.reset'|trans }}" aria-label="{{ 'home.search.reset'|trans }}">
+                    <svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><path d="M6 6l12 12M18 6L6 18"/></svg>
+                </button>
+            </div>
+            <p class="gv-muted" data-tile-filter-target="empty" hidden>{{ 'home.search.none'|trans }}</p>
+
+            {% for group, list in {used: objects.used, others: objects.others} %}
+                {% if list is not empty %}
+                    <div class="md-form-objects__group" data-tile-filter-target="section">
+                        <h3 class="md-form-objects__heading">{{ group == 'used' ? 'admin.form.in_this_form'|trans : 'admin.form.other_objects'|trans({'%count%': list|length}) }}</h3>
+                        <div class="md-form-objects__list"{% if group == 'others' %} data-form-editor-target="others"{% endif %}>
+                            {% for object in list %}
+                                <details class="md-form-object" data-tile-filter-target="tile" data-label="{{ object.name }} {{ object.fields|join(' ') }}"{% if group == 'used' %} open{% endif %}>
+                                    <summary>
+                                        <span class="md-form-object__dot{{ group == 'used' ? ' md-form-object__dot--used' }}" aria-hidden="true"></span>
+                                        <code>{{ object.name }}</code>
+                                        {% if object.parent %}<span class="gv-muted">→ {{ object.parent }}</span>{% endif %}
+                                        <span class="md-form-object__count">{{ 'admin.form.fields_count'|trans({'%count%': object.fields|length}) }}</span>
+                                    </summary>
+                                    <div class="md-form-object__fields">
+                                        {% for field in object.fields %}
+                                            <code class="md-chip{{ field in object.shown ? ' md-chip--used' }}">{{ field }}</code>
+                                        {% endfor %}
+                                    </div>
+                                    {% for name, target in object.relations %}
+                                        {# "via" is the key of the YAML definition: not translated. #}
+                                        <p class="md-form-object__relation">via <code>{{ name }}</code> → {{ target }}</p>
+                                    {% endfor %}
+                                </details>
+                            {% endfor %}
+                        </div>
+                        {% if group == 'others' and list|length > 5 %}
+                            <button type="button" class="md-text-btn md-form-objects__more" data-form-editor-target="showAll" data-action="form-editor#showAllObjects" hidden>{{ 'admin.form.show_all'|trans }}</button>
+                        {% endif %}
+                    </div>
+                {% endif %}
+            {% endfor %}
         </section>
 
-        <section class="md-admin__section">
-            <h2>{{ 'admin.form.objects_relations'|trans }}</h2>
-            <p class="gv-muted">{{ 'admin.form.objects_relations_help'|trans|raw }}</p>
-            <dl class="md-facts">
-                {% for object in objects %}
-                    <dt><code>{{ object.name }}</code></dt>
-                    <dd>
-                        {{ object.fields|keys|join(', ') }}
-                        {% for name, field in object.fields %}
-                            {# "via" is the key of the YAML definition: not translated. #}
-                            {% if field.relation %}<br><span class="gv-muted">via <code>{{ name }}</code> → {{ field.relation.target }}</span>{% endif %}
-                        {% endfor %}
-                    </dd>
-                {% endfor %}
-            </dl>
-        </section>
+        {% if delete_form is defined %}
+            <section class="md-danger-zone md-form-editor__delete" aria-labelledby="delete-form">
+                <div class="md-danger-zone__text">
+                    <h3 id="delete-form">{{ 'admin.form.delete_title'|trans }}</h3>
+                    <p>{{ 'admin.form.delete_help'|trans }}</p>
+                </div>
+                {{ form_start(delete_form, {attr: {class: 'md-delete-form', 'data-turbo-confirm': 'admin.form.delete_confirm'|trans({'%name%': definition.name})}}) }}
+                    <button type="submit" class="gv-btn gv-btn-danger">{{ 'admin.form.delete_button'|trans }}</button>
+                {{ form_end(delete_form) }}
+            </section>
+        {% endif %}
     </div>
 {% endblock %}

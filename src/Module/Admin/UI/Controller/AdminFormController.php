@@ -6,6 +6,9 @@ namespace App\Module\Admin\UI\Controller;
 
 use App\Module\Access\Contract\AccessCheckerInterface;
 use App\Module\Metadata\Contract\Dto\FormDefinitionDto;
+use App\Module\Metadata\Contract\Dto\FormNodeDto;
+use App\Module\Metadata\Contract\Dto\FormNodeMode;
+use App\Module\Metadata\Contract\Dto\ObjectDefinitionDto;
 use App\Module\Metadata\Contract\Exception\FormDefinitionNotFound;
 use App\Module\Metadata\Contract\Exception\MetadataException;
 use App\Module\Metadata\Contract\Exception\MetadataInputInvalid;
@@ -84,7 +87,7 @@ final class AdminFormController extends AbstractController
             }
         }
 
-        return $this->render('admin/form_edit.html.twig', ['definition' => null, 'form' => $form, 'objects' => $this->metadata->allObjects()]);
+        return $this->render('admin/form_edit.html.twig', ['definition' => null, 'form' => $form, 'structure' => [], 'objects' => $this->objects(null)]);
     }
 
     #[Route('/{form}', name: 'edit', requirements: ['form' => '[a-z][a-z0-9_]*'], methods: ['GET', 'POST'])]
@@ -103,7 +106,8 @@ final class AdminFormController extends AbstractController
         return $this->render('admin/form_edit.html.twig', [
             'definition' => $definition,
             'form' => $editor,
-            'objects' => $this->metadata->allObjects(),
+            'structure' => $this->structure($definition->root),
+            'objects' => $this->objects($definition->root),
             'delete_form' => $this->deleteForm($definition)->createView(),
         ]);
     }
@@ -124,6 +128,94 @@ final class AdminFormController extends AbstractController
         }
 
         return $this->redirectToRoute('admin_form_index', [], Response::HTTP_SEE_OTHER);
+    }
+
+    /**
+     * The nodes of the saved definition, depth first, each with what the page tells of it.
+     *
+     * @return list<array{depth: int, name: string, label: string, object: string, via: string|null, many: bool, min: int, max: int|null, fields: int, service: int}>
+     */
+    private function structure(FormNodeDto $node, int $depth = 0): array
+    {
+        $object = $this->metadata->hasObject($node->object) ? $this->metadata->getObject($node->object) : null;
+        $rows = [[
+            'depth' => $depth,
+            'name' => $node->name,
+            'label' => $node->label,
+            'object' => $node->object,
+            'via' => $node->via,
+            'many' => FormNodeMode::Many === $node->mode,
+            'min' => $node->min,
+            'max' => $node->max,
+            'fields' => null === $object ? \count($node->fields ?? []) : \count($node->fieldNames($object)),
+            'service' => \count($node->serviceFields),
+        ]];
+        foreach ($node->sections as $section) {
+            $rows = [...$rows, ...$this->structure($section, $depth + 1)];
+        }
+
+        return $rows;
+    }
+
+    /**
+     * Every object, those the form writes first (in its order, each with the object of its
+     * parent node and the fields it shows), then the others by name: each with its fields and
+     * where its relation fields point, the "via" a section may take.
+     *
+     * @return array{used: list<array<string, mixed>>, others: list<array<string, mixed>>}
+     */
+    private function objects(?FormNodeDto $root): array
+    {
+        $used = [];
+        $walk = function (FormNodeDto $node, ?string $parent) use (&$walk, &$used): void {
+            if (!isset($used[$node->object]) && $this->metadata->hasObject($node->object)) {
+                $object = $this->metadata->getObject($node->object);
+                $used[$node->object] = ['parent' => $parent, 'shown' => $node->fieldNames($object)];
+            }
+            foreach ($node->sections as $section) {
+                $walk($section, $node->object);
+            }
+        };
+        if (null !== $root) {
+            $walk($root, null);
+        }
+
+        $describe = static function (ObjectDefinitionDto $object, ?string $parent = null, array $shown = []): array {
+            $relations = [];
+            foreach ($object->fields as $name => $field) {
+                $relation = $field->relation();
+                if (null !== $relation) {
+                    $relations[$name] = $relation->target;
+                }
+            }
+
+            return [
+                'name' => $object->name,
+                'parent' => $parent,
+                'fields' => array_keys($object->fields),
+                'shown' => $shown,
+                'relations' => $relations,
+            ];
+        };
+        $all = $this->metadata->allObjects();
+        $byName = [];
+        foreach ($all as $object) {
+            $byName[$object->name] = $object;
+        }
+        ksort($byName);
+
+        $in = [];
+        foreach ($used as $name => $info) {
+            $in[] = $describe($byName[$name], $info['parent'], $info['shown']);
+        }
+        $others = [];
+        foreach ($byName as $name => $object) {
+            if (!isset($used[$name])) {
+                $others[] = $describe($object);
+            }
+        }
+
+        return ['used' => $in, 'others' => $others];
     }
 
     /**

@@ -944,8 +944,30 @@ admin:
         name_help: 'Lettere minuscole, cifre e trattini bassi singoli, a partire da una lettera. Il modulo si apre su /f/<nome>/new.'
         definition: Definizione (YAML)
         delete_confirm: 'Eliminare il modulo %name%? I suoi record restano.'
-        languages: Lingue
-        languages_help: 'Le etichette qui sono i testi della lingua predefinita; traducile in <a href="%translations%">Traduzioni</a>. Un layout mostra un testo suo con un token <code>{t:nome}</code>, ad esempio <code>&lt;legend&gt;{t:sign_in}&lt;/legend&gt;</code>: crea prima il testo, in <a href="%texts%">Testi</a>.'
+        languages_help: 'Le etichette qui sono i testi della lingua predefinita; traducile in <a href="%translations%">Traduzioni</a>. Un layout mostra un testo suo con un token <code>{t:nome}</code>, ad esempio <code>&lt;legend&gt;{t:sign_in}&lt;/legend&gt;</code>: crea prima il testo, in <a href="%texts%">Testi personalizzati</a>.'
+        object: Oggetto
+        sections_count: '{0} nessuna sezione|{1} 1 sezione|]1,Inf[ %count% sezioni'
+        yaml_tab: Definizione YAML
+        preview_tab: Anteprima
+        unsaved: Modifiche non salvate
+        format: Formatta
+        fullscreen: Schermo intero
+        yaml_valid: YAML valido
+        lines: '%count% righe'
+        cursor: 'Riga %line%, Col %column%'
+        preview_help: 'Il modulo salvato: salva per vedere qui le modifiche.'
+        structure: Struttura del modulo
+        from_saved: Dalla definizione salvata
+        structure_after_save: 'La struttura compare una volta salvato il modulo.'
+        fields_count: '{0} nessun campo|{1} 1 campo|]1,Inf[ %count% campi'
+        service_count: '(+%count% di servizio)'
+        search_objects: 'Cerca oggetti o campi…'
+        in_this_form: In questo modulo
+        other_objects: 'Altri oggetti · %count%'
+        show_all: Mostra tutti
+        delete_title: Elimina questo modulo
+        delete_help: 'La definizione viene rimossa. I record già salvati restano.'
+        delete_button: Elimina modulo
         objects_relations: Oggetti e relazioni
         objects_relations_help: 'Una sezione indica un <code>object</code> e il campo relazione (<code>via</code>) con cui punta all''oggetto della sezione madre.'
         exists: 'Esiste già un modulo di nome "%name%".'
