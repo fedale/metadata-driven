@@ -240,7 +240,8 @@ and **Invite**, a page each. It needs the
 ## Roles — `/admin/roles`
 
 What each role of the workspace gives: create a role with permissions you hold, change or delete one
-within your reach. It needs `admin.roles`. See [The roles page](access.md#the-roles-page--adminroles).
+within your reach; **Roles & Permissions**, in the sidebar, opens to **Roles**, **Add role** and
+**Permissions** (each permission and the roles giving it), a page each. It needs `admin.roles`. See [The roles page](access.md#the-roles-page--adminroles).
 
 ## A field — `/admin/objects/<object>/fields/<field>`
 

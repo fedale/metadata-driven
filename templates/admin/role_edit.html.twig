@@ -1,9 +1,8 @@
-{% extends 'base.html.twig' %}
+{% extends 'admin/_layout.html.twig' %}
 
 {% block title %}{{ role }} · {{ 'admin.title'|trans }}{% endblock %}
 
 {% block body %}
-    <p><a href="{{ path('admin_role_index') }}">&larr; {{ 'admin.roles.title'|trans }}</a></p>
     <h1><code>{{ role }}</code></h1>
     {% if roles is not empty %}<p class="gv-muted">{{ 'admin.roles.contains'|trans({'%roles%': roles|join(', ')}) }}</p>{% endif %}
     {{ form_start(form, {attr: {class: 'md-form', novalidate: 'novalidate'}}) }}

@@ -608,6 +608,12 @@ admin:
     packages: Packages
     roles:
         title: Roles
+        nav: Roles & Permissions
+        permissions_page: Permissions
+        permissions_intro: 'Every permission of this workspace, with the roles giving it. A role gives a permission on its own page; a role inside another (from the command line) counts here only for the one giving it.'
+        permission_label: Permission
+        given_by: Given by
+        no_permissions: No permission yet.
         intro: 'What each role of this workspace gives. Members get roles on the members page.'
         permissions: Permissions
         holders: Members

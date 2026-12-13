@@ -604,6 +604,12 @@ admin:
     packages: Pacchetti
     roles:
         title: Ruoli
+        nav: Ruoli e permessi
+        permissions_page: Permessi
+        permissions_intro: "Ogni permesso di questo spazio di lavoro, con i ruoli che lo danno. Un ruolo dà un permesso dalla sua pagina; un ruolo dentro un altro (dalla riga di comando) conta qui solo per quello che lo dà."
+        permission_label: Permesso
+        given_by: Dato da
+        no_permissions: Ancora nessun permesso.
         intro: 'Cosa concede ogni ruolo di questo spazio di lavoro. I ruoli si assegnano dalla pagina dei membri.'
         permissions: Permessi
         holders: Membri

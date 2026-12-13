@@ -1,0 +1,19 @@
+{% extends 'admin/_layout.html.twig' %}
+
+{# A new role: its name, description and the permissions it gives, among those you hold. #}
+
+{% block title %}{{ 'admin.roles.new'|trans }} · {{ 'admin.roles.title'|trans }} · {{ 'admin.title'|trans }}{% endblock %}
+
+{% block body %}
+    <div class="md-page__header">
+        <h1>{{ 'admin.roles.title'|trans }} <span class="gv-muted">· {{ 'admin.roles.new'|trans }}</span></h1>
+    </div>
+    <p class="gv-muted">{{ 'admin.roles.new_intro'|trans }}</p>
+    <section class="md-admin__section" id="add-role">
+        {{ form_start(new_form, {attr: {class: 'md-form', novalidate: 'novalidate'}}) }}
+            {{ form_errors(new_form) }}
+            {{ form_rest(new_form) }}
+            <button type="submit" class="gv-btn gv-btn-primary">{{ 'admin.create'|trans }}</button>
+        {{ form_end(new_form) }}
+    </section>
+{% endblock %}

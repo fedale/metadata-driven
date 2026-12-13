@@ -371,6 +371,11 @@ Things that are not obvious from a single file, and that are easy to break.
   title an **Add …** button (`admin.add.*`), to a page (object, form, package, workflow) or to
   the page's own form (`#add-section`, `#add-member`, `#add-role`, `#add-key`, `.md-anchor`).
   The sub-pages (an object, a form, a role, a workflow…) keep their own layout.
+- **Roles & Permissions, a page each** (asked 2026-12-13; merged 2026-12-13): the sidebar's Roles is **Roles & Permissions** (Ruoli e permessi), opening to Roles
+  (`/admin/roles`, and a role's page), Add role (`/admin/roles/new`, the form that was at the
+  list's foot) and Permissions (`/admin/roles/permissions`, new, read only: each permission by
+  group, its description, the roles giving it directly). The role's page extends the admin's
+  layout now.
 - **Members, a page each** (asked 2026-12-13; merged 2026-12-13):
   the sidebar's Members opens to Members (`/admin/members`), Invitations
   (`/admin/members/invitations`) and Invite (`/admin/members/invite`, posting to

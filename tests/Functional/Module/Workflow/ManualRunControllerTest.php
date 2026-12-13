@@ -171,7 +171,7 @@ final class ManualRunControllerTest extends WebTestCase
     {
         $this->activate('Pet', "trigger: { on: manual, object: person, label: Give a pet }\nsteps: [{ key: pet, type: filter, when: { field: \$trigger.record.city, op: empty } }]");
 
-        $this->client->request('GET', '/admin/roles');
+        $this->client->request('GET', '/admin/roles/new');
         self::assertSelectorTextContains('body', 'Run "Pet"');
     }
 
