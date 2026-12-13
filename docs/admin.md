@@ -82,9 +82,11 @@ the **Delete** button; a grid view's errors are all shown at once under its defi
 ## Forms — `/admin/forms`
 
 The forms: one form writing a record and the records related to it. **New form** starts
-from an example definition (YAML) and lists every object with its fields and relation fields
-next to the editor; saving reports every error of the definition at once, those of the
-`layout`s included. See [Forms](forms.md) and its [Layouts](forms.md#layouts).
+from an example definition (YAML). A form's page is its editor: the YAML with line numbers,
+colours, Format, full screen and a preview of the saved form; under it the structure of the saved
+definition, the objects with their fields and relation fields (the form's own first, searchable),
+and **Delete form**. Saving reports every error of the definition at once, those of the `layout`s
+included. See [Forms](forms.md#admin-ui-and-console) and its [Layouts](forms.md#layouts).
 
 ## Navigation — `/admin/navigation`
 

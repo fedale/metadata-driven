@@ -264,10 +264,21 @@ fill in.
 
 ## Admin UI and console
 
-From the admin: **Manage → Forms** lists the forms; **New form** offers an example to start from,
-and lists the objects with their fields and relation fields next to the editor. **Edit** shows
-the definition as it was written, comments included; **Delete** removes the form, not its
-records.
+From the admin: **Manage → Forms** lists the forms; **New form** offers an example to start from.
+A form's page shows the definition as it was written, comments included, in a YAML editor: line
+numbers, colours, the `{tokens}` and HTML tags of a layout marked, whether the YAML parses and
+where the cursor is, **Format**, full screen (Esc leaves it), Ctrl/Cmd+S to save; a star on the
+tab while there are unsaved changes. **Preview** shows the saved form, as **Open the form** does
+(save to see a change there). Below the editor:
+
+- **Form structure**: the nodes of the saved definition, each with its object, its `via`, *many*
+  and its `min`/`max`, and how many fields it shows (and service fields);
+- **Objects and relations**: those of the form first, each with the object of its parent node and
+  its fields (those the form shows marked) and where each relation field points, the `via` a
+  section can take; then the other objects. A search box filters them by name or field;
+- **Delete form**: removes the definition, not the records.
+
+Without JavaScript the definition is a plain text area.
 
 ```bash
 symfony console metadata:form:save registration forms/registration.yaml
@@ -292,6 +303,7 @@ a form, or a field the form names, cannot be archived until the form no longer u
 | Read side | `MetadataRegistryInterface::getForm()`, `FormDefinitionDto` / `FormNodeDto`, cached with the metadata |
 | Writes | `FormRecordManagerInterface` (Record): plans and checks the whole tree with `RecordManagerInterface::check()`, then writes it with the record pipeline; a service field is checked when `ServiceFieldDto::isAskedFor()` the record |
 | Page | `FormController` at `/f/{form}`, `FormNodeType` (a node: `values`, `service`, `sections`, a row's `id`; drops the service fields an existing record is not asked), `templates/form/page.html.twig` (the sheet and its cards), `form/_node.html.twig` (a node, a section, a row), `record/_sheet_header` / `record/_sheet_footer` (shared with the record form) |
+| Editor | `AdminFormController` at `/admin/forms/{form}` (the structure and the objects from the saved definition), `templates/admin/form_edit.html.twig`, the `form-editor` Stimulus controller (`assets/controllers/form_editor_controller.js`: CodeMirror 6 and the `yaml` library, from the importmap) |
 | Index | The `form-index` Stimulus controller (`assets/controllers/form_index_controller.js`): counts the inputs and rows of each card, marks the one in view |
 | Layouts | Checked and sanitized by `FormDefinitionCompiler` (the `view_layout` sanitizer), `FormNodeDto::$layout`; rendered by the Twig function `form_node_layout()` (`RecordFormLayout`) |
 | Rows | The `gridview-collection` Stimulus controller and the `gv-collection` classes of fedale/gridview-bundle: adds a row from the section's prototype under a fresh key, removes one, keeps `min`/`max` |

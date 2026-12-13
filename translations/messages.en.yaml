@@ -948,8 +948,30 @@ admin:
         name_help: 'Lowercase letters, digits and single underscores, starting with a letter. The form opens at /f/<name>/new.'
         definition: Definition (YAML)
         delete_confirm: 'Delete the form %name%? Its records stay.'
-        languages: Languages
-        languages_help: 'The labels here are the texts of the default language; translate them under <a href="%translations%">Translations</a>. A layout shows a text of its own with a <code>{t:name}</code> token, e.g. <code>&lt;legend&gt;{t:sign_in}&lt;/legend&gt;</code>: create the text first, under <a href="%texts%">Texts</a>.'
+        languages_help: 'The labels here are the texts of the default language; translate them under <a href="%translations%">Translations</a>. A layout shows a text of its own with a <code>{t:name}</code> token, e.g. <code>&lt;legend&gt;{t:sign_in}&lt;/legend&gt;</code>: create the text first, under <a href="%texts%">Custom text</a>.'
+        object: Object
+        sections_count: '{0} no sections|{1} 1 section|]1,Inf[ %count% sections'
+        yaml_tab: YAML definition
+        preview_tab: Preview
+        unsaved: Unsaved changes
+        format: Format
+        fullscreen: Full screen
+        yaml_valid: YAML valid
+        lines: '%count% lines'
+        cursor: 'Ln %line%, Col %column%'
+        preview_help: 'The saved form: save to see your changes here.'
+        structure: Form structure
+        from_saved: From the saved definition
+        structure_after_save: 'The structure shows once the form is saved.'
+        fields_count: '{0} no fields|{1} 1 field|]1,Inf[ %count% fields'
+        service_count: '(+%count% service)'
+        search_objects: 'Search objects or fields…'
+        in_this_form: In this form
+        other_objects: 'Other objects · %count%'
+        show_all: Show all
+        delete_title: Delete this form
+        delete_help: 'The definition is removed. Records already saved stay.'
+        delete_button: Delete form
         objects_relations: Objects and relations
         objects_relations_help: 'A section names an <code>object</code> and the relation field (<code>via</code>) by which it points at the object of its parent.'
         exists: 'A form named "%name%" already exists.'
