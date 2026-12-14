@@ -1,0 +1,38 @@
+{% extends 'admin/_layout.html.twig' %}
+
+{#
+  The workspace's layout, under Settings in the admin's sidebar (docs/settings.md#layout): the
+  pages' width, the header's height, from how many objects or forms the Records pages show a search
+  box; one row per setting, as on General.
+#}
+
+{% block title %}{{ 'layout.title'|trans }} · {{ 'preference.title.workspace'|trans }} · {{ 'admin.title'|trans }}{% endblock %}
+
+{% block body %}
+    <div class="md-page__header">
+        <h1>{{ 'preference.title.workspace'|trans }} <span class="gv-muted">· {{ 'layout.title'|trans }}</span></h1>
+    </div>
+    <p class="gv-muted">{{ 'layout.intro'|trans }}</p>
+    <section class="md-account__section md-settings-page" id="layout" aria-label="{{ 'layout.title'|trans }}">
+        {{ form_start(layout_form, {attr: {class: 'md-account__card', novalidate: 'novalidate'}}) }}
+            {{ form_errors(layout_form) }}
+            {% for name in ['width', 'header_height', 'search_threshold'] %}
+                {% set field = layout_form[name] %}
+                <div class="md-setting" id="layout-{{ name }}">
+                    <div class="md-setting__label">
+                        <label class="md-setting__title" for="{{ field.vars.id }}">{{ field.vars.label|trans }}</label>
+                        <p class="md-setting__description">{{ field.vars.help|trans(field.vars.help_translation_parameters) }}</p>
+                    </div>
+                    <div class="md-setting__controls">
+                        {{ form_widget(field) }}
+                        {{ form_errors(field) }}
+                    </div>
+                </div>
+            {% endfor %}
+            {{ form_rest(layout_form) }}
+            <div class="md-account__card-footer">
+                <button type="submit" class="gv-btn gv-btn-primary">{{ 'layout.save'|trans }}</button>
+            </div>
+        {{ form_end(layout_form) }}
+    </section>
+{% endblock %}

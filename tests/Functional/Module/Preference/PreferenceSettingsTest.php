@@ -77,8 +77,23 @@ final class PreferenceSettingsTest extends WebTestCase
         $this->client->request('GET', '/');
         self::assertSelectorNotExists('.md-topbar__nav a[href="/admin/settings"]');
 
-        $this->client->request('GET', '/admin/settings');
-        self::assertResponseStatusCodeSame(403);
+        foreach (['/admin/settings', '/admin/settings/branding', '/admin/settings/layout'] as $url) {
+            $this->client->request('GET', $url);
+            self::assertResponseStatusCodeSame(403, $url);
+        }
+    }
+
+    public function testTheSettingsOpenToGeneralBrandingAndLayoutInTheSidebar(): void
+    {
+        self::signIn($this->client, 'anna@example.com', ['admin.settings']);
+        $crawler = $this->client->request('GET', '/admin/settings');
+        self::assertSelectorTextSame('.md-side-nav__item--current', 'Settings');
+        self::assertSame(['General', 'Branding', 'Layout'], $crawler->filter('details.md-side-nav__group[open] .md-side-nav__child')->each(static fn ($link): string => trim($link->text())));
+        foreach (['/admin/settings' => 'General', '/admin/settings/branding' => 'Branding', '/admin/settings/layout' => 'Layout'] as $url => $current) {
+            $this->client->request('GET', $url);
+            self::assertResponseIsSuccessful($url);
+            self::assertSelectorTextSame('.md-side-nav__child[aria-current="page"]', $current, $url);
+        }
     }
 
     public function testTheAccountPageShowsWhatTheAccountInherits(): void

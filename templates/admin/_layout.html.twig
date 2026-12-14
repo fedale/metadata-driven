@@ -3,8 +3,9 @@
 {#
   The layout of the admin's pages: in the sidebar, its sections, each shown to whoever holds its
   permission (docs/admin.md): Objects (/admin, the admin's first page), Forms, Translations,
-  Navigation, Packages (admin.metadata), Members, Roles, Workflows, History, API (each its own).
-  Translations, Packages, Members, Roles & Permissions and Workflows open to their own pages, open
+  Navigation, Packages (admin.metadata), Members, Roles, Workflows, History, API, Settings (each
+  its own). Translations, Packages, Members, Roles & Permissions, Workflows and Settings (General,
+  Branding, Layout) open to their own pages, open
   while one of them is shown; a workflow's own pages (its editor, versions, runs) mark Add & List.
   Among the packages' pages, the install and upgrade previews mark the page they start from, the
   export Installed, whose button it is.
@@ -22,6 +23,7 @@
     : admin_route starts with 'admin_workflow_' ? 'workflows'
     : admin_route == 'admin_history' ? 'history'
     : admin_route starts with 'admin_api_key_' ? 'api'
+    : admin_route starts with 'admin_settings' ? 'settings'
     : 'objects' %}
 
 {% block sidebar %}
@@ -53,6 +55,11 @@
             }},
             history: {route: 'admin_history', label: 'nav.history', permission: 'admin.history', icon: '<circle cx="12" cy="12" r="9"/><path d="M12 7v5l3 2"/>'},
             api: {route: 'admin_api_key_index', label: 'nav.api_keys', permission: 'admin.api', icon: '<circle cx="8" cy="15" r="4"/><path d="M11 12l9-9M17 6l3 3M14 9l2 2"/>'},
+            settings: {route: 'admin_settings', label: 'nav.workspace_settings', permission: 'admin.settings', icon: '<circle cx="12" cy="12" r="3"/><path d="M19.4 15a1.7 1.7 0 0 0 .3 1.8l.1.1a2 2 0 1 1-2.8 2.8l-.1-.1a1.7 1.7 0 0 0-1.8-.3 1.7 1.7 0 0 0-1 1.5V21a2 2 0 1 1-4 0v-.1a1.7 1.7 0 0 0-1.1-1.5 1.7 1.7 0 0 0-1.8.3l-.1.1a2 2 0 1 1-2.8-2.8l.1-.1a1.7 1.7 0 0 0 .3-1.8 1.7 1.7 0 0 0-1.5-1H3a2 2 0 1 1 0-4h.1a1.7 1.7 0 0 0 1.5-1.1 1.7 1.7 0 0 0-.3-1.8l-.1-.1a2 2 0 1 1 2.8-2.8l.1.1a1.7 1.7 0 0 0 1.8.3H9a1.7 1.7 0 0 0 1-1.5V3a2 2 0 1 1 4 0v.1a1.7 1.7 0 0 0 1 1.5 1.7 1.7 0 0 0 1.8-.3l.1-.1a2 2 0 1 1 2.8 2.8l-.1.1a1.7 1.7 0 0 0-.3 1.8V9a1.7 1.7 0 0 0 1.5 1H21a2 2 0 1 1 0 4h-.1a1.7 1.7 0 0 0-1.5 1z"/>', children: {
+                general: {routes: ['admin_settings'], label: 'preference.general', default: true},
+                branding: {routes: ['admin_settings_branding'], label: 'branding.title'},
+                layout: {routes: ['admin_settings_layout'], label: 'layout.title'},
+            }},
         } %}
             {% if can(entry.permission) and page == 'translations' %}
                 {# Expandable: everything at once, else one object's texts (?object=<name>). Open on

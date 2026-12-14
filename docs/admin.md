@@ -8,10 +8,12 @@ console. It needs the `admin.metadata` permission (or `ROLE_SUPER_ADMIN`), see
 The admin's pages share a sidebar, each entry shown to whoever holds its permission: **Objects**
 (`/admin`, the first page), **Forms**, **Translations**, **Navigation**, **Packages**
 (`admin.metadata`), **Members** (`admin.members`), **Roles** (`admin.roles`), **Workflows**
-(`admin.workflows`), **History** (`admin.history`), **API** (`admin.api`); the page open is marked.
+(`admin.workflows`), **History** (`admin.history`), **API** (`admin.api`), **Settings**
+(`admin.settings`); the page open is marked.
 Next to each page's title, its **Add …** button where it makes something: **Add object**, **Add
 form**, **Add package** and **Add workflow** open their page, **Add section**, **Add member**, **Add
-role** and **Add key** lead to the form at the bottom of the page. **Settings** stays in the top bar.
+role** and **Add key** lead to the form at the bottom of the page. **Settings** is also linked in
+the top bar.
 
 ## Objects — `/admin`
 
@@ -210,10 +212,13 @@ the page shows its error (where it is) or the values it gives for the first thre
 
 ## Settings — `/admin/settings`
 
-For whoever holds `admin.settings`, linked as **Settings** in the top bar: the workspace's
-**Theme** and **Language**, and its **Formats** (time zone, date, time, number, first day of the
-week), the defaults of its members and of its sign-in page; and its **Branding** (a colour, a logo,
-the pictures of its sign-in page, a favicon, a public note: see [Branding](settings.md#branding)). Each select starts
+For whoever holds `admin.settings`, linked as **Settings** in the top bar and in the admin's
+sidebar, where it opens to a page each: **General** (`/admin/settings`), the workspace's **Theme**
+and **Language**, and its **Formats** (time zone, date, time, number, first day of the week), the
+defaults of its members and of its sign-in page; **Branding** (`/admin/settings/branding`: a
+colour, a logo, the pictures of its sign-in page, a favicon, a public note, see
+[Branding](settings.md#branding)); and **Layout** (`/admin/settings/layout`: the pages' width, the
+header's height, see [Layout](settings.md#layout)). Each select starts
 with the system's value (**System's · Dark**), which the workspace inherits until it chooses its
 own; a member's own choice, on their account page, comes first. See [Settings](settings.md), and
 `preferences:set` for the same from the console.

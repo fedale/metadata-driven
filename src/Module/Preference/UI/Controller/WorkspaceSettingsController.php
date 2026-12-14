@@ -38,7 +38,8 @@ use Symfony\Contracts\Translation\TranslatorInterface;
 /**
  * The workspace's settings, for whoever holds admin.settings: its theme, its language and its
  * formats, the defaults of its members and of its pages before signing in; its branding; and its
- * layout (the pages' width, the header's height).
+ * layout (the pages' width, the header's height). A page each, under Settings in the admin's
+ * sidebar: General, Branding, Layout.
  */
 final class WorkspaceSettingsController extends AbstractController
 {
@@ -51,12 +52,13 @@ final class WorkspaceSettingsController extends AbstractController
     ) {
     }
 
+    /**
+     * General: the appearance (theme, language) and the formats, the first of the settings' pages.
+     */
     #[Route('/admin/settings', name: 'admin_settings', methods: ['GET', 'POST'])]
-    public function show(Request $request, MessageTranslator $messages): Response
+    public function show(Request $request): Response
     {
-        if (!$this->access->holds(Permissions::SETTINGS)) {
-            throw $this->createAccessDeniedException('No permission to change the settings of the workspace.');
-        }
+        $this->denyUnlessAllowed();
         $form = $this->form->handle(PreferenceLevel::Workspace, $request);
         if ($form->isSubmitted() && $form->isValid()) {
             $this->addFlash('success', $this->translator->trans('preference.saved'));
@@ -64,13 +66,38 @@ final class WorkspaceSettingsController extends AbstractController
             return $this->redirectToRoute('admin_settings', [], Response::HTTP_SEE_OTHER);
         }
 
+        return $this->render('preference/settings.html.twig', [
+            'level' => PreferenceLevel::Workspace->value,
+            'form' => $form->createView(),
+        ], new Response(status: $form->isSubmitted() ? Response::HTTP_UNPROCESSABLE_ENTITY : Response::HTTP_OK));
+    }
+
+    /**
+     * The colour, the logo, the pictures of the sign-in page, the favicon, the public note.
+     */
+    #[Route('/admin/settings/branding', name: 'admin_settings_branding', methods: ['GET', 'POST'])]
+    public function branding(Request $request, MessageTranslator $messages): Response
+    {
+        $this->denyUnlessAllowed();
         $branding = $this->brandingForm($request);
         if ($branding->isSubmitted() && $branding->isValid() && $this->saveBranding($branding, $messages)) {
             $this->addFlash('success', $this->translator->trans('branding.saved'));
 
-            return $this->redirectToRoute('admin_settings', ['_fragment' => 'branding'], Response::HTTP_SEE_OTHER);
+            return $this->redirectToRoute('admin_settings_branding', [], Response::HTTP_SEE_OTHER);
         }
 
+        return $this->render('admin/settings_branding.html.twig', [
+            'branding_form' => $branding->createView(),
+        ], new Response(status: $branding->isSubmitted() ? Response::HTTP_UNPROCESSABLE_ENTITY : Response::HTTP_OK));
+    }
+
+    /**
+     * The pages' width, the header's height, from how many objects the Records pages search.
+     */
+    #[Route('/admin/settings/layout', name: 'admin_settings_layout', methods: ['GET', 'POST'])]
+    public function layout(Request $request): Response
+    {
+        $this->denyUnlessAllowed();
         $layout = $this->layoutForm($request);
         if ($layout->isSubmitted() && $layout->isValid()) {
             $width = $layout->get('width')->getData();
@@ -80,16 +107,12 @@ final class WorkspaceSettingsController extends AbstractController
             $this->branding->changeSearchThreshold(\is_int($threshold) ? $threshold : null);
             $this->addFlash('success', $this->translator->trans('layout.saved'));
 
-            return $this->redirectToRoute('admin_settings', ['_fragment' => 'layout'], Response::HTTP_SEE_OTHER);
+            return $this->redirectToRoute('admin_settings_layout', [], Response::HTTP_SEE_OTHER);
         }
 
-        return $this->render('preference/settings.html.twig', [
-            'level' => PreferenceLevel::Workspace->value,
-            'form' => $form->createView(),
-            'branding_form' => $branding->createView(),
+        return $this->render('admin/settings_layout.html.twig', [
             'layout_form' => $layout->createView(),
-            'branding' => $this->branding->current(),
-        ], new Response(status: $form->isSubmitted() || $branding->isSubmitted() || $layout->isSubmitted() ? Response::HTTP_UNPROCESSABLE_ENTITY : Response::HTTP_OK));
+        ], new Response(status: $layout->isSubmitted() ? Response::HTTP_UNPROCESSABLE_ENTITY : Response::HTTP_OK));
     }
 
     /**
@@ -99,9 +122,7 @@ final class WorkspaceSettingsController extends AbstractController
     #[Route('/admin/settings/sign-in', name: 'admin_settings_sign_in', methods: ['GET'])]
     public function signInPreview(): Response
     {
-        if (!$this->access->holds(Permissions::SETTINGS)) {
-            throw $this->createAccessDeniedException('No permission to change the settings of the workspace.');
-        }
+        $this->denyUnlessAllowed();
 
         return $this->render('security/login.html.twig', ['last_email' => '', 'error' => null, 'takeover' => false, 'preview' => true]);
     }
@@ -212,5 +233,12 @@ final class WorkspaceSettingsController extends AbstractController
         }
 
         return $saved;
+    }
+
+    private function denyUnlessAllowed(): void
+    {
+        if (!$this->access->holds(Permissions::SETTINGS)) {
+            throw $this->createAccessDeniedException('No permission to change the settings of the workspace.');
+        }
     }
 }

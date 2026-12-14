@@ -81,10 +81,11 @@ the order of the offsets.
   chose), **Device's**, **Light**, **Dark**. The language is a select with the same kind of first
   choice. Then **Formats**, a select per format. They save themselves as they change; the page
   comes back in the language and the formats chosen.
-- On **`/admin/settings`**: **Appearance** (the workspace's theme and language) and **Formats**,
-  the first choice being **System's · …** (or **Default · …**), then the automatic one, then the
-  values; one **Save**. The page is linked as **Settings** in the top bar, for whoever holds
-  `admin.settings`.
+- On **`/admin/settings`** (**General**, the first of the workspace's settings pages): **Appearance**
+  (the workspace's theme and language) and **Formats**, the first choice being **System's · …** (or
+  **Default · …**), then the automatic one, then the values; one **Save**. The page is linked as
+  **Settings** in the top bar and in the admin's sidebar, for whoever holds `admin.settings`; in
+  the sidebar, Settings opens to **General**, **Branding** and **Layout**, a page each.
 - On **`/console/settings`**: the same for the system. Its first choice is the automatic one, since
   there is nothing above it to inherit.
 
@@ -108,7 +109,8 @@ See [Console commands](console.md#preferencesshow-preferencesset).
 ## Branding
 
 A workspace (only a workspace: the console and the system have none, and nothing is inherited)
-can have its own look, on `/admin/settings` under **Branding**, for whoever holds `admin.settings`:
+can have its own look, on `/admin/settings/branding` (**Branding**, under Settings in the admin's
+sidebar), for whoever holds `admin.settings`:
 
 | Setting | What | Where it shows |
 |---|---|---|
@@ -149,7 +151,8 @@ symfony console branding:clear background --workspace=acme
 ## Layout
 
 A workspace (only a workspace, like its branding) chooses how its pages are laid out, on
-`/admin/settings` under **Layout**, for whoever holds `admin.settings`:
+`/admin/settings/layout` (**Layout**, under Settings in the admin's sidebar), for whoever holds
+`admin.settings`:
 
 | Setting | Choices | What |
 |---|---|---|

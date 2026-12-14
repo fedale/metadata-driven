@@ -377,6 +377,13 @@ Things that are not obvious from a single file, and that are easy to break.
   over the list is gone. The secrets page and a workflow's pages (editor, versions, runs, a run)
   extend the admin's layout in the admin; on the console they keep `base.html.twig`, and the
   editor its way back to the list there only.
+- **Settings, a page each** (asked 2026-12-14): the sidebar's Settings (`admin.settings`, last)
+  opens to General (`/admin/settings`, appearance and formats), Branding
+  (`/admin/settings/branding`) and Layout (`/admin/settings/layout`), each its own form and route
+  in `WorkspaceSettingsController`; a save comes back to its page (no more `#branding`/`#layout`).
+  `preference/settings.html.twig` extends the admin's layout for the workspace and keeps
+  `base.html.twig` for the system (`/console/settings`). Settings stays in the top bar too. The
+  sign-in preview (`/admin/settings/sign-in`) is the sign-in page itself, outside the sidebar.
 - **The form editor redesigned** (asked 2026-12-13; merged 2026-12-13):
   `/admin/forms/<form>` (and `/admin/forms/new`) extends the admin's layout. The label with the name, the object and the number of sections, **Open the
   form** and **Save** (the definition's form, by `form="form-definition"`; Ctrl/Cmd+S too). The

@@ -1349,6 +1349,7 @@ preference:
         workspace: 'The language of the pages; the browser''s follows the language of each member''s browser.'
         system: 'The language of the pages; automatic follows the language of each user''s browser.'
     formats: Formats
+    general: General
     formats_intro: 'How dates, times and numbers are written: in the grids, on the pages, in the emails.'
     timezone: Time zone
     timezone_help: 'The dates with a time are shown in it, and the ones typed are read in it.'
