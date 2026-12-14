@@ -14,9 +14,9 @@ use Twig\Attribute\AsTwigFunction;
 
 /**
  * The workspace's branding as the layout and the sign-in page draw it (docs/settings.md): its
- * colour and the text on it, the addresses of its files, its note as HTML, its name, the values of
- * its layout tokens (--md-layout-max-width, --md-header-height). Everything
- * null on the console, or for a workspace with no branding.
+ * style (null: the standard one), its colour and the text on it, the addresses of its files, its
+ * note as HTML, its name, the values of its layout tokens (--md-layout-max-width,
+ * --md-header-height). Everything null on the console, or for a workspace with no branding.
  */
 final class BrandingView
 {
@@ -30,7 +30,7 @@ final class BrandingView
     }
 
     /**
-     * @return array{color: ?string, text_color: ?string, logo: ?string, foreground: ?string, background: ?string, favicon: ?string, note: ?string, name: ?string, layout_width: ?string, header_height: ?string}
+     * @return array{style: ?string, color: ?string, text_color: ?string, logo: ?string, foreground: ?string, background: ?string, favicon: ?string, note: ?string, name: ?string, layout_width: ?string, header_height: ?string}
      */
     #[AsTwigFunction('md_branding')]
     public function view(): array
@@ -39,6 +39,7 @@ final class BrandingView
         $url = fn (BrandingFile $kind): ?string => null === ($name = $branding->file($kind)) ? null : $this->urls->generate('app_branding_file', ['kind' => $kind->value, 'name' => $name]);
 
         return [
+            'style' => $branding->style?->value,
             'color' => $branding->color,
             'text_color' => $branding->textColor(),
             'logo' => $url(BrandingFile::Logo),

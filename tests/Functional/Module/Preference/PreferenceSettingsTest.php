@@ -52,6 +52,8 @@ final class PreferenceSettingsTest extends WebTestCase
         // The message in the language it was saved in; the page in the new one.
         self::assertSelectorTextContains('.md-flash--success', 'Settings saved.');
         self::assertSelectorExists('html[lang="it"][data-gv-theme="dark"]');
+        // Repeated on <body>, which a Turbo visit replaces: assets/app.js copies it onto <html>.
+        self::assertSelectorExists('body[data-md-theme="dark"]');
         self::assertSelectorExists('#preferences_theme option[value="dark"][selected]');
 
         // A member who chose nothing gets them; their own choice comes first.
@@ -69,6 +71,7 @@ final class PreferenceSettingsTest extends WebTestCase
         $this->users()->changeTheme('bea@example.com', 'auto');
         $this->client->request('GET', '/account');
         self::assertSelectorNotExists('html[data-gv-theme]');
+        self::assertSelectorExists('body[data-md-theme="auto"]');
     }
 
     public function testOnlyWhoHoldsThePermissionChangesThem(): void

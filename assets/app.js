@@ -33,6 +33,23 @@ document.addEventListener('autocomplete:pre-connect', (event) => {
     };
 });
 
+// The theme after a Turbo visit: Turbo replaces the body but keeps the <html> it has (only its
+// lang and dir follow), so data-gv-theme would stay the one of the first page, and a theme just
+// saved (the workspace's, on its settings) would show only after a reload. The new body carries
+// the page's theme in data-md-theme (base.html.twig): copied onto <html> before the body is drawn,
+// so the page never shows in the old one. auto: no attribute, the device's colour scheme.
+document.addEventListener('turbo:before-render', (event) => {
+    const theme = event.detail.newBody.dataset.mdTheme;
+    if (undefined === theme) {
+        return;
+    }
+    if ('light' === theme || 'dark' === theme) {
+        document.documentElement.dataset.gvTheme = theme;
+    } else {
+        delete document.documentElement.dataset.gvTheme;
+    }
+});
+
 // The browser's time zone, for the server: the automatic time zone of the dates with a time
 // (docs/settings.md). Written when it is missing or has changed (a trip); the page that first
 // sends it is still shown in UTC, the next ones in it.

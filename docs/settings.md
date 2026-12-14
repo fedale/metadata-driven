@@ -114,6 +114,7 @@ sidebar), for whoever holds `admin.settings`:
 
 | Setting | What | Where it shows |
 |---|---|---|
+| **Style** | **Standard** (green, the system's font), **Corporate** (blue, a neo-grotesque sans, square corners), **Editorial** (burgundy on warm paper, serif headings), **Soft** (violet, a rounded sans, round corners), **Studio** (teal, a geometric sans; the navigation in a column on the left), **Ledger** (amber, monospaced headings; denser pages, an amber header, the sidebar on the right) | The palette and the typeface of every page of the workspace, the sign-in page too, in both themes; for Studio and Ledger the layout too |
 | **Project color** | A colour, or none ("No color") | The accent of the workspace's pages (buttons, links, focus, the active page of the grids…), in both themes; the logo's tile; the sign-in page's background when it has no picture |
 | **Project logo** | White, 40×40: SVG or PNG, 1 MB at most | The top bar (with the workspace's name, in place of "Metadata-driven"), the sign-in card |
 | **Public foreground** | JPEG, PNG or WebP, 5 MB at most | The sign-in page, beside the form |
@@ -121,6 +122,21 @@ sidebar), for whoever holds `admin.settings`:
 | **Public favicon** | 32×32: ICO, PNG or SVG, 100 KB at most | The icon of the browser's tab, on every page of the workspace |
 | **Public note** | Markdown, 500 characters at most | The sign-in page, under the form |
 
+- A style is a palette and a typeface, each with a light and a dark version: the theme (light,
+  dark or the device's) still picks which one. **Standard** is the application's own, what a
+  workspace that chooses nothing gets; choosing it again keeps nothing. The project color, when
+  there is one, replaces the style's accent and keeps its neutrals and its typeface.
+- **Studio** and **Ledger** rearrange the page as well. Studio turns the top bar into a column on
+  the left, as tall as the window, with the links one under the other and the account's menu at
+  its foot; the **Header height** of the layout does not apply to it. Ledger makes the text and
+  the spacing smaller, draws the header in amber and puts the sidebar (on the pages that have
+  one) on the right of the content. On a narrow screen (below 768 px) both stack the page as the
+  standard style does. Only the look changes: the links and the content keep their order.
+- The typefaces are the fonts installed on the device: each style lists a few families and the
+  page uses the first one installed, so nothing is downloaded and the same style can look slightly
+  different from one device to another.
+- A developer adds a style to the list in CSS, with no template to change: see
+  [Architecture](architecture.md#styles).
 - The colour is a single value: the page derives the accent's shades from it for the light and the
   dark theme, and writes the text on it (a button, the logo's tile) in white or black, whichever
   contrasts more.
@@ -142,6 +158,7 @@ their content). An SVG is served with a policy that loads and runs nothing
 From the console, for the command's workspace:
 
 ```bash
+symfony console branding:set style editorial --workspace=acme
 symfony console branding:set color '#6644ff' --workspace=acme
 symfony console branding:set logo path/to/logo.svg --workspace=acme
 symfony console branding:set note 'Questions? Write to **help@acme.example**.' --workspace=acme
