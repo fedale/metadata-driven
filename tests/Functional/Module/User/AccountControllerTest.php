@@ -51,16 +51,16 @@ final class AccountControllerTest extends WebTestCase
     {
         self::signIn($this->client, 'anna@example.com');
 
-        $crawler = $this->client->request('GET', '/account');
+        $crawler = $this->client->request('GET', '/account/preferences');
         self::assertSelectorNotExists('html[data-gv-theme]');
         $this->client->submit($crawler->filter('form#theme')->form(['appearance[theme]' => 'dark']));
-        self::assertResponseRedirects('/account', 303);
+        self::assertResponseRedirects('/account/preferences', 303);
         self::assertResponseHasCookie('md_theme');
         self::assertSame('dark', $this->users()->profile('anna@example.com')->theme);
 
         // Without the cookie too: the profile's theme, from the first paint.
         $this->client->getCookieJar()->expire('md_theme');
-        $crawler = $this->client->request('GET', '/account');
+        $crawler = $this->client->request('GET', '/account/preferences');
         self::assertSelectorExists('html[data-gv-theme="dark"]');
         self::assertSelectorExists('#theme input[value="dark"][checked]');
 
@@ -73,24 +73,34 @@ final class AccountControllerTest extends WebTestCase
         self::assertSelectorNotExists('html[data-gv-theme]');
     }
 
-    public function testThePageIsASectionMenuAndCardsOfSettings(): void
+    public function testTheAccountIsAPageEachInTheSidebar(): void
     {
         self::signIn($this->client, 'anna@example.com');
-        $this->client->request('GET', '/account');
+        $crawler = $this->client->request('GET', '/account');
 
-        $links = $this->client->getCrawler()->filter('.md-account__nav a[data-scroll-spy-target="link"]')->each(static fn ($link): string => (string) $link->attr('href'));
-        self::assertSame(['#profile', '#preferences', '#security', '#sessions', '#danger-zone'], $links);
-        foreach ($links as $section) {
-            self::assertSelectorExists('.md-account__sections > section'.$section);
+        $links = $crawler->filter('.md-account__nav a')->each(static fn ($link): string => (string) $link->attr('href'));
+        self::assertSame(['/account', '/account/preferences', '/account/security', '/account/sessions', '/account/delete'], $links);
+        foreach (['/account' => 'Profile', '/account/preferences' => 'Preferences', '/account/security' => 'Security', '/account/sessions' => 'Your sessions', '/account/delete' => 'Delete account'] as $url => $current) {
+            $this->client->request('GET', $url);
+            self::assertResponseIsSuccessful($url);
+            self::assertSelectorTextSame('.md-account__nav a[aria-current="page"]', $current, $url);
         }
+        // The second factor's pages mark Security.
+        $this->client->request('GET', '/account/2fa/setup');
+        self::assertSelectorTextSame('.md-account__nav a[aria-current="page"]', 'Security');
+
         // One form for the photo and the name, one button.
+        $this->client->request('GET', '/account');
         self::assertSelectorCount(1, '#profile form button[type="submit"]:not([form])');
         self::assertSelectorExists('#profile form[name="profile"] input[type="file"][name="profile[photo]"]');
         // The preferences save themselves; their buttons are for the page without JavaScript.
+        $this->client->request('GET', '/account/preferences');
         self::assertSelectorExists('#preferences form#theme[data-controller~="autosave"]');
         self::assertSelectorExists('#preferences form#notifications[data-controller~="autosave"] input.gv-switch[role="switch"]');
         // The password's form opens on demand.
+        $this->client->request('GET', '/account/security');
         self::assertSelectorExists('#security details:not([open]) form[name="password"]');
+        $this->client->request('GET', '/account/sessions');
         self::assertSelectorExists('#sessions .md-table-scroll table');
     }
 
@@ -98,20 +108,20 @@ final class AccountControllerTest extends WebTestCase
     {
         self::signIn($this->client, 'anna@example.com');
 
-        $crawler = $this->client->request('GET', '/account');
+        $crawler = $this->client->request('GET', '/account/preferences');
         $form = $crawler->filter('form#notifications')->form(['notifications[by_email]' => true]);
         $this->client->request('POST', $form->getUri(), $form->getPhpValues(), [], ['HTTP_X_REQUESTED_WITH' => 'XMLHttpRequest']);
         self::assertResponseStatusCodeSame(204);
         self::assertTrue($this->users()->profile('anna@example.com')->notifyByEmail);
 
-        $crawler = $this->client->request('GET', '/account');
+        $crawler = $this->client->request('GET', '/account/preferences');
         $form = $crawler->filter('form#theme')->form(['appearance[theme]' => 'dark']);
         $this->client->request('POST', $form->getUri(), $form->getPhpValues(), [], ['HTTP_X_REQUESTED_WITH' => 'XMLHttpRequest']);
         self::assertResponseStatusCodeSame(204);
         self::assertResponseCookieValueSame('md_theme', 'dark');
         self::assertSame('dark', $this->users()->profile('anna@example.com')->theme);
 
-        $this->client->request('GET', '/account');
+        $this->client->request('GET', '/account/preferences');
         self::assertSelectorNotExists('.md-flash--success', 'No flash left for the next page.');
     }
 
@@ -125,7 +135,7 @@ final class AccountControllerTest extends WebTestCase
         self::assertSelectorExists('#md-user-menu-panel[hidden]');
         self::assertSelectorTextContains('.md-user-menu__email', 'anna@example.com');
         self::assertSelectorExists('.md-user-menu a.md-user-menu__item[href="/account"]');
-        self::assertSelectorExists('.md-user-menu a.md-user-menu__item[href="/account#notifications"]');
+        self::assertSelectorExists('.md-user-menu a.md-user-menu__item[href="/account/preferences#notifications"]');
         self::assertSelectorExists('.md-user-menu a.md-user-menu__item--danger[href="/logout"]');
         // The language and the theme: the one in use pressed; the device's until one is chosen.
         self::assertSelectorTextSame('.md-user-menu .md-locale [aria-pressed="true"]', 'EN');
@@ -175,13 +185,13 @@ final class AccountControllerTest extends WebTestCase
         $this->client->loginUser(self::getContainer()->get(UserProvider::class)->loadUserByIdentifier('anna@example.com'));
         self::assertNotSame($before->getValue(), $this->client->getCookieJar()->get('MOCKSESSID')?->getValue());
 
-        $this->client->request('GET', '/account');
+        $this->client->request('GET', '/account/security');
         $this->client->submitForm('Change the password', [
             'password[current]' => self::PASSWORD,
             'password[new][first]' => self::NEW_PASSWORD,
             'password[new][second]' => self::NEW_PASSWORD,
         ]);
-        self::assertResponseRedirects('/account', 303);
+        self::assertResponseRedirects('/account/security', 303);
         $this->client->followRedirect();
         self::assertResponseIsSuccessful('This session goes on.');
 
@@ -201,7 +211,7 @@ final class AccountControllerTest extends WebTestCase
     {
         self::signIn($this->client, 'anna@example.com');
 
-        $this->client->request('GET', '/account');
+        $this->client->request('GET', '/account/security');
         $this->client->submitForm('Change the password', [
             'password[current]' => 'not her password at all',
             'password[new][first]' => self::NEW_PASSWORD,
@@ -231,11 +241,11 @@ final class AccountControllerTest extends WebTestCase
             'password[new][second]' => self::NEW_PASSWORD,
         ];
         for ($i = 0; $i < 5; ++$i) {
-            $this->client->request('GET', '/account');
+            $this->client->request('GET', '/account/security');
             $this->client->submitForm('Change the password', $fields('not her password at all'));
         }
 
-        $this->client->request('GET', '/account');
+        $this->client->request('GET', '/account/security');
         $this->client->submitForm('Change the password', $fields(self::PASSWORD));
 
         self::assertSelectorTextContains('main', 'Too many tries');
@@ -253,6 +263,12 @@ final class AccountControllerTest extends WebTestCase
 
         self::assertResponseIsSuccessful();
         self::assertSelectorTextContains('main', 'olga@example.com');
+        // Its pages too, but not the deletion, which does not answer there.
+        foreach (['/account/preferences', '/account/security', '/account/sessions'] as $url) {
+            $this->client->request('GET', $url);
+            self::assertResponseIsSuccessful($url);
+        }
+        self::assertSelectorNotExists('.md-account__nav a[href="/account/delete"]');
     }
 
     private function users(): UserManagerInterface

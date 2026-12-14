@@ -1,11 +1,20 @@
-{% extends 'base.html.twig' %}
+{% extends 'account/_layout.html.twig' %}
+
+{#
+  Deleting the account (/account/delete), the last of the account's pages: the form in a quiet red
+  box, its button enabled once the email is typed (account-delete controller). The server checks
+  the email and the password again; a refusal comes back here. email, error.
+#}
 
 {% block title %}{{ 'account.delete.title'|trans }} · {{ 'account.title'|trans }}{% endblock %}
 
 {% block body %}
-    <div class="md-login">
-        <div class="md-login__card" data-controller="account-delete" data-account-delete-email-value="{{ email }}">
+    <section class="md-account__section" id="danger-zone" aria-labelledby="danger-zone-title"
+             data-controller="account-delete" data-account-delete-email-value="{{ email }}">
+        <h1 id="danger-zone-title">{{ 'account.delete.zone'|trans }}</h1>
+        <p class="gv-muted">{{ 'account.delete.zone_intro'|trans }}</p>
+        <div class="md-danger-zone md-danger-zone--form">
             {{ include('account/_delete_form.html.twig') }}
         </div>
-    </div>
+    </section>
 {% endblock %}

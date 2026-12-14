@@ -76,7 +76,7 @@ an example of what it writes: **Workspace's · 12/03/2024**, **From the language
 **1.234,56**; each time zone its offset and name, **(GMT+01:00) Central European Time (Rome)**, in
 the order of the offsets.
 
-- On **My account**, under **Preferences**: the theme is a row of cards (each one drawn in its
+- On **My account**, **Preferences** (`/account/preferences`): the theme is a row of cards (each one drawn in its
   theme): **Workspace's · Dark** (or **System's · …**, or **Default · Device's** when nobody above
   chose), **Device's**, **Light**, **Dark**. The language is a select with the same kind of first
   choice. Then **Formats**, a select per format. They save themselves as they change; the page

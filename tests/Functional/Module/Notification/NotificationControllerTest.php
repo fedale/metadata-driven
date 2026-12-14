@@ -111,13 +111,13 @@ final class NotificationControllerTest extends WebTestCase
 
     public function testTheAccountPageChoosesEmail(): void
     {
-        $crawler = $this->client->request('GET', '/account');
+        $crawler = $this->client->request('GET', '/account/preferences');
         $form = $crawler->filter('form[name="notifications"]')->form();
         $checkbox = $form['notifications[by_email]'];
         self::assertInstanceOf(ChoiceFormField::class, $checkbox);
         $checkbox->tick();
         $this->client->submit($form);
-        self::assertResponseRedirects('/account', 303);
+        self::assertResponseRedirects('/account/preferences', 303);
 
         self::assertTrue(self::getContainer()->get(UserManagerInterface::class)->profile('anna@example.com')->notifyByEmail);
     }

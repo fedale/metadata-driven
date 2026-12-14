@@ -1,8 +1,8 @@
 import { Controller } from '@hotwired/stimulus';
 
 /*
- * Deleting the account (account page, "Danger zone"): its link opens the dialog instead of the page
- * of its own, and the dialog's button stays disabled until the account's email is typed (any case).
+ * Deleting the account (/account/delete): the button stays disabled until the account's email is
+ * typed (any case). Given a dialog target, a link opening it (open) and Cancel closing it (close).
  * The server checks the email and the password again.
  */
 export default class extends Controller {

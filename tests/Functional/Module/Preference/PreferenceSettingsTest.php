@@ -104,7 +104,7 @@ final class PreferenceSettingsTest extends WebTestCase
         $this->settings()->save(PreferenceLevel::Workspace, ['theme' => 'dark', 'locale' => 'it']);
         self::signIn($this->client, 'anna@example.com');
 
-        $crawler = $this->client->request('GET', '/account');
+        $crawler = $this->client->request('GET', '/account/preferences');
         // The first card inherits the workspace's dark theme, and draws it.
         self::assertSelectorExists('#theme input[value=""][checked][data-theme-effective="dark"]');
         self::assertSelectorTextContains('#theme .md-theme-card', 'Dello spazio di lavoro · Scuro');
@@ -113,7 +113,7 @@ final class PreferenceSettingsTest extends WebTestCase
         self::assertSelectorExists('#preferences form#language[data-controller~="autosave"][data-autosave-reload-value="true"]');
 
         $this->client->submit($crawler->filter('form#language')->form(['language[locale]' => 'en']));
-        self::assertResponseRedirects('/account', 303);
+        self::assertResponseRedirects('/account/preferences', 303);
         self::assertSame('en', $this->users()->profile('anna@example.com')->locale);
         $this->client->followRedirect();
         self::assertSelectorExists('html[lang="en"][data-gv-theme="dark"]');

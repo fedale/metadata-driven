@@ -42,7 +42,7 @@ final class TwoFactorTest extends WebTestCase
     public function testTurnsItOnFromTheAccountPage(): void
     {
         $this->signInWithPassword();
-        $this->client->request('GET', '/account');
+        $this->client->request('GET', '/account/security');
         $this->client->clickLink('Turn on two-factor authentication');
         self::assertResponseIsSuccessful();
         self::assertSelectorExists('.md-two-factor-setup__qr img[src^="data:image/svg+xml"]');
@@ -58,7 +58,7 @@ final class TwoFactorTest extends WebTestCase
         self::assertResponseIsSuccessful();
         self::assertCount(10, $this->client->getCrawler()->filter('.md-backup-codes li'));
 
-        $this->client->request('GET', '/account');
+        $this->client->request('GET', '/account/security');
         self::assertSelectorTextContains('#two-factor', 'On since');
         self::assertSelectorTextContains('#two-factor', '10 backup codes left');
         // The key is kept encrypted, never in clear.
@@ -131,7 +131,7 @@ final class TwoFactorTest extends WebTestCase
         $this->client->request('GET', '/2fa');
         $this->client->submitForm('Verify', ['_auth_code' => strtoupper($codes[3])]);
         self::assertResponseRedirects('/', 302);
-        $this->client->request('GET', '/account');
+        $this->client->request('GET', '/account/security');
         self::assertSelectorTextContains('#two-factor', '9 backup codes left');
 
         $this->client->clickLink('Sign out');
@@ -157,7 +157,7 @@ final class TwoFactorTest extends WebTestCase
         $this->signInWithPassword();
         self::assertTrue($this->isSignedIn(), 'No code on a trusted device.');
 
-        $this->client->request('GET', '/account');
+        $this->client->request('GET', '/account/security');
         $this->client->submitForm('Forget them all');
         $this->client->followRedirect();
         self::assertSelectorTextContains('.md-flash--success', 'The trusted devices are forgotten');
@@ -223,7 +223,7 @@ final class TwoFactorTest extends WebTestCase
         $this->client->request('GET', '/2fa');
         $this->client->submitForm('Verify', ['_auth_code' => $this->code($secret)]);
 
-        $this->client->request('GET', '/account');
+        $this->client->request('GET', '/account/security');
         // In a dialog, opened by a button of its own (confirm-dialog), as are new backup codes.
         foreach (['disable', 'backup_codes'] as $route) {
             $action = self::getContainer()->get('router')->generate('app_account_2fa_'.$route);
@@ -284,13 +284,13 @@ final class TwoFactorTest extends WebTestCase
         try {
             $this->signInWithPassword();
             self::assertTrue($this->isSignedIn());
-            $this->client->request('GET', '/account');
+            $this->client->request('GET', '/account/security');
             self::assertResponseIsSuccessful();
             self::assertSelectorTextContains('#two-factor', 'not available');
             self::assertSelectorNotExists('#two-factor a[href="/account/2fa/setup"]');
 
             $this->client->request('GET', '/account/2fa/setup');
-            self::assertResponseRedirects('/account#two-factor', 303);
+            self::assertResponseRedirects('/account/security#two-factor', 303);
         } finally {
             $_ENV['SECURITY_TOTP_KEY'] = $_SERVER['SECURITY_TOTP_KEY'] = 'dGVzdC10b3RwLWtleS10ZXN0LXRvdHAta2V5LTMyYiE=';
         }

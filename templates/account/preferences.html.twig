@@ -1,0 +1,155 @@
+{% extends 'account/_layout.html.twig' %}
+
+{#
+  The account's preferences (/account/preferences): the theme, the language, the notifications and
+  the formats. The anchors #theme, #language, #notifications (the account menu of the top bar) and
+  #formats are linked to and tested: keep them.
+#}
+
+{% block title %}{{ 'account.preferences'|trans }} · {{ 'account.title'|trans }}{% endblock %}
+
+{% block body %}
+    {# Preferences: each form saves itself as it changes (autosave controller), and says so
+       for a moment; its button, for the page without JavaScript, is hidden then. #}
+    <section class="md-account__section" id="preferences" aria-labelledby="preferences-title">
+        <div class="md-account__section-header">
+            <h1 id="preferences-title">{{ 'account.preferences'|trans }}</h1>
+            <span class="gv-muted md-account__hint">{{ 'account.autosave'|trans }}</span>
+        </div>
+        <div class="md-account__card">
+            {{ form_start(appearance_form, {attr: {
+                class: 'md-setting',
+                id: 'theme',
+                novalidate: 'novalidate',
+                'data-controller': 'autosave theme-toggle',
+                'data-action': 'change->theme-toggle#pick change->autosave#change submit->autosave#save',
+                'data-autosave-saved-value': 'account.saved'|trans,
+                'data-autosave-failed-value': 'account.not_saved'|trans,
+            }}) }}
+                <div class="md-setting__label">
+                    <span class="md-setting__title" id="theme-title">{{ 'account.theme'|trans }}</span>
+                    <p class="md-setting__description">{{ 'account.theme_help'|trans }}</p>
+                </div>
+                <div class="md-setting__controls md-setting__controls--inline">
+                    {{ form_errors(appearance_form) }}
+                    {# A card per choice, its theme drawn in it: the first one inherits, and
+                       draws (and applies, when picked) the theme it inherits. #}
+                    <div class="md-theme-cards" role="radiogroup" aria-labelledby="theme-title">
+                        {% for choice in appearance_form.theme %}
+                            {% set shown = choice.vars.value == '' ? inherited_theme : choice.vars.value %}
+                            <label class="md-theme-card">
+                                {{ form_widget(choice, {attr: {class: 'md-theme-card__input', 'data-theme-effective': shown}}) }}
+                                <span class="md-theme-card__preview" aria-hidden="true">
+                                    {% for scheme in shown == 'auto' ? ['light', 'dark'] : [shown] %}
+                                        <span class="md-theme-card__scheme" style="color-scheme: {{ scheme }}"><span class="md-theme-card__page">Aa</span></span>
+                                    {% endfor %}
+                                </span>
+                                <span class="md-theme-card__name">{{ choice.vars.label }}</span>
+                            </label>
+                        {% endfor %}
+                    </div>
+                    {% do appearance_form.theme.setRendered %}
+                    {{ form_errors(appearance_form.theme) }}
+                    {{ form_rest(appearance_form) }}
+                    <button type="submit" class="gv-btn gv-btn-primary" data-autosave-target="submit">{{ 'account.save_theme'|trans }}</button>
+                    <span class="md-autosave" role="status" data-autosave-target="status"></span>
+                </div>
+            {{ form_end(appearance_form) }}
+            {# The language: saved, the page comes back in it (the autosave controller's reload). #}
+            {{ form_start(language_form, {attr: {
+                class: 'md-setting',
+                id: 'language',
+                novalidate: 'novalidate',
+                'data-controller': 'autosave',
+                'data-action': 'change->autosave#change submit->autosave#save',
+                'data-autosave-reload-value': 'true',
+                'data-autosave-saved-value': 'account.saved'|trans,
+                'data-autosave-failed-value': 'account.not_saved'|trans,
+            }}) }}
+                <div class="md-setting__label">
+                    <span class="md-setting__title" id="language-title">{{ 'account.language'|trans }}</span>
+                    <p class="md-setting__description">{{ 'account.language_help'|trans }}</p>
+                </div>
+                <div class="md-setting__controls md-setting__controls--inline">
+                    {{ form_errors(language_form) }}
+                    {{ form_widget(language_form.locale, {attr: {'aria-labelledby': 'language-title'}}) }}
+                    {{ form_errors(language_form.locale) }}
+                    {{ form_rest(language_form) }}
+                    <button type="submit" class="gv-btn gv-btn-primary" data-autosave-target="submit">{{ 'account.save_language'|trans }}</button>
+                    <span class="md-autosave" role="status" data-autosave-target="status"></span>
+                </div>
+            {{ form_end(language_form) }}
+            {{ form_start(notifications_form, {attr: {
+                class: 'md-setting',
+                id: 'notifications',
+                novalidate: 'novalidate',
+                'data-controller': 'autosave',
+                'data-action': 'change->autosave#change submit->autosave#save',
+                'data-autosave-saved-value': 'account.saved'|trans,
+                'data-autosave-failed-value': 'account.not_saved'|trans,
+            }}) }}
+                <div class="md-setting__label">
+                    <span class="md-setting__title">{{ 'account.notifications'|trans }}</span>
+                    <p class="md-setting__description">{{ 'account.by_email_help'|trans }}</p>
+                </div>
+                <div class="md-setting__controls md-setting__controls--inline">
+                    {{ form_errors(notifications_form) }}
+                    <div class="gv-form-row gv-form-row--switch">
+                        {{ form_label(notifications_form.by_email) }}
+                        {{ form_widget(notifications_form.by_email, {attr: {class: 'gv-switch', role: 'switch'}}) }}
+                    </div>
+                    {{ form_rest(notifications_form) }}
+                    <button type="submit" class="gv-btn gv-btn-primary" data-autosave-target="submit">{{ 'account.save_notifications'|trans }}</button>
+                    <span class="md-autosave" role="status" data-autosave-target="status"></span>
+                </div>
+            {{ form_end(notifications_form) }}
+        </div>
+
+        {# The formats: one form, a row per format, saving itself; the page comes back with
+           them (the autosave controller's reload). #}
+        <h3 class="md-account__subtitle" id="formats-title">{{ 'preference.formats'|trans }}</h3>
+        {{ form_start(formats_form, {attr: {
+            class: 'md-account__card',
+            id: 'formats',
+            novalidate: 'novalidate',
+            'aria-labelledby': 'formats-title',
+            'data-controller': 'autosave',
+            'data-action': 'change->autosave#change submit->autosave#save',
+            'data-autosave-reload-value': 'true',
+            'data-autosave-saved-value': 'account.saved'|trans,
+            'data-autosave-failed-value': 'account.not_saved'|trans,
+        }}) }}
+            {{ form_errors(formats_form) }}
+            {% for name in ['timezone', 'date_format', 'time_format', 'number_format', 'week_start'] %}
+                {% set field = formats_form[name] %}
+                <div class="md-setting">
+                    <div class="md-setting__label">
+                        <label class="md-setting__title" for="{{ field.vars.id }}">{{ field.vars.label|trans }}</label>
+                        <p class="md-setting__description">{{ field.vars.help|trans }}</p>
+                    </div>
+                    <div class="md-setting__controls">
+                        {{ form_widget(field) }}
+                        {{ form_errors(field) }}
+                        {% if name == 'timezone' and device_timezone %}
+                            <p class="md-setting__status">
+                                <span class="gv-muted">{{ 'account.device_timezone'|trans({'%zone%': device_timezone}) }}</span>
+                                <button type="submit" form="device-timezone" class="gv-btn">{{ 'account.use_device_timezone'|trans }}</button>
+                            </p>
+                        {% endif %}
+                    </div>
+                </div>
+            {% endfor %}
+            {{ form_rest(formats_form) }}
+            <div class="md-account__card-footer" data-autosave-target="submit">
+                <button type="submit" class="gv-btn gv-btn-primary">{{ 'account.save_formats'|trans }}</button>
+            </div>
+            <span class="md-autosave md-account__autosave" role="status" data-autosave-target="status"></span>
+        {{ form_end(formats_form) }}
+        {% if device_timezone %}
+            <form method="post" action="{{ path('app_account_timezone') }}" id="device-timezone" hidden>
+                <input type="hidden" name="_token" value="{{ csrf_token('submit') }}" data-controller="csrf-protection">
+                <input type="hidden" name="timezone" value="{{ device_timezone }}">
+            </form>
+        {% endif %}
+    </section>
+{% endblock %}

@@ -1,0 +1,65 @@
+{% extends 'account/_layout.html.twig' %}
+
+{#
+  The account's sessions (/account/sessions): where it is signed in, this one first; any other can
+  be signed out, one at a time or all at once.
+#}
+
+{% block title %}{{ 'account.sessions.title'|trans }} · {{ 'account.title'|trans }}{% endblock %}
+
+{% block body %}
+    <section class="md-account__section" id="sessions" aria-labelledby="sessions-title">
+        <div class="md-account__section-header">
+            <div>
+                <h1 id="sessions-title">{{ 'account.sessions.title'|trans }}</h1>
+                <p class="md-setting__description">{{ 'account.sessions.intro'|trans }}</p>
+            </div>
+            {% if sessions|filter(s => not s.current) is not empty %}
+                <form method="post" action="{{ path('app_account_sessions_revoke_others') }}"
+                      data-turbo-confirm="{{ 'account.sessions.sign_out_others_confirm'|trans }}">
+                    <input type="hidden" name="_token" value="{{ csrf_token('submit') }}" data-controller="csrf-protection">
+                    <button type="submit" class="gv-btn">{{ 'account.sessions.sign_out_others'|trans }}</button>
+                </form>
+            {% endif %}
+        </div>
+        {# Scrolls sideways on a narrow screen, rather than squeezing the columns. #}
+        <div class="md-account__card md-table-scroll">
+            <table class="md-table md-sessions">
+                <thead>
+                    <tr>
+                        <th scope="col">{{ 'account.sessions.device'|trans }}</th>
+                        <th scope="col">{{ 'account.sessions.where'|trans }}</th>
+                        <th scope="col">{{ 'account.sessions.ip'|trans }}</th>
+                        <th scope="col">{{ 'account.sessions.started'|trans }}</th>
+                        <th scope="col">{{ 'account.sessions.last_seen'|trans }}</th>
+                        <th scope="col"><span class="md-visually-hidden">{{ 'account.sessions.actions'|trans }}</span></th>
+                    </tr>
+                </thead>
+                <tbody>
+                    {% for session in sessions %}
+                        <tr{% if session.current %} class="md-sessions__current"{% endif %}>
+                            <td>{{ 'account.sessions.device_label'|trans({
+                                '%browser%': session.browser ?? 'account.sessions.unknown_browser'|trans,
+                                '%system%': session.system ?? 'account.sessions.unknown_system'|trans,
+                            }) }}</td>
+                            <td>{{ session.console ? 'account.sessions.console'|trans : (session.where ?? '—') }}</td>
+                            <td>{{ session.ip ?? '—' }}</td>
+                            <td>{{ session.started|md_datetime }}</td>
+                            <td>{{ session.last_seen|md_datetime }}</td>
+                            <td class="md-sessions__action">
+                                {% if session.current %}
+                                    <span class="md-badge">{{ 'account.sessions.this_session'|trans }}</span>
+                                {% else %}
+                                    <form method="post" action="{{ path('app_account_session_revoke', {id: session.id}) }}">
+                                        <input type="hidden" name="_token" value="{{ csrf_token('submit') }}" data-controller="csrf-protection">
+                                        <button type="submit" class="gv-btn gv-btn-sm">{{ 'account.sessions.sign_out'|trans }}</button>
+                                    </form>
+                                {% endif %}
+                            </td>
+                        </tr>
+                    {% endfor %}
+                </tbody>
+            </table>
+        </div>
+    </section>
+{% endblock %}

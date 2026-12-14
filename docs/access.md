@@ -77,10 +77,10 @@ without it the page says it is not available.
 
 ### Deleting your account
 
-At the bottom of the account page, under **Danger zone**, a red box: **Delete account…** opens a dialog: "This action
-cannot be undone". Its **Delete account** button stays disabled until the account's email is typed
-(any case); the password is asked too (a session left open on a shared computer is not enough).
-Without JavaScript, the same form is a page of its own, `/account/delete`.
+The last entry of the account's sidebar, **Delete account** (`/account/delete`), opens the
+**Danger zone**: a red box with the form, "This action cannot be undone". Its **Delete account**
+button stays disabled until the account's email is typed (any case); the password is asked too (a
+session left open on a shared computer is not enough).
 
 - **Refused** while the account is the only super admin of a workspace (give the role to someone
   else first, from the roles page or `rbac:assign`), or the only system admin (`system:admin grant`
@@ -245,15 +245,17 @@ permission is needed. Both are kept in the profile (`core.app_user_profile`, col
 
 Every signed-in user, in any workspace and on the console, reaches their account from the account
 menu, opened by their avatar at the right end of the top bar. The menu shows their name and address,
-**Profile** (this page) and **Settings** (this page, from **Notifications** down), the language
+**Profile** (`/account`) and **Settings** (`/account/preferences`, at **Notifications**), the language
 (**EN / IT**), the theme (**Light / Dark / Device**, saved at once; the one in use is marked,
 whether chosen or inherited) and **Sign out**.
 
-The page has a menu of its sections on the left (above them on a narrow screen), **Profile**,
-**Preferences**, **Security**, **Your sessions** and **Delete account**, which marks the one being
-read as the page scrolls; and, for whoever holds `api.tokens`, **API tokens**, a page of its own
-([Personal tokens](api.md#personal-tokens--accountapi-tokens)). Each setting is a row: its title and description, then its controls
-(one below the other on a narrow screen).
+The account is a page each, in a sidebar on the left (above the content on a narrow screen), the
+one open marked: **Profile** (`/account`), **Preferences** (`/account/preferences`), **Security**
+(`/account/security`; the second factor's pages mark it), **Your sessions** (`/account/sessions`),
+**API tokens** for whoever holds `api.tokens` ([Personal
+tokens](api.md#personal-tokens--accountapi-tokens)) and **Delete account** (`/account/delete`, not
+on the console). Each setting is a row: its title and description, then its controls (one below the
+other on a narrow screen). A form saved comes back to its own page.
 
 - **Profile**, saved together by **Save profile**:
   - **Photo**: **Upload a new one** picks a JPEG, PNG or WebP picture, 5 MB at most, shown at once

@@ -400,6 +400,14 @@ Things that are not obvious from a single file, and that are easy to break.
   `preference/settings.html.twig` extends the admin's layout for the workspace and keeps
   `base.html.twig` for the system (`/console/settings`). Settings stays in the top bar too. The
   sign-in preview (`/admin/settings/sign-in`) is the sign-in page itself, outside the sidebar.
+- **The account, a page each** (asked 2026-12-14): `account/_layout.html.twig` (on
+  `base_sidebar.html.twig`) links Profile (`/account`), Preferences (`/account/preferences`),
+  Security (`/account/security`; the 2FA setup and backup codes mark it), Your sessions
+  (`/account/sessions`), API tokens and Delete account (`/account/delete`, the danger zone with
+  its form; no dialog any more, hidden on the console where it does not answer). Each form comes
+  back to its page (`#two-factor`, `#formats` kept as fragments). The scroll-spy controller, its
+  last user gone, is removed. `HostWorkspaceListener::ACCOUNT_PAGES` lists the account pages the
+  console answers.
 - **The form editor redesigned** (asked 2026-12-13; merged 2026-12-13):
   `/admin/forms/<form>` (and `/admin/forms/new`) extends the admin's layout. The label with the name, the object and the number of sections, **Open the
   form** and **Save** (the definition's form, by `form="form-definition"`; Ctrl/Cmd+S too). The

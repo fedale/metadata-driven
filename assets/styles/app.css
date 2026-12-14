@@ -866,8 +866,8 @@ a:hover { color: var(--gv-color-link-hover); }
 .md-account__header h1 { margin: 0; }
 .md-account__header p { margin: .15rem 0 0; }
 
-/* The account page (account/show.html.twig): the menu of its sections on the side, sticky, the
-   one in view marked (scroll-spy); above the sections, scrolling sideways, on a narrow screen. */
+/* The account's pages (account/_layout.html.twig): the menu of its pages on the side, sticky, the
+   current one marked; above the content, scrolling sideways, on a narrow screen. */
 .md-account__nav { display: flex; flex-direction: column; gap: .15rem; }
 .md-account__nav-item { padding: .45rem .75rem; border-radius: var(--gv-radius); color: var(--gv-color-text-muted); text-decoration: none; white-space: nowrap; }
 .md-account__nav-item:hover { color: var(--gv-color-text); background: var(--gv-color-bg-hover); }
@@ -878,6 +878,9 @@ a:hover { color: var(--gv-color-link-hover); }
 .md-account__section h2 { margin: 0 0 1rem; font-size: 1.15rem; font-weight: 600; }
 .md-account__section-header { display: flex; flex-wrap: wrap; align-items: baseline; justify-content: space-between; gap: .75rem 1rem; margin-bottom: 1rem; }
 .md-account__section-header h2 { margin-bottom: 0; }
+/* A page of the account whose title heads its section (Preferences, Security, Sessions, Delete). */
+.md-account__section > h1 { margin: 0 0 1rem; }
+.md-account__section-header h1 { margin: 0; }
 .md-account__hint { font-size: .8rem; }
 .md-account__subtitle { margin: 1.5rem 0 .75rem; font-size: 1rem; font-weight: 600; }
 .md-account__autosave:not(:empty) { display: block; padding: 0 1.5rem 1rem; }
@@ -1041,7 +1044,7 @@ a:hover { color: var(--gv-color-link-hover); }
 .md-two-factor-setup__secret { word-break: break-all; }
 .md-backup-codes { display: grid; grid-template-columns: repeat(2, max-content); gap: .5rem 2rem; padding: 0; list-style: none; font-size: 1.1rem; }
 
-/* The account page's danger zone, a quiet red box, and the dialog deleting the account (account-delete). */
+/* The account's danger zone, a quiet red box, and the form deleting the account (account-delete). */
 .md-danger-zone {
     display: flex;
     flex-wrap: wrap;
@@ -1056,6 +1059,7 @@ a:hover { color: var(--gv-color-link-hover); }
 .md-danger-zone h3 { margin: 0; font-size: 1rem; font-weight: 600; color: var(--gv-danger-color); }
 .md-danger-zone__text p { margin: .25rem 0 0; font-size: .875rem; color: var(--gv-color-text-muted); }
 .md-delete-account { display: grid; gap: .75rem; }
+.md-danger-zone--form { display: block; max-width: 32rem; }
 .md-delete-account__actions { display: grid; gap: .5rem; }
 .md-delete-account__actions .gv-btn { justify-content: center; text-align: center; }
 .md-delete-account__actions .gv-btn:disabled { opacity: .5; cursor: not-allowed; }
