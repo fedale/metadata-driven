@@ -111,7 +111,7 @@ final class FormatSettingsTest extends WebTestCase
         self::signIn($this->client, 'anna@example.com');
         $this->client->getCookieJar()->set(new Cookie('md_tz', 'Europe/Rome'));
 
-        $crawler = $this->client->request('GET', '/account');
+        $crawler = $this->client->request('GET', '/account/preferences');
         self::assertSelectorTextSame('#formats_date_format option[value=""]', "Workspace's · 2024-03-12");
         self::assertSelectorTextSame('#formats_timezone option[value="auto"]', "This device's · Europe/Rome");
         self::assertSelectorExists('#preferences form#formats[data-controller~="autosave"][data-autosave-reload-value="true"]');
@@ -119,7 +119,7 @@ final class FormatSettingsTest extends WebTestCase
         self::assertSelectorNotExists('form#device-timezone');
 
         $this->client->submit($crawler->filter('form#formats')->form(['formats[date_format]' => 'dmy', 'formats[timezone]' => 'Asia/Tokyo']));
-        self::assertResponseRedirects('/account', 303);
+        self::assertResponseRedirects('/account/preferences', 303);
         $formats = $this->users()->profile('anna@example.com')->formats;
         self::assertSame('dmy', $formats['date_format']);
         self::assertSame('Asia/Tokyo', $formats['timezone']);
@@ -144,7 +144,7 @@ final class FormatSettingsTest extends WebTestCase
         $this->settings()->save(PreferenceLevel::Workspace, ['timezone' => 'Asia/Tokyo', 'date_format' => 'iso', 'time_format' => '24h']);
         self::signIn($this->client, 'anna@example.com');
 
-        $this->client->request('GET', '/account');
+        $this->client->request('GET', '/account/sessions');
         // This session, started now: a moment in Tokyo, in ISO.
         $now = (new \DateTimeImmutable('now', new \DateTimeZone('Asia/Tokyo')))->format('Y-m-d');
         self::assertSelectorTextContains('#sessions tbody tr', $now);

@@ -1,4 +1,4 @@
-{% extends 'base.html.twig' %}
+{% extends 'account/_layout.html.twig' %}
 
 {% block title %}{{ 'account.two_factor.title'|trans }} · {{ 'account.title'|trans }}{% endblock %}
 
@@ -38,7 +38,7 @@
             </div>
             <div class="md-login__actions">
                 <button type="submit" class="gv-btn gv-btn-primary">{{ 'account.two_factor.turn_on'|trans }}</button>
-                <a href="{{ path('app_account', {_fragment: 'two-factor'}) }}" class="gv-btn">{{ 'account.two_factor.cancel'|trans }}</a>
+                <a href="{{ path('app_account_security', {_fragment: 'two-factor'}) }}" class="gv-btn">{{ 'account.two_factor.cancel'|trans }}</a>
             </div>
         </form>
     </section>

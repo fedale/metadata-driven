@@ -1,4 +1,4 @@
-{% extends 'base.html.twig' %}
+{% extends 'account/_layout.html.twig' %}
 
 {% block title %}{{ 'account.two_factor.backup_title'|trans }} · {{ 'account.title'|trans }}{% endblock %}
 
@@ -19,6 +19,6 @@
         <button type="button" class="gv-btn" data-action="clipboard#copy" data-clipboard-target="button"
                 data-copied-label="{{ 'account.two_factor.copied'|trans }}">{{ 'account.two_factor.copy_codes'|trans }}</button>
         <a class="gv-btn" download="backup-codes.txt" href="data:text/plain;charset=utf-8,{{ text|url_encode }}">{{ 'account.two_factor.download_codes'|trans }}</a>
-        <a class="gv-btn gv-btn-primary" href="{{ path('app_account', {_fragment: 'two-factor'}) }}">{{ 'account.two_factor.done'|trans }}</a>
+        <a class="gv-btn gv-btn-primary" href="{{ path('app_account_security', {_fragment: 'two-factor'}) }}">{{ 'account.two_factor.done'|trans }}</a>
     </p>
 {% endblock %}

@@ -49,7 +49,7 @@ final class AccountSessionsTest extends WebTestCase
         $this->browser('phone');
         $this->signInWithPassword();
 
-        $crawler = $this->client->request('GET', '/account');
+        $crawler = $this->client->request('GET', '/account/sessions');
         self::assertResponseIsSuccessful();
         $rows = $crawler->filter('#sessions tbody tr');
         self::assertCount(2, $rows);
@@ -69,10 +69,10 @@ final class AccountSessionsTest extends WebTestCase
         $this->browser('phone');
         $this->signInWithPassword();
 
-        $crawler = $this->client->request('GET', '/account');
+        $crawler = $this->client->request('GET', '/account/sessions');
         // The row's button: "Sign out all other sessions", above the table, would match the words too.
         $this->client->submit($crawler->filter('#sessions tbody')->selectButton('Sign out')->form());
-        self::assertResponseRedirects('/account#sessions', 303);
+        self::assertResponseRedirects('/account/sessions', 303);
         $this->client->followRedirect();
         self::assertSelectorTextContains('.md-flash', 'That session is signed out.');
         self::assertCount(1, $this->client->getCrawler()->filter('#sessions tbody tr'));
@@ -91,9 +91,9 @@ final class AccountSessionsTest extends WebTestCase
         $this->browser('tablet');
         $this->signInWithPassword();
 
-        $this->client->request('GET', '/account');
+        $this->client->request('GET', '/account/sessions');
         $this->client->submitForm('Sign out all other sessions');
-        self::assertResponseRedirects('/account#sessions', 303);
+        self::assertResponseRedirects('/account/sessions', 303);
         self::assertCount(1, $this->registry()->activeFor($this->userId, new \DateTimeImmutable()));
 
         foreach (['laptop', 'phone'] as $other) {
@@ -112,7 +112,7 @@ final class AccountSessionsTest extends WebTestCase
         $now = new \DateTimeImmutable();
         $this->registry()->start(new SessionRecord(str_repeat('b', 32), $bob, null, $now, $now, $now->modify('+1 hour')));
         $this->signInWithPassword();
-        $crawler = $this->client->request('GET', '/account');
+        $crawler = $this->client->request('GET', '/account/sessions');
         // The token of the forms of the page (stateless: the request's origin checks it).
         $token = (string) $crawler->filter('input[name=_token]')->first()->attr('value');
         $mine = $this->registry()->activeFor($this->userId, $now)[0]->id;

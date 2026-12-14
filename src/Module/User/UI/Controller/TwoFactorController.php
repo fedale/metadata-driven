@@ -48,7 +48,7 @@ final class TwoFactorController extends AbstractController
     {
         $email = $this->email();
         if ($this->twoFactor->status($email)->enabled) {
-            return $this->redirectToRoute('app_account', ['_fragment' => 'two-factor'], Response::HTTP_SEE_OTHER);
+            return $this->redirectToRoute('app_account_security', ['_fragment' => 'two-factor'], Response::HTTP_SEE_OTHER);
         }
         $session = $request->getSession();
         try {
@@ -57,7 +57,7 @@ final class TwoFactorController extends AbstractController
             // No key to encrypt with, or a setup left too long.
             $this->addFlash('error', $messages->trans($e->text));
 
-            return $this->redirectToRoute('app_account', ['_fragment' => 'two-factor'], Response::HTTP_SEE_OTHER);
+            return $this->redirectToRoute('app_account_security', ['_fragment' => 'two-factor'], Response::HTTP_SEE_OTHER);
         }
 
         $error = null;
@@ -101,7 +101,7 @@ final class TwoFactorController extends AbstractController
         } catch (UserException $e) {
             $this->addFlash('error', $messages->trans($e->text));
 
-            return $this->redirectToRoute('app_account', ['_fragment' => 'two-factor'], Response::HTTP_SEE_OTHER);
+            return $this->redirectToRoute('app_account_security', ['_fragment' => 'two-factor'], Response::HTTP_SEE_OTHER);
         }
 
         return $this->render('account/two_factor_backup_codes.html.twig', ['codes' => $codes, 'first' => false]);
@@ -115,7 +115,7 @@ final class TwoFactorController extends AbstractController
         $this->twoFactor->forgetTrustedDevices($this->email());
         $this->addFlash('success', $this->translator->trans('account.two_factor.devices_forgotten'));
 
-        return $this->redirectToRoute('app_account', ['_fragment' => 'two-factor'], Response::HTTP_SEE_OTHER);
+        return $this->redirectToRoute('app_account_security', ['_fragment' => 'two-factor'], Response::HTTP_SEE_OTHER);
     }
 
     #[Route('/account/2fa/disable', name: 'app_account_2fa_disable', methods: ['POST'])]
@@ -130,7 +130,7 @@ final class TwoFactorController extends AbstractController
             $this->addFlash('error', $messages->trans($e->text));
         }
 
-        return $this->redirectToRoute('app_account', ['_fragment' => 'two-factor'], Response::HTTP_SEE_OTHER);
+        return $this->redirectToRoute('app_account_security', ['_fragment' => 'two-factor'], Response::HTTP_SEE_OTHER);
     }
 
     private function startSetup(SessionInterface $session): string

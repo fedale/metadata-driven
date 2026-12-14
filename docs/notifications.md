@@ -24,7 +24,7 @@ an address elsewhere) and where it came from ("Workflow Reminders").
 
 ## By email too
 
-On your [account page](access.md#my-account--account), **Preferences → Notifications → Also by email** (off by
+On your [account](access.md#my-account--account), **Preferences → Notifications → Also by email** (off by
 default, saved as you switch it) sends every notification to your email as well, in your language, from the workspace's
 name, with a button to its page. The choice is your account's, so it holds in every workspace
 you're a member of. Emails need email set up (see [Getting started](getting-started.md#email))

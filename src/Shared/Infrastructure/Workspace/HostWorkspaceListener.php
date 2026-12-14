@@ -40,6 +40,12 @@ use Symfony\Component\HttpKernel\KernelEvents;
 #[AsEventListener(event: KernelEvents::REQUEST, priority: 40)]
 final class HostWorkspaceListener
 {
+    /**
+     * The account's pages that answer on the console. Its other routes (the second factor, the
+     * sessions' sign-out, the deletion, the API tokens) do not.
+     */
+    private const array ACCOUNT_PAGES = ['/account', '/account/preferences', '/account/security', '/account/sessions'];
+
     public function __construct(
         private readonly WorkspaceRegistry $registry,
         private readonly WorkspaceSwitcher $switcher,
@@ -69,11 +75,11 @@ final class HostWorkspaceListener
 
                 return;
             }
-            // The system admin's own account (global, as every account) answers there too, its
-            // password reset included, and so do the pages' styles and scripts: in development
-            // AssetMapper serves them through the application, under /assets/ (in production the
-            // web server does, from public/).
-            if (!$console && !\in_array($path, ['/login', '/logout', '/account'], true) && !str_starts_with($path, '/password/') && !str_starts_with($path, '/_') && !str_starts_with($path, '/assets/')) {
+            // The system admin's own account (global, as every account: its pages, its forms
+            // posting to them) answers there too, its password reset included, and so do the
+            // pages' styles and scripts: in development AssetMapper serves them through the
+            // application, under /assets/ (in production the web server does, from public/).
+            if (!$console && !\in_array($path, ['/login', '/logout', ...self::ACCOUNT_PAGES], true) && !str_starts_with($path, '/password/') && !str_starts_with($path, '/_') && !str_starts_with($path, '/assets/')) {
                 throw new NotFoundHttpException(\sprintf('No page "%s" on the console.', $path));
             }
             $request->attributes->set(SystemConsole::REQUEST_ATTRIBUTE, true);

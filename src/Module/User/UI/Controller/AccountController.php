@@ -52,8 +52,9 @@ use Symfony\Contracts\Translation\TranslatorInterface;
  * The signed-in user's own account: their profile (photo and name), their preferences (theme,
  * language and notifications, saved as they change; theme and language inherit the workspace's,
  * else the system's, until chosen), their password and second factor, their sessions, any of
- * which but this one they can sign out, and the deletion of the account.
- * Accounts are global: the same page in every workspace, and on the console.
+ * which but this one they can sign out, and the deletion of the account. A page each, in the
+ * account's sidebar (account/_layout.html.twig): Profile, Preferences, Security, Sessions, Delete.
+ * Accounts are global: the same pages in every workspace, and on the console.
  */
 final class AccountController extends AbstractController
 {
@@ -78,11 +79,14 @@ final class AccountController extends AbstractController
     ) {
     }
 
+    /**
+     * Profile: the photo and the name, the first of the account's pages.
+     */
     #[Route('/account', name: 'app_account', methods: ['GET', 'POST'])]
     #[IsGranted('IS_AUTHENTICATED')]
     public function show(Request $request, MessageTranslator $messages): Response
     {
-        $email = $this->getUser()?->getUserIdentifier() ?? '';
+        $email = $this->email();
         $profile = $this->users->profile($email);
 
         // The photo and the name, in one form: a photo chosen is saved first, and a refused one
@@ -109,11 +113,29 @@ final class AccountController extends AbstractController
                 $this->users->rename($email, self::nullable($profileForm, 'first_name'), self::nullable($profileForm, 'last_name'));
                 $this->addFlash('success', $this->translator->trans('account.profile_saved'));
 
-                return $this->signedInAgain($email);
+                return $this->signedInAgain($email, 'app_account');
             } catch (UserException $e) {
                 $profileForm->get('photo')->addError(new FormError($messages->trans($e->text)));
             }
         }
+
+        return $this->render('account/show.html.twig', [
+            'email' => $profile->email,
+            'profile' => $profile,
+            'profile_form' => $profileForm->createView(),
+        ], new Response(status: $profileForm->isSubmitted() ? Response::HTTP_UNPROCESSABLE_ENTITY : Response::HTTP_OK));
+    }
+
+    /**
+     * Preferences: the theme, the language, the notifications and the formats, each a form saving
+     * itself as it changes.
+     */
+    #[Route('/account/preferences', name: 'app_account_preferences', methods: ['GET', 'POST'])]
+    #[IsGranted('IS_AUTHENTICATED')]
+    public function preferences(Request $request): Response
+    {
+        $email = $this->email();
+        $profile = $this->users->profile($email);
 
         $notifications = $this->forms->createNamedBuilder('notifications', FormType::class, ['by_email' => $profile->notifyByEmail])
             ->add('by_email', CheckboxType::class, ['label' => 'account.by_email', 'help' => 'account.by_email_help', 'required' => false])
@@ -185,6 +207,26 @@ final class AccountController extends AbstractController
             return $this->saved($request, 'account.formats_saved');
         }
 
+        return $this->render('account/preferences.html.twig', [
+            'notifications_form' => $notifications->createView(),
+            'appearance_form' => $appearance->createView(),
+            'language_form' => $language->createView(),
+            'formats_form' => $formatsForm->createView(),
+            // The time zone of this device, offered when it is not the one in use.
+            'device_timezone' => $this->deviceTimezone($request),
+            // What the theme's first choice gives, drawn in its card and applied when it is picked.
+            'inherited_theme' => $this->preferences->inheritedBy(Preference::Theme, PreferenceLevel::Account)->value,
+        ], new Response(status: ($notifications->isSubmitted() || $appearance->isSubmitted() || $language->isSubmitted() || $formatsForm->isSubmitted()) ? Response::HTTP_UNPROCESSABLE_ENTITY : Response::HTTP_OK));
+    }
+
+    /**
+     * Security: the password, the second factor and the devices it trusts.
+     */
+    #[Route('/account/security', name: 'app_account_security', methods: ['GET', 'POST'])]
+    #[IsGranted('IS_AUTHENTICATED')]
+    public function security(Request $request, MessageTranslator $messages): Response
+    {
+        $email = $this->email();
         $password = $this->forms->createNamedBuilder('password', FormType::class)
             ->add('current', PasswordType::class, ['label' => 'account.current_password'])
             ->add('new', RepeatedType::class, [
@@ -200,28 +242,26 @@ final class AccountController extends AbstractController
                 $this->users->changePassword($email, self::text($password, 'current'), self::text($password, 'new'));
                 $this->addFlash('success', $this->translator->trans('account.password_changed'));
 
-                return $this->signedInAgain($email);
+                return $this->signedInAgain($email, 'app_account_security');
             } catch (UserException $e) {
                 $password->get('current')->addError(new FormError($messages->trans($e->text)));
             }
         }
 
-        return $this->render('account/show.html.twig', [
-            'email' => $profile->email,
-            'profile' => $profile,
-            'profile_form' => $profileForm->createView(),
-            'notifications_form' => $notifications->createView(),
-            'appearance_form' => $appearance->createView(),
-            'language_form' => $language->createView(),
-            'formats_form' => $formatsForm->createView(),
-            // The time zone of this device, offered when it is not the one in use.
-            'device_timezone' => $this->deviceTimezone($request),
-            // What the theme's first choice gives, drawn in its card and applied when it is picked.
-            'inherited_theme' => $this->preferences->inheritedBy(Preference::Theme, PreferenceLevel::Account)->value,
+        return $this->render('account/security.html.twig', [
             'password_form' => $password->createView(),
-            'sessions' => $this->sessionRows(),
             'two_factor' => $this->twoFactor->status($email),
-        ], new Response(status: ($profileForm->isSubmitted() || $notifications->isSubmitted() || $appearance->isSubmitted() || $language->isSubmitted() || $formatsForm->isSubmitted() || $password->isSubmitted()) ? Response::HTTP_UNPROCESSABLE_ENTITY : Response::HTTP_OK));
+        ], new Response(status: $password->isSubmitted() ? Response::HTTP_UNPROCESSABLE_ENTITY : Response::HTTP_OK));
+    }
+
+    /**
+     * Sessions: where the account is signed in, any of which but this one it can sign out.
+     */
+    #[Route('/account/sessions', name: 'app_account_sessions', methods: ['GET'])]
+    #[IsGranted('IS_AUTHENTICATED')]
+    public function sessions(): Response
+    {
+        return $this->render('account/sessions.html.twig', ['sessions' => $this->sessionRows()]);
     }
 
     /**
@@ -298,7 +338,7 @@ final class AccountController extends AbstractController
         }
         $this->addFlash('success', $this->translator->trans('account.sessions.signed_out'));
 
-        return $this->redirectToRoute('app_account', ['_fragment' => 'sessions'], Response::HTTP_SEE_OTHER);
+        return $this->redirectToRoute('app_account_sessions', [], Response::HTTP_SEE_OTHER);
     }
 
     #[Route('/account/sessions/revoke-others', name: 'app_account_sessions_revoke_others', methods: ['POST'])]
@@ -311,7 +351,7 @@ final class AccountController extends AbstractController
         $this->sessions->revokeAll($user->getId(), $user->getSessionId() ?? '');
         $this->addFlash('success', $this->translator->trans('account.sessions.others_signed_out'));
 
-        return $this->redirectToRoute('app_account', ['_fragment' => 'sessions'], Response::HTTP_SEE_OTHER);
+        return $this->redirectToRoute('app_account_sessions', [], Response::HTTP_SEE_OTHER);
     }
 
     /**
@@ -349,7 +389,7 @@ final class AccountController extends AbstractController
             $this->addFlash('error', $messages->trans($e->text));
         }
 
-        return $this->redirectToRoute('app_account', ['_fragment' => 'formats'], Response::HTTP_SEE_OTHER);
+        return $this->redirectToRoute('app_account_preferences', ['_fragment' => 'formats'], Response::HTTP_SEE_OTHER);
     }
 
     /**
@@ -384,7 +424,7 @@ final class AccountController extends AbstractController
         }
         $this->addFlash('success', $this->translator->trans($message));
 
-        return $this->redirectToRoute('app_account', [], Response::HTTP_SEE_OTHER);
+        return $this->redirectToRoute('app_account_preferences', [], Response::HTTP_SEE_OTHER);
     }
 
     /**
@@ -456,11 +496,16 @@ final class AccountController extends AbstractController
      * session holds (SecurityUser::isEqualTo()): the others end, this one is signed in again.
      * The name is part of the session's user too.
      */
-    private function signedInAgain(string $email): Response
+    private function signedInAgain(string $email, string $route): Response
     {
         $this->security->login($this->userProvider->loadUserByIdentifier($email), 'form_login', 'main');
 
-        return $this->redirectToRoute('app_account', [], Response::HTTP_SEE_OTHER);
+        return $this->redirectToRoute($route, [], Response::HTTP_SEE_OTHER);
+    }
+
+    private function email(): string
+    {
+        return $this->getUser()?->getUserIdentifier() ?? '';
     }
 
     /**

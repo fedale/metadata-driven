@@ -47,9 +47,9 @@ final class PageLayoutTest extends WebTestCase
 
         self::assertResponseIsSuccessful();
         self::assertSelectorExists('body.md-layout.md-layout--sidebar > .md-layout__body > aside.md-sidebar + main.md-page');
-        // The menu of the sections, marked as the page scrolls, is the sidebar; the sections are the content.
-        self::assertSelectorExists('aside.md-sidebar > nav.md-account__nav[data-controller="scroll-spy"] a[href="#profile"][data-scroll-spy-target="link"]');
-        self::assertSelectorExists('main.md-page .md-account__sections > section#profile');
+        // The menu of the account's pages, the current one marked, is the sidebar; the page is the content.
+        self::assertSelectorExists('aside.md-sidebar > nav.md-account__nav a[href="/account"][aria-current="page"]');
+        self::assertSelectorExists('main.md-page section#profile');
         self::assertSelectorExists('body > footer.md-footer');
     }
 

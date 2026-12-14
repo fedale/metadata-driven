@@ -1,0 +1,35 @@
+{% extends 'base_sidebar.html.twig' %}
+
+{#
+  The layout of the account's pages: in the sidebar (above the content on a narrow screen), a page
+  each: Profile, Preferences, Security, Sessions, API tokens (whoever holds api.tokens), Delete
+  account (not on the console, where it does not answer). The current one is found from the route,
+  the second factor's pages marking Security: a page needs to name nothing. A page keeps its title
+  and its content in the body block, as on base.html.twig.
+#}
+
+{% set account_route = app.request.attributes.get('_route', '') %}
+{% set account_current = account_route in ['app_account_security', 'app_account_2fa_setup', 'app_account_2fa_backup_codes'] ? 'security'
+    : account_route == 'app_account_preferences' ? 'preferences'
+    : account_route == 'app_account_sessions' ? 'sessions'
+    : account_route starts with 'app_account_api_token' ? 'api_tokens'
+    : account_route == 'app_account_delete' ? 'delete'
+    : 'profile' %}
+
+{% block sidebar %}
+    <nav class="md-account__nav" aria-label="{{ 'account.sections'|trans }}">
+        {% for page, entry in {
+            profile: {route: 'app_account', label: 'account.profile'},
+            preferences: {route: 'app_account_preferences', label: 'account.preferences'},
+            security: {route: 'app_account_security', label: 'account.security'},
+            sessions: {route: 'app_account_sessions', label: 'account.sessions.title'},
+            api_tokens: {route: 'app_account_api_tokens', label: 'account.api_tokens.title', shown: can('api.tokens')},
+            delete: {route: 'app_account_delete', label: 'account.delete.button', shown: not app.request.attributes.get('_system_console'), danger: true},
+        } %}
+            {% if entry.shown ?? true %}
+                <a href="{{ path(entry.route) }}" class="md-account__nav-item{{ entry.danger ?? false ? ' md-account__nav-item--danger' }}{{ page == account_current ? ' md-account__nav-item--current' }}"
+                   {%- if page == account_current %} aria-current="page"{% endif %}>{{ entry.label|trans }}</a>
+            {% endif %}
+        {% endfor %}
+    </nav>
+{% endblock %}

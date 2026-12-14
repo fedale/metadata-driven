@@ -41,18 +41,15 @@ final class AccountDeletionTest extends WebTestCase
         $this->email = 'anna-'.bin2hex(random_bytes(4)).'@example.com';
     }
 
-    public function testTheDangerZoneOpensTheDialog(): void
+    public function testTheDangerZoneIsAPageOfTheAccount(): void
     {
         self::signIn($this->client, $this->email);
 
         $this->client->request('GET', '/account');
-        self::assertSelectorTextContains('#danger-zone h2', 'Danger zone');
-        self::assertSelectorTextContains('#danger-zone .md-danger-zone h3', 'Delete account');
-        self::assertSelectorExists('#danger-zone a[href="/account/delete"]');
-        self::assertSelectorExists(\sprintf('#danger-zone[data-account-delete-email-value="%s"] dialog form[action="/account/delete"]', $this->email));
-        // Without JavaScript, the same form on a page of its own.
+        self::assertSelectorExists('.md-account__nav a.md-account__nav-item--danger[href="/account/delete"]');
         $this->client->request('GET', '/account/delete');
-        self::assertSelectorExists('form input[name=email][placeholder="'.$this->email.'"]');
+        self::assertSelectorTextContains('#danger-zone h1', 'Danger zone');
+        self::assertSelectorExists(\sprintf('#danger-zone[data-account-delete-email-value="%s"] .md-danger-zone form[action="/account/delete"] input[name=email][placeholder="%1$s"]', $this->email));
     }
 
     public function testDeletesTheAccountAndWhatIsKeptOfIt(): void

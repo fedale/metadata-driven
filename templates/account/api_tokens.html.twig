@@ -1,9 +1,8 @@
-{% extends 'base.html.twig' %}
+{% extends 'account/_layout.html.twig' %}
 
 {% block title %}{{ 'account.api_tokens.title'|trans }}{% endblock %}
 
 {% block body %}
-    <p><a href="{{ path('app_account') }}">← {{ 'account.title'|trans }}</a></p>
     <h1>{{ 'account.api_tokens.title'|trans }}</h1>
     <p class="gv-muted">{{ 'account.api_tokens.intro'|trans }}</p>
 
