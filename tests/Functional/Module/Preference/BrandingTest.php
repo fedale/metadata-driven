@@ -23,7 +23,7 @@ use Symfony\Component\DomCrawler\Field\FileFormField;
 use Symfony\Component\DomCrawler\Form;
 
 /**
- * A workspace's branding (/admin/settings, "Branding"): its colour, its files, its public note,
+ * A workspace's branding (/admin/settings/branding): its colour, its files, its public note,
  * shown in its pages and on its sign-in page; its files served to anyone. And its layout
  * ("Layout"): the pages' width and the header's height, as the layout tokens' values.
  */
@@ -69,7 +69,7 @@ final class BrandingTest extends WebTestCase
         $this->upload($form, 'favicon', $this->image(32, 32));
         $this->upload($form, 'background', $this->image(2400, 1200));
         $this->client->submit($form);
-        self::assertResponseRedirects('/admin/settings#branding', 303);
+        self::assertResponseRedirects('/admin/settings/branding', 303);
 
         $branding = self::getContainer()->get(BrandingInterface::class)->current();
         self::assertSame('#6644ff', $branding->color);
@@ -163,7 +163,7 @@ final class BrandingTest extends WebTestCase
     {
         self::signInAsSuperAdmin($this->client);
         // None chosen: the standard ones, the stylesheet's defaults, nothing on <body>.
-        $crawler = $this->client->request('GET', '/admin/settings');
+        $crawler = $this->client->request('GET', '/admin/settings/layout');
         self::assertSelectorNotExists('body[style]');
         self::assertSame('standard', $crawler->filter('#layout_width option[selected]')->attr('value'));
         self::assertSelectorTextContains('#layout_width option[value="wide"]', 'Wide · 1600 px');
@@ -178,7 +178,7 @@ final class BrandingTest extends WebTestCase
         $form = $this->client->getCrawler()->selectButton('Save layout')->form();
         $form['layout[search_threshold]'] = '5';
         $this->client->submit($form);
-        self::assertResponseRedirects('/admin/settings#layout', 303);
+        self::assertResponseRedirects('/admin/settings/layout', 303);
         self::assertSame(LayoutWidth::Full, $this->branding()->current()->layoutWidth);
         self::assertSame(HeaderHeight::Tall, $this->branding()->current()->headerHeight);
         self::assertSame(5, $this->branding()->current()->searchThreshold);
@@ -188,7 +188,7 @@ final class BrandingTest extends WebTestCase
         self::assertSelectorExists('body.md-layout[style="--md-layout-max-width: 100%; --md-header-height: 5rem;"]');
 
         // Back to the standard ones: nothing kept, nothing on <body>.
-        $form = $this->client->request('GET', '/admin/settings')->selectButton('Save layout')->form();
+        $form = $this->client->request('GET', '/admin/settings/layout')->selectButton('Save layout')->form();
         $form['layout[width]'] = 'standard';
         $form['layout[header_height]'] = 'standard';
         $form['layout[search_threshold]'] = '';
@@ -265,7 +265,7 @@ final class BrandingTest extends WebTestCase
 
     private function brandingForm(): Form
     {
-        $crawler = $this->client->request('GET', '/admin/settings');
+        $crawler = $this->client->request('GET', '/admin/settings/branding');
         self::assertResponseIsSuccessful();
 
         return $crawler->selectButton('Save branding')->form();

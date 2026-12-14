@@ -19,7 +19,7 @@ use Symfony\Component\Console\Style\SymfonyStyle;
 /**
  * Sets a part of the branding of the workspace (--workspace, else the default one): its colour, its
  * note, one of its files from a path, or its layout (the pages' width, the header's height). The
- * counterpart of /admin/settings, "Branding" and "Layout".
+ * counterpart of /admin/settings/branding and /admin/settings/layout.
  */
 #[AsCommand(name: 'branding:set', description: 'Set the colour, the note, a file (logo, foreground, background, favicon) or the layout (layout_width, header_height, search_threshold) of the workspace\'s branding')]
 #[SystemCommand]

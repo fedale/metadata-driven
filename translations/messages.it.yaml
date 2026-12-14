@@ -1344,6 +1344,7 @@ preference:
         workspace: 'La lingua delle pagine; quella del browser segue la lingua del browser di ogni membro.'
         system: 'La lingua delle pagine; automatica segue la lingua del browser di ogni utente.'
     formats: Formati
+    general: Generali
     formats_intro: 'Come si scrivono date, ore e numeri: nelle griglie, nelle pagine, nelle email.'
     timezone: Fuso orario
     timezone_help: 'Le date con un''ora si vedono in questo fuso, e quelle digitate si leggono in questo fuso.'

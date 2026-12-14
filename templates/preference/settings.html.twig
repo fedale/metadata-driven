@@ -1,10 +1,12 @@
-{% extends 'base.html.twig' %}
+{% extends level == 'workspace' ? 'admin/_layout.html.twig' : 'base.html.twig' %}
 
 {#
   The settings of a workspace (/admin/settings) or of the system (/console/settings): one card per
   section, one row per setting, as on the account page. level: workspace or system. A workspace's
   select starts with "System's · …", what it inherits; the system's with "Automatic". A workspace's
-  page adds its branding and its layout, each a form of its own.
+  is General, the first of its settings' pages, in the admin's layout (Branding and Layout are
+  admin/settings_branding.html.twig and admin/settings_layout.html.twig); the system's keeps
+  base.html.twig, on the console.
 #}
 
 {% block title %}{{ ('preference.title.' ~ level)|trans }}{% endblock %}
@@ -52,81 +54,4 @@
             </section>
         {% endfor %}
     {{ form_end(form) }}
-
-    {# The workspace's branding (none for the system): a form of its own, files in it; two columns,
-       each setting with its current file shown, "Remove" beside it. #}
-    {% if branding_form is defined %}
-        {% set current = md_branding() %}
-        <section class="md-account__section md-settings-page" id="branding" aria-labelledby="branding-title">
-            <h2 id="branding-title">{{ 'branding.title'|trans }}</h2>
-            <p class="gv-muted">{{ 'branding.intro'|trans }}</p>
-            {{ form_start(branding_form, {attr: {class: 'md-account__card', novalidate: 'novalidate'}}) }}
-                {{ form_errors(branding_form) }}
-                <div class="md-branding">
-                    {% for name in ['color', 'logo', 'foreground', 'background', 'favicon', 'note'] %}
-                        {% set field = branding_form[name] %}
-                        <div class="md-branding__field" id="branding-{{ name }}">
-                            {{ form_label(field, null, {label_attr: {class: 'md-setting__title'}}) }}
-                            {% if name in ['logo', 'foreground', 'background', 'favicon'] %}
-                                <div class="md-branding__file">
-                                    {% if current[name] %}
-                                        <img src="{{ current[name] }}" alt="" class="md-branding__preview md-branding__preview--{{ name }}"
-                                             {% if name == 'logo' and current.color %}style="background: {{ current.color }}"{% endif %}>
-                                    {% endif %}
-                                    {{ form_widget(field) }}
-                                </div>
-                                {% if current[name] %}
-                                    <div class="gv-form-row gv-form-row--switch">
-                                        {{ form_widget(branding_form['remove_' ~ name]) }}
-                                        {{ form_label(branding_form['remove_' ~ name]) }}
-                                    </div>
-                                {% else %}
-                                    {% do branding_form['remove_' ~ name].setRendered %}
-                                {% endif %}
-                            {% else %}
-                                {{ form_widget(field) }}
-                            {% endif %}
-                            {{ form_errors(field) }}
-                            <p class="md-setting__description">{{ field.vars.help|trans }}</p>
-                        </div>
-                    {% endfor %}
-                </div>
-                {{ form_rest(branding_form) }}
-                <div class="md-account__card-footer">
-                    <a href="{{ path('admin_settings_sign_in') }}" class="gv-btn md-btn-quiet" target="_blank" rel="noopener">{{ 'branding.preview'|trans }}</a>
-                    <button type="submit" class="gv-btn gv-btn-primary">{{ 'branding.save'|trans }}</button>
-                </div>
-            {{ form_end(branding_form) }}
-        </section>
-    {% endif %}
-
-    {# The workspace's layout (none for the system): the pages' width, the header's height, from how
-       many objects or forms the Records pages show a search box; a form
-       of its own, one row per setting, as the appearance. #}
-    {% if layout_form is defined %}
-        <section class="md-account__section md-settings-page" id="layout" aria-labelledby="layout-title">
-            <h2 id="layout-title">{{ 'layout.title'|trans }}</h2>
-            <p class="gv-muted">{{ 'layout.intro'|trans }}</p>
-            {{ form_start(layout_form, {attr: {class: 'md-account__card', novalidate: 'novalidate'}}) }}
-                {{ form_errors(layout_form) }}
-                {% for name in ['width', 'header_height', 'search_threshold'] %}
-                    {% set field = layout_form[name] %}
-                    <div class="md-setting" id="layout-{{ name }}">
-                        <div class="md-setting__label">
-                            <label class="md-setting__title" for="{{ field.vars.id }}">{{ field.vars.label|trans }}</label>
-                            <p class="md-setting__description">{{ field.vars.help|trans(field.vars.help_translation_parameters) }}</p>
-                        </div>
-                        <div class="md-setting__controls">
-                            {{ form_widget(field) }}
-                            {{ form_errors(field) }}
-                        </div>
-                    </div>
-                {% endfor %}
-                {{ form_rest(layout_form) }}
-                <div class="md-account__card-footer">
-                    <button type="submit" class="gv-btn gv-btn-primary">{{ 'layout.save'|trans }}</button>
-                </div>
-            {{ form_end(layout_form) }}
-        </section>
-    {% endif %}
 {% endblock %}
