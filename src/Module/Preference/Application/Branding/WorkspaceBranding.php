@@ -9,6 +9,7 @@ use App\Module\Preference\Contract\BrandingInterface;
 use App\Module\Preference\Contract\Dto\Branding;
 use App\Module\Preference\Contract\HeaderHeight;
 use App\Module\Preference\Contract\LayoutWidth;
+use App\Module\Preference\Contract\PageStyle;
 use App\Shared\Workspace\CurrentWorkspace;
 use Fedale\SettingBundle\Contract\TenantProviderInterface;
 use Fedale\SettingBundle\Manager\SettingsManager;
@@ -53,6 +54,7 @@ final class WorkspaceBranding implements BrandingInterface
             \is_string($values['layout_width'] ?? null) ? LayoutWidth::tryFrom($values['layout_width']) : null,
             \is_string($values['header_height'] ?? null) ? HeaderHeight::tryFrom($values['header_height']) : null,
             \is_int($values['search_threshold'] ?? null) ? $values['search_threshold'] : null,
+            \is_string($values['style'] ?? null) ? PageStyle::tryFrom($values['style']) : null,
         );
     }
 
@@ -75,6 +77,14 @@ final class WorkspaceBranding implements BrandingInterface
     public function changeSearchThreshold(?int $threshold): void
     {
         $this->save(['search_threshold' => Branding::DEFAULT_SEARCH_THRESHOLD === $threshold ? null : $threshold]);
+    }
+
+    /**
+     * The style of the pages (palette and typeface); the standard one, or null, is kept as none.
+     */
+    public function changeStyle(?PageStyle $style): void
+    {
+        $this->save(['style' => PageStyle::Standard === $style ? null : $style?->value]);
     }
 
     /**

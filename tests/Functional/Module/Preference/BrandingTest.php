@@ -9,6 +9,7 @@ use App\Module\Preference\Contract\BrandingFile;
 use App\Module\Preference\Contract\BrandingInterface;
 use App\Module\Preference\Contract\HeaderHeight;
 use App\Module\Preference\Contract\LayoutWidth;
+use App\Module\Preference\Contract\PageStyle;
 use App\Module\User\Contract\UserManagerInterface;
 use App\Shared\Infrastructure\Workspace\WorkspaceSwitcher;
 use App\Tests\Support\SignsIn;
@@ -23,8 +24,8 @@ use Symfony\Component\DomCrawler\Field\FileFormField;
 use Symfony\Component\DomCrawler\Form;
 
 /**
- * A workspace's branding (/admin/settings/branding): its colour, its files, its public note,
- * shown in its pages and on its sign-in page; its files served to anyone. And its layout
+ * A workspace's branding (/admin/settings/branding): its style, its colour, its files, its public
+ * note, shown in its pages and on its sign-in page; its files served to anyone. And its layout
  * ("Layout"): the pages' width and the header's height, as the layout tokens' values.
  */
 final class BrandingTest extends WebTestCase
@@ -77,9 +78,9 @@ final class BrandingTest extends WebTestCase
         self::assertMatchesRegularExpression('/^[0-9a-f]{16}\.png$/', (string) $branding->file(BrandingFile::Favicon));
         self::assertMatchesRegularExpression('/^[0-9a-f]{16}\.webp$/', (string) $branding->file(BrandingFile::Background));
 
-        // The pages: the colour on <html> with the text on it, the favicon, the logo in the top bar.
+        // The pages: the colour on <body> with the text on it, the favicon, the logo in the top bar.
         $crawler = $this->client->request('GET', '/');
-        self::assertSelectorExists('html[data-md-brand][style*="--md-brand: #6644ff"][style*="--md-brand-text: #ffffff"]');
+        self::assertSelectorExists('body[data-md-brand][style*="--md-brand: #6644ff"][style*="--md-brand-text: #ffffff"]');
         $logo = (string) $crawler->filter('.md-topbar__brand--logo img')->attr('src');
         self::assertStringStartsWith('/branding/logo/', $logo);
         self::assertSelectorTextContains('.md-topbar__brand--logo', 'Default');
@@ -159,6 +160,42 @@ final class BrandingTest extends WebTestCase
         self::assertNull($this->branding()->current()->file(BrandingFile::Logo));
     }
 
+    public function testTheAdminChoosesTheStyle(): void
+    {
+        self::signInAsSuperAdmin($this->client);
+        // None chosen: the standard one selected, no style on <body>.
+        $crawler = $this->client->request('GET', '/admin/settings/branding');
+        self::assertSelectorNotExists('body[data-md-style]');
+        self::assertSame('standard', $crawler->filter('#branding_style option[selected]')->attr('value'));
+        self::assertSelectorTextContains('#branding_style option[value="editorial"]', 'Editorial');
+
+        $form = $crawler->selectButton('Save branding')->form();
+        $form['branding[style]'] = 'editorial';
+        $this->client->submit($form);
+        self::assertResponseRedirects('/admin/settings/branding', 303);
+        self::assertSame(PageStyle::Editorial, $this->branding()->current()->style);
+
+        // Every page of the workspace, the sign-in page too: the style on <body>, beside the colour.
+        $this->client->request('GET', '/');
+        self::assertSelectorExists('body[data-md-style="editorial"]');
+        $jar = $this->client->getCookieJar();
+        $session = $jar->all();
+        $jar->clear();
+        $this->client->request('GET', '/login');
+        self::assertSelectorExists('body[data-md-style="editorial"]');
+        foreach ($session as $cookie) {
+            $jar->set($cookie);
+        }
+
+        // Back to the standard one: nothing kept, nothing on <body>.
+        $form = $this->brandingForm();
+        $form['branding[style]'] = 'standard';
+        $this->client->submit($form);
+        self::assertNull($this->branding()->current()->style);
+        $this->client->request('GET', '/');
+        self::assertSelectorNotExists('body[data-md-style]');
+    }
+
     public function testTheAdminChoosesTheLayout(): void
     {
         self::signInAsSuperAdmin($this->client);
@@ -209,7 +246,7 @@ final class BrandingTest extends WebTestCase
         self::assertResponseStatusCodeSame(403);
         // A light colour: black text on it.
         $this->client->request('GET', '/');
-        self::assertSelectorExists('html[style*="--md-brand-text: #000000"]');
+        self::assertSelectorExists('body[style*="--md-brand-text: #000000"]');
 
         $this->client->getCookieJar()->clear();
         self::signInAsSuperAdmin($this->client);
@@ -224,7 +261,7 @@ final class BrandingTest extends WebTestCase
         $this->client->setServerParameter('HTTP_HOST', 'console.localhost');
         $this->client->setServerParameter('HTTP_ORIGIN', 'http://console.localhost');
         $this->client->request('GET', '/login');
-        self::assertSelectorNotExists('html[data-md-brand]');
+        self::assertSelectorNotExists('body[data-md-brand]');
         $this->client->submitForm('Sign in', ['email' => 'olga@example.com', 'password' => self::PASSWORD]);
         $this->client->request('GET', '/console/settings');
         self::assertSelectorNotExists('#branding');
@@ -242,6 +279,11 @@ final class BrandingTest extends WebTestCase
         self::assertSame('#00aa88', $this->branding()->current()->color);
         self::assertNotNull($this->branding()->current()->file(BrandingFile::Logo));
 
+        // The style: a known one only; standard is kept as none.
+        self::assertSame(Command::SUCCESS, $set->execute(['part' => 'style', 'value' => 'soft']));
+        self::assertSame(Command::INVALID, $set->execute(['part' => 'style', 'value' => 'neon']));
+        self::assertSame(PageStyle::Soft, $this->branding()->current()->style);
+
         // The layout: one setting at a time, the other kept.
         self::assertSame(Command::SUCCESS, $set->execute(['part' => 'layout_width', 'value' => 'wide']));
         self::assertSame(Command::SUCCESS, $set->execute(['part' => 'header_height', 'value' => 'compact']));
@@ -254,6 +296,8 @@ final class BrandingTest extends WebTestCase
         self::assertSame(8, $this->branding()->current()->searchThreshold);
 
         $clear = new CommandTester($application->find('branding:clear'));
+        self::assertSame(Command::SUCCESS, $clear->execute(['part' => 'style']));
+        self::assertNull($this->branding()->current()->style);
         self::assertSame(Command::SUCCESS, $clear->execute(['part' => 'logo']));
         self::assertNull($this->branding()->current()->file(BrandingFile::Logo));
         self::assertSame(Command::SUCCESS, $clear->execute(['part' => 'layout_width']));

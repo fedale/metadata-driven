@@ -327,6 +327,22 @@ Things that are not obvious from a single file, and that are easy to break.
   `header_height`; standard kept as none), written on `<body style>`; `branding:set|clear` take
   them. A per-workspace choice of the sidebar layout: the user has not decided what the sidebar
   would hold, so every page stays without one for now.
+- **Workspace style** (asked 2026-12-14): a workspace picks a **Style** on its Branding page
+  (settings.md, "Branding"): standard (the green one), corporate, editorial, soft. The user
+  chose workspace-only, palette and typeface only (no layout variants). `PageStyle` enum, kept
+  with the branding (`app.branding`, key `style`; standard kept as none), written on
+  `<body data-md-style>` (not `<html>`: a Turbo visit keeps the old `<html>`, so a saved style
+  showed only after a reload; the colour moved to `<body>` with it); each style is one block of
+  `--gv-*` / `--md-*` token values in `app.css`, before the brand's rule so a project color still replaces the accent. Fonts are
+  system font stacks (`--md-font-sans`, `--md-font-heading`), nothing downloaded.
+  `branding:set|clear style`. Then (same day) studio (the header as a rail on the left) and
+  ledger (dense, accent header, sidebar on the right): a style may rearrange the page with CSS
+  grid only, templates unchanged, undone below 48rem. The user's rule: **every style has a light
+  and a dark version whenever possible** (`StyleSheetTest` checks each block uses light-dark()).
+  The theme had the same Turbo problem (a workspace theme saved showed after a reload only): it
+  stays on `<html>` (color-scheme), `<body data-md-theme>` repeats it, and `assets/app.js` copies
+  it onto `<html>` on `turbo:before-render`. Labels go in every `messages.<locale>.yaml`: the
+  number of languages is not fixed (the user's note), `MessageCatalogsTest` reads them all.
 - **Header menu** (merged 2026-12-12): a workspace's top
   bar links Records, Members, Workflows, Admin, Settings, in that order (architecture.md, "Page
   layout"). Roles, History and API left it for buttons on `/admin` (the user's choice): whoever

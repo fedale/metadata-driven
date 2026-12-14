@@ -13,6 +13,7 @@ use App\Module\Preference\Contract\BrandingFile;
 use App\Module\Preference\Contract\Dto\Branding;
 use App\Module\Preference\Contract\HeaderHeight;
 use App\Module\Preference\Contract\LayoutWidth;
+use App\Module\Preference\Contract\PageStyle;
 use App\Module\Preference\Contract\PreferenceLevel;
 use App\Shared\Message\MessageTranslator;
 use Fedale\GridviewBundle\Form\Control\NullableColorType;
@@ -73,7 +74,7 @@ final class WorkspaceSettingsController extends AbstractController
     }
 
     /**
-     * The colour, the logo, the pictures of the sign-in page, the favicon, the public note.
+     * The style, the colour, the logo, the pictures of the sign-in page, the favicon, the note.
      */
     #[Route('/admin/settings/branding', name: 'admin_settings_branding', methods: ['GET', 'POST'])]
     public function branding(Request $request, MessageTranslator $messages): Response
@@ -169,14 +170,21 @@ final class WorkspaceSettingsController extends AbstractController
     }
 
     /**
-     * The colour, a file input and a "Remove" box per file, the note.
+     * The style (the standard one when the workspace chose none), the colour, a file input and a
+     * "Remove" box per file, the note.
      *
      * @return FormInterface<mixed>
      */
     private function brandingForm(Request $request): FormInterface
     {
         $current = $this->branding->current();
-        $builder = $this->forms->createNamedBuilder('branding', FormType::class, ['color' => $current->color, 'note' => $current->note])
+        $builder = $this->forms->createNamedBuilder('branding', FormType::class, ['style' => $current->style ?? PageStyle::Standard, 'color' => $current->color, 'note' => $current->note])
+            ->add('style', EnumType::class, [
+                'class' => PageStyle::class,
+                'label' => 'branding.style',
+                'help' => 'branding.style_help',
+                'choice_label' => static fn (PageStyle $style): string => 'branding.style_choice.'.$style->value,
+            ])
             ->add('color', NullableColorType::class, ['label' => 'branding.color', 'help' => 'branding.color_help', 'required' => false]);
         foreach (BrandingFile::cases() as $kind) {
             $builder
@@ -212,6 +220,8 @@ final class WorkspaceSettingsController extends AbstractController
      */
     private function saveBranding(FormInterface $form, MessageTranslator $messages): bool
     {
+        $style = $form->get('style')->getData();
+        $this->branding->changeStyle($style instanceof PageStyle ? $style : null);
         $color = $form->get('color')->getData();
         $this->branding->changeColor(\is_string($color) ? $color : null);
         $note = $form->get('note')->getData();

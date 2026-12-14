@@ -17,7 +17,7 @@
         {{ form_start(branding_form, {attr: {class: 'md-account__card', novalidate: 'novalidate'}}) }}
             {{ form_errors(branding_form) }}
             <div class="md-branding">
-                {% for name in ['color', 'logo', 'foreground', 'background', 'favicon', 'note'] %}
+                {% for name in ['style', 'color', 'logo', 'foreground', 'background', 'favicon', 'note'] %}
                     {% set field = branding_form[name] %}
                     <div class="md-branding__field" id="branding-{{ name }}">
                         {{ form_label(field, null, {label_attr: {class: 'md-setting__title'}}) }}

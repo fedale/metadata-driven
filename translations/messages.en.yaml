@@ -1377,7 +1377,16 @@ preference:
 # A workspace's branding (docs/settings.md, "Branding").
 branding:
     title: Branding
-    intro: 'The look of this workspace: its colour, its logo, its sign-in page. The console and the other workspaces keep theirs.'
+    intro: 'The look of this workspace: its style, its colour, its logo, its sign-in page. The console and the other workspaces keep theirs.'
+    style: Style
+    style_help: 'The palette and the typeface of the pages, light and dark. The project color, when there is one, replaces the style''s accent.'
+    style_choice:
+        standard: Standard · green, system font
+        corporate: Corporate · blue, neo-grotesque
+        editorial: Editorial · burgundy, serif headings
+        soft: Soft · violet, rounded
+        studio: Studio · teal, side navigation
+        ledger: Ledger · amber, dense, sidebar on the right
     color: Project color
     color_help: 'The accent of the pages, the background of the logo and of the sign-in page.'
     logo: Project logo

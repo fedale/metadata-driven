@@ -1371,7 +1371,16 @@ preference:
 
 branding:
     title: Branding
-    intro: "L'aspetto di questo spazio di lavoro: il suo colore, il suo logo, la sua pagina di accesso. La console e gli altri spazi di lavoro mantengono il loro."
+    intro: "L'aspetto di questo spazio di lavoro: il suo stile, il suo colore, il suo logo, la sua pagina di accesso. La console e gli altri spazi di lavoro mantengono il loro."
+    style: Stile
+    style_help: "La tavolozza e il carattere delle pagine, in chiaro e in scuro. Il colore del progetto, se c'è, sostituisce l'accento dello stile."
+    style_choice:
+        standard: Standard · verde, carattere di sistema
+        corporate: Aziendale · blu, neo-grottesco
+        editorial: Editoriale · bordeaux, titoli con grazie
+        soft: Morbido · viola, arrotondato
+        studio: Studio · verde acqua, navigazione laterale
+        ledger: Registro · ambra, compatto, barra laterale a destra
     color: Colore del progetto
     color_help: "L'accento delle pagine, lo sfondo del logo e della pagina di accesso."
     logo: Logo del progetto

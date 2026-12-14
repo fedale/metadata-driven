@@ -29,6 +29,10 @@ html { scrollbar-gutter: stable; }
 
 :root :is([data-gridview], [data-gv-scope]) {
     --md-accent-soft: light-dark(#e1efe7, #23362b);
+    --md-bg-dark: #1b1e1b;                        /* the dark theme's background, for the brand's mixes */
+    --md-font-size: 15px;
+    --md-font-sans: system-ui, -apple-system, "Segoe UI", sans-serif;
+    --md-font-heading: var(--md-font-sans);
     --md-font-mono: ui-monospace, SFMono-Regular, Menlo, monospace;
     --gv-color-primary: light-dark(#2f7a55, #5fae86);
     --gv-color-bg: light-dark(#ffffff, #1b1e1b);
@@ -70,14 +74,243 @@ html { scrollbar-gutter: stable; }
     --gv-radius: 7px;
 }
 
+/* ── Styles: a workspace's palette and typeface (its branding, docs/settings.md) ──
+ *
+ * <body data-md-style> names the style; none, the standard one above. Each style re-assigns the
+ * same tokens as the standard block, light-dark() for the colours, so the light / dark theme
+ * still picks its half: every style has both, its colours written light-dark(). A new style is a
+ * new PageStyle case, its labels, and a block here; a style that also rearranges the page adds its
+ * rules to "The styles' layouts", after the page's own. Same specificity as the brand's rule below and
+ * written before it, so a workspace's colour still replaces the style's accent.
+ * The typefaces are system font stacks, no web font downloaded: each family falls back to the
+ * next one installed, then to the generic family.
+ */
+/* Corporate: blue on cool slate neutrals, a neo-grotesque sans, square corners. */
+:root :is([data-gv-scope][data-md-style="corporate"], [data-md-style="corporate"] [data-gridview]) {
+    --md-accent-soft: light-dark(#e3ecfa, #1c2a40);
+    --md-bg-dark: #16191e;
+    --md-font-sans: Inter, Roboto, "Helvetica Neue", "Arial Nova", "Nimbus Sans", Arial, sans-serif;
+    --md-font-heading: var(--md-font-sans);
+    --gv-color-primary: light-dark(#1f5fbf, #6ea8ff);
+    --gv-color-bg: light-dark(#ffffff, #16191e);
+    --gv-color-bg-subtle: light-dark(#f3f5f8, #0f1216);
+    --gv-color-bg-hover: light-dark(#e8ecf2, #222731);
+    --gv-color-border: light-dark(#d7dde6, #2e3440);
+    --gv-color-text: light-dark(#161b22, #e3e7ee);
+    --gv-color-text-muted: light-dark(#5a6472, #98a2b1);
+    --gv-color-link: light-dark(#1a56b0, #84b6ff);
+    --gv-color-link-hover: light-dark(#123f82, #a9ccff);
+    --gv-input-bg: light-dark(#ffffff, #0f1216);
+    --gv-input-border: light-dark(#c9d1dc, #39404d);
+    --gv-input-color: light-dark(#161b22, #e3e7ee);
+    --gv-input-border-focus: light-dark(#1f5fbf, #84b6ff);
+    --gv-input-shadow-focus: 0 0 0 3px light-dark(rgba(31, 95, 191, .18), rgba(110, 168, 255, .22));
+    --gv-input-radius: 4px;
+    --gv-btn-radius: 4px;
+    --gv-btn-border: light-dark(#c9d1dc, #39404d);
+    --gv-btn-bg: light-dark(#ffffff, #16191e);
+    --gv-btn-bg-hover: light-dark(#f3f5f8, #222731);
+    --gv-btn-color: light-dark(#161b22, #dbe1ea);
+    --gv-btn-primary-bg: light-dark(#1f5fbf, #2f6fd0);
+    --gv-btn-primary-hover: light-dark(#194f9f, #4282e0);
+    --gv-table-border: light-dark(#e1e6ed, #2a303b);
+    --gv-th-bg: light-dark(#f3f5f8, #1a1e25);
+    --gv-th-color: light-dark(#333c48, #c6cdd8);
+    --gv-tr-hover-bg: light-dark(#f3f5f8, #1d222a);
+    --gv-sort-active-color: light-dark(#1f5fbf, #6ea8ff);
+    --gv-page-bg-active: light-dark(#1f5fbf, #2f6fd0);
+    --gv-page-color: light-dark(#1a56b0, #6ea8ff);
+    --gv-spinner-color: light-dark(#1f5fbf, #6ea8ff);
+    --gv-accent-bg: light-dark(#e3ecfa, #1c2a40);
+    --gv-accent-border: light-dark(#bcd0f0, #2a3d5c);
+    --gv-accent-color: light-dark(#1a56b0, #84b6ff);
+    --gv-radius: 4px;
+}
+
+/* Editorial: burgundy on warm paper, serif headings over a humanist sans. */
+:root :is([data-gv-scope][data-md-style="editorial"], [data-md-style="editorial"] [data-gridview]) {
+    --md-accent-soft: light-dark(#f5e3e3, #3a2326);
+    --md-bg-dark: #1d1a17;
+    --md-font-sans: Seravek, "Gill Sans Nova", Ubuntu, Calibri, "DejaVu Sans", source-sans-pro, sans-serif;
+    --md-font-heading: Charter, "Bitstream Charter", "Sitka Text", Cambria, Georgia, serif;
+    --gv-color-primary: light-dark(#8c2f39, #e08a92);
+    --gv-color-bg: light-dark(#fffdf8, #1d1a17);
+    --gv-color-bg-subtle: light-dark(#f6f1e7, #151311);
+    --gv-color-bg-hover: light-dark(#eee6d8, #29241f);
+    --gv-color-border: light-dark(#e0d6c4, #3a332c);
+    --gv-color-text: light-dark(#2a2420, #ece5da);
+    --gv-color-text-muted: light-dark(#6e6358, #a89d90);
+    --gv-color-link: light-dark(#7a2631, #eb9ea5);
+    --gv-color-link-hover: light-dark(#5c1b24, #f4c0c4);
+    --gv-input-bg: light-dark(#fffdf8, #151311);
+    --gv-input-border: light-dark(#d6cab5, #443c34);
+    --gv-input-color: light-dark(#2a2420, #ece5da);
+    --gv-input-border-focus: light-dark(#8c2f39, #eb9ea5);
+    --gv-input-shadow-focus: 0 0 0 3px light-dark(rgba(140, 47, 57, .18), rgba(224, 138, 146, .22));
+    --gv-input-radius: 3px;
+    --gv-btn-radius: 3px;
+    --gv-btn-border: light-dark(#d6cab5, #443c34);
+    --gv-btn-bg: light-dark(#fffdf8, #1d1a17);
+    --gv-btn-bg-hover: light-dark(#f6f1e7, #29241f);
+    --gv-btn-color: light-dark(#2a2420, #e2dacd);
+    --gv-btn-primary-bg: light-dark(#8c2f39, #a5404b);
+    --gv-btn-primary-hover: light-dark(#74252e, #b8535e);
+    --gv-table-border: light-dark(#e8dfcf, #332d27);
+    --gv-th-bg: light-dark(#f6f1e7, #221e1a);
+    --gv-th-color: light-dark(#4a4038, #d2c8ba);
+    --gv-tr-hover-bg: light-dark(#f6f1e7, #25211c);
+    --gv-sort-active-color: light-dark(#8c2f39, #e08a92);
+    --gv-page-bg-active: light-dark(#8c2f39, #a5404b);
+    --gv-page-color: light-dark(#7a2631, #e08a92);
+    --gv-spinner-color: light-dark(#8c2f39, #e08a92);
+    --gv-accent-bg: light-dark(#f5e3e3, #3a2326);
+    --gv-accent-border: light-dark(#e5c3c6, #55333a);
+    --gv-accent-color: light-dark(#7a2631, #eb9ea5);
+    --gv-radius: 3px;
+}
+
+/* Soft: violet on lavender neutrals, a rounded sans, round corners. */
+:root :is([data-gv-scope][data-md-style="soft"], [data-md-style="soft"] [data-gridview]) {
+    --md-accent-soft: light-dark(#ece6fb, #2a2440);
+    --md-bg-dark: #1b1a21;
+    --md-font-sans: ui-rounded, "Hiragino Maru Gothic ProN", Quicksand, Comfortaa, Manjari, "Arial Rounded MT", "Arial Rounded MT Bold", Calibri, source-sans-pro, sans-serif;
+    --md-font-heading: var(--md-font-sans);
+    --gv-color-primary: light-dark(#6a4fc7, #a993f5);
+    --gv-color-bg: light-dark(#ffffff, #1b1a21);
+    --gv-color-bg-subtle: light-dark(#f5f3fb, #141319);
+    --gv-color-bg-hover: light-dark(#ebe7f7, #26242f);
+    --gv-color-border: light-dark(#dfd9ef, #34313f);
+    --gv-color-text: light-dark(#1f1b2d, #e8e5f2);
+    --gv-color-text-muted: light-dark(#625b78, #a19bb5);
+    --gv-color-link: light-dark(#5b40b8, #b8a5fa);
+    --gv-color-link-hover: light-dark(#452f93, #d2c6fc);
+    --gv-input-bg: light-dark(#ffffff, #141319);
+    --gv-input-border: light-dark(#d3cce8, #3d3a4a);
+    --gv-input-color: light-dark(#1f1b2d, #e8e5f2);
+    --gv-input-border-focus: light-dark(#6a4fc7, #b8a5fa);
+    --gv-input-shadow-focus: 0 0 0 3px light-dark(rgba(106, 79, 199, .18), rgba(169, 147, 245, .22));
+    --gv-input-radius: 10px;
+    --gv-btn-radius: 10px;
+    --gv-btn-border: light-dark(#d3cce8, #3d3a4a);
+    --gv-btn-bg: light-dark(#ffffff, #1b1a21);
+    --gv-btn-bg-hover: light-dark(#f5f3fb, #26242f);
+    --gv-btn-color: light-dark(#1f1b2d, #dedaea);
+    --gv-btn-primary-bg: light-dark(#6a4fc7, #7a5fd6);
+    --gv-btn-primary-hover: light-dark(#5a41ad, #8c74e0);
+    --gv-table-border: light-dark(#e6e1f3, #2e2b38);
+    --gv-th-bg: light-dark(#f5f3fb, #1f1d26);
+    --gv-th-color: light-dark(#3d3752, #cbc6da);
+    --gv-tr-hover-bg: light-dark(#f5f3fb, #221f2a);
+    --gv-sort-active-color: light-dark(#6a4fc7, #a993f5);
+    --gv-page-bg-active: light-dark(#6a4fc7, #7a5fd6);
+    --gv-page-color: light-dark(#5b40b8, #a993f5);
+    --gv-spinner-color: light-dark(#6a4fc7, #a993f5);
+    --gv-accent-bg: light-dark(#ece6fb, #2a2440);
+    --gv-accent-border: light-dark(#d2c6f5, #3e3560);
+    --gv-accent-color: light-dark(#5b40b8, #b8a5fa);
+    --gv-radius: 12px;
+}
+
+/* Studio: teal on cool neutrals, a geometric sans; the header is a rail on the left (below). */
+:root :is([data-gv-scope][data-md-style="studio"], [data-md-style="studio"] [data-gridview]) {
+    --md-accent-soft: light-dark(#dcf0f0, #15302f);
+    --md-bg-dark: #121619;
+    --md-font-sans: Avenir, Montserrat, Corbel, "URW Gothic", source-sans-pro, sans-serif;
+    --md-font-heading: var(--md-font-sans);
+    --gv-color-primary: light-dark(#0f7c80, #4fc4c4);
+    --gv-color-bg: light-dark(#ffffff, #121619);
+    --gv-color-bg-subtle: light-dark(#f1f5f6, #0b0e10);
+    --gv-color-bg-hover: light-dark(#e4ecee, #1d2327);
+    --gv-color-border: light-dark(#d3dee1, #2a3236);
+    --gv-color-text: light-dark(#142023, #e1e9eb);
+    --gv-color-text-muted: light-dark(#56676c, #93a4a8);
+    --gv-color-link: light-dark(#0b6c70, #6dd3d3);
+    --gv-color-link-hover: light-dark(#07504f, #9be3e3);
+    --gv-input-bg: light-dark(#ffffff, #0b0e10);
+    --gv-input-border: light-dark(#c5d3d6, #353f44);
+    --gv-input-color: light-dark(#142023, #e1e9eb);
+    --gv-input-border-focus: light-dark(#0f7c80, #6dd3d3);
+    --gv-input-shadow-focus: 0 0 0 3px light-dark(rgba(15, 124, 128, .18), rgba(79, 196, 196, .22));
+    --gv-input-radius: 8px;
+    --gv-btn-radius: 8px;
+    --gv-btn-border: light-dark(#c5d3d6, #353f44);
+    --gv-btn-bg: light-dark(#ffffff, #121619);
+    --gv-btn-bg-hover: light-dark(#f1f5f6, #1d2327);
+    --gv-btn-color: light-dark(#142023, #d8e1e3);
+    --gv-btn-primary-bg: light-dark(#0f7c80, #158a8e);
+    --gv-btn-primary-hover: light-dark(#0c6568, #1fa0a4);
+    --gv-table-border: light-dark(#dde6e8, #263034);
+    --gv-th-bg: light-dark(#f1f5f6, #161b1e);
+    --gv-th-color: light-dark(#31444a, #c2d0d3);
+    --gv-tr-hover-bg: light-dark(#f1f5f6, #192024);
+    --gv-sort-active-color: light-dark(#0f7c80, #4fc4c4);
+    --gv-page-bg-active: light-dark(#0f7c80, #158a8e);
+    --gv-page-color: light-dark(#0b6c70, #4fc4c4);
+    --gv-spinner-color: light-dark(#0f7c80, #4fc4c4);
+    --gv-accent-bg: light-dark(#dcf0f0, #15302f);
+    --gv-accent-border: light-dark(#b2dcdc, #1f4645);
+    --gv-accent-color: light-dark(#0b6c70, #6dd3d3);
+    --gv-radius: 8px;
+    --md-rail-width: 15rem;
+}
+
+/* Ledger: amber on warm greys, monospaced headings, a dense layout under an accent header (below). */
+:root :is([data-gv-scope][data-md-style="ledger"], [data-md-style="ledger"] [data-gridview]) {
+    --md-accent-soft: light-dark(#fbeedd, #3a2a17);
+    --md-bg-dark: #1c1915;
+    --md-font-sans: "IBM Plex Sans", "Source Sans 3", "Segoe UI", Roboto, "Noto Sans", sans-serif;
+    --md-font-heading: "IBM Plex Mono", ui-monospace, SFMono-Regular, Menlo, monospace;
+    --gv-color-primary: light-dark(#b4580a, #f0a24b);
+    --gv-color-bg: light-dark(#ffffff, #1c1915);
+    --gv-color-bg-subtle: light-dark(#f7f4ef, #14120f);
+    --gv-color-bg-hover: light-dark(#eee8df, #28241e);
+    --gv-color-border: light-dark(#e2dacd, #37312a);
+    --gv-color-text: light-dark(#221d16, #ebe4d9);
+    --gv-color-text-muted: light-dark(#6b6153, #a69c8d);
+    --gv-color-link: light-dark(#9a4a06, #f3b46c);
+    --gv-color-link-hover: light-dark(#733604, #f8cf9c);
+    --gv-input-bg: light-dark(#ffffff, #14120f);
+    --gv-input-border: light-dark(#d6ccbc, #423b33);
+    --gv-input-color: light-dark(#221d16, #ebe4d9);
+    --gv-input-border-focus: light-dark(#b4580a, #f3b46c);
+    --gv-input-shadow-focus: 0 0 0 3px light-dark(rgba(180, 88, 10, .18), rgba(240, 162, 75, .22));
+    --gv-input-radius: 2px;
+    --gv-btn-radius: 2px;
+    --gv-btn-border: light-dark(#d6ccbc, #423b33);
+    --gv-btn-bg: light-dark(#ffffff, #1c1915);
+    --gv-btn-bg-hover: light-dark(#f7f4ef, #28241e);
+    --gv-btn-color: light-dark(#221d16, #e2dbcf);
+    --gv-btn-primary-bg: light-dark(#b4580a, #c26a1c);
+    --gv-btn-primary-hover: light-dark(#964907, #d27d30);
+    --gv-table-border: light-dark(#e8e1d5, #302b24);
+    --gv-th-bg: light-dark(#f7f4ef, #211e19);
+    --gv-th-color: light-dark(#463d31, #d3cabc);
+    --gv-tr-hover-bg: light-dark(#f7f4ef, #24201b);
+    --gv-sort-active-color: light-dark(#b4580a, #f0a24b);
+    --gv-page-bg-active: light-dark(#b4580a, #c26a1c);
+    --gv-page-color: light-dark(#9a4a06, #f0a24b);
+    --gv-spinner-color: light-dark(#b4580a, #f0a24b);
+    --gv-accent-bg: light-dark(#fbeedd, #3a2a17);
+    --gv-accent-border: light-dark(#f0d2ab, #574024);
+    --gv-accent-color: light-dark(#9a4a06, #f3b46c);
+    --gv-radius: 2px;
+    --md-font-size: 14px;
+    --md-content-padding-block: 1.25rem;
+    --md-header-height: 3.25rem;
+    --md-footer-padding-block: .6rem;
+    --md-header-bg: light-dark(#b4580a, #7a3d08);
+    --md-header-color: #ffffff;
+    --md-header-border: 0;
+}
+
 /* A workspace's colour (its branding, docs/settings.md): --md-brand and the text written on it,
-   --md-brand-text, on <html data-md-brand>. Every token of the green accent is derived from it, in
+   --md-brand-text, on <body data-md-brand>. Every token of the green accent is derived from it, in
    both themes: the colour itself where the light theme has its green, lighter in the dark one,
    mixed with the background for the soft ones. */
-:root[data-md-brand] :is([data-gridview], [data-gv-scope]) {
+:root :is([data-gv-scope][data-md-brand], [data-md-brand] [data-gridview]) {
     --md-brand-light: var(--md-brand);
     --md-brand-dark: color-mix(in oklch, var(--md-brand) 70%, white);
-    --md-accent-soft: light-dark(color-mix(in oklch, var(--md-brand) 14%, white), color-mix(in oklch, var(--md-brand) 25%, #1b1e1b));
+    --md-accent-soft: light-dark(color-mix(in oklch, var(--md-brand) 14%, white), color-mix(in oklch, var(--md-brand) 25%, var(--md-bg-dark)));
     --gv-color-primary: light-dark(var(--md-brand-light), var(--md-brand-dark));
     --gv-color-link: light-dark(color-mix(in oklch, var(--md-brand) 85%, black), var(--md-brand-dark));
     --gv-color-link-hover: light-dark(color-mix(in oklch, var(--md-brand) 65%, black), color-mix(in oklch, var(--md-brand) 50%, white));
@@ -91,8 +324,8 @@ html { scrollbar-gutter: stable; }
     --gv-page-color-active: var(--md-brand-text);
     --gv-page-color: light-dark(color-mix(in oklch, var(--md-brand) 85%, black), var(--md-brand-dark));
     --gv-spinner-color: light-dark(var(--md-brand-light), var(--md-brand-dark));
-    --gv-accent-bg: light-dark(color-mix(in oklch, var(--md-brand) 14%, white), color-mix(in oklch, var(--md-brand) 25%, #1b1e1b));
-    --gv-accent-border: light-dark(color-mix(in oklch, var(--md-brand) 30%, white), color-mix(in oklch, var(--md-brand) 40%, #1b1e1b));
+    --gv-accent-bg: light-dark(color-mix(in oklch, var(--md-brand) 14%, white), color-mix(in oklch, var(--md-brand) 25%, var(--md-bg-dark)));
+    --gv-accent-border: light-dark(color-mix(in oklch, var(--md-brand) 30%, white), color-mix(in oklch, var(--md-brand) 40%, var(--md-bg-dark)));
     --gv-accent-color: light-dark(color-mix(in oklch, var(--md-brand) 85%, black), var(--md-brand-dark));
 }
 
@@ -135,8 +368,11 @@ body {
     margin: 0;
     background: var(--md-layout-bg);
     color: var(--gv-color-text);
-    font: 15px/1.5 system-ui, -apple-system, "Segoe UI", sans-serif;
+    font: var(--md-font-size)/1.5 var(--md-font-sans);
 }
+/* The style's typeface reaches the controls too: browsers give them their own font by default. */
+button, input, select, textarea { font-family: inherit; }
+h1, h2, h3 { font-family: var(--md-font-heading); }
 
 a { color: var(--gv-color-link); }
 a:hover { color: var(--gv-color-link-hover); }
@@ -235,6 +471,69 @@ a:hover { color: var(--gv-color-link-hover); }
 .md-topbar__nav { display: flex; flex-wrap: wrap; gap: .25rem 1rem; }
 .md-topbar__nav a { text-decoration: none; }
 .md-topbar__user { margin-left: auto; display: flex; align-items: center; gap: .5rem; color: var(--gv-color-text-muted); }
+
+/* ── The styles' layouts ───────────────────────────────────────────────
+ *
+ * A style may rearrange the page as well as re-skin it, with the grid alone: the templates stay
+ * the same, so the reading order (screen readers, the keyboard) does not change with the style.
+ * Each rule is scoped to its style and undone below the 48rem breakpoint, where every style
+ * stacks the page as the standard one does (a media query cannot read a custom property).
+ */
+
+/* Studio: the header is a rail on the left, as tall as the window and in view as the page
+   scrolls; the content and the footer on its right. Only on pages that have a header (the sign-in
+   page empties it). The menus of the rail's foot open upwards, over the content. The workspace's
+   header height does not apply: the rail has no height of its own. */
+@media (min-width: 48.01rem) {
+    :root .md-layout[data-md-style="studio"]:has(> .md-topbar) {
+        display: grid;
+        grid-template-columns: var(--md-rail-width) minmax(0, 1fr);
+        grid-template-rows: 1fr auto;
+        grid-template-areas: "header body" "header footer";
+    }
+    :root .md-layout[data-md-style="studio"]:has(> .md-topbar) > .md-topbar {
+        grid-area: header;
+        position: sticky;
+        top: 0;
+        height: 100dvh;
+        flex-direction: column;
+        flex-wrap: nowrap;
+        align-items: stretch;
+        gap: 1.5rem;
+        padding: 1.25rem .75rem;
+        border-bottom: 0;
+        border-inline-end: 1px solid var(--gv-color-border);
+    }
+    :root .md-layout[data-md-style="studio"]:has(> .md-topbar) > .md-layout__body { grid-area: body; }
+    :root .md-layout[data-md-style="studio"]:has(> .md-topbar) > .md-footer { grid-area: footer; padding-inline: var(--md-layout-gutter); }
+    :root [data-md-style="studio"] .md-topbar__brand { padding-inline: .5rem; }
+    :root [data-md-style="studio"] .md-topbar__nav { flex-direction: column; gap: .15rem; }
+    :root [data-md-style="studio"] .md-topbar__nav a { padding: .45rem .5rem; border-radius: var(--gv-radius); color: var(--gv-color-text); }
+    :root [data-md-style="studio"] .md-topbar__nav a:hover { background: var(--gv-color-bg-hover); }
+    :root [data-md-style="studio"] .md-topbar__user { flex-wrap: wrap; margin: auto 0 0; padding-inline: .5rem; }
+    :root [data-md-style="studio"] .md-topbar :is(.md-user-menu__panel, .md-bell__menu) {
+        inset-block: auto calc(100% + .5rem);
+        inset-inline: 0 auto;
+        margin-block-start: 0;
+    }
+    :root [data-md-style="studio"] .md-topbar > .md-theme,
+    :root [data-md-style="studio"] .md-topbar > .md-theme-form > .md-theme { margin: auto 0 0; align-self: start; }
+}
+
+/* Ledger: the sidebar on the right of the content; the header in the accent (its tokens), its
+   links and buttons in its white text. Its menus keep the page's colours. */
+@media (min-width: 48.01rem) {
+    :root .md-layout--sidebar[data-md-style="ledger"] .md-layout__body { grid-template-columns: minmax(0, 1fr) var(--md-sidebar-width); }
+    :root .md-layout--sidebar[data-md-style="ledger"] .md-sidebar { grid-column: 2; grid-row: 1; }
+    :root .md-layout--sidebar[data-md-style="ledger"] .md-page { grid-column: 1; grid-row: 1; }
+}
+:root [data-md-style="ledger"] .md-topbar :is(.md-topbar__nav a, .md-topbar__user, .md-bell__toggle, .md-workspaces__option, .md-theme) { color: inherit; }
+:root [data-md-style="ledger"] .md-topbar :is(.md-bell__toggle:hover, .md-bell[open] .md-bell__toggle, .md-theme:hover) { background: rgb(255 255 255 / .15); color: inherit; }
+:root [data-md-style="ledger"] .md-topbar :is(.md-workspaces, .md-workspaces__option + .md-workspaces__option, .md-theme, .md-user-menu__toggle .md-avatar) { border-color: rgb(255 255 255 / .4); }
+/* .md-workspaces raises it above the color: inherit of the options above. */
+:root [data-md-style="ledger"] .md-topbar .md-workspaces .md-workspaces__option--current { background: #ffffff; color: #7a3d08; }
+:root [data-md-style="ledger"] .md-topbar :is(.md-user-menu__panel, .md-bell__menu) { color: var(--gv-color-text); }
+:root [data-md-style="ledger"] .md-topbar__nav a { font-weight: 500; }
 
 /* The light / dark toggle of the pages before signing in: last in the top bar, or in the corner of
    a page without it (signed in, the theme is chosen in the account menu). The moon

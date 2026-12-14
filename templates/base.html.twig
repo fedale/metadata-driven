@@ -2,11 +2,10 @@
 {# The theme, set before the first paint: the account's (before signing in, the browser's md_theme
    cookie), else the workspace's, else the system's; auto: the device's, no attribute. #}
 {% set theme = md_theme() %}
-{# The workspace's branding (docs/settings.md): its colour, from which app.css derives the accent
-   tokens, and the text written on it; its favicon; its logo in the top bar. #}
+{# The workspace's branding (docs/settings.md): its style and its colour (on <body>, below), its
+   favicon, its logo in the top bar. #}
 {% set branding = md_branding() %}
-<html lang="{{ app.request.locale }}"{% if theme in ['light', 'dark'] %} data-gv-theme="{{ theme }}"{% endif %}
-      {%- if branding.color %} data-md-brand style="--md-brand: {{ branding.color }}; --md-brand-text: {{ branding.text_color }}"{% endif %}>
+<html lang="{{ app.request.locale }}"{% if theme in ['light', 'dark'] %} data-gv-theme="{{ theme }}"{% endif %}>
     <head>
         <meta charset="UTF-8">
         <meta name="viewport" content="width=device-width, initial-scale=1">
@@ -34,12 +33,25 @@
       contents aligned with the content, which is no wider than --md-layout-max-width; content wider
       than that (a grid with many columns) scrolls sideways inside the content area.
       base_sidebar.html.twig adds a sidebar next to the content, through the layout block.
-      The workspace's layout settings (its branding, docs/settings.md) override the tokens' defaults
-      on <body>, where app.css defines them.
+      The workspace's branding (docs/settings.md) is on <body> too: its style (data-md-style, whose
+      palette, typeface and layout app.css keeps), its colour (data-md-brand, --md-brand and the
+      text written on it, from which app.css derives the accent tokens), its layout settings (the
+      layout tokens' values). On <body>, not on <html>: a Turbo visit replaces the body, attributes
+      and all, but keeps the <html> it has (only its lang and dir follow), so the branding just
+      saved would show only after a full reload.
     #}
-    {% set layout_tokens = {'--md-layout-max-width': branding.layout_width, '--md-header-height': branding.header_height}|filter(value => value is not null) %}
-    <body data-gv-scope class="md-layout{% block layout_class %}{% endblock %}"
-          {%- if layout_tokens is not empty %} style="{% for token, value in layout_tokens %}{{ token }}: {{ value }};{{ loop.last ? '' : ' ' }}{% endfor %}"{% endif %}>
+    {% set body_tokens = {
+        '--md-brand': branding.color,
+        '--md-brand-text': branding.text_color,
+        '--md-layout-max-width': branding.layout_width,
+        '--md-header-height': branding.header_height,
+    }|filter(value => value is not null) %}
+    {# data-md-theme repeats the theme of <html> for Turbo: a visit keeps the old <html>, and
+       assets/app.js copies this one onto it before the new body is drawn. #}
+    <body data-gv-scope class="md-layout{% block layout_class %}{% endblock %}" data-md-theme="{{ theme in ['light', 'dark'] ? theme : 'auto' }}"
+          {%- if branding.style %} data-md-style="{{ branding.style }}"{% endif %}
+          {%- if branding.color %} data-md-brand{% endif %}
+          {%- if body_tokens is not empty %} style="{% for token, value in body_tokens %}{{ token }}: {{ value }};{{ loop.last ? '' : ' ' }}{% endfor %}"{% endif %}>
         {# A page without navigation (the sign-in) empties it. #}
         {% block header %}
         <header class="md-topbar">

@@ -358,6 +358,74 @@ chooses the maximum width and the header's height among presets (see
 [Settings](settings.md#layout)): `base.html.twig` writes them on `<body>` (`style`), where they
 take the place of the defaults, and of a stylesheet's overrides too.
 
+### Styles
+
+A workspace's **style** (see [Settings](settings.md#branding)) re-skins every page: a palette and
+a typeface, and for some styles the layout too. It is pure CSS on top of the design tokens:
+`base.html.twig` writes the style's name on `<body data-md-style="…">` and `assets/styles/app.css`
+keeps one block of token values per style. The templates don't change with the style.
+
+`data-md-style` and the workspace's colour (`data-md-brand`, `--md-brand`) are on `<body>`, not
+on `<html>`: a Turbo visit replaces the body with its attributes, but keeps the `<html>` it has
+(only `lang` and `dir` follow), so a style just saved would only show after a full reload.
+The light / dark theme has to stay on `<html>` (`data-gv-theme`: it sets the `color-scheme` of
+the whole page, scrollbars and form controls included), so `<body>` repeats it in
+`data-md-theme` and `assets/app.js` copies that onto `<html>` on `turbo:before-render`, before
+the new page is drawn.
+
+To add a style, for instance `harbor`:
+
+1. Add a case to `App\Module\Preference\Contract\PageStyle`:
+
+   ```php
+   case Harbor = 'harbor';
+   ```
+
+   The setting's validation, the form's choices and `branding:set style` all read the enum. Also
+   list the new value in the messages of `SetBrandingConsoleCommand`.
+
+2. Add its label under `branding.style_choice` in **every** `translations/messages.<locale>.yaml`
+   there is, however many languages the application has: the name, then what sets it apart. If
+   you don't know a language, write the English label there for now. `MessageCatalogsTest` reads
+   every catalog in the directory and fails when one misses a key of the English one.
+
+   ```yaml
+   style_choice:
+       harbor: Harbor · navy, slab serif
+   ```
+
+3. Add its block of tokens to `app.css`, next to the other styles and **before** the brand's rule
+   (same specificity, so a workspace's colour still replaces the style's accent). Copy a block
+   that's already there and change its values: every token of the standard block, the
+   `--md-font-*` ones included.
+
+   ```css
+   :root :is([data-gv-scope][data-md-style="harbor"], [data-md-style="harbor"] [data-gridview]) {
+       --md-bg-dark: #121722;
+       --md-font-sans: Rockwell, "Roboto Slab", "DejaVu Serif", serif;
+       --md-font-heading: var(--md-font-sans);
+       --gv-color-primary: light-dark(#1d3f72, #7ea6e0);
+       --gv-color-bg: light-dark(#ffffff, #121722);
+       /* … the rest of the tokens … */
+   }
+   ```
+
+   Write **every colour as `light-dark(light, dark)`**: a style has a light and a dark version,
+   and the theme (the account's, the workspace's or the system's) picks one. `StyleSheetTest`
+   fails for a style with no block or with a colour that has no dark version. The fonts are system
+   font stacks: list a few families and end with a generic one; nothing is downloaded.
+
+4. To change the layout as well, add rules under "The styles' layouts" in `app.css`, scoped to
+   the style (`:root [data-md-style="harbor"] .md-topbar { … }`; for the `<body>` itself,
+   `.md-layout[data-md-style="harbor"]`). Rearrange with the grid (`grid-template-columns`,
+   `grid-template-areas`, `grid-column`) and leave the HTML alone, so the reading order for the
+   keyboard and screen readers stays the same. Wrap them in `@media (min-width: 48.01rem)`, so a
+   narrow screen stacks the page as the standard style does. Studio (the header as a rail on the
+   left) and Ledger (the sidebar on the right) are worked examples.
+
+5. Document it in the style table of [Settings](settings.md#branding) and run
+   `bin/phpunit tests/Unit/Module/Preference tests/Functional/Module/Preference`.
+
 ## The grid
 
 `RecordGridFactory` builds one grid per object at runtime with `GridviewBuilderFactory`: one
