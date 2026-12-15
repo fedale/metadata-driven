@@ -58,7 +58,7 @@ final class RecordScopesTest extends KernelTestCase
         $this->actAs(['ROLE_VET']);
 
         $scope = $this->scopes()->of('pet', RecordAction::Read);
-        self::assertEquals(RecordScope::rows(RuleJson::decodeString(self::DOGS), ['name', 'species']), $scope);
+        self::assertEquals(RecordScope::rows(RuleJson::decodeString(self::DOGS), ['name', 'species'], [$this->vet()]), $scope);
         self::assertFalse($scope->isUnrestricted());
         self::assertTrue($scope->allowsField('species'));
         self::assertFalse($scope->allowsField('weight'));
@@ -71,7 +71,7 @@ final class RecordScopesTest extends KernelTestCase
 
         // In the order of the roles' names.
         self::assertEquals(
-            RecordScope::rows(Group::any([RuleJson::decodeString(self::LIGHT), RuleJson::decodeString(self::DOGS)]), ['name', 'weight', 'species']),
+            RecordScope::rows(Group::any([RuleJson::decodeString(self::LIGHT), RuleJson::decodeString(self::DOGS)]), ['name', 'weight', 'species'], [$this->groomer(), $this->vet()]),
             $this->scopes()->of('pet', RecordAction::Read),
         );
     }
@@ -80,7 +80,10 @@ final class RecordScopesTest extends KernelTestCase
     {
         $this->actAs(['ROLE_VET', 'ROLE_CLERK']);
 
-        self::assertEquals(RecordScope::all(), $this->scopes()->of('pet', RecordAction::Read));
+        $scope = $this->scopes()->of('pet', RecordAction::Read);
+        self::assertEquals(RecordScope::all(null, [new RecordPolicy('ROLE_CLERK', 'pet', RecordAction::Read), $this->vet()]), $scope);
+        self::assertTrue($scope->isUnrestricted());
+        self::assertFalse($scope->conditionsWrites(), 'A role with no condition at all lets every write through.');
     }
 
     public function testThroughAnotherRoleTheSameConditionsApply(): void
@@ -89,7 +92,7 @@ final class RecordScopesTest extends KernelTestCase
         $this->roles()->setChildRoles('ROLE_CHIEF', ['ROLE_VET']);
         $this->actAs(['ROLE_CHIEF']);
 
-        self::assertEquals(RecordScope::rows(RuleJson::decodeString(self::DOGS), ['name', 'species']), $this->scopes()->of('pet', RecordAction::Read));
+        self::assertEquals(RecordScope::rows(RuleJson::decodeString(self::DOGS), ['name', 'species'], [$this->vet()]), $this->scopes()->of('pet', RecordAction::Read));
     }
 
     public function testThePermissionGivenDirectlyOrTheSuperAdminSkipsThePolicies(): void
@@ -103,8 +106,8 @@ final class RecordScopesTest extends KernelTestCase
 
     public function testARoleActedAsHasItsOwnScope(): void
     {
-        self::assertEquals(RecordScope::rows(RuleJson::decodeString(self::DOGS), ['name', 'species']), $this->scopes()->ofRole('ROLE_VET', 'pet', RecordAction::Read));
-        self::assertEquals(RecordScope::all(), $this->scopes()->ofRole('ROLE_CLERK', 'pet', RecordAction::Read));
+        self::assertEquals(RecordScope::rows(RuleJson::decodeString(self::DOGS), ['name', 'species'], [$this->vet()]), $this->scopes()->ofRole('ROLE_VET', 'pet', RecordAction::Read));
+        self::assertEquals(RecordScope::all(null, [new RecordPolicy('ROLE_CLERK', 'pet', RecordAction::Read)]), $this->scopes()->ofRole('ROLE_CLERK', 'pet', RecordAction::Read));
         self::assertEquals(RecordScope::none(), $this->scopes()->ofRole('ROLE_VET', 'pet', RecordAction::Delete));
         self::assertEquals(RecordScope::none(), $this->scopes()->ofRole('ROLE_NOBODY', 'pet', RecordAction::Read));
     }
@@ -121,6 +124,16 @@ final class RecordScopesTest extends KernelTestCase
         }
         $user = $container->get(UserProvider::class)->loadUserByIdentifier($email);
         $container->get(TokenStorageInterface::class)->setToken(new UsernamePasswordToken($user, 'main', $user->getRoles()));
+    }
+
+    private function vet(): RecordPolicy
+    {
+        return new RecordPolicy('ROLE_VET', 'pet', RecordAction::Read, RuleJson::decodeString(self::DOGS), ['name', 'species']);
+    }
+
+    private function groomer(): RecordPolicy
+    {
+        return new RecordPolicy('ROLE_GROOMER', 'pet', RecordAction::Read, RuleJson::decodeString(self::LIGHT), ['name', 'weight']);
     }
 
     private function scopes(): RecordScopeInterface

@@ -86,6 +86,30 @@ Phase 4 (read enforcement) done on branch `record_scope`:
   was aliased `t`, which broke the API's lists of an object with a rollup.
 - **Left for phase 5**: write scopes, field lists on write, validation, presets; a formula or
   rollup left in a field list shows what it computes (documented).
+
+Phase 5 (write enforcement) done on branch `record_write_scope`, with decisions 5 (a) and 6 (a):
+
+- **Scope**: `RecordScope::$policies`, the action's policies of the roles giving it (an empty one
+  for a role with none), in the order of their names; `conditionsWrites()` is false when none
+  conditions anything (no role in between, or one with no condition at all).
+- **`RecordWritePolicies`** (Record, Application), called by `RecordManager`: on an edit or a
+  delete the policies whose item rule the stored record matches (none: refused, a validation
+  error on an edit, `RecordDeleteRestricted` on a delete); presets set on the input before the
+  denormalization; then one policy must allow the fields changed, the item rule after the write
+  (edit) and the validation. Rules run in PHP (`RuleEvaluatorInterface`) on the record's values;
+  one that can't be evaluated fails. `RecordManagerInterface::permits()` makes the record page
+  read only and hides Delete for a record out of the rows.
+- **Fields**: the user's input only, and only what it changes (a form sends every field it
+  shows): on create the fields given a value (false included: a form sends no value for a field it doesn't offer), on edit those whose
+  value differs from the stored one. `FieldAccess::canWrite($object, $field, $creating)` also
+  asks the policies' lists (any role's), for the forms, the import's columns and the API's
+  schema; `writeErrors()` keeps the restriction alone.
+- **Departures**: presets of several roles merge (the first role's wins a field) rather than
+  only the passing role's, as the role is chosen after the values are validated. Junction rows
+  and cascaded deletes keep their own permissions only. Share has no feature yet: its conditions
+  stay stored only, the page says so.
+- Fixed on the way: `RecordScopes`' loop variable shadowed its `$role` parameter, so a principal
+  allowed by no role of theirs could get no row instead of every row.
 Revised on 2026-12-15 after the user's first review: the engine and its editor are a module of
 this app, not a package nor a gridview-bundle control (decision 1 settled); a rule may test the
 user as well as the record (`$CURRENT_USER.roles contains ROLE_SALES`), so `created_by` is no

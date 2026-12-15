@@ -13,9 +13,9 @@
     </div>
     <p class="gv-muted">{{ 'admin.roles.policy.intro'|trans }}</p>
 
-    {# View's conditions apply (phase 4 of docs/internal/conditional-permissions-plan.md); the
-       writes' come with phase 5. #}
-    {% if action != 'read' %}
+    {# Every action's conditions apply but Share's: sharing records isn't there yet, only its
+       permission (RecordAction::Share). #}
+    {% if action == 'share' %}
         <div class="md-callout" role="note">
             <svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="10"/><path d="M12 16v-4M12 8h.01"/></svg>
             <p>{{ 'admin.roles.policy.not_enforced'|trans }}</p>

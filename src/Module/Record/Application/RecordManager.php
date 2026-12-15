@@ -64,6 +64,8 @@ use Symfony\Contracts\EventDispatcher\EventDispatcherInterface;
  * The reads made for someone (find(), search(), the records pointing at one…) reach the rows of
  * their read scope only (FieldAccess::scope(), the roles' record policies): a row out of it is
  * not found, as a deleted one. A record's junction rows are part of its value and follow it.
+ * Their writes pass their roles' policies of the action (RecordWritePolicies): the record
+ * written itself, not the junction rows nor the records a delete cascades to.
  */
 final class RecordManager implements RecordManagerInterface, RecordFinderInterface
 {
@@ -85,6 +87,7 @@ final class RecordManager implements RecordManagerInterface, RecordFinderInterfa
         private readonly RecordActivityRecorder $activity,
         private readonly RecordActivityScope $activitySources,
         private readonly RecordLabels $labels,
+        private readonly RecordWritePolicies $policies,
     ) {
     }
 
@@ -92,15 +95,23 @@ final class RecordManager implements RecordManagerInterface, RecordFinderInterfa
     {
         $object = $this->metadata->getObject($input->objectName);
         $this->assertWritable($object, $input);
+        $policies = $this->policies->of($object, RecordAction::Create);
         // A UUID is made here; an integer key by the database, when the record is written.
         $id = KeyType::Uuid === $object->keyType ? Uuid::v7()->toRfc4122() : null;
 
         // The listeners of RecordWriting first, in the transaction: the values they set are
         // validated as the others.
-        $record = $this->transactions->run(function () use ($object, $input, $id): RecordOutput {
+        $record = $this->transactions->run(function () use ($object, $input, $id, $policies): RecordOutput {
+            $written = $this->beforeWrite($object, RecordWriteAction::Create, null, $input, null);
+            if (null !== $policies) {
+                $written = $this->policies->withPresets($written, $policies, null);
+            }
             // The Status fields on the values as they will be stored: after the workflows before the
             // write, the conversions and the conditions, none of which may change one either.
-            $values = $this->states->check($object, RecordWriteAction::Create, null, $this->validValues($object, $this->beforeWrite($object, RecordWriteAction::Create, null, $input, null), null), null);
+            $values = $this->states->check($object, RecordWriteAction::Create, null, $this->validValues($object, $written, null), null);
+            if (null !== $policies) {
+                $this->policies->assertAllowed($object, $policies, self::given($input), $values, false);
+            }
             $stored = $this->stored($object, $values);
             $now = new \DateTimeImmutable();
             $id = $this->write($object, $values, null, fn (): string => $this->transactions->run(function () use ($object, $id, $stored, $now): string {
@@ -127,9 +138,20 @@ final class RecordManager implements RecordManagerInterface, RecordFinderInterfa
         $this->assertWritable($object, $input);
         $found = $this->store->find($object, $id) ?? throw RecordNotFound::withId($object->name, $id);
         $before = $this->withRows($object, $found);
+        $policies = $this->policies->of($object, RecordAction::Update, $before);
+        if ([] === $policies) {
+            throw new RecordValidationFailed($object->name, [RecordValidationFailed::GLOBAL_ERRORS => [new Message('record.value.policy_row', 'Your role may not change this record.')]]);
+        }
 
-        [$record, $written] = $this->transactions->run(function () use ($object, $id, $input, $before): array {
-            $values = $this->states->check($object, RecordWriteAction::Update, $id, $this->validValues($object, $this->beforeWrite($object, RecordWriteAction::Update, $id, $input, $before), $id), $before);
+        [$record, $written] = $this->transactions->run(function () use ($object, $id, $input, $before, $policies): array {
+            $written = $this->beforeWrite($object, RecordWriteAction::Update, $id, $input, $before);
+            if (null !== $policies) {
+                $written = $this->policies->withPresets($written, $policies, $before);
+            }
+            $values = $this->states->check($object, RecordWriteAction::Update, $id, $this->validValues($object, $written, $id), $before);
+            if (null !== $policies) {
+                $this->policies->assertAllowed($object, $policies, self::changed($input, $values, $before), [...$before->values, ...$values], true);
+            }
             if ([] !== $values) {
                 $stored = $this->stored($object, $values);
                 $now = new \DateTimeImmutable();
@@ -185,8 +207,29 @@ final class RecordManager implements RecordManagerInterface, RecordFinderInterfa
     {
         $object = $this->metadata->getObject($objectName);
         $id = $object->keyType->normalize($id) ?? throw RecordNotFound::withId($object->name, $id);
+        // The record deleted itself; those its delete rules cascade to are their permissions'.
+        $stored = $this->store->find($object, $id) ?? throw RecordNotFound::withId($object->name, $id);
+        if ([] === $this->policies->of($object, RecordAction::Delete, $stored)) {
+            throw RecordDeleteRestricted::refused(new Message('record.delete_policy', 'Your role may not delete this record.'));
+        }
         $visited = [];
         $this->transactions->run(fn () => $this->deleteWithRules($object, $id, new \DateTimeImmutable(), $visited));
+    }
+
+    public function permits(RecordWriteAction $action, string $objectName, string $id): bool
+    {
+        $object = $this->metadata->getObject($objectName);
+        $id = $object->keyType->normalize($id);
+        $stored = null === $id ? null : $this->store->find($object, $id);
+        if (null === $stored) {
+            return false;
+        }
+
+        return $this->policies->permits($object, match ($action) {
+            RecordWriteAction::Create => RecordAction::Create,
+            RecordWriteAction::Update => RecordAction::Update,
+            RecordWriteAction::Delete => RecordAction::Delete,
+        }, $stored);
     }
 
     public function referencing(string $objectName, string $id, int $limit = 20): array
@@ -386,7 +429,7 @@ final class RecordManager implements RecordManagerInterface, RecordFinderInterfa
         }
         $emptied = [];
         foreach ($object->fields as $name => $field) {
-            if (null !== $field->condition && !$input->has($name) && !$field->appliesTo($values) && !$this->fields->canWrite($object, $field)) {
+            if (null !== $field->condition && !$input->has($name) && !$field->appliesTo($values) && !$this->fields->canWrite($object, $field, false)) {
                 $emptied[$name] = [$field, $field->condition->field];
             }
         }
@@ -581,6 +624,48 @@ final class RecordManager implements RecordManagerInterface, RecordFinderInterfa
         }
 
         return $values;
+    }
+
+    /**
+     * The fields a new record's input gives a value: those the user writes. False is a value
+     * (an unticked box): a form sends none for a field it doesn't offer (disabled), so a false
+     * for a field out of the role's list is the user's, and refused.
+     *
+     * @return list<string>
+     */
+    private static function given(RecordInput $input): array
+    {
+        return array_keys(array_filter($input->values, static fn (mixed $value): bool => null !== $value && '' !== $value && [] !== $value));
+    }
+
+    /**
+     * The fields of the input whose value differs from the stored one: those the user changes.
+     * A form sends every field it shows, changed or not.
+     *
+     * @param array<string, mixed> $values the input's values, denormalized
+     *
+     * @return list<string>
+     */
+    private static function changed(RecordInput $input, array $values, RecordOutput $before): array
+    {
+        $changed = [];
+        foreach ($values as $name => $value) {
+            if ($input->has($name) && !self::same($value, $before->values[$name] ?? null)) {
+                $changed[] = $name;
+            }
+        }
+
+        return $changed;
+    }
+
+    private static function same(mixed $a, mixed $b): bool
+    {
+        return match (true) {
+            $a instanceof \DateTimeInterface && $b instanceof \DateTimeInterface => $a == $b,
+            is_numeric($a) && is_numeric($b) => (float) $a === (float) $b,
+            \is_array($a) && \is_array($b) => $a == $b,
+            default => $a === $b,
+        };
     }
 
     private function readScope(ObjectDefinitionDto $object): RecordScope

@@ -504,9 +504,35 @@ that role).
 A row condition that can't run, such as one naming a field deleted since, selects no row: a
 condition fails closed, never wider.
 
-> **Not enforced yet: the other actions.** Conditions on Edit, Create, Delete and Share are saved
-> and edited, and their conditions page says so: for now a role with them is still allowed every
-> row and field of the action. Applying them to writes comes next.
+#### What the writes' conditions do
+
+The conditions on **Create**, **Edit** and **Delete** apply to every write made for someone: a
+form, the API, an import, a status transition, a workflow's step acting as a role. A write passes
+when **one** of your roles giving the action allows all of it; a role allowing the action with no
+condition at all lets every write through.
+
+- **Rows** (Edit, Delete): the record must be in the role's rows. On a record out of them the
+  page is read only, without its Delete button; an edit is refused ("Your role may not change
+  this record"), and so is a delete. An edit must leave the record in the role's rows too: you
+  can't edit a record out of your own reach (handing it to someone else, say).
+- **Fields** (Create, Edit): every field you change is in the role's list. The form offers the
+  fields of your roles' lists only; a field sent unchanged, as a form or an API client sends
+  them, isn't a change. A value a workflow or a preset sets is the system's, not yours.
+- **Field validation** (Create, Edit): the record after the write must match the rule, or the
+  write is refused with the rule in words. A rule on a field left empty fails unless it says
+  so ("Weight is empty, or is less than 80").
+- **Field presets** (Create, Edit): a field the input leaves empty takes its preset, before the
+  defaults and the validation; on an edit, only a field still empty in the record too. Every
+  role allowing the write gives its presets, the first role's (by name) when two preset one
+  field.
+
+The conditions apply to the record written itself: the junction rows of a many-to-many field
+and the records a delete cascades to need their own permissions, as before. With no one signed
+in (a console command, a workflow run in the background that acts as no role), nothing is
+checked.
+
+> **Share isn't there yet.** Records can't be shared: the conditions on Share are saved, and their
+> page says so; they'll apply when sharing does.
 
 ### A package's roles
 
@@ -587,6 +613,5 @@ read and write, always expiring. See [Personal tokens](api.md#personal-tokens--a
 ## Not yet available
 
 - Defining roles, and managing users beyond the members of a workspace, from the admin UI (console only).
-- Conditions on writing records (Edit, Create, Delete, Share) are set on a role's grid
-  ([Conditional permissions](#conditional-permissions)) but not enforced yet; those on View are.
-  `created_by`, for "the records I created", isn't written yet either.
+- Sharing records: the Share permission and its conditions can be set on a role's grid, and do
+  nothing yet. `created_by`, for "the records I created", isn't written yet either.

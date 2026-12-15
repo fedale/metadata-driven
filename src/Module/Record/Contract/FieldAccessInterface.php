@@ -17,7 +17,13 @@ interface FieldAccessInterface
 {
     public function canRead(ObjectDefinitionDto $object, FieldDefinitionDto $field): bool;
 
-    public function canWrite(ObjectDefinitionDto $object, FieldDefinitionDto $field): bool;
+    /**
+     * Also asks the fields lists of the write policies of their roles, any role's: what a form
+     * offers. Which role's list applies is told by the record, on the write itself.
+     *
+     * @param bool|null $creating true for a new record, false for an existing one, null for either
+     */
+    public function canWrite(ObjectDefinitionDto $object, FieldDefinitionDto $field, ?bool $creating = null): bool;
 
     /**
      * Runs the work with the fields restricted as for whoever holds the role, and no one else:

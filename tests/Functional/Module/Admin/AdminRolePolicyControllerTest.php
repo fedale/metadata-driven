@@ -19,8 +19,8 @@ use Symfony\Bundle\FrameworkBundle\Test\WebTestCase;
 use Symfony\Component\DomCrawler\Field\ChoiceFormField;
 
 /**
- * The custom cells of a role's permission grid and their conditions page: stored and edited
- * (not enforced yet), for an action you hold with no condition yourself.
+ * The custom cells of a role's permission grid and their conditions page: stored and edited,
+ * for an action you hold with no condition yourself.
  */
 final class AdminRolePolicyControllerTest extends WebTestCase
 {
@@ -54,6 +54,17 @@ final class AdminRolePolicyControllerTest extends WebTestCase
         self::assertCount(0, $crawler->filter('td[data-cell="pet.update"].md-perm-matrix__cell--custom'));
     }
 
+    public function testShareSaysItsConditionsDoNotApplyYet(): void
+    {
+        self::signInAsSuperAdmin($this->client);
+        $this->roles()->createRole('ROLE_VET', null, []);
+
+        $this->client->request('GET', '/admin/roles/ROLE_VET/permissions/pet/share');
+
+        self::assertResponseIsSuccessful();
+        self::assertSelectorTextContains('.md-callout', 'Records can\'t be shared yet');
+    }
+
     public function testSavesTheConditionsOfAnUpdate(): void
     {
         self::signInAsSuperAdmin($this->client);
@@ -61,7 +72,7 @@ final class AdminRolePolicyControllerTest extends WebTestCase
 
         $crawler = $this->client->request('GET', '/admin/roles/ROLE_VET/permissions/pet/update');
         self::assertResponseIsSuccessful();
-        self::assertSelectorTextContains('.md-callout', 'Only the conditions on View apply');
+        self::assertSelectorNotExists('.md-callout', 'An update\'s conditions apply.');
         foreach (['item_rule', 'validation'] as $rule) {
             self::assertCount(1, $crawler->filter(\sprintf('textarea[name="policy[%s]"]', $rule)));
         }

@@ -40,9 +40,9 @@ use Symfony\Contracts\Translation\TranslatorInterface;
  * conditions" leaves it allowed every row and field.
  *
  * Only for an action you hold with no condition yourself (RecordPoliciesInterface
- * ::holdsUnconditionally()), on a role you may edit (RoleEditability). The conditions on View
- * apply (FieldAccess::scope()); the others are stored, not enforced yet, and the page
- * says so (phase 5 of docs/internal/conditional-permissions-plan.md).
+ * ::holdsUnconditionally()), on a role you may edit (RoleEditability). The conditions apply
+ * on reads (FieldAccess::scope()) and writes (RecordWritePolicies); Share's are stored only,
+ * as records can't be shared yet, and the page says so.
  */
 #[Route('/admin/roles/{role}/permissions/{object}/{action}', requirements: ['role' => 'ROLE_[A-Z0-9_]{1,59}', 'object' => '[a-z][a-z0-9_]*', 'action' => 'read|create|update|delete|share'])]
 final class AdminRolePolicyController extends AbstractController

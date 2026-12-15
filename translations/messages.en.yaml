@@ -669,7 +669,7 @@ admin:
             invalid: 'To check: a condition names a field that no longer exists.'
             no_field: none
             intro: 'Allowed, with conditions: the rows this action reaches, its fields, and for writes what the values must match and the values it gives. A part left empty puts no condition.'
-            not_enforced: 'Only the conditions on View apply for now: those of this action are saved, and the role is still allowed every row and field of it.'
+            not_enforced: 'Records can''t be shared yet: these conditions are saved, and will apply when they can.'
             item_rule: Rows
             item_rule_help: 'The rows the action reaches. No condition: every row.'
             fields_label: Fields

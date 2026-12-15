@@ -7,6 +7,7 @@ namespace App\Module\Record\Contract;
 use App\Module\Metadata\Contract\Exception\ObjectDefinitionNotFound;
 use App\Module\Record\Contract\Dto\RecordInput;
 use App\Module\Record\Contract\Dto\RecordOutput;
+use App\Module\Record\Contract\Event\RecordWriteAction;
 use App\Module\Record\Contract\Exception\RecordDeleteRestricted;
 use App\Module\Record\Contract\Exception\RecordNotFound;
 use App\Module\Record\Contract\Exception\RecordValidationFailed;
@@ -51,4 +52,14 @@ interface RecordManagerInterface
      * @throws RecordDeleteRestricted
      */
     public function delete(string $objectName, string $id): void;
+
+    /**
+     * Whether whoever writes now may make the action (an edit, a delete) on the record at all,
+     * as its record policies have it (docs/access.md, "Conditional permissions"): the stored
+     * record must be in the rows of one of their roles giving the action. The permission
+     * itself (canRecords()) is the caller's to check. False for no such record.
+     *
+     * @throws ObjectDefinitionNotFound
+     */
+    public function permits(RecordWriteAction $action, string $objectName, string $id): bool;
 }

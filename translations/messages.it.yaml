@@ -665,7 +665,7 @@ admin:
             invalid: 'Da controllare: una condizione nomina un campo che non esiste più.'
             no_field: nessuno
             intro: 'Consentito, con condizioni: le righe che questa azione raggiunge, i suoi campi e, per le scritture, a cosa devono corrispondere i valori e quali valori assegna. Una parte lasciata vuota non pone condizioni.'
-            not_enforced: 'Per ora si applicano solo le condizioni su Visualizza: quelle di questa azione vengono salvate, e il ruolo può ancora agire su tutte le righe e tutti i campi.'
+            not_enforced: 'I record non si possono ancora condividere: queste condizioni vengono salvate, e si applicheranno quando si potrà.'
             item_rule: Righe
             item_rule_help: "Le righe che l'azione raggiunge. Nessuna condizione: tutte le righe."
             fields_label: Campi

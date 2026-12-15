@@ -283,6 +283,11 @@ A write goes through the same pipeline as a page: the same validation, restricte
 [workflows](workflows.md) and [notifications](notifications.md). The record's
 [history](history.md) names the key ("by the API, key Shop sync"), with no person as its author.
 
+When the key's role has conditions on Create, Edit or Delete
+([Conditional permissions](access.md#conditional-permissions)), a write they refuse is a 422:
+the fields it may not change under their names, a record out of its rows or a validation it
+misses under `_record`. A delete they refuse is a 409, as one refused by a delete rule.
+
 The body is JSON, the record's values under `values`, each written as a record reads (see
 [A record](#a-record)), as the [CSV import](import.md) takes them: a date `2026-03-01`, a relation
 the id of its record, a many-to-many the list of ids, a file the id of a file the record holds.

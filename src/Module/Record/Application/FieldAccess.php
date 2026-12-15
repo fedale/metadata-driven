@@ -60,15 +60,32 @@ final class FieldAccess implements FieldAccessInterface
         return !$scope->reachesRows || $scope->allowsField($field->name);
     }
 
-    public function canWrite(ObjectDefinitionDto $object, FieldDefinitionDto $field): bool
+    public function canWrite(ObjectDefinitionDto $object, FieldDefinitionDto $field, ?bool $creating = null): bool
     {
-        if (!$field->isWriteRestricted() || $this->isSystem()) {
-            return true;
+        if (!$this->restrictionLetsWrite($object, $field)) {
+            return false;
+        }
+        // The fields lists of the write policies, any role's: which role's applies is told by the
+        // record written (RecordWritePolicies, on the write). An action with no row to reach is
+        // the object's gate, the callers'.
+        $reaching = false;
+        foreach (null === $creating ? [RecordAction::Create, RecordAction::Update] : [$creating ? RecordAction::Create : RecordAction::Update] as $action) {
+            $scope = $this->scope($object, $action);
+            if (!$scope->reachesRows) {
+                continue;
+            }
+            $reaching = true;
+            if (!$scope->conditionsWrites()) {
+                return true;
+            }
+            foreach ($scope->policies as $policy) {
+                if (null === $policy->fields || \in_array($field->name, $policy->fields, true)) {
+                    return true;
+                }
+            }
         }
 
-        // The restriction's read permission, not the read policy's list: the fields a policy lets
-        // a role write are its write policy's (phase 5 of docs/internal/conditional-permissions-plan.md).
-        return $this->holds($object->name, $field->name, FieldAction::Write) && $this->restrictionLetsRead($field);
+        return !$reaching;
     }
 
     public function scope(ObjectDefinitionDto $object, RecordAction $action): RecordScope
@@ -88,6 +105,16 @@ final class FieldAccess implements FieldAccessInterface
         } finally {
             $this->role = $previous;
         }
+    }
+
+    private function restrictionLetsWrite(ObjectDefinitionDto $object, FieldDefinitionDto $field): bool
+    {
+        if (!$field->isWriteRestricted() || $this->isSystem()) {
+            return true;
+        }
+
+        // The restriction's read permission, not the read policy's list.
+        return $this->holds($object->name, $field->name, FieldAction::Write) && $this->restrictionLetsRead($field);
     }
 
     private function restrictionLetsRead(FieldDefinitionDto $field): bool
@@ -159,7 +186,9 @@ final class FieldAccess implements FieldAccessInterface
     {
         $errors = [];
         foreach ($object->fields as $name => $field) {
-            if ($input->has($name) && !$this->canWrite($object, $field)) {
+            // The restriction only: the policies' lists are checked on the fields an input changes
+            // (RecordWritePolicies), as a form or an API client sends unchanged ones too.
+            if ($input->has($name) && !$this->restrictionLetsWrite($object, $field)) {
                 $errors[$name][] = new Message('record.value.restricted', 'You may not change this field.');
             }
         }

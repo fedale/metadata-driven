@@ -103,7 +103,7 @@ final class RecordFormFactory
             if (!$this->fieldAccess->canRead($object, $field)) {
                 continue;
             }
-            $writable = $this->fieldAccess->canWrite($object, $field);
+            $writable = $this->fieldAccess->canWrite($object, $field, $isNew);
             $requiredHere = $writable && \in_array($name, $required, true);
             if ($requiredHere) {
                 $field = new FieldDefinitionDto($field->id, $field->name, $field->columnName, $field->type, $field->label, true, $field->isUnique, $field->settings, $field->position, $field->isSystem);
