@@ -9,6 +9,7 @@ use App\Module\Metadata\Application\ComputedFields;
 use App\Module\Metadata\Application\Relation\RelationDependencyChecker;
 use App\Module\Metadata\Contract\Dto\ManyToManySettings;
 use App\Module\Metadata\Contract\Dto\RelationSettings;
+use App\Module\Metadata\Contract\Dto\SystemField;
 use App\Module\Metadata\Contract\Event\FieldDefinitionCreated;
 use App\Module\Metadata\Contract\Event\MetadataChanged;
 use App\Module\Metadata\Contract\Exception\ObjectDefinitionNotFound;
@@ -37,6 +38,9 @@ final class CreateFieldHandler
     }
 
     /**
+     * A Yes / No field named as a system field takes the system field over (its label and
+     * settings): its id is returned, no field is made.
+     *
      * @return string the id of the new field definition
      */
     public function __invoke(CreateFieldCommand $command): string
@@ -58,6 +62,16 @@ final class CreateFieldHandler
         $fieldId = $this->transactions->run(function () use ($command, $settings): string {
             $object = $this->objects->findByName($command->objectName)
                 ?? throw ObjectDefinitionNotFound::named($command->objectName);
+            $systemField = SystemField::tryFrom($command->name);
+            if (null !== $systemField && SystemField::TYPE === $command->type && $object->hasField($systemField->value) && $object->getField($systemField->value)->isSystem()) {
+                // The column is there already: nothing for the schema to do. The settings given
+                // change the system field's, which stays true by default unless told otherwise.
+                $settings = $this->fieldTypes->resolveSettings($command->type, $command->settings + SystemField::settings());
+                $field = $object->takeOverSystemField($systemField, $command->label, $command->isRequired, $command->isUnique, $settings);
+                $this->objects->save($object);
+
+                return $field->getId()->toRfc4122();
+            }
             $this->computed->assertValid($object, $command->name, $command->type, $settings, $command->isRequired);
             if (RelationSettings::FIELD_TYPE === $command->type) {
                 $relation = RelationSettings::fromSettings($settings);

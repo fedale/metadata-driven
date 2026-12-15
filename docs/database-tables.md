@@ -83,8 +83,10 @@ What adopting does to the table, in this order:
    becomes a `bigint` identity column, numbering on from the largest key (a `serial`'s sequence
    is dropped).
 5. The system columns are added: `created_at` and `updated_at` set to now for the records there,
-   `created_by`, `deleted_at`, `sort` (0). A column of that name and of a fitting type is reused
-   (an existing `created_at` keeps its dates); of another type, it becomes a field named
+   `created_by`, `deleted_at`, `sort` (0), and the columns of the
+   [system fields](console.md#system-fields) `active`, `listed`, `visible` (true). A column of
+   that name and of a fitting type is reused (an existing `created_at` keeps its dates, an
+   existing `active` its values, true where empty); of another type, it becomes a field named
    `<name>_legacy`.
 6. The table becomes `c_<object>`, its primary key `c_<object>_pkey`.
 7. The object, its fields and its unique sets are made, as from the admin (permissions included),

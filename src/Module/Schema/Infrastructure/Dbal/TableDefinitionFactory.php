@@ -29,7 +29,8 @@ use Doctrine\DBAL\Types\Types;
  * per many-to-many field.
  *
  * Field columns are always nullable: "required" is enforced by validation, so that a
- * required field can be added to a table that already holds records.
+ * required field can be added to a table that already holds records. A system field's column
+ * (SystemField) defaults to true: added to a table, it is true for the records already there.
  *
  * The archived fields keep their columns (and indexes, and foreign keys), and their link
  * tables: the database holds their values until the field is purged.
@@ -367,6 +368,9 @@ final class TableDefinitionFactory
         }
         if (null !== $spec->scale) {
             $column->setScale($spec->scale);
+        }
+        if ($field->isSystem) {
+            $column->setDefaultValue(true);
         }
 
         return $column->create();

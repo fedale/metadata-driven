@@ -92,7 +92,7 @@ final class RecordApiTest extends WebTestCase
         $fields = array_column(self::list($employee['fields']), null, 'name');
         // The salary: not the key's to read.
         self::assertArrayNotHasKey('salary', $fields);
-        self::assertSame(['name', 'rate', 'active', 'hired', 'meeting', 'starts', 'level', 'labels', 'department', 'skills', 'contract', 'secret'], array_keys($fields));
+        self::assertSame(['name', 'rate', 'hired', 'meeting', 'starts', 'level', 'labels', 'department', 'skills', 'contract', 'secret', 'active', 'listed', 'visible'], array_keys($fields));
         self::assertSame('department', $fields['department']['target']);
         self::assertTrue($fields['secret']['writeOnly']);
         self::assertTrue($fields['name']['required']);

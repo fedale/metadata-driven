@@ -51,6 +51,16 @@ final readonly class ObjectDefinitionDto
         return new self($this->id, $this->name, $this->labelSingular, $this->labelPlural, $this->tableName, $this->icon, $this->isSystem, $this->isActive, $fields, $this->searchHandler, $this->searchFields, $this->labelField, $this->views, $this->archivedFields, $this->uniqueTogether, $this->keyType);
     }
 
+    /**
+     * The fields the object was given, the system fields (SystemField) left out.
+     *
+     * @return array<string, FieldDefinitionDto>
+     */
+    public function ownFields(): array
+    {
+        return array_filter($this->fields, static fn (FieldDefinitionDto $field): bool => !$field->isSystem);
+    }
+
     public function hasField(string $name): bool
     {
         return isset($this->fields[$name]);

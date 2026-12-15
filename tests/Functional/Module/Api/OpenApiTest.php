@@ -76,14 +76,14 @@ final class OpenApiTest extends WebTestCase
         $read = self::map(self::map(self::map($schemas['employee.Record'])['properties'])['values']);
         $readable = self::map($read['properties']);
         // The salary, restricted for reading, and the password: not read.
-        self::assertSame(['name', 'rate', 'bonus', 'active', 'hired', 'meeting', 'starts', 'level', 'labels', 'department', 'contract', 'papers', 'state'], array_keys($readable));
+        self::assertSame(['name', 'rate', 'bonus', 'hired', 'meeting', 'starts', 'level', 'labels', 'department', 'contract', 'papers', 'state', 'active', 'listed', 'visible'], array_keys($readable));
         self::assertSame(['type' => ['string', 'null'], 'format' => 'date', 'title' => 'Hired'], $readable['hired']);
         self::assertSame(['junior', 'senior', null], self::map($readable['level'])['enum']);
         self::assertSame(['anyOf' => [['$ref' => '#/components/schemas/File'], ['type' => 'null']], 'title' => 'Contract'], $readable['contract']);
 
         $written = self::map(self::map($schemas['employee.Values'])['properties']);
         // The bonus, restricted for writing: not written; the password is.
-        self::assertSame(['name', 'rate', 'active', 'hired', 'meeting', 'starts', 'level', 'labels', 'department', 'contract', 'papers', 'secret', 'state'], array_keys($written));
+        self::assertSame(['name', 'rate', 'hired', 'meeting', 'starts', 'level', 'labels', 'department', 'contract', 'papers', 'secret', 'state', 'active', 'listed', 'visible'], array_keys($written));
     }
 
     public function testForAKeyThatReads(): void

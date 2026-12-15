@@ -44,8 +44,11 @@ class FieldDefinition
         private bool $isUnique,
         private array $settings,
         private int $position,
+        // A system field (SystemField) belongs to every object: it is neither renamed nor archived.
+        bool $isSystem = false,
     ) {
         $this->columnName = $name;
+        $this->isSystem = $isSystem;
         $this->relabel($label);
         $this->createdAt = new \DateTimeImmutable();
         $this->updatedAt = $this->createdAt;

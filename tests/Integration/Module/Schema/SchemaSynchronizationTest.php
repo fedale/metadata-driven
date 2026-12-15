@@ -44,6 +44,9 @@ final class SchemaSynchronizationTest extends KernelTestCase
             'created_by' => 'uuid NULL',
             'deleted_at' => 'timestamp(0) without time zone NULL',
             'sort' => 'integer NOT NULL',
+            'active' => 'boolean NULL',
+            'listed' => 'boolean NULL',
+            'visible' => 'boolean NULL',
         ], $this->columns('c_pet'));
         self::assertSame(['c_pet_pkey' => 'PRIMARY KEY (id)'], $this->constraints('c_pet'));
     }
@@ -100,6 +103,21 @@ final class SchemaSynchronizationTest extends KernelTestCase
         self::assertSame(0, $this->connection->fetchOne('SELECT sort FROM data.c_pet'));
         $this->connection->executeStatement('UPDATE data.c_pet SET sort = -5');
         self::assertSame(-5, $this->connection->fetchOne('SELECT sort FROM data.c_pet'));
+        self::assertTrue($this->synchronizer->plan('pet')->isEmpty());
+    }
+
+    public function testTheSystemFieldsAreTrueForTheRecordsAlreadyThere(): void
+    {
+        ($this->createObject)(new CreateObjectCommand('pet', 'Pet', 'Pets'));
+        // A table made before the system fields existed, already holding a record.
+        $this->connection->executeStatement('ALTER TABLE data.c_pet DROP active, DROP listed, DROP visible');
+        $this->connection->executeStatement(
+            "INSERT INTO data.c_pet (id, created_at, updated_at) VALUES ('01a14b6b-f371-729f-8e48-9a43d9f04c84', NOW(), NOW())",
+        );
+
+        $this->synchronizer->synchronize('pet');
+
+        self::assertSame(['active' => true, 'listed' => true, 'visible' => true], $this->connection->fetchAssociative('SELECT active, listed, visible FROM data.c_pet'));
         self::assertTrue($this->synchronizer->plan('pet')->isEmpty());
     }
 

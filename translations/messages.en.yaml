@@ -727,6 +727,7 @@ admin:
         required: required
         optional: optional
         unique: unique
+        system: system
     name_help: 'Lowercase letters, digits and single underscores, starting with a letter.'
     form_expired: 'The form expired: try again.'
     rewritten: 'Rewritten to name the new one: %definitions% (a YAML definition rewritten loses its comments).'
@@ -742,7 +743,7 @@ admin:
         field_type: Field
         left_out: '(leave it out)'
         label: Label
-        what_changes: 'Adopting it renames the table c_<name> and the columns as their fields, gives the columns the types their fields want, adds the system columns (created_at, updated_at, created_by, deleted_at, sort) and makes the key id. The records and their keys stay. A column left out stays in the table, unknown to the application.'
+        what_changes: 'Adopting it renames the table c_<name> and the columns as their fields, gives the columns the types their fields want, adds the system columns (created_at, updated_at, created_by, deleted_at, sort) and those of the system fields (active, listed, visible, true where empty) and makes the key id. The records and their keys stay. A column left out stays in the table, unknown to the application.'
         try: Try it
         adopt: Adopt
         tried: 'It works: adopting it makes the object "%name%" with these changes. Nothing was changed yet.'
@@ -811,7 +812,34 @@ admin:
             integer: 'Integer, numbered by the database (1, 2, 3…)'
         created: 'Object "%name%" created, with its table.'
         add_field: Add a field
-        no_fields: 'No fields yet. The table only has its system columns (id, created_at, updated_at, created_by, deleted_at).'
+        no_fields: 'No fields of its own yet: only the system''s, below.'
+        system_fields: System fields
+        system_fields_help: 'Every object has them. The Yes / No ones are fields as any other (forms, grids, conditions), true by default: their label and settings can change; they are never renamed nor archived. The columns after them are no fields: the application fills them in.'
+        system_column:
+            id:
+                label: Key
+                type: 'UUID or integer, as chosen for the object'
+                help: 'Identifies the record.'
+            created_at:
+                label: Created at
+                type: Date and time
+                help: 'When the record was created.'
+            updated_at:
+                label: Updated at
+                type: Date and time
+                help: 'When the record was last changed.'
+            created_by:
+                label: Created by
+                type: User
+                help: 'Who created the record.'
+            deleted_at:
+                label: Deleted at
+                type: Date and time
+                help: 'Set while the record is in the bin.'
+            sort:
+                label: Order
+                type: Integer
+                help: 'Manual order of the records, 0 by default.'
         archived_fields: Archived fields
         archived_fields_help: 'Out of the forms and grids; their columns and values are kept. <code>metadata:purge %object% --field=&lt;name&gt;</code> deletes one for good.'
         add_view: Add a view
@@ -874,6 +902,7 @@ admin:
         unique_help: Backed by a unique index.
         created: 'Field "%name%" created, with its column.'
         saved: Field saved.
+        system_help: 'A system field: every object has it, and everyone who reads or writes the records reads or writes it. It is neither restricted, renamed nor archived.'
         fixed_help: 'The type and the rules are fixed once the column exists, and so are the settings that shape it; the label, the other settings, the condition and the machine name can change.'
         fixed_setting: 'Fixed: it shapes the column.'
         choose_object: Choose an object

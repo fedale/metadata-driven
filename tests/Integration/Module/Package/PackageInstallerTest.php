@@ -5,6 +5,7 @@ declare(strict_types=1);
 namespace App\Tests\Integration\Module\Package;
 
 use App\Module\File\Contract\FileStorageInterface;
+use App\Module\Metadata\Contract\Dto\SystemField;
 use App\Module\Metadata\Contract\Dto\ViewKind;
 use App\Module\Metadata\Contract\MetadataManagerInterface;
 use App\Module\Metadata\Contract\MetadataRegistryInterface;
@@ -165,8 +166,19 @@ final class PackageInstallerTest extends KernelTestCase
         $exported = self::getContainer()->get(PackageExporter::class)->export(new ExportPackageCommand('acme/shop', '1.0.0', ['category', 'tag', 'product'], ['catalogue'], license: 'MIT'));
 
         // The ids recorded at install are the package's: the items keep them. The export does not
-        // write seeds yet (the next step of phase 3): they are left out of the comparison.
-        self::assertEquals(array_filter(self::byPath($package), static fn (Document $document): bool => DocumentKind::Seed !== $document->kind), self::byPath($exported));
+        // write seeds yet (the next step of phase 3): they are left out of the comparison. Every
+        // object has the system fields, written after its own: what the package declared comes
+        // back before them.
+        $systemFields = [];
+        foreach (self::byPath($exported) as $path => $document) {
+            if (DocumentKind::Object === $document->kind) {
+                $fields = $document->spec['fields'];
+                self::assertIsArray($fields);
+                self::assertSame(SystemField::names(), array_column(\array_slice($fields, -3), 'name'));
+                $systemFields[$path] = new Document($document->kind, $document->id, ['fields' => \array_slice($fields, 0, -3)] + $document->spec, $path);
+            }
+        }
+        self::assertEquals(array_filter(self::byPath($package), static fn (Document $document): bool => DocumentKind::Seed !== $document->kind), array_merge(self::byPath($exported), $systemFields));
     }
 
     public function testExportsTheRecordsAsSeedsThatReadBack(): void

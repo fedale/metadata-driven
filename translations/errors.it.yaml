@@ -275,6 +275,11 @@ metadata:
         target_archived: 'punta all''oggetto "%object%", che è archiviato: ripristinalo prima'
         through_archived: 'passa per l''oggetto "%object%", che è archiviato: ripristinalo prima'
         through_field_archived: 'passa per "%object%.%field%", che è archiviato'
+    system_field:
+        archive: 'Il campo "%field%" appartiene al sistema: non può essere archiviato.'
+        rename: 'Il campo "%field%" appartiene al sistema: non può essere rinominato.'
+        reserved_name: 'Il nome di campo "%name%" è riservato a un campo di sistema: solo un campo %type% lo prende in carico.'
+        take_over: 'Il campo "%field%" appartiene al sistema: non può essere né obbligatorio né univoco.'
     system_object:
         archive: 'L''oggetto "%object%" appartiene al sistema: non può essere archiviato.'
         rename: 'L''oggetto "%object%" appartiene al sistema: non può essere rinominato.'

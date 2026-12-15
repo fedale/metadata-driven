@@ -60,7 +60,7 @@ final class FieldRestrictionTest extends KernelTestCase
         $metadata->createObject('employee', 'Employee', 'Employees');
         $metadata->createField('employee', 'name', 'text', 'Name', required: true);
         $metadata->createField('employee', 'salary', 'number', 'Salary');
-        $metadata->createField('employee', 'active', 'boolean', 'Active', required: true, settings: ['default' => true]);
+        $metadata->createField('employee', 'enabled', 'boolean', 'Enabled', required: true, settings: ['default' => true]);
         $metadata->createField('employee', 'yearly', 'formula', 'Yearly cost', settings: ['expression' => '{salary} * 12', 'returns' => 'number']);
         $metadata->createField('employee', 'department', 'relation', 'Department', settings: ['target' => 'department', 'inverseName' => 'employees']);
         $metadata->createField('department', 'payroll', 'rollup', 'Payroll', settings: ['source' => 'employee.department', 'function' => 'sum', 'field' => 'salary']);
@@ -102,8 +102,8 @@ final class FieldRestrictionTest extends KernelTestCase
         self::assertSame('Field "yearly" cannot be restricted: it is computed, nobody writes it: restrict it for reading.', $this->refusal(fn () => $this->metadata()->restrictField('employee', 'yearly', FieldRestriction::Write)));
         self::assertSame('Field "name" cannot be restricted: it is required: whoever may create records must fill it in. Give it a default first.', $this->refusal(fn () => $this->metadata()->restrictField('employee', 'name', FieldRestriction::Write)));
         // Required with a default: who can't write it gets the default.
-        $this->metadata()->restrictField('employee', 'active', FieldRestriction::Write);
-        self::assertSame('Field "active" cannot be restricted: it is required and restricted: whoever may create records but not write it takes its default. Lift the restriction before taking the default away.', $this->refusal(fn () => $this->metadata()->configureFieldSettings('employee', 'active', ['default' => false])));
+        $this->metadata()->restrictField('employee', 'enabled', FieldRestriction::Write);
+        self::assertSame('Field "enabled" cannot be restricted: it is required and restricted: whoever may create records but not write it takes its default. Lift the restriction before taking the default away.', $this->refusal(fn () => $this->metadata()->configureFieldSettings('employee', 'enabled', ['default' => false])));
 
         $this->metadata()->createField('department', 'code', 'text', 'Code');
         $this->metadata()->configureLabel('department', 'code');
@@ -128,7 +128,7 @@ final class FieldRestrictionTest extends KernelTestCase
         $this->signInWith(self::READER);
 
         $ada = $this->employee('Ada');
-        self::assertSame(['name', 'active', 'department'], array_keys($ada->values));
+        self::assertSame(['name', 'enabled', 'department', 'active', 'listed', 'visible'], array_keys($ada->values));
         self::assertSame(['Ada', 'Bruno'], array_column($this->grid('employee'), 'name'));
         self::assertArrayNotHasKey('salary', $this->grid('employee')[0]);
         self::assertArrayNotHasKey('yearly', $this->grid('employee')[0]);
@@ -175,8 +175,8 @@ final class FieldRestrictionTest extends KernelTestCase
         $this->records()->update($ada->id, new RecordInput('employee', ['name' => 'Ada L.']));
         self::assertEquals(3000, $this->employee('Ada L.')->get('salary'));
         // Who may create records but not write a restricted field: it takes its default.
-        $this->metadata()->restrictField('employee', 'active', FieldRestriction::Write);
-        self::assertTrue($this->records()->create(new RecordInput('employee', ['name' => 'Carla']))->get('active'));
+        $this->metadata()->restrictField('employee', 'enabled', FieldRestriction::Write);
+        self::assertTrue($this->records()->create(new RecordInput('employee', ['name' => 'Carla']))->get('enabled'));
     }
 
     public function testTheWritePermissionWritesIt(): void
@@ -213,8 +213,8 @@ final class FieldRestrictionTest extends KernelTestCase
         self::assertSame('Field "grade" of "employee" names the records and would read "employee.salary", which is restricted for reading: everyone reading the object sees the label. Choose another label field, or lift the restriction first.', $this->refusal(fn () => $this->metadata()->configureFieldSettings('employee', 'grade', ['expression' => '{salary} / 1000'])));
 
         // A label that read it already blocks no unrelated change.
-        $this->metadata()->restrictField('employee', 'active', FieldRestriction::Write);
-        self::assertSame(FieldRestriction::Write, $this->registry()->getObject('employee')->field('active')->restriction);
+        $this->metadata()->restrictField('employee', 'enabled', FieldRestriction::Write);
+        self::assertSame(FieldRestriction::Write, $this->registry()->getObject('employee')->field('enabled')->restriction);
     }
 
     public function testAConditionEmptiesNoFieldTheUserMayNotWrite(): void
@@ -272,13 +272,13 @@ final class FieldRestrictionTest extends KernelTestCase
     {
         $this->metadata()->createField('department', 'code', 'text', 'Code', unique: true);
         $this->metadata()->restrictField('employee', 'salary', FieldRestriction::Read);
-        $this->metadata()->restrictField('employee', 'active', FieldRestriction::Write);
+        $this->metadata()->restrictField('employee', 'enabled', FieldRestriction::Write);
         $this->metadata()->restrictField('department', 'code', FieldRestriction::Read);
         $this->signInWith([...self::READER, 'record.employee.create']);
         $columns = self::getContainer()->get(ImportColumns::class);
         $employee = $this->registry()->getObject('employee');
 
-        self::assertSame(['name', 'department'], array_keys($columns->fields($employee)));
+        self::assertSame(['name', 'department', 'active', 'listed', 'visible'], array_keys($columns->fields($employee)));
         // Matching the cells against the codes would tell which codes exist.
         self::assertArrayNotHasKey('code', $columns->matchableFields($employee->field('department')));
     }

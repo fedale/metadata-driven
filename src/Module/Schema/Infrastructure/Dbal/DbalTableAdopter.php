@@ -50,14 +50,19 @@ use Doctrine\ORM\EntityManagerInterface;
  */
 final class DbalTableAdopter implements TableAdopterInterface
 {
-    // The system columns a table gets (ObjectDefinition::SYSTEM_COLUMNS, but "id"), and the types
-    // a column of that name must have to be reused as one.
+    // The system columns a table gets (SystemColumn, but "id", and the columns
+    // of the system fields, SystemField, which the object makes when it is created), the types a
+    // column of that name must have to be reused as one, whether it is NOT NULL, what fills the
+    // rows it is empty in, and the default it keeps.
     private const array SYSTEM_COLUMNS = [
-        'created_at' => ['type' => Types::DATETIME_IMMUTABLE, 'reuse' => ['timestamp without time zone', 'timestamp with time zone']],
-        'updated_at' => ['type' => Types::DATETIME_IMMUTABLE, 'reuse' => ['timestamp without time zone', 'timestamp with time zone']],
-        'created_by' => ['type' => Types::GUID, 'reuse' => ['uuid']],
-        'deleted_at' => ['type' => Types::DATETIME_IMMUTABLE, 'reuse' => ['timestamp without time zone', 'timestamp with time zone']],
-        'sort' => ['type' => Types::INTEGER, 'reuse' => ['smallint', 'integer']],
+        'created_at' => ['type' => Types::DATETIME_IMMUTABLE, 'reuse' => ['timestamp without time zone', 'timestamp with time zone'], 'notNull' => true, 'fill' => 'LOCALTIMESTAMP(0)', 'default' => null],
+        'updated_at' => ['type' => Types::DATETIME_IMMUTABLE, 'reuse' => ['timestamp without time zone', 'timestamp with time zone'], 'notNull' => true, 'fill' => 'LOCALTIMESTAMP(0)', 'default' => null],
+        'created_by' => ['type' => Types::GUID, 'reuse' => ['uuid'], 'notNull' => false, 'fill' => null, 'default' => null],
+        'deleted_at' => ['type' => Types::DATETIME_IMMUTABLE, 'reuse' => ['timestamp without time zone', 'timestamp with time zone'], 'notNull' => false, 'fill' => null, 'default' => null],
+        'sort' => ['type' => Types::INTEGER, 'reuse' => ['smallint', 'integer'], 'notNull' => true, 'fill' => '0', 'default' => '0'],
+        'active' => ['type' => Types::BOOLEAN, 'reuse' => ['boolean'], 'notNull' => false, 'fill' => 'true', 'default' => 'true'],
+        'listed' => ['type' => Types::BOOLEAN, 'reuse' => ['boolean'], 'notNull' => false, 'fill' => 'true', 'default' => 'true'],
+        'visible' => ['type' => Types::BOOLEAN, 'reuse' => ['boolean'], 'notNull' => false, 'fill' => 'true', 'default' => 'true'],
     ];
     private const array ON_DELETE = ['CASCADE' => 'cascade', 'SET NULL' => 'set_null', 'RESTRICT' => 'restrict', 'NO ACTION' => 'restrict'];
 
@@ -622,18 +627,12 @@ final class DbalTableAdopter implements TableAdopterInterface
         foreach (self::SYSTEM_COLUMNS as $name => $spec) {
             $c = $quote($name);
             $type = $this->typeDeclaration($spec['type']);
-            $notNull = \in_array($name, ['created_at', 'updated_at', 'sort'], true);
-            $fill = match ($name) {
-                'created_at', 'updated_at' => 'LOCALTIMESTAMP(0)',
-                'sort' => '0',
-                default => null,
-            };
+            ['notNull' => $notNull, 'fill' => $fill, 'default' => $default] = $spec;
             $column = $existing[$name] ?? null;
             if (null === $column) {
-                $run(null === $fill
-                    ? \sprintf('ALTER TABLE %s ADD COLUMN %s %s', $t, $c, $type)
-                    : \sprintf('ALTER TABLE %s ADD COLUMN %s %s NOT NULL DEFAULT %s', $t, $c, $type, $fill));
-                if (null !== $fill && 'sort' !== $name) {
+                // The fill as a default fills the rows already there; dropped then, unless kept.
+                $run(\sprintf('ALTER TABLE %s ADD COLUMN %s %s%s%s', $t, $c, $type, null === $fill ? '' : ' DEFAULT '.$fill, $notNull ? ' NOT NULL' : ''));
+                if (null !== $fill && null === $default) {
                     $run(\sprintf('ALTER TABLE %s ALTER COLUMN %s DROP DEFAULT', $t, $c));
                 }
                 continue;
@@ -650,8 +649,8 @@ final class DbalTableAdopter implements TableAdopterInterface
             if (!$notNull && !$column->nullable) {
                 $run(\sprintf('ALTER TABLE %s ALTER COLUMN %s DROP NOT NULL', $t, $c));
             }
-            if ('sort' === $name) {
-                $run(\sprintf('ALTER TABLE %s ALTER COLUMN %s SET DEFAULT 0', $t, $c));
+            if (null !== $default) {
+                $run(\sprintf('ALTER TABLE %s ALTER COLUMN %s SET DEFAULT %s', $t, $c, $default));
             } elseif (null !== $column->default) {
                 $run(\sprintf('ALTER TABLE %s ALTER COLUMN %s DROP DEFAULT', $t, $c));
             }

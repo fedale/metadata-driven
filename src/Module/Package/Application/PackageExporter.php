@@ -579,7 +579,9 @@ final class PackageExporter
             );
         }
         $written = null === $fields ? $object->fields : array_intersect_key($object->fields, array_flip($fields));
-        uasort($written, static fn (FieldDefinitionDto $a, FieldDefinitionDto $b): int => $a->position <=> $b->position);
+        // The system fields last, as the object lists them. Written as any field: forms, views and
+        // conditions may name them, and installing one takes the system field over.
+        uasort($written, static fn (FieldDefinitionDto $a, FieldDefinitionDto $b): int => [$a->isSystem, $a->position] <=> [$b->isSystem, $b->position]);
         $spec['fields'] = array_values(array_map(fn (FieldDefinitionDto $field): array => $this->fieldSpec($object, $field, $refs), $written));
 
         return new Document(DocumentKind::Object, $refs->object($object->name), $spec, \sprintf('objects/%s.yaml', $object->name));

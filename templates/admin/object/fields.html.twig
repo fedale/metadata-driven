@@ -1,45 +1,75 @@
 {% extends 'admin/object/_layout.html.twig' %}
 
-{# An object's fields: every one with its column, type, rules and settings; the archived ones; the
-   relations of other objects pointing at it. #}
+{% macro field_row(object, name, field, types) %}
+    <tr>
+        <td>{{ field.label }}</td>
+        <td><code>{{ field.columnName }}</code></td>
+        <td>{{ types[field.type] is defined ? field_type_label(types[field.type]) : field.type }}</td>
+        <td>
+            {%- if field.isSystem %}{{ 'admin.rule.system'|trans }}{% endif -%}
+            {%- if field.isRequired %}{{ 'admin.rule.required'|trans }}{% endif -%}
+            {%- if field.isRequired and field.isUnique %}, {% endif -%}
+            {%- if field.isUnique %}{{ 'admin.rule.unique'|trans }}{% endif -%}
+        </td>
+        <td><code class="md-settings">{{ field.settings ? field.settings|json_encode : '' }}</code></td>
+        <td><a href="{{ path('admin_field_edit', {object: object.name, field: name}) }}">{{ 'admin.edit'|trans }}</a></td>
+    </tr>
+{% endmacro %}
+
+{# An object's fields: every one with its column, type, rules and settings, the system's last; the
+   archived ones; the relations of other objects pointing at it. #}
 
 {% block section %}
     <div class="md-page__header">
         <h2 id="object-page-title">{{ 'admin.fields'|trans }}</h2>
         <a class="gv-btn gv-btn-primary" href="{{ path('admin_field_type', {object: object.name}) }}">{{ 'admin.object.add_field'|trans }}</a>
     </div>
-    {% if object.fields is empty %}
+    {# The object's own fields, then the system's at the bottom: its system fields (editable,
+       never renamed nor archived), then the columns every table has and no field owns. #}
+    {% set own_fields = object.ownFields %}
+    {% if own_fields is empty %}
         <p class="gv-muted">{{ 'admin.object.no_fields'|trans }}</p>
-    {% else %}
-        <table class="md-table">
-            <thead>
-                <tr>
-                    <th scope="col">{{ 'admin.label'|trans }}</th>
-                    <th scope="col">{{ 'admin.column'|trans }}</th>
-                    <th scope="col">{{ 'admin.type'|trans }}</th>
-                    <th scope="col">{{ 'admin.rules'|trans }}</th>
-                    <th scope="col">{{ 'admin.settings'|trans }}</th>
-                    <th scope="col"><span class="md-visually-hidden">{{ 'admin.actions'|trans }}</span></th>
-                </tr>
-            </thead>
+    {% endif %}
+    <table class="md-table">
+        <thead>
+            <tr>
+                <th scope="col">{{ 'admin.label'|trans }}</th>
+                <th scope="col">{{ 'admin.column'|trans }}</th>
+                <th scope="col">{{ 'admin.type'|trans }}</th>
+                <th scope="col">{{ 'admin.rules'|trans }}</th>
+                <th scope="col">{{ 'admin.settings'|trans }}</th>
+                <th scope="col"><span class="md-visually-hidden">{{ 'admin.actions'|trans }}</span></th>
+            </tr>
+        </thead>
+        {% if own_fields is not empty %}
             <tbody>
-                {% for name, field in object.fields %}
-                    <tr>
-                        <td>{{ field.label }}</td>
-                        <td><code>{{ field.columnName }}</code></td>
-                        <td>{{ types[field.type] is defined ? field_type_label(types[field.type]) : field.type }}</td>
-                        <td>
-                            {%- if field.isRequired %}{{ 'admin.rule.required'|trans }}{% endif -%}
-                            {%- if field.isRequired and field.isUnique %}, {% endif -%}
-                            {%- if field.isUnique %}{{ 'admin.rule.unique'|trans }}{% endif -%}
-                        </td>
-                        <td><code class="md-settings">{{ field.settings ? field.settings|json_encode : '' }}</code></td>
-                        <td><a href="{{ path('admin_field_edit', {object: object.name, field: name}) }}">{{ 'admin.edit'|trans }}</a></td>
-                    </tr>
+                {% for name, field in own_fields %}
+                    {{ _self.field_row(object, name, field, types) }}
                 {% endfor %}
             </tbody>
-        </table>
-    {% endif %}
+        {% endif %}
+        <tbody class="md-table__system">
+            <tr>
+                <th scope="rowgroup" colspan="6">
+                    {{ 'admin.object.system_fields'|trans }}
+                    <span class="gv-muted">· {{ 'admin.object.system_fields_help'|trans }}</span>
+                </th>
+            </tr>
+            {% for name, field in object.fields|filter(field => field.isSystem) %}
+                {{ _self.field_row(object, name, field, types) }}
+            {% endfor %}
+            {% for column in system_columns %}
+                <tr>
+                    <td>{{ ('admin.object.system_column.' ~ column ~ '.label')|trans }}</td>
+                    <td><code>{{ column }}</code></td>
+                    <td>{{ ('admin.object.system_column.' ~ column ~ '.type')|trans }}</td>
+                    <td>{{ 'admin.rule.system'|trans }}</td>
+                    <td class="gv-muted">{{ ('admin.object.system_column.' ~ column ~ '.help')|trans }}</td>
+                    <td></td>
+                </tr>
+            {% endfor %}
+        </tbody>
+    </table>
     {% if archived_fields is not empty %}
         <h3>{{ 'admin.object.archived_fields'|trans }}</h3>
         <p class="gv-muted">{{ 'admin.object.archived_fields_help'|trans({'%object%': object.name|e})|raw }}</p>

@@ -794,6 +794,8 @@ a:hover { color: var(--gv-color-link-hover); }
 /* Tables no object owns yet ("database only"): greyed, as the objects' list continues below them. */
 .md-table--database-only td { color: var(--gv-color-text-muted); }
 .md-table--database-only td a { color: inherit; }
+/* The system's fields and columns, under the object's own: a heading row, then the rows. */
+.md-table__system th[scope="rowgroup"] { background: var(--gv-color-bg); color: var(--gv-color-text); padding-block-start: 1.25rem; }
 
 .md-facts { display: grid; grid-template-columns: max-content 1fr; gap: .25rem 1rem; }
 .md-facts dt { color: var(--gv-color-text-muted); }

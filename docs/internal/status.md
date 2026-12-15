@@ -149,11 +149,23 @@ Things that are not obvious from a single file, and that are easy to break.
   holds (`RecordManager::checkHeldFiles()`), uploads aside.
   Cascading selects use `dependsOn`/`dependsVia`; the lookup takes
   `filter[<field>]=<id>` (empty means no results) and the validator checks parent membership.
-- **System columns** (`ObjectDefinition::SYSTEM_COLUMNS`, built by `TableDefinitionFactory`):
+- **System columns** (`SystemColumn`, Metadata contract, built by `TableDefinitionFactory`):
   `id`, `created_at`, `updated_at`, `created_by`, `deleted_at`, `sort`. Field names may not
   shadow them. Only the first three are read into `RecordOutput`; `deleted_at` is the soft
   delete filter; `created_by` is never written yet; `sort` (`INTEGER NOT NULL DEFAULT 0`, for
   a manual order, negatives allowed) is not read, written nor sorted on yet.
+- **System fields** (`SystemField`, Metadata contract; `FieldDefinition::$isSystem`): `active`,
+  `listed`, `visible`, real `boolean` fields every object is made with (`ObjectDefinition`'s
+  constructor), settings `default: true`, column `BOOLEAN DEFAULT true` (nullable, as every
+  field column). Listed after the object's own whatever their positions (`sortedFields`,
+  `PackageExporter`, `SeedExporter`); `ObjectDefinitionDto::ownFields()` leaves them out (field
+  counts, the "no fields" states, default form nodes and junction rows). Never renamed,
+  archived nor restricted. `CreateFieldHandler` makes a `boolean` field of their name take the
+  system field over (label, settings merged over the system defaults; same id): that's how
+  packages declaring `active` (fedale/registration's `account`) keep installing. Existing
+  objects got them from migration `Version20261215120000`, which turned an existing active
+  `boolean` field of that name into the system field (dev: `account.active`) and stops on any
+  other clash. Not used by the application yet (no filtering on them).
 - **Search**: trigram GIN indexes on `LOWER(col)` are managed by `TrigramIndexPlanner` and kept out
   of the DBAL schema comparison.
 - **Unique together** (`ObjectDefinition::$uniqueTogether`): partial unique indexes (`WHERE
