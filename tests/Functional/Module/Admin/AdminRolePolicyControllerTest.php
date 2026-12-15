@@ -61,7 +61,7 @@ final class AdminRolePolicyControllerTest extends WebTestCase
 
         $crawler = $this->client->request('GET', '/admin/roles/ROLE_VET/permissions/pet/update');
         self::assertResponseIsSuccessful();
-        self::assertSelectorTextContains('.md-callout', 'not applied yet');
+        self::assertSelectorTextContains('.md-callout', 'Only the conditions on View apply');
         foreach (['item_rule', 'validation'] as $rule) {
             self::assertCount(1, $crawler->filter(\sprintf('textarea[name="policy[%s]"]', $rule)));
         }
@@ -174,9 +174,16 @@ final class AdminRolePolicyControllerTest extends WebTestCase
         $this->policies()->save(new RecordPolicy('ROLE_KEEPER', 'pet', RecordAction::Read, RuleJson::decodeString('{"field":"species","op":"eq","value":"cat"}')));
 
         $crawler = $this->client->request('GET', '/admin/roles/ROLE_VET');
-        self::assertNull($crawler->filter('td[data-cell="pet.read"]')->attr('data-custom-url'));
-        self::assertNotNull($crawler->filter('td[data-cell="pet.read"]')->attr('data-custom-why'));
+        // Held only with conditions: not given, plain or custom.
+        self::assertCount(0, $crawler->filter('input[value="record.pet.read"]'));
+        self::assertSelectorExists('.md-perm-matrix__toggle--fixed[title="You hold this action only with conditions: you can\'t give it."]');
         self::assertSame('/admin/roles/ROLE_VET/permissions/pet/update', $crawler->filter('td[data-cell="pet.update"]')->attr('data-custom-url'));
+
+        // Forced into the submission, it is no valid choice.
+        $token = $crawler->filter('input[name="role[_token]"]')->attr('value');
+        $this->client->request('POST', '/admin/roles/ROLE_VET', ['role' => ['permissions' => [Permissions::record('pet', RecordAction::Read)], '_token' => $token]]);
+        self::assertResponseStatusCodeSame(422);
+        self::assertNotContains(Permissions::record('pet', RecordAction::Read), $this->roles()->permissionsOf('ROLE_VET'));
 
         $this->client->request('GET', '/admin/roles/ROLE_VET/permissions/pet/read');
         self::assertResponseStatusCodeSame(403);

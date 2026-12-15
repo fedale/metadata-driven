@@ -151,6 +151,11 @@ An object the key may not read is a 403, and an unknown one a 404.
 
 ## Reading records
 
+When the key's role has conditions on View
+([Conditional permissions](access.md#conditional-permissions)), the key reads the records and
+fields they allow only: a record out of them is left out of lists and searches, and its `GET` is
+a 404, as an unknown one.
+
 ### A record
 
 ```json

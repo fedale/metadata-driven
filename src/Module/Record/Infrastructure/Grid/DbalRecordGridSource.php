@@ -96,14 +96,16 @@ final class DbalRecordGridSource implements RecordGridSourceInterface
             ->setMaxResults($query->limit ?? $this->atMost);
 
         // Each relation brings the label of the related record ("<field>__label"), when its
-        // object may be read: else none, and the grid names the record by its id.
+        // object may be read and the record is in the reader's scope: else none, and the grid
+        // names the record by its id.
         $labels = [];
         foreach (array_diff_key($this->relationJoins($object), $hidden) as $fieldName => [$alias, $target, $labelField]) {
             $qb->leftJoin($this->table->quote(self::ALIAS), $this->table->table($target), $this->table->quote($alias), \sprintf(
-                '%s = %s AND %s IS NULL',
+                '%s = %s AND %s IS NULL%s',
                 $this->table->column('id', $alias),
                 $this->table->column($object->field($fieldName)->columnName, self::ALIAS),
                 $this->table->column('deleted_at', $alias),
+                $this->table->andReadable($target, $alias),
             ));
             if (null !== $labelField) {
                 $labels[$fieldName] = $this->table->asText($labelField, $alias);
@@ -263,7 +265,7 @@ final class DbalRecordGridSource implements RecordGridSourceInterface
         // One spelling per label ignoring case, the first in the order of the code points.
         $term = null === $containing ? '' : trim($containing);
         $labels = $this->connection->fetchFirstColumn(\sprintf(
-            'SELECT MIN(%1$s) FROM %2$s %3$s CROSS JOIN LATERAL jsonb_array_elements_text(%4$s) %1$s WHERE %5$s IS NULL%7$s GROUP BY LOWER(%1$s) ORDER BY LOWER(%1$s) LIMIT %6$d',
+            'SELECT MIN(%1$s) FROM %2$s %3$s CROSS JOIN LATERAL jsonb_array_elements_text(%4$s) %1$s WHERE %5$s IS NULL%8$s%7$s GROUP BY LOWER(%1$s) ORDER BY LOWER(%1$s) LIMIT %6$d',
             $this->table->quote(self::LABEL_ALIAS),
             $this->table->table($object),
             $this->table->quote(self::ALIAS),
@@ -271,6 +273,8 @@ final class DbalRecordGridSource implements RecordGridSourceInterface
             $this->table->column('deleted_at', self::ALIAS),
             max(0, $limit),
             '' === $term ? '' : ' AND LOWER('.$this->table->quote(self::LABEL_ALIAS).') LIKE :term',
+            // The labels of the rows the reader may read only: the others' are their data.
+            $this->table->andReadable($object, self::ALIAS),
         ), '' === $term ? [] : ['term' => '%'.RecordTable::escapeLike(mb_strtolower($term)).'%']);
 
         return array_values(array_filter($labels, \is_string(...)));
@@ -289,7 +293,7 @@ final class DbalRecordGridSource implements RecordGridSourceInterface
      * field: their labels joined by ", " and their ids joined by ",", both in the order of the
      * labels (then of the ids); NULL when there are none. A record whose label is empty is named
      * as RecordLabels::fallback() names it, and so is every record of an object the user may not
-     * read: its label is its own data.
+     * read, or out of their read scope: its label is its own data.
      *
      * @return array{string, string} [labels, ids]
      */
@@ -302,6 +306,10 @@ final class DbalRecordGridSource implements RecordGridSourceInterface
         $label = null === $labelField
             ? $fallback
             : \sprintf("COALESCE(NULLIF(%s, ''), %s)", $this->table->asText($labelField, self::LINKED_ALIAS), $fallback);
+        $readable = $this->table->andReadable($target, self::LINKED_ALIAS);
+        if ('' !== $readable) {
+            $label = \sprintf('CASE WHEN TRUE%s THEN %s ELSE %s END', $readable, $label, $fallback);
+        }
         $from = $this->linkedFrom($object, $field);
         $order = \sprintf('ORDER BY %s, %s', $label, $id);
 
@@ -349,9 +357,10 @@ final class DbalRecordGridSource implements RecordGridSourceInterface
 
     private function filtered(ObjectDefinitionDto $object, GridQuery $query): QueryBuilder
     {
+        // The rows out of the reader's scope are as good as deleted: not counted, not exported.
         $qb = $this->connection->createQueryBuilder()
             ->from($this->table->table($object), $this->table->quote(self::ALIAS))
-            ->where($this->table->column('deleted_at', self::ALIAS).' IS NULL');
+            ->where($this->table->column('deleted_at', self::ALIAS).' IS NULL'.$this->table->andReadable($object, self::ALIAS));
 
         $virtual = $this->virtualColumns($object, $query);
         foreach ($query->criteria as $index => $criterion) {

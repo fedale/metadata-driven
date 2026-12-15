@@ -23,6 +23,11 @@ interface RecordPoliciesInterface
     public function ofRole(string $role): array;
 
     /**
+     * @return array<string, RecordPolicy> by role: every role's policy on the action
+     */
+    public function ofAction(string $object, RecordAction $action): array;
+
+    /**
      * Stores the policy, the parts of its action only, and gives its role the action's
      * permission: custom is "allowed, with conditions".
      *

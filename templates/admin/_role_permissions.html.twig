@@ -101,9 +101,11 @@
                                     {% do box.setRendered %}
                                 {% else %}
                                     {# Denied and not offered: a permission you don't hold (a role
-                                       you edit gives only what you hold), or one not created yet
-                                       (an object older than its action, before access:sync). #}
-                                    {% set why = cell ? 'admin.roles.not_held'|trans : 'admin.roles.not_created'|trans %}
+                                       you edit gives only what you hold), one you hold only with
+                                       conditions (giving it plain would give more), or one not
+                                       created yet (an object older than its action, before
+                                       access:sync). #}
+                                    {% set why = not cell ? 'admin.roles.not_created'|trans : (cell.conditional ? 'admin.roles.held_with_conditions'|trans : 'admin.roles.not_held'|trans) %}
                                     <span class="md-perm-matrix__toggle md-perm-matrix__toggle--fixed" title="{{ why }}">
                                         <span class="md-visually-hidden">{{ cell.label ?? ('admin.roles.column.' ~ action)|trans }}: {{ why }}</span>
                                         {{ _self.icon(icons.deny, 'md-perm-matrix__deny') }}

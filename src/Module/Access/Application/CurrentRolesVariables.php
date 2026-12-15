@@ -4,14 +4,10 @@ declare(strict_types=1);
 
 namespace App\Module\Access\Application;
 
-use App\Module\Access\Contract\PrincipalRolesInterface;
 use App\Module\Rule\Contract\ValueType;
 use App\Module\Rule\Contract\VariableDefinition;
 use App\Module\Rule\Contract\VariableProviderInterface;
-use Fedale\RbacBundle\Contract\AssignmentStorageInterface;
-use Symfony\Bundle\SecurityBundle\Security;
 use Symfony\Component\DependencyInjection\Attribute\AutoconfigureTag;
-use Symfony\Component\DependencyInjection\Attribute\AutowireIterator;
 
 /**
  * The rules' $CURRENT_USER.roles: the roles of the member signed in, those assigned and those
@@ -25,12 +21,8 @@ use Symfony\Component\DependencyInjection\Attribute\AutowireIterator;
 final class CurrentRolesVariables implements VariableProviderInterface
 {
     public function __construct(
-        private readonly Security $security,
-        private readonly AssignmentStorageInterface $assignments,
+        private readonly ActingPrincipal $principal,
         private readonly RoleHierarchy $hierarchy,
-        /** @var iterable<PrincipalRolesInterface> */
-        #[AutowireIterator(PrincipalRolesInterface::TAG)]
-        private readonly iterable $principals = [],
     ) {
     }
 
@@ -41,16 +33,10 @@ final class CurrentRolesVariables implements VariableProviderInterface
 
     public function value(string $name): mixed
     {
-        $identifier = $this->security->getUser()?->getUserIdentifier();
-        if ('CURRENT_USER.roles' !== $name || null === $identifier) {
+        if ('CURRENT_USER.roles' !== $name || !$this->principal->isMember()) {
             return null;
         }
-        foreach ($this->principals as $principals) {
-            if (null !== $principals->rolesOf($identifier)) {
-                return null;
-            }
-        }
 
-        return $this->hierarchy->expand($this->assignments->getAssignments($identifier));
+        return $this->hierarchy->expand($this->principal->assigned());
     }
 }

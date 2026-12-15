@@ -123,7 +123,7 @@ final class AdminRoleController extends AbstractController
             // The name without its ROLE_, which the page shows fixed before the input.
             ->add('name', TextType::class, ['label' => 'admin.roles.name', 'help' => 'admin.roles.name_help', 'attr' => ['maxlength' => 59, 'autocapitalize' => 'characters', 'spellcheck' => 'false']])
             ->add('description', TextType::class, ['label' => 'admin.roles.description', 'required' => false])
-            ->add('permissions', ChoiceType::class, $this->permissionChoices())
+            ->add('permissions', ChoiceType::class, $this->permissionChoices(null))
             ->addEventListener(FormEvents::PRE_SUBMIT, static function (FormEvent $event): void {
                 // In capitals, and without a ROLE_ typed or pasted anyway: the form shows it back
                 // so, a name to correct included.
@@ -161,7 +161,7 @@ final class AdminRoleController extends AbstractController
         $this->roleOr404($role);
         $this->denyUnlessEditable($role);
         $form = $this->forms->createNamedBuilder('role', FormType::class, ['permissions' => $this->roles->permissionsOf($role)])
-            ->add('permissions', ChoiceType::class, $this->permissionChoices())
+            ->add('permissions', ChoiceType::class, $this->permissionChoices($role))
             // The custom cells turned to plain allow from their menu (role_matrix_controller.js):
             // "<object>.<action>" each, space separated.
             ->add('plain', HiddenType::class, ['required' => false])
@@ -210,15 +210,18 @@ final class AdminRoleController extends AbstractController
     }
 
     /**
-     * The permissions you hold, the only ones a role gets here, grouped by object.
+     * The permissions you hold, the only ones a role gets here, grouped by object. A record
+     * action you hold only with conditions is no choice either: giving it would give it plain,
+     * more than you have. A role holding it already keeps it as a choice, to take it away.
      *
      * @return array<string, mixed> the options of a ChoiceType
      */
-    private function permissionChoices(): array
+    private function permissionChoices(?string $role): array
     {
         $choices = [];
+        $current = null === $role ? [] : $this->roles->permissionsOf($role);
         foreach (array_keys($this->roles->permissions()) as $permission) {
-            if ($this->access->holds($permission)) {
+            if ($this->isOffered($permission, $current)) {
                 $choices[$this->permissionGroup($permission)][$this->permissionLabel($permission)] = $permission;
             }
         }
@@ -243,7 +246,7 @@ final class AdminRoleController extends AbstractController
      * On an existing role's page, a cell also tells whether the role has conditions on it (its
      * policy, summed up for the tooltip) and where to set them, when you may: the custom cells.
      *
-     * @return array{objects: list<array{label: string, cells: array<string, array{permission: string, label: string, policy: array{summary: string, invalid: bool}|null, custom_url: string|null}>}>, groups: array<string, list<string>>}
+     * @return array{objects: list<array{label: string, cells: array<string, array{permission: string, label: string, policy: array{summary: string, invalid: bool}|null, conditional: bool, custom_url: string|null}>}>, groups: array<string, list<string>>}
      */
     private function permissionMatrix(?string $role = null): array
     {
@@ -271,6 +274,8 @@ final class AdminRoleController extends AbstractController
                 'permission' => $permission,
                 'label' => $this->permissionLabel($permission),
                 'policy' => null === $policy || !$this->metadata->hasObject($object) ? null : $this->summaries->of($policy, $this->metadata->getObject($object)),
+                // Held, but only with conditions: a greyed cell says so.
+                'conditional' => $this->access->holds($permission) && !$this->policies->holdsUnconditionally($object, $action),
                 'custom_url' => null !== $role && $this->metadata->hasObject($object) && $this->policies->holdsUnconditionally($object, $action)
                     ? $this->generateUrl('admin_role_policy', ['role' => $role, 'object' => $object, 'action' => $action->value])
                     : null,
@@ -280,6 +285,25 @@ final class AdminRoleController extends AbstractController
         ksort($groups);
 
         return ['objects' => array_values($objects), 'groups' => $groups];
+    }
+
+    /**
+     * Whether a role's form offers the permission: one you hold, and for a record action one you
+     * hold with no condition yourself, or one the role holds already.
+     *
+     * @param list<string> $current the role's permissions now
+     */
+    private function isOffered(string $permission, array $current): bool
+    {
+        if (!$this->access->holds($permission)) {
+            return false;
+        }
+        $object = self::objectOf($permission);
+        if (null === $object || \in_array($permission, $current, true)) {
+            return true;
+        }
+
+        return $this->policies->holdsUnconditionally($object, RecordAction::from(substr($permission, \strlen('record.'.$object.'.'))));
     }
 
     /** @var array<string, string|null>|null the permissions' descriptions, read once */

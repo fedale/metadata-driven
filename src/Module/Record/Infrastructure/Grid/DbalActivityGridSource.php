@@ -17,6 +17,8 @@ use App\Module\Record\Contract\Dto\RecordActivityPath;
 use App\Module\Record\Contract\Event\RecordWriteAction;
 use App\Module\Record\Contract\RecordLookupInterface;
 use App\Module\Record\Domain\Activity\RecordActivity;
+use App\Module\Record\Infrastructure\Dbal\RecordScopeSql;
+use App\Module\Record\Infrastructure\Dbal\RecordTable;
 use App\Shared\Database\WorkspaceScope;
 use Doctrine\DBAL\ArrayParameterType;
 use Doctrine\DBAL\Connection;
@@ -29,8 +31,9 @@ use Symfony\Component\DependencyInjection\Attribute\Target;
 
 /**
  * Reads core.record_activity with DBAL. What the reader may not read is left out in the query
- * itself, so that the counts and the pages hold: the objects they may not read, and the updates
- * whose fields are all ones they may not read (or gone since).
+ * itself, so that the counts and the pages hold: the objects they may not read, the records out
+ * of their read scope (deleted ones too, judged on their last values), and the updates whose
+ * fields are all ones they may not read (or gone since).
  */
 final class DbalActivityGridSource implements ActivityGridSource
 {
@@ -60,6 +63,8 @@ final class DbalActivityGridSource implements ActivityGridSource
         private readonly FieldAccess $fields,
         private readonly RecordLookupInterface $lookup,
         private readonly RecordHistory $history,
+        private readonly RecordTable $table,
+        private readonly RecordScopeSql $scopes,
     ) {
     }
 
@@ -140,6 +145,20 @@ final class DbalActivityGridSource implements ActivityGridSource
             return $qb->andWhere('1 = 0');
         }
         $qb->andWhere('a.object_id IN (:objects)')->setParameter('objects', array_keys($objects), ArrayParameterType::STRING);
+        foreach ($objects as $id => $object) {
+            // Not deleted_at: the lines of a deleted record are the reader's when its row was.
+            $rows = $this->scopes->readable($object, 'r');
+            if (null !== $rows) {
+                $qb->andWhere(\sprintf(
+                    '(a.object_id <> %s OR a.record_id IN (SELECT CAST(%s AS TEXT) FROM %s %s WHERE %s))',
+                    $this->connection->quote((string) $id),
+                    $this->table->column('id', 'r'),
+                    $this->table->table($object),
+                    $this->table->quote('r'),
+                    $rows,
+                ));
+            }
+        }
         // An update shows when it changed a field the reader may read; a create or a delete always.
         $qb->andWhere(\sprintf("(a.action <> '%s'%s)", RecordWriteAction::Update->value, [] === $fields ? '' : " OR EXISTS (SELECT 1 FROM jsonb_array_elements(a.changes) e WHERE e->>'field' IN (:fields))"));
         if ([] !== $fields) {

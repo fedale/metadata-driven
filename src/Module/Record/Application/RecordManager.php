@@ -4,6 +4,8 @@ declare(strict_types=1);
 
 namespace App\Module\Record\Application;
 
+use App\Module\Access\Contract\Policy\RecordScope;
+use App\Module\Access\Contract\RecordAction;
 use App\Module\FieldType\Contract\FieldTypeRegistryInterface;
 use App\Module\Metadata\Contract\Dto\FieldDefinitionDto;
 use App\Module\Metadata\Contract\Dto\FileListSettings;
@@ -58,6 +60,10 @@ use Symfony\Contracts\EventDispatcher\EventDispatcherInterface;
  *
  * Each write adds its line to the record's activity (RecordActivityRecorder) in its transaction,
  * whatever the event scope: a write rolled back leaves no line.
+ *
+ * The reads made for someone (find(), search(), the records pointing at one…) reach the rows of
+ * their read scope only (FieldAccess::scope(), the roles' record policies): a row out of it is
+ * not found, as a deleted one. A record's junction rows are part of its value and follow it.
  */
 final class RecordManager implements RecordManagerInterface, RecordFinderInterface
 {
@@ -78,6 +84,7 @@ final class RecordManager implements RecordManagerInterface, RecordFinderInterfa
         private readonly FieldAccess $fields,
         private readonly RecordActivityRecorder $activity,
         private readonly RecordActivityScope $activitySources,
+        private readonly RecordLabels $labels,
     ) {
     }
 
@@ -202,11 +209,12 @@ final class RecordManager implements RecordManagerInterface, RecordFinderInterfa
             if (!$this->fields->canRead($reference->object, $reference->field)) {
                 continue;
             }
-            $total = $this->store->countReferencing($reference->object, $reference->field, $id);
+            $scope = $this->readScope($reference->object);
+            $total = $this->store->countReferencing($reference->object, $reference->field, $id, $scope);
             if (0 === $total) {
                 continue;
             }
-            $ids = $this->store->referencingIds($reference->object, $reference->field, $id, $limit);
+            $ids = $this->store->referencingIds($reference->object, $reference->field, $id, $limit, $scope);
             $labels = $this->lookup->labels($reference->object->name, $ids);
             $records = array_map(static fn (string $recordId): RecordLabel => new RecordLabel($recordId, $labels[$recordId] ?? RecordLabels::fallback($recordId)), $ids);
             usort($records, static fn (RecordLabel $a, RecordLabel $b): int => strnatcasecmp($a->label, $b->label));
@@ -224,7 +232,7 @@ final class RecordManager implements RecordManagerInterface, RecordFinderInterfa
         if (null === $id) {
             return null;
         }
-        $record = $this->store->find($object, $id);
+        $record = $this->store->find($object, $id, $this->readScope($object));
 
         return null === $record ? null : $this->visible($object, $this->withRows($object, $record));
     }
@@ -234,7 +242,7 @@ final class RecordManager implements RecordManagerInterface, RecordFinderInterfa
         $object = $this->metadata->getObject($objectName);
         $field = $object->fields[$fieldName] ?? throw new \InvalidArgumentException(\sprintf('Object "%s" has no field "%s".', $objectName, $fieldName));
         $this->assertReadable($object, [$fieldName]);
-        $id = $this->store->idsByValues($object, $field, [$value])[$value] ?? null;
+        $id = $this->store->idsByValues($object, $field, [$value], $this->readScope($object))[$value] ?? null;
 
         return null === $id ? null : $this->find($objectName, $id);
     }
@@ -252,8 +260,9 @@ final class RecordManager implements RecordManagerInterface, RecordFinderInterfa
             return $records;
         }
         // The store lists the newest first.
-        foreach (array_reverse($this->store->referencingIds($object, $field, $targetId)) as $id) {
-            $record = $this->store->find($object, $id);
+        $scope = $this->readScope($object);
+        foreach (array_reverse($this->store->referencingIds($object, $field, $targetId, null, $scope)) as $id) {
+            $record = $this->store->find($object, $id, $scope);
             if (null !== $record) {
                 // A form's rows: they carry their own junction rows, as their form edits them.
                 $records[] = $this->visible($object, $this->withRows($object, $record));
@@ -271,7 +280,7 @@ final class RecordManager implements RecordManagerInterface, RecordFinderInterfa
             $after = $object->keyType->normalize($after) ?? throw new InvalidRecordSearch(\sprintf('"%s" is no id of "%s".', $after, $objectName));
         }
         $term = null === $term || '' === trim($term) ? null : trim($term);
-        $result = $this->store->search($object, $filters, $sortField, $descending, $limit, $after, $term);
+        $result = $this->store->search($object, $filters, $sortField, $descending, $limit, $after, $term, $this->readScope($object));
 
         return new RecordSearchResult(array_map(fn (RecordOutput $record): RecordOutput => $this->fields->readable($object, $record), $result->records), $result->total);
     }
@@ -280,11 +289,12 @@ final class RecordManager implements RecordManagerInterface, RecordFinderInterfa
     {
         $object = $this->metadata->getObject($objectName);
 
-        return array_map(fn (RecordOutput $record): RecordOutput => $this->fields->readable($object, $record), $this->store->latest($object, $limit));
+        return array_map(fn (RecordOutput $record): RecordOutput => $this->fields->readable($object, $record), $this->store->latest($object, $limit, $this->readScope($object)));
     }
 
     public function each(string $objectName): iterable
     {
+        // Every row: a package's seeds and its upgrade read the table whole, whoever runs them.
         $object = $this->metadata->getObject($objectName);
         foreach ($this->store->each($object) as $record) {
             yield $this->fields->readable($object, $record);
@@ -573,9 +583,11 @@ final class RecordManager implements RecordManagerInterface, RecordFinderInterfa
         return $values;
     }
 
-    /**
-     * The rows of the fields going through a junction object, for a record read by itself.
-     */
+    private function readScope(ObjectDefinitionDto $object): RecordScope
+    {
+        return $this->fields->scope($object, RecordAction::Read);
+    }
+
     /**
      * The record as it leaves the manager for whoever asked: the fields they may not read left
      * out (FieldAccess), its junction rows' too. Inside, the manager works on whole records: the
@@ -627,6 +639,9 @@ final class RecordManager implements RecordManagerInterface, RecordFinderInterfa
         }
     }
 
+    /**
+     * The rows of the fields going through a junction object, for a record read by itself.
+     */
     private function withRows(ObjectDefinitionDto $object, RecordOutput $record): RecordOutput
     {
         $rows = [];
@@ -776,10 +791,11 @@ final class RecordManager implements RecordManagerInterface, RecordFinderInterfa
         $current = $this->store->find($object, $id) ?? throw RecordNotFound::withId($object->name, $id);
         $current = $this->withRows($object, $current);
         // What the delete changes elsewhere is its activity's "cascade", named by the record, as
-        // labelled before it goes.
+        // labelled before it goes: from the row read whole, not the lookup, which reads the
+        // deleting user's scope (a cascade can reach a record out of it).
         $cascades = [] !== array_filter($references, static fn ($reference): bool => OnDelete::Restrict !== $reference->settings->onDelete)
             || [] !== array_filter($links, static fn ($link): bool => ManyToManyOnDelete::Unlink === $link->settings->onDelete);
-        $cascade = $cascades ? new RecordActivitySource(RecordActivityPath::Cascade, $object->name.':'.$id, $this->lookup->labels($object->name, [$id])[$id] ?? null) : null;
+        $cascade = $cascades ? new RecordActivitySource(RecordActivityPath::Cascade, $object->name.':'.$id, $this->labels->of($object, $current)) : null;
         $this->beforeWrite($object, RecordWriteAction::Delete, $id, new RecordInput($object->name, []), $current);
         if (!$this->store->softDelete($object, $id, $now)) {
             throw RecordNotFound::withId($object->name, $id);

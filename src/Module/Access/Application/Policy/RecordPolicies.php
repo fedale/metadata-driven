@@ -4,11 +4,11 @@ declare(strict_types=1);
 
 namespace App\Module\Access\Application\Policy;
 
+use App\Module\Access\Application\ActingPrincipal;
 use App\Module\Access\Application\RoleHierarchy;
 use App\Module\Access\Contract\Permissions;
 use App\Module\Access\Contract\Policy\RecordPoliciesInterface;
 use App\Module\Access\Contract\Policy\RecordPolicy;
-use App\Module\Access\Contract\PrincipalRolesInterface;
 use App\Module\Access\Contract\RecordAction;
 use App\Module\Metadata\Contract\Event\FieldDefinitionPurged;
 use App\Module\Metadata\Contract\Event\FieldDefinitionRenamed;
@@ -21,12 +21,9 @@ use App\Module\Rule\Contract\RuleFields;
 use App\Module\Rule\Contract\RuleJson;
 use Doctrine\DBAL\Connection;
 use Fedale\RbacBundle\Contract\AccessManagerInterface;
-use Fedale\RbacBundle\Contract\AssignmentStorageInterface;
 use Fedale\RbacBundle\Contract\ItemStorageInterface;
 use Fedale\RbacBundle\Contract\RbacManagerInterface;
 use Psr\Clock\ClockInterface;
-use Symfony\Bundle\SecurityBundle\Security;
-use Symfony\Component\DependencyInjection\Attribute\AutowireIterator;
 use Symfony\Component\EventDispatcher\Attribute\AsEventListener;
 use Symfony\Contracts\Service\ResetInterface;
 
@@ -54,15 +51,11 @@ final class RecordPolicies implements RecordPoliciesInterface, ResetInterface
         private readonly Connection $connection,
         private readonly RbacManagerInterface $rbac,
         private readonly ItemStorageInterface $items,
-        private readonly AssignmentStorageInterface $assignments,
         private readonly AccessManagerInterface $access,
         private readonly RoleHierarchy $hierarchy,
         private readonly MetadataRegistryInterface $metadata,
-        private readonly Security $security,
+        private readonly ActingPrincipal $principal,
         private readonly ClockInterface $clock,
-        /** @var iterable<PrincipalRolesInterface> */
-        #[AutowireIterator(PrincipalRolesInterface::TAG)]
-        private readonly iterable $principals = [],
     ) {
     }
 
@@ -82,6 +75,17 @@ final class RecordPolicies implements RecordPoliciesInterface, ResetInterface
             'SELECT * FROM '.self::TABLE.' WHERE role = ? ORDER BY object, action',
             [$role],
         ));
+    }
+
+    public function ofAction(string $object, RecordAction $action): array
+    {
+        $policies = [];
+        foreach ($this->connection->fetchAllAssociative('SELECT * FROM '.self::TABLE.' WHERE object = ? AND action = ?', [$object, $action->value]) as $row) {
+            $policy = self::policy($row);
+            $policies[$policy->role] = $policy;
+        }
+
+        return $policies;
     }
 
     public function save(RecordPolicy $policy): void
@@ -119,11 +123,10 @@ final class RecordPolicies implements RecordPoliciesInterface, ResetInterface
     public function holdsUnconditionally(string $object, RecordAction $action): bool
     {
         $permission = Permissions::record($object, $action);
-        $identifier = $this->security->getUser()?->getUserIdentifier();
-        if (null === $identifier || !$this->access->can($permission)) {
+        if (null === $this->principal->identifier() || !$this->access->can($permission)) {
             return false;
         }
-        $assigned = $this->assignedTo($identifier);
+        $assigned = $this->principal->assigned();
         // Assigned the permission itself: no role, so no policy, stands in between.
         if (\in_array($permission, $assigned, true)) {
             return true;
@@ -259,21 +262,6 @@ final class RecordPolicies implements RecordPoliciesInterface, ResetInterface
              WHERE role = :role AND object = :object AND action = :action',
             [...$columns, 'role' => $after->role, 'object' => $after->object, 'action' => $after->action->value, 'updated_at' => $this->now()],
         );
-    }
-
-    /**
-     * @return list<string>
-     */
-    private function assignedTo(string $identifier): array
-    {
-        foreach ($this->principals as $principals) {
-            $roles = $principals->rolesOf($identifier);
-            if (null !== $roles) {
-                return $roles;
-            }
-        }
-
-        return array_values($this->assignments->getAssignments($identifier));
     }
 
     private function now(): string

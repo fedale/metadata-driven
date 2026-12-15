@@ -58,6 +58,34 @@ Phase 3 (policies stored and edited) done on branch `record_policies`, merged on
   datalist), and a "not applied yet" notice. `RoleEditability` is shared by both role pages.
   Admin may use the Rule module's UI (`RuleType`) in deptrac.
 - **Left for phase 4**: the cache of compiled policies keyed by a revision; enforcement.
+
+Phase 4 (read enforcement) done on branch `record_scope`:
+
+- **Scope**: `RecordScope` / `RecordScopeInterface` in the Access Contract, `RecordScopes`
+  (Access, Application) memoized per principal and action for the request; `ofRole()` for a
+  workflow's step acting as a role. `ActingPrincipal` tells who acts (a member, an API key's
+  roles), shared with `CurrentRolesVariables` and `RecordPolicies`.
+- **Who reads** stays `FieldAccess` (Record): `scope(object, action)` is the role's within
+  `asRole()`, every row with no one signed in, else the principal's; `canRead()` also asks the
+  read policy's field list (only when the scope reaches rows: no row at all is the object's
+  gate, checked by the callers). `canWrite()` keeps the restriction alone: write lists are
+  phase 5.
+- **SQL**: `RecordScopeSql` (Record, Infrastructure) compiles the scope with the values written as
+  quoted literals, not bound, so one condition fits positional and named queries and the
+  subqueries of a select list; an `UnsupportedRule` or a field gone selects no row. The store's
+  reads take an optional `RecordScope` (null = every row, for the pipeline's own reads and the
+  integrity checks); `RecordTable::andReadable()` scopes the grid, its counts and exports, the
+  tags in use, related labels (relation joins, many-to-many lists), the search on related
+  labels, rollups, the lookup (pickers and labels) and file references; the history grid keeps
+  the lines of records in scope (deleted ones judged on their last values).
+- **Departures**: a record's junction rows follow the record, not the junction's scope (they are
+  its value, and a form saving them would drop the hidden ones); `each()` (package seeds and
+  upgrades) reads every row. A delete's cascade label is taken from the row read whole, not the
+  lookup. No revision cache: scopes are memoized per request, rules compiled per query (cheap).
+  Fixed on the way: `DbalRecordStore::search()` selected its columns unaliased while the table
+  was aliased `t`, which broke the API's lists of an object with a rollup.
+- **Left for phase 5**: write scopes, field lists on write, validation, presets; a formula or
+  rollup left in a field list shows what it computes (documented).
 Revised on 2026-12-15 after the user's first review: the engine and its editor are a module of
 this app, not a package nor a gridview-bundle control (decision 1 settled); a rule may test the
 user as well as the record (`$CURRENT_USER.roles contains ROLE_SALES`), so `created_by` is no
@@ -259,7 +287,7 @@ Each phase on its own branch, with its tests and docs, reviewed before the next.
 3. **Policy storage and the custom page**: `record_policy` (migration per workspace), the
    listeners, the context menu and third state in the grid, the custom page saving rules,
    fields, validation, presets. Still not enforced: a banner says so until phase 4 lands (or the
-   page stays behind a flag).
+   page stays behind a flag). After phase 4 the banner stays on the write actions' pages only.
 4. **Read enforcement**: `RecordScopeInterface`, every read choke point, field lists on read.
    The biggest phase: a test per choke point, with a role allowed to see only its own rows.
 5. **Write enforcement**: update/delete/share scope, field lists on write, validation, presets;

@@ -10,8 +10,9 @@ use App\Module\Metadata\Contract\Dto\ObjectDefinitionDto;
 interface FileReferences
 {
     /**
-     * The file fields of a record holding the file, with their objects. Records in the bin and
-     * archived fields do not count: nobody may read the file through them.
+     * The file fields of a record holding the file, with their objects. Records in the bin,
+     * archived fields and records out of the reader's read scope do not count: nobody, or not
+     * the reader, may read the file through them.
      *
      * @return list<array{ObjectDefinitionDto, FieldDefinitionDto}>
      */

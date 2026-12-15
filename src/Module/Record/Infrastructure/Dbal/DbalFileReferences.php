@@ -43,10 +43,11 @@ final class DbalFileReferences implements FileReferences
                 // Every file column, and the target_id of every file list, is indexed (as the
                 // foreign key to core.file).
                 $sql = \sprintf(
-                    'SELECT 1 FROM %s WHERE %s AND %s IS NULL LIMIT 1',
+                    'SELECT 1 FROM %s WHERE %s AND %s IS NULL%s LIMIT 1',
                     $this->table->table($object),
                     $condition,
                     $this->table->column('deleted_at'),
+                    $this->table->andReadable($object),
                 );
                 if (false !== $this->connection->fetchOne($sql, ['file' => $fileId], ['file' => Types::GUID])) {
                     $fields[] = [$object, $field];

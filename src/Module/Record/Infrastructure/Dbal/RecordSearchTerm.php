@@ -22,7 +22,8 @@ use App\Module\Search\Contract\SearchConfigurationInterface;
  * fields; LOWER(column) is the expression the trigram indexes are built on. A field the reader
  * may not read is left out of theirs, not refused. A relation or a many-to-many field matches
  * through the label of a live record it points at; a target without a label field, or one the
- * reader may not read, matches nothing (a match would tell its labels).
+ * reader may not read, matches nothing (a match would tell its labels), nor does a record out of
+ * their read scope (RecordTable::andReadable()).
  */
 final readonly class RecordSearchTerm
 {
@@ -137,7 +138,7 @@ final readonly class RecordSearchTerm
         if (null === $labelField) {
             return 'FALSE';
         }
-        $label = \sprintf('LOWER(%s) LIKE :%s', $this->table->asText($labelField, self::LINKED_ALIAS), $param);
+        $label = \sprintf('LOWER(%s) LIKE :%s', $this->table->asText($labelField, self::LINKED_ALIAS), $param).$this->table->andReadable($targetObject, self::LINKED_ALIAS);
         if (null !== $field->manyToMany()) {
             return \sprintf('EXISTS (SELECT 1 %s AND %s)', $this->linkedFrom($object, $field), $label);
         }

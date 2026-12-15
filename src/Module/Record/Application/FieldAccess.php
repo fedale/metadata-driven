@@ -7,6 +7,9 @@ namespace App\Module\Record\Application;
 use App\Module\Access\Contract\AccessCheckerInterface;
 use App\Module\Access\Contract\FieldAction;
 use App\Module\Access\Contract\Permissions;
+use App\Module\Access\Contract\Policy\RecordScope;
+use App\Module\Access\Contract\Policy\RecordScopeInterface;
+use App\Module\Access\Contract\RecordAction;
 use App\Module\Metadata\Contract\Dto\FieldDefinitionDto;
 use App\Module\Metadata\Contract\Dto\ObjectDefinitionDto;
 use App\Module\Record\Contract\Dto\RecordInput;
@@ -41,12 +44,55 @@ final class FieldAccess implements FieldAccessInterface
     public function __construct(
         private readonly AccessCheckerInterface $access,
         private readonly Security $security,
+        private readonly RecordScopeInterface $scopes,
     ) {
     }
 
     public function canRead(ObjectDefinitionDto $object, FieldDefinitionDto $field): bool
     {
-        if ([] === $field->readGuards || (null === $this->role && null === $this->security->getUser())) {
+        if (!$this->restrictionLetsRead($field)) {
+            return false;
+        }
+        // No row to read at all is the object's gate, checked by whoever reads (canRecords()):
+        // a field list says nothing then, and a record just created still comes back whole.
+        $scope = $this->scope($object, RecordAction::Read);
+
+        return !$scope->reachesRows || $scope->allowsField($field->name);
+    }
+
+    public function canWrite(ObjectDefinitionDto $object, FieldDefinitionDto $field): bool
+    {
+        if (!$field->isWriteRestricted() || $this->isSystem()) {
+            return true;
+        }
+
+        // The restriction's read permission, not the read policy's list: the fields a policy lets
+        // a role write are its write policy's (phase 5 of docs/internal/conditional-permissions-plan.md).
+        return $this->holds($object->name, $field->name, FieldAction::Write) && $this->restrictionLetsRead($field);
+    }
+
+    public function scope(ObjectDefinitionDto $object, RecordAction $action): RecordScope
+    {
+        if (null !== $this->role) {
+            return $this->scopes->ofRole($this->role, $object->name, $action);
+        }
+
+        return null === $this->security->getUser() ? RecordScope::all() : $this->scopes->of($object->name, $action);
+    }
+
+    public function asRole(string $role, callable $work): mixed
+    {
+        [$previous, $this->role] = [$this->role, $role];
+        try {
+            return $work();
+        } finally {
+            $this->role = $previous;
+        }
+    }
+
+    private function restrictionLetsRead(FieldDefinitionDto $field): bool
+    {
+        if ([] === $field->readGuards || $this->isSystem()) {
             return true;
         }
         foreach ($field->readGuards as $guard) {
@@ -59,23 +105,10 @@ final class FieldAccess implements FieldAccessInterface
         return true;
     }
 
-    public function canWrite(ObjectDefinitionDto $object, FieldDefinitionDto $field): bool
+    /** No one signed in and no role acted as: nothing is restricted. */
+    private function isSystem(): bool
     {
-        if (!$field->isWriteRestricted() || (null === $this->role && null === $this->security->getUser())) {
-            return true;
-        }
-
-        return $this->holds($object->name, $field->name, FieldAction::Write) && $this->canRead($object, $field);
-    }
-
-    public function asRole(string $role, callable $work): mixed
-    {
-        [$previous, $this->role] = [$this->role, $role];
-        try {
-            return $work();
-        } finally {
-            $this->role = $previous;
-        }
+        return null === $this->role && null === $this->security->getUser();
     }
 
     private function holds(string $objectName, string $fieldName, FieldAction $action): bool

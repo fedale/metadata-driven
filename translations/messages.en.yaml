@@ -643,6 +643,7 @@ admin:
         object: Object
         matrix_help: 'Each cell switches between deny and allow: click it to change it.'
         not_held: 'You don''t hold this permission: denied.'
+        held_with_conditions: 'You hold this action only with conditions: you can''t give it.'
         not_created: 'Not created for this object yet: the command access:sync creates it.'
         all: all
         none: none
@@ -668,7 +669,7 @@ admin:
             invalid: 'To check: a condition names a field that no longer exists.'
             no_field: none
             intro: 'Allowed, with conditions: the rows this action reaches, its fields, and for writes what the values must match and the values it gives. A part left empty puts no condition.'
-            not_enforced: 'Conditions are saved but not applied yet: for now the role is still allowed every row and field of this action.'
+            not_enforced: 'Only the conditions on View apply for now: those of this action are saved, and the role is still allowed every row and field of it.'
             item_rule: Rows
             item_rule_help: 'The rows the action reaches. No condition: every row.'
             fields_label: Fields
