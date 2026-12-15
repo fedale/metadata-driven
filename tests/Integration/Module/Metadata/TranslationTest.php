@@ -65,6 +65,20 @@ final class TranslationTest extends KernelTestCase
         self::assertSame('Pet', self::getContainer()->get(MetadataRegistryInterface::class)->getObject('pet')->labelSingular);
     }
 
+    public function testTheApplicationGivesTheSystemFieldsLabelsInEveryLanguage(): void
+    {
+        $pet = $this->localized('it')->getObject('pet');
+        self::assertSame(['Attivo', 'Elencato', 'Visibile'], [$pet->field('active')->label, $pet->field('listed')->label, $pet->field('visible')->label]);
+        self::assertSame('Active', $this->localized('en')->getObject('pet')->field('active')->label);
+
+        // The workspace's translation comes first; a relabeled field keeps its own label.
+        $this->manager()->translate('it', 'field.pet.active', 'In uso');
+        $this->manager()->relabelField('pet', 'listed', 'In the catalogue');
+
+        $pet = $this->localized('it')->getObject('pet');
+        self::assertSame(['In uso', 'In the catalogue', 'Visibile'], [$pet->field('active')->label, $pet->field('listed')->label, $pet->field('visible')->label]);
+    }
+
     public function testATextTokenShowsTheTextInTheUsersLanguage(): void
     {
         $this->manager()->translate('en', 'text.identity', 'Identity & chip');

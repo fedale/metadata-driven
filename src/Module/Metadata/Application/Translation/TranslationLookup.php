@@ -19,10 +19,12 @@ final readonly class TranslationLookup
     /**
      * @param array<string, string> $messages the texts of the language, by key
      * @param array<string, string> $defaults the texts of the default language, by key (text keys only matter)
+     * @param string|null           $locale   the language, for the texts the application gives (the system fields' labels)
      */
     public function __construct(
         private array $messages,
         private array $defaults,
+        public ?string $locale = null,
     ) {
     }
 

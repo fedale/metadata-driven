@@ -165,7 +165,10 @@ Things that are not obvious from a single file, and that are easy to break.
   packages declaring `active` (fedale/registration's `account`) keep installing. Existing
   objects got them from migration `Version20261215120000`, which turned an existing active
   `boolean` field of that name into the system field (dev: `account.active`) and stops on any
-  other clash. Not used by the application yet (no filtering on them).
+  other clash. Not used by the application yet (no filtering on them). Labels: while a system
+  field keeps `SystemField::label()`, `MetadataTranslator` (and the admin fields table) shows
+  the application's `system_field.*` text in the request's language, behind any workspace
+  translation; a relabeled one keeps its own.
 - **Search**: trigram GIN indexes on `LOWER(col)` are managed by `TrigramIndexPlanner` and kept out
   of the DBAL schema comparison.
 - **Unique together** (`ObjectDefinition::$uniqueTogether`): partial unique indexes (`WHERE

@@ -1498,3 +1498,8 @@ setting:
     save: Save
     saved: 'Setting saved.'
     deleted: 'Setting deleted.'
+# The labels of the system fields (SystemField), for every workspace: one relabeled keeps its own.
+system_field:
+    active: Active
+    listed: Listed
+    visible: Visible
