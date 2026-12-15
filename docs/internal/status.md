@@ -159,7 +159,8 @@ Things that are not obvious from a single file, and that are easy to break.
   constructor), settings `default: true`, column `BOOLEAN DEFAULT true` (nullable, as every
   field column). Listed after the object's own whatever their positions (`sortedFields`,
   `PackageExporter`, `SeedExporter`); `ObjectDefinitionDto::ownFields()` leaves them out (field
-  counts, the "no fields" states, default form nodes and junction rows). Never renamed,
+  counts, the "no fields" states, the default grid columns, default form nodes and junction
+  rows; the record form still shows them). Never renamed,
   archived nor restricted. `CreateFieldHandler` makes a `boolean` field of their name take the
   system field over (label, settings merged over the system defaults; same id): that's how
   packages declaring `active` (fedale/registration's `account`) keep installing. Existing

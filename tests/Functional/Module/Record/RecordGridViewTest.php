@@ -77,6 +77,22 @@ final class RecordGridViewTest extends WebTestCase
         self::assertSame('owner@example.com', $crawler->filter('#gv-tbody-record_pet td[data-col-key="owner_email"] span')->attr('title'));
     }
 
+    public function testTheSystemFieldsAreColumnsOnlyWhereAViewNamesThem(): void
+    {
+        $metadata = self::getContainer()->get(MetadataManagerInterface::class);
+        $metadata->createObject('note', 'Note', 'Notes');
+        $metadata->createField('note', 'title', 'text', 'Title');
+        self::getContainer()->get(RecordManagerInterface::class)->create(new RecordInput('note', ['title' => 'Groceries']));
+
+        // Without a view: the object's own fields (then the actions column).
+        $crawler = $this->client->request('GET', '/o/note');
+        self::assertSame(['title', 'column_1'], $crawler->filter('table[data-gv="record_note"] thead.gv-thead-columns th[data-col-key]')->each(static fn ($th): ?string => $th->attr('data-col-key')));
+
+        $metadata->saveView('note', ViewKind::Grid, 'main', 'columns: [title, active]');
+        $crawler = $this->client->request('GET', '/o/note');
+        self::assertSame(['title', 'active', 'column_2'], $crawler->filter('table[data-gv="record_note"] thead.gv-thead-columns th[data-col-key]')->each(static fn ($th): ?string => $th->attr('data-col-key')));
+    }
+
     public function testFiltersAndSortsAVirtualColumnOnItsFields(): void
     {
         // The text of "{name} #{chip_code}" is filtered as "Rex A1": the fields, joined.

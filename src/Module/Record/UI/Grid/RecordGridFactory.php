@@ -104,7 +104,8 @@ final class RecordGridFactory
         ];
         if (null === $grid) {
             $columns = [];
-            foreach ($object->fields as $field) {
+            // The object's own fields: a grid view names the system fields to show them.
+            foreach ($object->ownFields() as $field) {
                 $type = $this->fieldTypes->get($field->type);
                 if ($type->isWriteOnly() || isset($hidden[$field->name])) {
                     continue;
