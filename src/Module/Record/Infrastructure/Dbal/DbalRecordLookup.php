@@ -87,6 +87,9 @@ final class DbalRecordLookup implements RecordLookupInterface
     }
 
     /**
+     * The records out of the reader's read scope are left out, as deleted ones: a picker doesn't
+     * offer them, and their labels are their data (the callers name them by their id).
+     *
      * @return array{QueryBuilder, string|null} the query on live records, and the label expression
      */
     private function query(ObjectDefinitionDto $object): array
@@ -97,7 +100,7 @@ final class DbalRecordLookup implements RecordLookupInterface
         $qb = $this->connection->createQueryBuilder()
             ->select($this->table->column('id').', '.($label ?? 'NULL').' AS label')
             ->from($this->table->table($object))
-            ->where($this->table->column('deleted_at').' IS NULL');
+            ->where($this->table->column('deleted_at').' IS NULL'.$this->table->andReadable($object));
 
         return [$qb, $label];
     }

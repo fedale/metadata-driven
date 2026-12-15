@@ -478,9 +478,35 @@ field leaves the field lists and presets (a rule keeps naming it, and is flagged
 You set conditions, or plain allow, only on an action **you hold with no condition yourself**:
 a narrower right can't hand out a wider one. Conditions aren't exported with a package's roles.
 
-> **Not enforced yet.** Conditions are saved and edited, and the conditions page says so: for
-> now a role with conditions is still allowed every row and field of the action. Applying them
-> to lists, pages, the API and writes comes next.
+#### What View's conditions do
+
+The conditions on **View** apply wherever records are read for someone: a member signed in, an
+API key (as its role), an import (as whoever started it), a workflow's step acting as a role (as
+that role).
+
+- **A record out of the rows** is as good as deleted: left out of grids and their counts, exports,
+  bulk selections, the API's lists and searches, relation pickers, a record's "referenced by"
+  lists, the history of every record, and file downloads. Its page, its history and the API's
+  `GET` of it are a 404, never a 403: its existence isn't told.
+- **A related record out of the rows** is named by its id, as a record of an object you may not
+  read; a rollup counts and sums the related records in your rows only, and the search doesn't
+  match a label you may not see.
+- **A field out of the list** is left out as a field restricted for reading is: not shown, not
+  exported, not filtered, sorted nor searched on. A field restriction still applies on top of the
+  list. A formula or a rollup you leave in the list shows what it computes, from whatever fields.
+- **Several roles**: a record is in your rows when **any** of your roles giving View lets it in;
+  one role allowing View with no condition opens every row. The fields are those of every list,
+  added up; one role with every field ticked opens them all. The super admin, and a member given
+  `record.<object>.read` directly, skip the conditions.
+- **With no one signed in** (a console command, a workflow run in the background that acts as
+  no role), every row is read, as no permission is checked either.
+
+A row condition that can't run, such as one naming a field deleted since, selects no row: a
+condition fails closed, never wider.
+
+> **Not enforced yet: the other actions.** Conditions on Edit, Create, Delete and Share are saved
+> and edited, and their conditions page says so: for now a role with them is still allowed every
+> row and field of the action. Applying them to writes comes next.
 
 ### A package's roles
 
@@ -561,6 +587,6 @@ read and write, always expiring. See [Personal tokens](api.md#personal-tokens--a
 ## Not yet available
 
 - Defining roles, and managing users beyond the members of a workspace, from the admin UI (console only).
-- Conditions on records (e.g. "only the records I created") are set on a role's grid
-  ([Conditional permissions](#conditional-permissions)) but not enforced yet; `created_by`, for
-  "the records I created", isn't written yet either.
+- Conditions on writing records (Edit, Create, Delete, Share) are set on a role's grid
+  ([Conditional permissions](#conditional-permissions)) but not enforced yet; those on View are.
+  `created_by`, for "the records I created", isn't written yet either.

@@ -10,7 +10,8 @@ use App\Module\Metadata\Contract\Dto\ObjectDefinitionDto;
 /**
  * Which fields whoever reads or writes now may read and write (docs/access.md, "Restricting a
  * field"): every field, unless restricted. With no one signed in, nothing is restricted; within
- * asRole(), the role's permissions decide, signed in or not.
+ * asRole(), the role's permissions decide, signed in or not. A field left out of the read
+ * policy's list of the reader's roles (docs/access.md, "Conditional permissions") is unreadable.
  */
 interface FieldAccessInterface
 {

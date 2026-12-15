@@ -33,6 +33,7 @@ final class RecordTable
         private readonly CurrentWorkspace $workspace,
         private readonly AccessCheckerInterface $access,
         private readonly Security $security,
+        private readonly RecordScopeSql $scopes,
     ) {
     }
 
@@ -189,6 +190,19 @@ final class RecordTable
     }
 
     /**
+     * Which rows of an object whoever reads now may read (their read scope, RecordScopeSql), as
+     * " AND <condition>" on its table under $alias (its own name when null); nothing for every
+     * row. mayRead() is the object's gate, this its rows: a related record out of scope gives a
+     * rollup nothing and is named by its id, as a record of an object they may not read.
+     */
+    public function andReadable(ObjectDefinitionDto $object, ?string $alias = null): string
+    {
+        $condition = $this->scopes->readable($object, $alias);
+
+        return null === $condition ? '' : ' AND '.$condition;
+    }
+
+    /**
      * A rollup's value (docs/field-types.md, "rollup"): a subquery on the related records, not
      * deleted, holding its conditions, correlated with the record read ($alias, or the table's own
      * name). Its identifiers come from the metadata; its conditions' values were checked against
@@ -198,7 +212,8 @@ final class RecordTable
      * whoever a workflow or an import acts as) the rollup has no value, in the record, the grid's
      * filters and its sorts alike, so that nothing of records they may not read shows through a
      * count or a sum (as the related records listed on a record's page). With no one signed in
-     * (a command, the system), no permission is checked, here as anywhere records are read.
+     * (a command, the system), no permission is checked, here as anywhere records are read. Of
+     * the records they may read, those in their read scope only (andReadable()).
      */
     private function rollup(ObjectDefinitionDto $object, FieldDefinitionDto $field, ?string $alias): string
     {
@@ -225,7 +240,7 @@ final class RecordTable
             $from = \sprintf('%s %s JOIN %s %s ON %s.%s = %s.%s%s', $links->table, $link, $links->targetTable, $records, $records, $this->quote('id'), $link, $links->targetColumn, $links->andLive($link));
             $where = [\sprintf('%s.%s = %s', $link, $links->recordColumn, $outer)];
         }
-        $where[] = $records.'.'.$this->quote('deleted_at').' IS NULL';
+        $where[] = $records.'.'.$this->quote('deleted_at').' IS NULL'.$this->andReadable($related, 'rollup_'.$field->columnName);
         foreach ($rollup->conditions() as $condition) {
             if (null === $condition) {
                 continue;

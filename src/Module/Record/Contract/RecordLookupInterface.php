@@ -8,7 +8,9 @@ use App\Module\Metadata\Contract\Exception\ObjectDefinitionNotFound;
 use App\Module\Record\Contract\Dto\RecordLabel;
 
 /**
- * Finds records by their label, to pick one in a relation field or a filter.
+ * Finds records by their label, to pick one in a relation field or a filter. Only the records in
+ * the reader's read scope (the read policies of their roles): the others are neither offered nor
+ * labelled, and their callers name them by their id.
  */
 interface RecordLookupInterface
 {

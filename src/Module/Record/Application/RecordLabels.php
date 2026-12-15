@@ -8,6 +8,7 @@ use App\Module\FieldType\Contract\Dto\WidgetKind;
 use App\Module\FieldType\Contract\FieldTypeRegistryInterface;
 use App\Module\Metadata\Contract\Dto\FieldDefinitionDto;
 use App\Module\Metadata\Contract\Dto\ObjectDefinitionDto;
+use App\Module\Record\Contract\Dto\RecordOutput;
 
 /**
  * How a record is named where it is referenced: relation cells, lookups, links.
@@ -41,6 +42,23 @@ final class RecordLabels
         }
 
         return null;
+    }
+
+    /**
+     * The label of a record read already, as the lookup gives it (RecordLookupInterface); null
+     * when its label field is empty or missing.
+     */
+    public function of(ObjectDefinitionDto $object, RecordOutput $record): ?string
+    {
+        $value = $record->values[$this->fieldFor($object)->name ?? ''] ?? null;
+        $label = match (true) {
+            $value instanceof \DateTimeInterface => $value->format('Y-m-d'),
+            \is_bool($value) => $value ? 'true' : 'false',
+            \is_scalar($value) => (string) $value,
+            default => '',
+        };
+
+        return '' === trim($label) ? null : $label;
     }
 
     /**

@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 namespace App\Module\Record\Infrastructure\Dbal;
 
+use App\Module\Access\Contract\Policy\RecordScope;
 use App\Module\Metadata\Contract\Dto\FieldDefinitionDto;
 use App\Module\Metadata\Contract\Dto\KeyType;
 use App\Module\Metadata\Contract\Dto\ObjectDefinitionDto;
@@ -26,6 +27,7 @@ final class DbalRecordStore implements RecordStore
         private readonly Connection $connection,
         private readonly RecordTable $table,
         private readonly RecordSearchTerm $searchTerm,
+        private readonly RecordScopeSql $scopes,
     ) {
     }
 
@@ -97,14 +99,15 @@ final class DbalRecordStore implements RecordStore
         return $this->connection->executeStatement($sql, [$now, $now, $id], [Types::DATETIME_IMMUTABLE, Types::DATETIME_IMMUTABLE, $this->table->idType($object)]) > 0;
     }
 
-    public function find(ObjectDefinitionDto $object, string $id): ?RecordOutput
+    public function find(ObjectDefinitionDto $object, string $id, ?RecordScope $scope = null): ?RecordOutput
     {
         $sql = \sprintf(
-            'SELECT %s FROM %s WHERE %s = ? AND %s IS NULL',
+            'SELECT %s FROM %s WHERE %s = ? AND %s IS NULL%s',
             $this->table->selectList($object),
             $this->table->table($object),
             $this->table->quote('id'),
             $this->table->quote('deleted_at'),
+            $this->andScope($object, $scope),
         );
         $row = $this->connection->fetchAssociative($sql, [$id], [$this->table->idType($object)]);
 
@@ -122,17 +125,18 @@ final class DbalRecordStore implements RecordStore
         return false === $value ? null : $value;
     }
 
-    public function idsByValues(ObjectDefinitionDto $object, FieldDefinitionDto $field, array $values): array
+    public function idsByValues(ObjectDefinitionDto $object, FieldDefinitionDto $field, array $values, ?RecordScope $scope = null): array
     {
         $ids = [];
         // In chunks: PostgreSQL takes at most 65535 parameters in one statement.
         foreach (array_chunk(array_values(array_unique($values)), 1000) as $chunk) {
             $sql = \sprintf(
-                'SELECT %1$s AS value, %2$s AS id FROM %3$s WHERE %1$s IN (?) AND %4$s IS NULL',
+                'SELECT %1$s AS value, %2$s AS id FROM %3$s WHERE %1$s IN (?) AND %4$s IS NULL%5$s',
                 $this->table->asText($field),
                 $this->table->quote('id'),
                 $this->table->table($object),
                 $this->table->quote('deleted_at'),
+                $this->andScope($object, $scope),
             );
             foreach ($this->connection->fetchAllAssociative($sql, [$chunk], [ArrayParameterType::STRING]) as $row) {
                 $id = KeyType::fromDatabase($row['id']);
@@ -171,13 +175,14 @@ final class DbalRecordStore implements RecordStore
         } while (\count($rows) === $batch && null !== $after);
     }
 
-    public function latest(ObjectDefinitionDto $object, int $limit): array
+    public function latest(ObjectDefinitionDto $object, int $limit, ?RecordScope $scope = null): array
     {
         $sql = \sprintf(
-            'SELECT %s FROM %s WHERE %s IS NULL ORDER BY %s DESC, %s DESC LIMIT ?',
+            'SELECT %s FROM %s WHERE %s IS NULL%s ORDER BY %s DESC, %s DESC LIMIT ?',
             $this->table->selectList($object),
             $this->table->table($object),
             $this->table->quote('deleted_at'),
+            $this->andScope($object, $scope),
             $this->table->quote('created_at'),
             $this->table->quote('id'),
         );
@@ -190,9 +195,13 @@ final class DbalRecordStore implements RecordStore
         );
     }
 
-    public function search(ObjectDefinitionDto $object, array $filters, ?string $sortField, bool $descending, int $limit, ?string $after = null, ?string $term = null): RecordSearchResult
+    public function search(ObjectDefinitionDto $object, array $filters, ?string $sortField, bool $descending, int $limit, ?string $after = null, ?string $term = null, ?RecordScope $scope = null): RecordSearchResult
     {
         $where = [$this->table->quote('deleted_at').' IS NULL'];
+        $scoped = $this->scopes->condition($object, $scope, RecordSearchTerm::ALIAS);
+        if (null !== $scoped) {
+            $where[] = $scoped;
+        }
         $params = [];
         $types = [];
         foreach ($filters as $i => $filter) {
@@ -219,7 +228,8 @@ final class DbalRecordStore implements RecordStore
         }
         $rows = $this->connection->fetchAllAssociative(\sprintf(
             'SELECT %s %s ORDER BY %s%s, %s LIMIT %d',
-            $this->table->selectList($object),
+            // Under the alias: a rollup's subquery is correlated with the table by its name.
+            $this->table->selectList($object, RecordSearchTerm::ALIAS),
             $from,
             $order,
             $this->table->quote('created_at'),
@@ -309,14 +319,15 @@ final class DbalRecordStore implements RecordStore
         );
     }
 
-    public function referencingIds(ObjectDefinitionDto $object, FieldDefinitionDto $field, string $targetId, ?int $limit = null): array
+    public function referencingIds(ObjectDefinitionDto $object, FieldDefinitionDto $field, string $targetId, ?int $limit = null, ?RecordScope $scope = null): array
     {
         $sql = \sprintf(
-            'SELECT %s FROM %s WHERE %s AND %s IS NULL ORDER BY %s DESC, %s DESC',
+            'SELECT %s FROM %s WHERE %s AND %s IS NULL%s ORDER BY %s DESC, %s DESC',
             $this->table->column('id'),
             $this->table->table($object),
             $this->pointsAt($object, $field),
             $this->table->column('deleted_at'),
+            $this->andScope($object, $scope),
             $this->table->column('created_at'),
             $this->table->column('id'),
         );
@@ -327,13 +338,14 @@ final class DbalRecordStore implements RecordStore
         return array_values(array_filter(array_map(KeyType::fromDatabase(...), $this->connection->fetchFirstColumn($sql, [$targetId], [$this->targetType($field)])), is_string(...)));
     }
 
-    public function countReferencing(ObjectDefinitionDto $object, FieldDefinitionDto $field, string $targetId): int
+    public function countReferencing(ObjectDefinitionDto $object, FieldDefinitionDto $field, string $targetId, ?RecordScope $scope = null): int
     {
         $sql = \sprintf(
-            'SELECT COUNT(*) FROM %s WHERE %s AND %s IS NULL',
+            'SELECT COUNT(*) FROM %s WHERE %s AND %s IS NULL%s',
             $this->table->table($object),
             $this->pointsAt($object, $field),
             $this->table->column('deleted_at'),
+            $this->andScope($object, $scope),
         );
         $count = $this->connection->fetchOne($sql, [$targetId], [$this->targetType($field)]);
 
@@ -379,6 +391,16 @@ final class DbalRecordStore implements RecordStore
             $this->table->column('deleted_at'),
         );
         $this->connection->executeStatement($sql, [$now, $targetId], [Types::DATETIME_IMMUTABLE, $this->targetType($field)]);
+    }
+
+    /**
+     * " AND <the scope's condition>" on the object's table under its own name; nothing for every row.
+     */
+    private function andScope(ObjectDefinitionDto $object, ?RecordScope $scope): string
+    {
+        $condition = $this->scopes->condition($object, $scope);
+
+        return null === $condition ? '' : ' AND '.$condition;
     }
 
     /**

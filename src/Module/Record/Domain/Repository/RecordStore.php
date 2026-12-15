@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 namespace App\Module\Record\Domain\Repository;
 
+use App\Module\Access\Contract\Policy\RecordScope;
 use App\Module\Metadata\Contract\Dto\FieldDefinitionDto;
 use App\Module\Metadata\Contract\Dto\ObjectDefinitionDto;
 use App\Module\Record\Contract\Dto\RecordFilter;
@@ -19,6 +20,10 @@ use App\Module\Record\Domain\Exception\UniqueValueConflict;
  * insert() and update() write the columns only; the links are written by replaceLinks(), the
  * file lists by replaceFiles(). A record read back carries its links (the live linked records
  * only) and its file ids, in order.
+ *
+ * The reads made for someone take their scope (FieldAccess::scope()): the rows out of
+ * it are left out, as if deleted. Without one every row is read: the pipeline's own reads (the
+ * record before a write, the delete rules, the integrity checks) see the table as it is.
  */
 interface RecordStore
 {
@@ -50,7 +55,7 @@ interface RecordStore
     /**
      * @phpstan-impure the result changes after every write
      */
-    public function find(ObjectDefinitionDto $object, string $id): ?RecordOutput;
+    public function find(ObjectDefinitionDto $object, string $id, ?RecordScope $scope = null): ?RecordOutput;
 
     /**
      * A field's stored value, its row locked until the transaction ends (FOR UPDATE).
@@ -62,7 +67,7 @@ interface RecordStore
      *
      * @phpstan-impure
      */
-    public function latest(ObjectDefinitionDto $object, int $limit): array;
+    public function latest(ObjectDefinitionDto $object, int $limit, ?RecordScope $scope = null): array;
 
     /**
      * See RecordFinderInterface::search().
@@ -73,7 +78,7 @@ interface RecordStore
      *
      * @phpstan-impure
      */
-    public function search(ObjectDefinitionDto $object, array $filters, ?string $sortField, bool $descending, int $limit, ?string $after = null, ?string $term = null): RecordSearchResult;
+    public function search(ObjectDefinitionDto $object, array $filters, ?string $sortField, bool $descending, int $limit, ?string $after = null, ?string $term = null, ?RecordScope $scope = null): RecordSearchResult;
 
     /**
      * The live records whose field holds one of the values, compared as text: an import
@@ -83,7 +88,7 @@ interface RecordStore
      *
      * @return array<string, string> value => record id
      */
-    public function idsByValues(ObjectDefinitionDto $object, FieldDefinitionDto $field, array $values): array;
+    public function idsByValues(ObjectDefinitionDto $object, FieldDefinitionDto $field, array $values, ?RecordScope $scope = null): array;
 
     /**
      * Every live record, oldest first, read $batch at a time.
@@ -116,12 +121,12 @@ interface RecordStore
      *
      * @phpstan-impure
      */
-    public function referencingIds(ObjectDefinitionDto $object, FieldDefinitionDto $field, string $targetId, ?int $limit = null): array;
+    public function referencingIds(ObjectDefinitionDto $object, FieldDefinitionDto $field, string $targetId, ?int $limit = null, ?RecordScope $scope = null): array;
 
     /**
      * @phpstan-impure
      */
-    public function countReferencing(ObjectDefinitionDto $object, FieldDefinitionDto $field, string $targetId): int;
+    public function countReferencing(ObjectDefinitionDto $object, FieldDefinitionDto $field, string $targetId, ?RecordScope $scope = null): int;
 
     /**
      * Clears $field on the live records of $object pointing at $targetId; for a many-to-many

@@ -639,6 +639,7 @@ admin:
         object: Oggetto
         matrix_help: 'Ogni cella passa da Nega a Consenti: cliccala per cambiarla.'
         not_held: 'Non hai questo permesso: negato.'
+        held_with_conditions: 'Hai questa azione solo con delle condizioni: non puoi darla.'
         not_created: 'Non ancora creato per questo oggetto: lo crea il comando access:sync.'
         all: tutti
         none: nessuno
@@ -664,7 +665,7 @@ admin:
             invalid: 'Da controllare: una condizione nomina un campo che non esiste più.'
             no_field: nessuno
             intro: 'Consentito, con condizioni: le righe che questa azione raggiunge, i suoi campi e, per le scritture, a cosa devono corrispondere i valori e quali valori assegna. Una parte lasciata vuota non pone condizioni.'
-            not_enforced: 'Le condizioni vengono salvate ma non ancora applicate: per ora il ruolo può ancora agire su tutte le righe e tutti i campi di questa azione.'
+            not_enforced: 'Per ora si applicano solo le condizioni su Visualizza: quelle di questa azione vengono salvate, e il ruolo può ancora agire su tutte le righe e tutti i campi.'
             item_rule: Righe
             item_rule_help: "Le righe che l'azione raggiunge. Nessuna condizione: tutte le righe."
             fields_label: Campi

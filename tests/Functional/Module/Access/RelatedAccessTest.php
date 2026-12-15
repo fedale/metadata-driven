@@ -13,6 +13,7 @@ use App\Tests\Support\CreatesRelatedObjects;
 use App\Tests\Support\SignsIn;
 use Symfony\Bundle\FrameworkBundle\KernelBrowser;
 use Symfony\Bundle\FrameworkBundle\Test\WebTestCase;
+use Symfony\Component\Security\Core\Authentication\Token\Storage\TokenStorageInterface;
 
 /**
  * Permissions where records of several objects meet: related lists, cascades, shared settings.
@@ -60,6 +61,8 @@ final class RelatedAccessTest extends WebTestCase
         self::assertResponseRedirects(\sprintf('/o/pet/%s/edit', $rex->id), 303);
         $this->client->followRedirect();
         self::assertSelectorTextContains('.md-flash--error', 'also deletes Visits, which you may not delete');
+        // Checked as the system: the vet may not read visits, and the finder reads as them.
+        self::getContainer()->get(TokenStorageInterface::class)->setToken(null);
         $finder = self::getContainer()->get(RecordFinderInterface::class);
         self::assertNotNull($finder->find('pet', $rex->id));
         self::assertNotNull($finder->find('visit', $visit->id));

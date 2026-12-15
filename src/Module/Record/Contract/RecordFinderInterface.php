@@ -12,7 +12,8 @@ use App\Module\Record\Contract\Dto\ReferencingGroup;
 use App\Module\Record\Contract\Exception\InvalidRecordSearch;
 
 /**
- * Read side of records; soft deleted records are never returned.
+ * Read side of records; soft deleted records are never returned, nor those out of the reader's
+ * scope (the read policies of their roles, docs/access.md), except by each().
  */
 interface RecordFinderInterface
 {
@@ -33,7 +34,8 @@ interface RecordFinderInterface
     public function latest(string $objectName, int $limit = 50): array;
 
     /**
-     * Every live record, oldest first, read in batches: for exports of any size.
+     * Every live record, oldest first, read in batches: for exports of any size. Every row,
+     * whoever reads: a package's seeds are the table's, not a reader's share of it.
      *
      * @return iterable<RecordOutput>
      *
