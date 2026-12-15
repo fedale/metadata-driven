@@ -10,8 +10,13 @@
     </div>
     <p class="gv-muted">{{ 'admin.roles.new_intro'|trans }}</p>
     <section class="md-admin__section" id="add-role">
-        {{ form_start(new_form, {attr: {class: 'md-form', novalidate: 'novalidate'}}) }}
+        {{ form_start(new_form, {attr: {class: 'md-form md-form--wide', novalidate: 'novalidate'}}) }}
             {{ form_errors(new_form) }}
+            <div class="md-form__narrow">
+                {{ form_row(new_form.name) }}
+                {{ form_row(new_form.description) }}
+            </div>
+            {{ include('admin/_role_permissions.html.twig', {field: new_form.permissions, matrix: matrix}) }}
             {{ form_rest(new_form) }}
             <button type="submit" class="gv-btn gv-btn-primary">{{ 'admin.create'|trans }}</button>
         {{ form_end(new_form) }}

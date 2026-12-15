@@ -898,6 +898,37 @@ a:hover { color: var(--gv-color-link-hover); }
 .md-table-scroll .md-table th:last-child { border-top-right-radius: 12px; }
 .md-sessions__action { text-align: right; }
 
+/* A role's permissions: an object per row, an action per column, each cell a toggle between deny
+   and allow. The checkbox stays in the page (focus, the form's value), hidden behind its label. */
+.md-form__narrow { max-width: 32rem; }
+.md-perm-matrix { max-width: 56rem; margin-block-end: 1.5rem; overflow-x: auto; border: 1px solid var(--gv-color-border); border-radius: calc(var(--gv-radius) + 3px); }
+.md-perm-matrix .md-table tbody tr:last-child > * { border-bottom: 0; }
+.md-perm-matrix tbody th { font-weight: 400; color: var(--gv-color-text); background: transparent; }
+.md-perm-matrix .md-perm-matrix__action, .md-perm-matrix .md-perm-matrix__cell { width: 3.5rem; text-align: center; }
+.md-perm-matrix__action svg { vertical-align: middle; color: var(--gv-color-text-muted); }
+.md-perm-matrix__cell { position: relative; }
+.md-perm-matrix__input { position: absolute; opacity: 0; width: 1px; height: 1px; margin: 0; pointer-events: none; }
+.md-perm-matrix__toggle { display: inline-grid; place-items: center; width: 2.25rem; height: 2.25rem; border-radius: 50%; cursor: pointer; }
+.md-perm-matrix__toggle:hover { background: var(--gv-th-bg); }
+.md-perm-matrix__input:focus-visible + .md-perm-matrix__toggle { outline: 2px solid var(--gv-input-border-focus); outline-offset: 2px; }
+.md-perm-matrix__allow { color: var(--gv-success-color); }
+.md-perm-matrix__deny { color: var(--gv-danger-color); }
+.md-perm-matrix__input:checked + .md-perm-matrix__toggle .md-perm-matrix__deny,
+.md-perm-matrix__input:not(:checked) + .md-perm-matrix__toggle .md-perm-matrix__allow { display: none; }
+/* Not yours to give, or nothing to give yet: denied, greyed, not a control. */
+.md-perm-matrix__toggle--fixed { cursor: not-allowed; opacity: .4; }
+.md-perm-matrix__toggle--fixed:hover { background: none; }
+.md-perm-matrix__heading { font-size: 1.1rem; margin-block: 1.5rem .75rem; }
+/* "all / none" beside the object's name: shown while the row is hovered, or holds the keyboard's
+   focus. Not :focus-within: a click leaves the focus on the link or the cell, and the links would
+   stay shown on that row until a click elsewhere. */
+.md-perm-matrix__bulk { margin-inline-start: .5rem; font-size: .8rem; color: var(--gv-color-text-muted); visibility: hidden; }
+.md-perm-matrix tr:hover .md-perm-matrix__bulk, .md-perm-matrix tr:has(:focus-visible) .md-perm-matrix__bulk { visibility: visible; }
+.md-perm-matrix__bulk button, .md-perm-matrix__link { padding: 0; border: 0; background: none; font: inherit; color: var(--gv-color-primary); cursor: pointer; }
+.md-perm-matrix__bulk button:hover, .md-perm-matrix__link:hover { text-decoration: underline; }
+.md-perm-matrix__bulk button:focus-visible, .md-perm-matrix__link:focus-visible { outline: 2px solid var(--gv-input-border-focus); outline-offset: 2px; }
+.md-perm-matrix__foot { margin: 0; padding: .75rem; border-top: 1px solid var(--gv-table-border); text-align: center; color: var(--gv-color-text-muted); }
+
 /* One setting: its title and description, then its controls; one below the other when narrow. */
 .md-setting { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 2fr); gap: 1rem 2rem; margin: 0; padding: 1.5rem; }
 .md-setting + .md-setting { border-top: 1px solid var(--gv-color-border); }

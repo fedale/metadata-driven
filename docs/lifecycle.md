@@ -150,7 +150,7 @@ Purging deletes for good what is archived, with its data: there is no way back.
   link; with `through`, nothing: the junction object keeps its records), its translations; the
   name is free again.
 - An **object**: its table and every record, the link tables of its `many_to_many` fields, its
-  fields, views and translations, its four permissions (and their grants); the name is free again.
+  fields, views and translations, its five permissions (and their grants); the name is free again.
   Refused while a relation or `many_to_many` field of another object points at it, archived or
   not: its foreign key needs the table; and while a `many_to_many` field goes through it.
 

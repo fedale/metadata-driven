@@ -129,6 +129,7 @@ final class AdminRoleController extends AbstractController
 
         return $this->render('admin/role_new.html.twig', [
             'new_form' => $new->createView(),
+            'matrix' => $this->permissionMatrix(),
             // A form submitted and still here (a successful one redirected) is one to correct.
         ], new Response(status: $new->isSubmitted() ? Response::HTTP_UNPROCESSABLE_ENTITY : Response::HTTP_OK));
     }
@@ -155,6 +156,7 @@ final class AdminRoleController extends AbstractController
             'role' => $role,
             'roles' => $this->roles->childRolesOf($role),
             'form' => $form->createView(),
+            'matrix' => $this->permissionMatrix(),
         ], new Response(status: $form->isSubmitted() ? Response::HTTP_UNPROCESSABLE_ENTITY : Response::HTTP_OK));
     }
 
@@ -199,6 +201,41 @@ final class AdminRoleController extends AbstractController
             'expanded' => true,
             'required' => false,
         ];
+    }
+
+    /**
+     * How a role's form lays its permissions out: a row per object and a column per record
+     * action, every object of the workspace (one whose permission you don't hold shows it denied,
+     * not offered), then the other permissions you hold, grouped as in permissionChoices(). The
+     * form stays the one ChoiceType: the template places each of its checkboxes by value.
+     *
+     * @return array{objects: list<array{label: string, cells: array<string, array{permission: string, label: string}>}>, groups: array<string, list<string>>}
+     */
+    private function permissionMatrix(): array
+    {
+        $objects = [];
+        $groups = [];
+        foreach (array_keys($this->roles->permissions()) as $permission) {
+            $object = self::objectOf($permission);
+            if (null === $object) {
+                if ($this->access->holds($permission)) {
+                    $groups[$this->permissionGroup($permission)][] = $permission;
+                }
+                continue;
+            }
+            $objects[$object] ??= [
+                'label' => $this->metadata->hasObject($object) ? $this->metadata->getObject($object)->labelPlural : $object,
+                'cells' => [],
+            ];
+            $objects[$object]['cells'][substr($permission, \strlen('record.'.$object.'.'))] = [
+                'permission' => $permission,
+                'label' => $this->permissionLabel($permission),
+            ];
+        }
+        uasort($objects, static fn (array $a, array $b): int => strnatcasecmp($a['label'], $b['label']));
+        ksort($groups);
+
+        return ['objects' => array_values($objects), 'groups' => $groups];
     }
 
     /** @var array<string, string|null>|null the permissions' descriptions, read once */
@@ -252,7 +289,7 @@ final class AdminRoleController extends AbstractController
      */
     private static function objectOf(string $permission): ?string
     {
-        return 1 === preg_match('/^record\.([a-z][a-z0-9_]*)\.(read|create|update|delete)$/', $permission, $match) ? $match[1] : null;
+        return 1 === preg_match('/^record\.([a-z][a-z0-9_]*)\.(read|create|update|delete|share)$/', $permission, $match) ? $match[1] : null;
     }
 
     /**

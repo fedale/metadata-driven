@@ -410,7 +410,8 @@ final class PackageExporter
                     }
                     continue;
                 }
-                if (1 === preg_match('/^record\.(.+)\.(read|create|update|delete)$/', $permission, $match)) {
+                // share too: not in the package (PackageRoles), still a record permission of its object.
+                if (1 === preg_match('/^record\.(.+)\.(read|create|update|delete|share)$/', $permission, $match)) {
                     if (!isset($objects[$match[1]])) {
                         $requires[$requirement($match[1]) ?? throw InvalidExport::roleOutsideTheExport($name, \sprintf('"%s" on the records of object "%s"', $match[2], $match[1]))] = true;
                     }

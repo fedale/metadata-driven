@@ -52,6 +52,39 @@ final class AdminRoleControllerTest extends WebTestCase
         self::assertArrayNotHasKey('ROLE_PET_READER', $this->roles()->roles());
     }
 
+    /**
+     * A role's page lays its record permissions out as a grid: an object per row, Create, View,
+     * Edit, Delete and Share per column, each cell a checkbox ticked when the role allows it.
+     */
+    public function testAnExistingRoleShowsItsPermissionsAsAMatrix(): void
+    {
+        $rbac = self::getContainer()->get(RbacManagerInterface::class);
+        $rbac->addItem('ROLE_PET_READER', AuthItemType::ROLE);
+        $rbac->addChild('ROLE_PET_READER', Permissions::record('pet', RecordAction::Read));
+        self::signInAsSuperAdmin($this->client);
+
+        $crawler = $this->client->request('GET', '/admin/roles/ROLE_PET_READER');
+
+        self::assertResponseIsSuccessful();
+        self::assertSame(['Object', 'Create', 'View', 'Edit', 'Delete', 'Share'], $crawler->filter('.md-perm-matrix thead th')->each(static fn ($th): string => trim($th->text())));
+        $pets = $crawler->filter('.md-perm-matrix tbody tr')->reduce(static fn ($tr): bool => 'Pets' === trim($tr->filter('.md-perm-matrix__label')->text()));
+        self::assertCount(1, $pets);
+        $cells = $pets->filter('td');
+        self::assertCount(5, $cells);
+        foreach ([RecordAction::Create, RecordAction::Read, RecordAction::Update, RecordAction::Delete, RecordAction::Share] as $i => $action) {
+            $input = $cells->eq($i)->filter('input[type="checkbox"][name="role[permissions][]"]');
+            self::assertSame(Permissions::record('pet', $action), $input->attr('value'));
+            self::assertSame(RecordAction::Read === $action, null !== $input->attr('checked'), $action->value);
+        }
+        // "all / none" beside the name, shown by the script; the form's reset at the foot.
+        self::assertSame(['role-matrix#all', 'role-matrix#none'], $pets->filter('th button')->each(static fn ($button): string => (string) $button->attr('data-action')));
+        self::assertSame('Allow every action on Pets', $pets->filter('th button')->first()->attr('aria-label'));
+        self::assertSame('Reset to default', trim($crawler->filter('.md-perm-matrix button[type="reset"]')->text()));
+        // The other permissions, under the grid, and each checkbox once.
+        self::assertCount(1, $crawler->filter(\sprintf('input[value="%s"]', Permissions::ROLES)));
+        self::assertCount(1, $crawler->filter(\sprintf('input[value="%s"]', Permissions::record('pet', RecordAction::Read))));
+    }
+
     public function testEachPageOfTheRolesHasItsEntryInTheSidebar(): void
     {
         $rbac = self::getContainer()->get(RbacManagerInterface::class);
@@ -119,6 +152,8 @@ final class AdminRoleControllerTest extends WebTestCase
         $crawler = $this->client->request('GET', '/admin/roles/new');
         $offered = $crawler->filter('form[name="new_role"] input[type="checkbox"]')->each(static fn ($input): string => (string) $input->attr('value'));
         self::assertEqualsCanonicalizing([Permissions::ROLES, Permissions::record('pet', RecordAction::Read)], $offered);
+        // The pets' other actions are in the grid all the same: denied, not offered.
+        self::assertCount(4, $crawler->filter('.md-perm-matrix tbody tr')->reduce(static fn ($tr): bool => 'Pets' === trim($tr->filter('.md-perm-matrix__label')->text()))->filter('.md-perm-matrix__toggle--fixed[title="You don\'t hold this permission: denied."]'));
 
         // A permission she doesn't hold, forged in: no valid form, no role.
         $token = (string) $crawler->filter('form[name="new_role"] input[name="new_role[_token]"]')->attr('value');

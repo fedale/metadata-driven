@@ -244,7 +244,9 @@ final class PackageRoles
         }
         if ([] !== $records) {
             ksort($records);
-            $actions = array_map(static fn (RecordAction $action): string => $action->value, RecordAction::cases());
+            // The format names read, create, update and delete: sharing (RecordAction::Share)
+            // is not part of it yet, and a role's share permissions stay out of its package.
+            $actions = array_map(static fn (RecordAction $action): string => $action->value, RecordAction::data());
             $spec['records'] = array_map(
                 // In the order the app lists actions in: read, create, update, delete.
                 static fn (string $object, array $granted): array => ['object' => $object, 'actions' => array_values(array_intersect($actions, $granted))],

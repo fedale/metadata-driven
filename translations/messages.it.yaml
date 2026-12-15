@@ -635,6 +635,23 @@ admin:
             create: creazione
             update: modifica
             delete: eliminazione
+            share: condivisione
+        object: Oggetto
+        matrix_help: 'Ogni cella passa da Nega a Consenti: cliccala per cambiarla.'
+        not_held: 'Non hai questo permesso: negato.'
+        not_created: 'Non ancora creato per questo oggetto: lo crea il comando access:sync.'
+        all: tutti
+        none: nessuno
+        allow_all: 'Consenti ogni azione su %object%'
+        deny_all: 'Nega ogni azione su %object%'
+        reset: Ripristina lo stato iniziale
+        other_permissions: Altri permessi
+        column:
+            create: Crea
+            read: Visualizza
+            update: Modifica
+            delete: Elimina
+            share: Condividi
         permission:
             admin_metadata: 'Oggetti, campi e viste'
             admin_members: Membri

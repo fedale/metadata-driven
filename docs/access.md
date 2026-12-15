@@ -323,6 +323,7 @@ The application checks these RBAC items:
 | `record.<object>.create` | permission | Creating records |
 | `record.<object>.update` | permission | Saving changes to records |
 | `record.<object>.delete` | permission | Deleting records |
+| `record.<object>.share` | permission | Sharing records with others. Only the permission so far: you can give it, and no feature checks it yet |
 | `admin.metadata` | permission | The admin UI (objects, fields, search, tables) — not the records |
 | `admin.members` | permission | The members page, `/admin/members`: who may sign in to the workspace, with which roles |
 | `admin.roles` | permission | The roles page, `/admin/roles`: which permissions each role gives |
@@ -336,9 +337,10 @@ The application checks these RBAC items:
 | `workflow.<workflow id>.run` | permission | Running a manual workflow, from a record's page; calling a workflow on `called` from another one, for whoever activates it (see [Sub-workflows](workflows.md#sub-workflows)); created when a manual or called version of it is activated, removed with the workflow (see [Manual workflows](workflows.md#manual-workflows)) |
 | `ROLE_SUPER_ADMIN` | role | Everything, now and in the future |
 
-The four permissions of an object are created with it (by the admin or the console). `access:sync`
-creates whatever is missing, for objects created before access control existed; it never removes
-anything. Renaming an object renames its permissions, and the roles and users holding them keep
+The five permissions of an object are created with it (by the admin or the console). `access:sync`
+creates whatever is missing, for objects created before access control existed, or before an
+action did (`share`: run it once in each workspace, `workspace:run -- access:sync`); it never
+removes anything. Renaming an object renames its permissions, and the roles and users holding them keep
 them; purging an archived object removes them (see [Renaming and archiving](lifecycle.md)).
 
 A user without `read` does not see the object on the home page; without `create` the grid has no
@@ -411,8 +413,18 @@ linked from the admin's sidebar as **Roles & Permissions**, which opens to **Rol
 (`/admin/roles`, the list), **Add role** (`/admin/roles/new`) and **Permissions**
 (`/admin/roles/permissions`: every permission of the workspace, grouped as on a role's form, with
 its description and the roles giving it themselves). A new role (`ROLE_` and capitals, a description, its
-permissions, grouped by object: an object's [restricted fields](#restricting-a-field) under it,
-"Employees: Salary, read"), a role's permissions changed, a role deleted. Members get roles on
+permissions), a role's permissions changed, a role deleted.
+
+A role's permissions, on its page and on Add role, are a grid: a row per object, a column per
+action (**Create**, **View**, **Edit**, **Delete**, **Share**), each cell a toggle between deny (a
+red no-entry sign) and allow (a green check); click it, then Save. A permission you don't hold is
+in the grid all the same, greyed and denied: you can't give it. Hover an object (or tab into
+its row) and **all** / **none** appear beside its name: they allow or deny every action of that
+object you can give. **Reset to default**, at the grid's foot, puts the whole form back as the page
+opened, before you save. **Share** is `record.<object>.share`; an object older than it has a
+greyed cell until `access:sync` creates it. Below the grid, **Other permissions**: the admin's pages, running
+workflows, and each object's [restricted fields](#restricting-a-field) ("Employees: Salary,
+read"), as checkboxes. Members get roles on
 [the members page](#the-members-page--adminmembers). Defining roles never gives more than you have:
 
 - a role gets only **permissions you hold**;
