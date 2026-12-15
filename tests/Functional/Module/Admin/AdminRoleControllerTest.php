@@ -53,6 +53,33 @@ final class AdminRoleControllerTest extends WebTestCase
     }
 
     /**
+     * The name is typed after a fixed ROLE_: in capitals whatever the case typed, and a ROLE_
+     * pasted anyway not doubled.
+     */
+    public function testANewRoleIsNamedAfterAFixedPrefix(): void
+    {
+        self::signInAsSuperAdmin($this->client);
+
+        $crawler = $this->client->request('GET', '/admin/roles/new');
+        self::assertSame('ROLE_', $crawler->filter('.md-prefixed__prefix')->text());
+        self::assertSelectorExists('.md-prefixed input[name="new_role[name]"][maxlength="59"]');
+
+        $this->client->submitForm('Create', ['new_role[name]' => ' pet_keeper ']);
+        self::assertArrayHasKey('ROLE_PET_KEEPER', $this->roles()->roles());
+
+        $this->client->request('GET', '/admin/roles/new');
+        $this->client->submitForm('Create', ['new_role[name]' => 'ROLE_VET']);
+        self::assertArrayHasKey('ROLE_VET', $this->roles()->roles());
+        self::assertArrayNotHasKey('ROLE_ROLE_VET', $this->roles()->roles());
+
+        // A name to correct comes back as it will be saved, without its prefix.
+        $this->client->request('GET', '/admin/roles/new');
+        $crawler = $this->client->submitForm('Create', ['new_role[name]' => 'role_pet keeper']);
+        self::assertResponseStatusCodeSame(422);
+        self::assertSame('PET KEEPER', $crawler->filter('input[name="new_role[name]"]')->attr('value'));
+    }
+
+    /**
      * A role's page lays its record permissions out as a grid: an object per row, Create, View,
      * Edit, Delete and Share per column, each cell a checkbox ticked when the role allows it.
      */

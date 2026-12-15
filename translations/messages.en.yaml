@@ -621,7 +621,7 @@ admin:
         new: New role
         new_intro: 'You can give a role only permissions you hold yourself.'
         name: Name
-        name_help: 'ROLE_ and capital letters, digits or underscores: ROLE_PET_READER.'
+        name_help: 'Capital letters, digits or underscores, after the ROLE_ every role starts with: PET_READER.'
         description: Description
         created: 'Role %name% created.'
         saved: 'Role %name% saved.'

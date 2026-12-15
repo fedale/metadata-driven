@@ -13,7 +13,16 @@
         {{ form_start(new_form, {attr: {class: 'md-form md-form--wide', novalidate: 'novalidate'}}) }}
             {{ form_errors(new_form) }}
             <div class="md-form__narrow">
-                {{ form_row(new_form.name) }}
+                {#- The name after a fixed ROLE_: every role's name starts with it. -#}
+                <div class="gv-form-row">
+                    {{ form_label(new_form.name) }}
+                    <div class="md-prefixed">
+                        <span class="md-prefixed__prefix">ROLE_</span>
+                        {{ form_widget(new_form.name, {attr: {class: 'md-prefixed__input'}}) }}
+                    </div>
+                    {{ form_help(new_form.name) }}
+                    {{ form_errors(new_form.name) }}
+                </div>
                 {{ form_row(new_form.description) }}
             </div>
             {{ include('admin/_role_permissions.html.twig', {field: new_form.permissions, matrix: matrix}) }}

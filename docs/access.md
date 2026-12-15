@@ -412,8 +412,8 @@ Whoever holds `admin.roles` (or the super admin role) defines the workspace's ro
 linked from the admin's sidebar as **Roles & Permissions**, which opens to **Roles**
 (`/admin/roles`, the list), **Add role** (`/admin/roles/new`) and **Permissions**
 (`/admin/roles/permissions`: every permission of the workspace, grouped as on a role's form, with
-its description and the roles giving it themselves). A new role (`ROLE_` and capitals, a description, its
-permissions), a role's permissions changed, a role deleted.
+its description and the roles giving it themselves). A new role (its name typed after a fixed `ROLE_`, in capitals, digits
+or underscores, a `ROLE_` pasted anyway not doubled; a description; its permissions), a role's permissions changed, a role deleted.
 
 A role's permissions, on its page and on Add role, are a grid: a row per object, a column per
 action (**Create**, **View**, **Edit**, **Delete**, **Share**), each cell a toggle between deny (a
