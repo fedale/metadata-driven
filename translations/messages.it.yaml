@@ -1513,3 +1513,31 @@ system_field:
     active: Attivo
     listed: Elencato
     visible: Visibile
+# The rule engine (src/Module/Rule): a rule read as a sentence, and its variables.
+rule:
+    describe:
+        always: Sempre
+        never: Mai
+        and: e
+        or: o
+        yes: sì
+        no: 'no'
+        between: '%low% e %high%'
+        operator:
+            eq: è
+            neq: non è
+            lt: è minore di
+            lte: è al massimo
+            gt: è maggiore di
+            gte: è almeno
+            contains: contiene
+            not_contains: non contiene
+            starts_with: inizia con
+            ends_with: finisce con
+            in: è uno tra
+            between: è tra
+            empty: è vuoto
+            not_empty: non è vuoto
+    variable:
+        now: Adesso
+        today: Oggi

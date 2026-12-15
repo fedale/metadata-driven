@@ -165,6 +165,15 @@ deptrac:
       collectors:
         - { type: directory, value: src/Module/Api/Contract/.* }
 
+    - name: Rule
+      collectors:
+        - type: bool
+          must: [{ type: directory, value: src/Module/Rule/.* }]
+          must_not: [{ type: directory, value: src/Module/Rule/Contract/.* }]
+    - name: RuleContract
+      collectors:
+        - { type: directory, value: src/Module/Rule/Contract/.* }
+
   ruleset:
     Shared: ~
 
@@ -218,3 +227,8 @@ deptrac:
 
     Api: [ApiContract, AccessContract, UserContract, Shared]
     ApiContract: [Shared]
+
+    # Rules on fields and variables, knowing nothing of records or permissions: any module may
+    # use its Contract (docs/internal/conditional-permissions-plan.md).
+    Rule: [RuleContract, Shared]
+    RuleContract: [Shared]

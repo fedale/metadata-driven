@@ -541,6 +541,15 @@ Things that are not obvious from a single file, and that are easy to break.
 
 ### In progress
 
+- **Conditional permissions** (asked 2026-12-15): a third, custom state in a role's grid (the
+  orange icon), opened by right-click: item rules built from fields, operators and variables
+  (`$CURRENT_USER`) with AND/OR, field permissions, and for writes field validation and presets
+  (as Directus). The rule builder as a module of its own (`Rule`), reusable by the rest of the
+  app; rules may test the user too (`$CURRENT_USER.roles`). Proposed in
+  [conditional-permissions-plan.md](conditional-permissions-plan.md), approved on 2026-12-15
+  with the recommended options (a group is a role). Phase 1 (the `Rule` module: model, JSON,
+  validation, variables, PHP evaluator and PostgreSQL compiler agreeing, descriptions) on
+  branch `rule_engine`.
 - **A registry of the sessions** (asked 2026-11-28): every account lists its sessions on its
   account page and signs out the ones it chooses; the storage PostgreSQL or Redis, persistent
   remember-me tokens, the IP truncated; one session per account rebuilt on it. Proposed in
