@@ -1548,3 +1548,27 @@ rule:
     variable:
         now: Now
         today: Today
+    editor:
+        all: All of these conditions
+        any: Any of these conditions
+        connector: How the conditions combine
+        switch: 'Switch between "and" and "or" for the whole group'
+        add_condition: + Condition
+        add_group: + Group
+        remove_condition: Remove this condition
+        remove_group: Remove this group
+        subject: Field or variable
+        fields: Fields
+        variables: Variables
+        unknown: Unknown
+        operator: Operator
+        value: Value
+        low: Lowest value
+        high: Highest value
+        list_hint: Values separated by commas
+        use_variable: Use a variable
+        use_value: Use a fixed value
+        empty: 'No conditions: the rule always applies.'
+        empty_group: 'An empty group: add a condition to it.'
+        invalid_json: 'The editor cannot read this rule: fix its JSON by hand.'
+        json_help: 'The rule as JSON: a group {"all": [...]} or {"any": [...]} of conditions {"field": "status", "op": "eq", "value": "open"}; a variable as the value is written {"var": "TODAY"}.'

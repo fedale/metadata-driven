@@ -1280,6 +1280,61 @@ a:hover { color: var(--gv-color-link-hover); }
 .md-workflow-test { display: flex; align-items: flex-end; gap: .5rem; flex-wrap: wrap; margin-top: 1rem; }
 .md-problems { color: var(--gv-color-danger, #b42318); font-size: .875rem; padding-left: 1.25rem; }
 
+/* ── Rule editor (RuleType, rule_builder_controller.js) ────────────── */
+
+/* Groups alternate their background as they nest, so that the level of a row reads at a glance;
+   every colour is a gridview token, dark mode included. */
+.md-rule-group {
+    margin: 0;
+    padding: .5rem .75rem .6rem;
+    border: 1px solid var(--gv-color-border);
+    border-radius: calc(var(--gv-radius) + 3px);
+    background: var(--gv-color-bg);
+    min-inline-size: 0;
+}
+.md-rule-group--alt { background: var(--gv-color-bg-subtle); }
+.md-rule-group__head { display: flex; align-items: center; gap: .4rem; padding: 0 .25rem; float: none; inline-size: auto; }
+/* Controls as wide as their content: gridview's forms stretch them (:is([data-gv-scope]) .gv-form-control). */
+.md-rule .gv-form-control { inline-size: auto; max-inline-size: 100%; }
+.md-rule-group__items { list-style: none; margin: .4rem 0; padding: 0; display: grid; gap: .3rem; }
+.md-rule-item { display: grid; gap: .3rem; justify-items: start; }
+.md-rule-item > .md-rule-group, .md-rule-item > .md-rule-condition { justify-self: stretch; }
+.md-rule-group__add { display: flex; flex-wrap: wrap; gap: .3rem; margin-block-start: .4rem; }
+.md-rule-condition { display: flex; flex-wrap: wrap; align-items: center; gap: .4rem; }
+.md-rule-condition .gv-form-control { min-inline-size: 8rem; }
+.md-rule-value { display: inline-flex; flex-wrap: wrap; align-items: center; gap: .4rem; }
+.md-rule-and { color: var(--gv-color-text-muted); font-size: .875rem; }
+.md-rule-joiner {
+    padding: .05rem .5rem;
+    border: 1px dashed var(--gv-color-border);
+    border-radius: 999px;
+    background: transparent;
+    color: var(--gv-color-text-muted);
+    font-size: .75rem;
+    text-transform: uppercase;
+    letter-spacing: .04em;
+    cursor: pointer;
+}
+.md-rule-joiner:hover, .md-rule-joiner:focus-visible { color: var(--gv-color-text); border-style: solid; }
+.md-rule-toggle, .md-rule-remove {
+    padding: .2rem .45rem;
+    border: 1px solid transparent;
+    border-radius: var(--gv-radius);
+    background: transparent;
+    color: var(--gv-color-text-muted);
+    cursor: pointer;
+}
+.md-rule-toggle { font-family: ui-monospace, SFMono-Regular, Menlo, monospace; font-size: .8rem; }
+.md-rule-toggle[aria-pressed="true"] { border-color: var(--gv-color-primary); color: var(--gv-color-primary); }
+.md-rule-toggle:hover, .md-rule-remove:hover { border-color: var(--gv-color-border); color: var(--gv-color-text); }
+.md-rule-group__head .md-rule-remove { margin-inline-start: auto; }
+.md-rule-empty { margin: .4rem 0; color: var(--gv-color-text-muted); font-size: .875rem; }
+.md-rule-problem { flex-basis: 100%; margin: 0; color: var(--gv-color-danger, #b42318); font-size: .8125rem; }
+.md-rule--invalid.md-rule-condition { padding-inline-start: .5rem; border-inline-start: 3px solid var(--gv-color-danger, #b42318); }
+.md-rule--invalid.md-rule-group { border-color: var(--gv-color-danger, #b42318); }
+.md-rule__description { margin: .5rem 0 0; color: var(--gv-color-text-muted); font-size: .875rem; font-style: italic; }
+.md-rule__fallback textarea { font-family: ui-monospace, SFMono-Regular, Menlo, monospace; font-size: .8125rem; }
+
 /* ── Admin ─────────────────────────────────────────────────────────── */
 
 .md-admin__section { margin-top: 2rem; }

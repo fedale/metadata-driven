@@ -1541,3 +1541,27 @@ rule:
     variable:
         now: Adesso
         today: Oggi
+    editor:
+        all: Tutte queste condizioni
+        any: Almeno una di queste condizioni
+        connector: Come si combinano le condizioni
+        switch: 'Alterna "e" e "o" per tutto il gruppo'
+        add_condition: + Condizione
+        add_group: + Gruppo
+        remove_condition: Rimuovi questa condizione
+        remove_group: Rimuovi questo gruppo
+        subject: Campo o variabile
+        fields: Campi
+        variables: Variabili
+        unknown: Sconosciuto
+        operator: Operatore
+        value: Valore
+        low: Valore minimo
+        high: Valore massimo
+        list_hint: Valori separati da virgole
+        use_variable: Usa una variabile
+        use_value: Usa un valore fisso
+        empty: 'Nessuna condizione: la regola vale sempre.'
+        empty_group: 'Gruppo vuoto: aggiungi una condizione.'
+        invalid_json: "L'editor non riesce a leggere questa regola: correggi il JSON a mano."
+        json_help: 'La regola in JSON: un gruppo {"all": [...]} o {"any": [...]} di condizioni {"field": "status", "op": "eq", "value": "open"}; una variabile come valore si scrive {"var": "TODAY"}.'
