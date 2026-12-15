@@ -20,6 +20,18 @@ design below:
 - **An id compares as text** (`CAST(column AS TEXT)`), UUID or integer alike, lower case: no index
   on the column helps it. Phase 4 can give the column resolver a typed column if it matters.
 - `CURRENT_USER` and its properties come with their consumer (phase 3), from the Access module.
+
+Phase 2 (the rule editor) done on branch `rule_editor`, built with the user's choices (the
+sentence from the server, the JSON in a textarea without JavaScript): `RuleType`
+(`src/Module/Rule/UI/Form`), a textarea of the rule's JSON with the field's problems carrying the
+path of their condition; the `rule_widget` block (`templates/form/rule.html.twig`, a form theme of
+`twig.yaml`); `rule_builder_controller.js`, which hides the textarea behind all / any groups of
+field, operator and value rows and writes the JSON back on every change; `RuleDescribeController`
+(`POST /rule/describe`), the rule in words and its problems for the schema it is sent (side-effect
+free, so the schema comes from the request); the `md-rule-*` styles on gridview tokens (light and
+dark). Departure: no throw-away page in the test kernel. `RuleTypeTest` renders and submits the
+field through the form factory and Twig, `RuleDescribeControllerTest` covers the endpoint, and the
+widget was driven in a browser on a standalone page of its rendered markup.
 Revised on 2026-12-15 after the user's first review: the engine and its editor are a module of
 this app, not a package nor a gridview-bundle control (decision 1 settled); a rule may test the
 user as well as the record (`$CURRENT_USER.roles contains ROLE_SALES`), so `created_by` is no

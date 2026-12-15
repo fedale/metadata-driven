@@ -1,0 +1,23 @@
+{#
+  The rule field (App\Module\Rule\UI\Form\RuleType): the textarea of the rule's JSON, which
+  rule_builder_controller.js hides behind the visual editor and keeps up to date. Without
+  JavaScript the textarea and its help stay, and the editor's container stays empty and hidden.
+  The sentence below reads the rule as saved; the controller refreshes it on every change.
+#}
+{%- block rule_widget -%}
+    <div class="md-rule"
+         data-controller="rule-builder"
+         data-rule-builder-config-value="{{ rule_editor|json_encode }}"
+         data-rule-builder-describe-url-value="{{ rule_describe_url }}"
+         data-rule-builder-problems-value="{{ rule_problems|json_encode }}">
+        <div class="md-rule__fallback" data-rule-builder-target="fallback">
+            {{- block('textarea_widget') -}}
+            <p class="gv-form-help">{{ 'rule.editor.json_help'|trans }}</p>
+        </div>
+        <div class="md-rule__editor" data-rule-builder-target="editor" hidden></div>
+        <p class="md-rule__description" data-rule-builder-target="description" aria-live="polite"
+           {{- rule_description is null ? ' hidden' }}>
+            {{- rule_description -}}
+        </p>
+    </div>
+{%- endblock rule_widget %}
