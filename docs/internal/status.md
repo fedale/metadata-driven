@@ -4,7 +4,7 @@ Internal notes for whoever (human or agent) picks the work up, on any machine. R
 starting a task; update it in the same branch whenever a decision is taken, a feature lands or the
 work queue changes. The user-facing documentation is in [../README.md](../README.md).
 
-Last updated: 2026-12-12.
+Last updated: 2026-12-15.
 
 ## Setting up on a new machine
 
@@ -445,6 +445,24 @@ Things that are not obvious from a single file, and that are easy to break.
   list's foot) and Permissions (`/admin/roles/permissions`, new, read only: each permission by
   group, its description, the roles giving it directly). The role's page extends the admin's
   layout now.
+- **A role's permissions as a grid** (asked 2026-12-15, branch `role_permission_matrix`): a
+  role's page and Add role show the record permissions as a matrix, on the pattern of the
+  screenshot the user gave (Directus' role page): an object per row, Create / View / Edit /
+  Delete / Share per column, each cell a deny (red no-entry) / allow (green check) toggle, a
+  real checkbox of the same `permissions` ChoiceType placed by value
+  (`admin/_role_permissions.html.twig`, `AdminRoleController::permissionMatrix()`). Permissions
+  you don't hold are shown denied, greyed. **Share** has no permission behind it yet (no
+  `RecordAction::Share`): its cells are always denied. The other permissions (admin, workflows,
+  restricted fields) follow as checkboxes. On a row's hover (or focus) **all / none** beside
+  the object's name tick or untick its checkboxes (`role_matrix_controller.js`, links hidden
+  without JavaScript); **Reset to default** at the grid's foot is the form's native reset.
+  Share, per the user (2026-12-15): the permission to share the object's records. Added as
+  `RecordAction::Share` (`record.<object>.share`), only the permission: no feature checks it,
+  what sharing means (a public link, a member) is to be decided by the user. Existing
+  workspaces get it from `access:sync`. `RecordAction::data()` (read, create, update, delete) is
+  what a junction's rows need and what the package format names: an export leaves share out
+  (the format has no share action; adding one is a format change). Next, from the user: the orange icon of the screenshot (a partial / conditional
+  permission), to be explained.
 - **Members, a page each** (asked 2026-12-13; merged 2026-12-13):
   the sidebar's Members opens to Members (`/admin/members`), Invitations
   (`/admin/members/invitations`) and Invite (`/admin/members/invite`, posting to

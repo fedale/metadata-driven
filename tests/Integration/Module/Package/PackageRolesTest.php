@@ -207,6 +207,22 @@ final class PackageRolesTest extends KernelTestCase
         ], $roles[0]->spec);
     }
 
+    /**
+     * The package format has no sharing: a role's share permission neither fails the export nor
+     * reaches the package.
+     */
+    public function testAnExportLeavesTheSharePermissionsOut(): void
+    {
+        $this->install();
+        self::getContainer()->get(PermissionSynchronizer::class)->syncAll();
+        $roles = $this->roles();
+        $roles->setPermissions('ROLE_SHOP_CLERK', [...$roles->permissionsOf('ROLE_SHOP_CLERK'), 'record.product.share']);
+
+        $package = $this->exporter()->export(new ExportPackageCommand('acme/shop', '1.1.0', ['category', 'product', 'tag'], ['catalogue'], workflows: ['Discontinue'], roles: ['ROLE_SHOP_CLERK', 'ROLE_SHOP_VIEWER']));
+
+        self::assertSame([['object' => 'acme.product', 'actions' => ['read', 'create', 'update']]], $package->documentsOf(DocumentKind::Role)[0]->spec['records'] ?? null);
+    }
+
     public function testAnExportRefusesARightItCantCarry(): void
     {
         $this->install();

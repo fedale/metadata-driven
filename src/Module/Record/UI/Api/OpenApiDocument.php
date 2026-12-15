@@ -280,7 +280,7 @@ final readonly class OpenApiDocument
         if (null === $through) {
             return true;
         }
-        foreach (RecordAction::cases() as $action) {
+        foreach (RecordAction::data() as $action) {
             if (!$this->access->canRecords($through, $action)) {
                 return false;
             }

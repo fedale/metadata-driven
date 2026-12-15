@@ -1,0 +1,113 @@
+{#
+    A role's permissions (docs/access.md#the-roles-page--adminroles): a row per object and a
+    column per action, each cell a toggle between deny and allow, then the other permissions
+    (administration, workflows, restricted fields) as checkboxes.
+
+    field:  the form's `permissions` ChoiceType (expanded, multiple): every permission you hold
+    matrix: AdminRoleController::permissionMatrix()
+
+    Every checkbox of `field` is placed here by its value, so the field is marked rendered at the
+    end: form_rest() would otherwise print the whole list a second time.
+#}
+{% macro icon(paths, class = null) %}<svg{% if class %} class="{{ class }}"{% endif %} viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false">{{ paths|raw }}</svg>{% endmacro %}
+
+{% set icons = {
+    create: '<path d="M12 5v14M5 12h14"/>',
+    read: '<path d="M2 12s3.5-7 10-7 10 7 10 7-3.5 7-10 7S2 12 2 12z"/><circle cx="12" cy="12" r="3"/>',
+    update: '<path d="M17 3l4 4L8 20H4v-4L17 3z"/>',
+    delete: '<path d="M3 6h18M8 6V4h8v2M6 6l1 14h10l1-14"/>',
+    share: '<circle cx="18" cy="5" r="3"/><circle cx="6" cy="12" r="3"/><circle cx="18" cy="19" r="3"/><path d="M8.6 13.5l6.8 4M15.4 6.5l-6.8 4"/>',
+    allow: '<path d="M20 6L9 17l-5-5"/>',
+    deny: '<circle cx="12" cy="12" r="9"/><path d="M5.6 5.6l12.8 12.8"/>',
+} %}
+{# The columns, in the order of the screens this follows (RecordAction's cases). #}
+{% set actions = ['create', 'read', 'update', 'delete', 'share'] %}
+
+{% set boxes = {} %}
+{% for child in field %}
+    {% set boxes = boxes|merge({(child.vars.value): child}) %}
+{% endfor %}
+
+{{ form_errors(field) }}
+
+{% if matrix.objects is not empty %}
+    <p class="gv-muted">{{ 'admin.roles.matrix_help'|trans }}</p>
+    <div class="md-perm-matrix" data-controller="role-matrix">
+        <table class="md-table">
+            <caption class="md-visually-hidden">{{ 'admin.roles.permissions'|trans }}</caption>
+            <thead>
+                <tr>
+                    <th scope="col">{{ 'admin.roles.object'|trans }}</th>
+                    {% for action in actions %}
+                        <th scope="col" class="md-perm-matrix__action" title="{{ ('admin.roles.column.' ~ action)|trans }}">
+                            {{ _self.icon(icons[action]) }}
+                            <span class="md-visually-hidden">{{ ('admin.roles.column.' ~ action)|trans }}</span>
+                        </th>
+                    {% endfor %}
+                </tr>
+            </thead>
+            <tbody>
+                {% for object in matrix.objects %}
+                    <tr>
+                        <th scope="row">
+                            <span class="md-perm-matrix__label">{{ object.label }}</span>
+                            {# Only where there is something to tick: a row of permissions you
+                               don't hold has none. #}
+                            {% if object.cells|filter(cell => boxes[cell.permission] is defined) is not empty %}
+                                <span class="md-perm-matrix__bulk" data-role-matrix-target="bulk" hidden>
+                                    <button type="button" data-action="role-matrix#all" aria-label="{{ 'admin.roles.allow_all'|trans({'%object%': object.label}) }}">{{ 'admin.roles.all'|trans }}</button>
+                                    <span aria-hidden="true">/</span>
+                                    <button type="button" data-action="role-matrix#none" aria-label="{{ 'admin.roles.deny_all'|trans({'%object%': object.label}) }}">{{ 'admin.roles.none'|trans }}</button>
+                                </span>
+                            {% endif %}
+                        </th>
+                        {% for action in actions %}
+                            {% set cell = object.cells[action] ?? null %}
+                            {% set box = cell ? boxes[cell.permission] ?? null : null %}
+                            <td class="md-perm-matrix__cell">
+                                {% if box %}
+                                    <input type="checkbox" class="md-perm-matrix__input" id="{{ box.vars.id }}" name="{{ box.vars.full_name }}" value="{{ box.vars.value }}"{% if box.vars.checked %} checked{% endif %}>
+                                    <label class="md-perm-matrix__toggle" for="{{ box.vars.id }}" title="{{ cell.label }}">
+                                        <span class="md-visually-hidden">{{ cell.label }}</span>
+                                        {{ _self.icon(icons.allow, 'md-perm-matrix__allow') }}
+                                        {{ _self.icon(icons.deny, 'md-perm-matrix__deny') }}
+                                    </label>
+                                    {% do box.setRendered %}
+                                {% else %}
+                                    {# Denied and not offered: a permission you don't hold (a role
+                                       you edit gives only what you hold), or one not created yet
+                                       (an object older than its action, before access:sync). #}
+                                    {% set why = cell ? 'admin.roles.not_held'|trans : 'admin.roles.not_created'|trans %}
+                                    <span class="md-perm-matrix__toggle md-perm-matrix__toggle--fixed" title="{{ why }}">
+                                        <span class="md-visually-hidden">{{ cell.label ?? ('admin.roles.column.' ~ action)|trans }}: {{ why }}</span>
+                                        {{ _self.icon(icons.deny, 'md-perm-matrix__deny') }}
+                                    </span>
+                                {% endif %}
+                            </td>
+                        {% endfor %}
+                    </tr>
+                {% endfor %}
+            </tbody>
+        </table>
+        {# Back to the state the page opened with: the form's own reset, no script needed. #}
+        <p class="md-perm-matrix__foot"><button type="reset" class="md-perm-matrix__link">{{ 'admin.roles.reset'|trans }}</button></p>
+    </div>
+{% endif %}
+
+{% if matrix.groups is not empty %}
+    <h2 class="md-perm-matrix__heading">{{ 'admin.roles.other_permissions'|trans }}</h2>
+    {% for group, permissions in matrix.groups %}
+        <fieldset>
+            <legend>{{ group }}</legend>
+            {% for permission in permissions %}
+                {% if boxes[permission] is defined %}{{ form_row(boxes[permission]) }}{% endif %}
+            {% endfor %}
+        </fieldset>
+    {% endfor %}
+{% endif %}
+
+{% if matrix.objects is empty and matrix.groups is empty %}
+    <p class="gv-muted">{{ 'admin.roles.no_permissions'|trans }}</p>
+{% endif %}
+
+{% do field.setRendered %}

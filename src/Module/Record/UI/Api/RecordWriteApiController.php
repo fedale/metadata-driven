@@ -199,7 +199,7 @@ final class RecordWriteApiController extends AbstractController
             if (null === $through) {
                 continue;
             }
-            $needed = [$through => RecordAction::cases()];
+            $needed = [$through => RecordAction::data()];
             foreach (array_keys($this->cascadeTargets->of($through)) as $target) {
                 $needed[$target] = [RecordAction::Delete];
             }

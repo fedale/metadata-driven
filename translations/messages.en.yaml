@@ -639,6 +639,23 @@ admin:
             create: create
             update: update
             delete: delete
+            share: share
+        object: Object
+        matrix_help: 'Each cell switches between deny and allow: click it to change it.'
+        not_held: 'You don''t hold this permission: denied.'
+        not_created: 'Not created for this object yet: the command access:sync creates it.'
+        all: all
+        none: none
+        allow_all: 'Allow every action on %object%'
+        deny_all: 'Deny every action on %object%'
+        reset: Reset to default
+        other_permissions: Other permissions
+        column:
+            create: Create
+            read: View
+            update: Edit
+            delete: Delete
+            share: Share
         permission:
             admin_metadata: 'Objects, fields and views'
             admin_members: Members

@@ -268,7 +268,7 @@ spec:
 ```
 
 - **What a package's role can give**: the record permissions (`read`, `create`, `update`,
-  `delete`) of its objects and of those of the packages it requires, the permissions of their
+  `delete`; not `share`, which an export leaves out) of its objects and of those of the packages it requires, the permissions of their
   restricted fields (`read` for one restricted for reading, `write`), the run permission of
   their manual workflows, and their roles as children. Never an `admin.*` permission: a
   package gives rights on data and workflows, not the administration of a workspace. An admin
