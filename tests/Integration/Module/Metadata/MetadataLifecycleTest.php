@@ -47,14 +47,41 @@ final class MetadataLifecycleTest extends KernelTestCase
         self::assertSame($objectId, $pet->id);
         self::assertSame('c_pet', $pet->tableName);
         self::assertSame('paw', $pet->icon);
-        self::assertSame(['name', 'species'], array_keys($pet->fields));
+        self::assertSame(['name', 'species', 'active', 'listed', 'visible'], array_keys($pet->fields));
 
         $name = $pet->field('name');
         self::assertSame('text', $name->type);
         self::assertTrue($name->isRequired);
         // assertEquals: JSONB does not keep the key order.
         self::assertEquals(['maxLength' => 80, 'multiline' => false, 'pattern' => null, 'patternMessage' => null], $name->settings);
-        self::assertSame(1, $pet->field('species')->position);
+        // After the system fields, made with the object at 0 to 2.
+        self::assertSame(4, $pet->field('species')->position);
+    }
+
+    public function testABooleanFieldNamedAsASystemFieldTakesItOver(): void
+    {
+        ($this->createObject)(new CreateObjectCommand('pet', 'Pet', 'Pets'));
+        $id = $this->registry->getObject('pet')->field('active')->id;
+
+        $taken = ($this->createField)(new CreateFieldCommand('pet', 'active', 'boolean', 'Adoptable', settings: ['display' => 'switch']));
+
+        $active = $this->registry->getObject('pet')->field('active');
+        self::assertSame($id, $taken);
+        self::assertTrue($active->isSystem);
+        self::assertSame('Adoptable', $active->label);
+        // The settings given change the system field's: still true by default.
+        self::assertEquals(['default' => true, 'display' => 'switch'], $active->settings);
+        self::assertCount(3, $this->registry->getObject('pet')->fields);
+    }
+
+    public function testAFieldOfAnotherTypeCannotTakeASystemFieldsName(): void
+    {
+        ($this->createObject)(new CreateObjectCommand('pet', 'Pet', 'Pets'));
+
+        $this->expectException(InvalidMetadataDefinition::class);
+        $this->expectExceptionMessage('reserved for a system field');
+
+        ($this->createField)(new CreateFieldCommand('pet', 'visible', 'text', 'Visible'));
     }
 
     public function testRegistryIsRefreshedWhenDefinitionsChange(): void
@@ -63,7 +90,7 @@ final class MetadataLifecycleTest extends KernelTestCase
 
         ($this->createObject)(new CreateObjectCommand('pet', 'Pet', 'Pets'));
         self::assertTrue($this->registry->hasObject('pet'));
-        self::assertSame([], $this->registry->getObject('pet')->fields);
+        self::assertSame([], $this->registry->getObject('pet')->ownFields());
 
         ($this->createField)(new CreateFieldCommand('pet', 'name', 'text', 'Name'));
         self::assertTrue($this->registry->getObject('pet')->hasField('name'));

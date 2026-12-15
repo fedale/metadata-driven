@@ -28,9 +28,9 @@ final class PathCatalogTest extends KernelTestCase
               - { key: no, type: refuse, message: no }
             YAML));
 
-        self::assertSame(['$trigger.object', '$trigger.action', '$trigger.record.id', '$trigger.record.name', '$trigger.record.owner', '$trigger.before.id', '$trigger.before.name', '$trigger.before.owner', '$trigger.changed'], $paths['trigger']);
+        self::assertSame(['$trigger.object', '$trigger.action', '$trigger.record.id', '$trigger.record.name', '$trigger.record.owner', '$trigger.record.active', '$trigger.record.listed', '$trigger.record.visible', '$trigger.before.id', '$trigger.before.name', '$trigger.before.owner', '$trigger.before.active', '$trigger.before.listed', '$trigger.before.visible', '$trigger.changed'], $paths['trigger']);
         self::assertContains('$today', $paths['context']);
-        self::assertSame(['check' => ['check.branch'], 'visit' => ['visit.id', 'visit.notes', 'visit.pet', 'visit.created'], 'ok' => ['ok.passed']], $paths['steps']);
+        self::assertSame(['check' => ['check.branch'], 'visit' => ['visit.id', 'visit.notes', 'visit.pet', 'visit.active', 'visit.listed', 'visit.visible', 'visit.created'], 'ok' => ['ok.passed']], $paths['steps']);
     }
 
     public function testAManualTriggerOffersTheInputsOfItsForm(): void
@@ -41,7 +41,7 @@ final class PathCatalogTest extends KernelTestCase
             steps: [{ key: no, type: refuse, message: no }]
             YAML));
 
-        self::assertSame(['$trigger.object', '$trigger.action', '$trigger.record.id', '$trigger.record.name', '$trigger.record.owner', '$trigger.input.name'], $paths['trigger']);
+        self::assertSame(['$trigger.object', '$trigger.action', '$trigger.record.id', '$trigger.record.name', '$trigger.record.owner', '$trigger.record.active', '$trigger.record.listed', '$trigger.record.visible', '$trigger.input.name'], $paths['trigger']);
     }
 
     public function testACalledWorkflowOffersItsInputAndACallerWhatItReturns(): void
@@ -74,8 +74,8 @@ final class PathCatalogTest extends KernelTestCase
             YAML));
 
         self::assertSame([
-            'pets' => ['pets.records', 'pets.count', 'pets.total', 'pets.first.id', 'pets.first.name', 'pets.first.owner'],
-            'each' => ['each.item', 'each.item.id', 'each.item.name', 'each.item.owner', 'each.index', 'each.count'],
+            'pets' => ['pets.records', 'pets.count', 'pets.total', 'pets.first.id', 'pets.first.name', 'pets.first.owner', 'pets.first.active', 'pets.first.listed', 'pets.first.visible'],
+            'each' => ['each.item', 'each.item.id', 'each.item.name', 'each.item.owner', 'each.item.active', 'each.item.listed', 'each.item.visible', 'each.index', 'each.count'],
         ], $paths['steps']);
     }
 
@@ -88,7 +88,7 @@ final class PathCatalogTest extends KernelTestCase
             YAML));
 
         self::assertSame(['$trigger.object', '$trigger.action', '$trigger.records'], $paths['trigger']);
-        self::assertSame(['each.item', 'each.item.id', 'each.item.name', 'each.item.owner', 'each.index', 'each.count'], $paths['steps']['each']);
+        self::assertSame(['each.item', 'each.item.id', 'each.item.name', 'each.item.owner', 'each.item.active', 'each.item.listed', 'each.item.visible', 'each.index', 'each.count'], $paths['steps']['each']);
     }
 
     public function testWithoutADefinitionTheRootsOnly(): void

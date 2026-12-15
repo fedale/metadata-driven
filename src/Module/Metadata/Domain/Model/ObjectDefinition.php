@@ -7,6 +7,8 @@ namespace App\Module\Metadata\Domain\Model;
 use App\Module\Metadata\Contract\Dto\FieldRestriction;
 use App\Module\Metadata\Contract\Dto\KeyType;
 use App\Module\Metadata\Contract\Dto\RelationSettings;
+use App\Module\Metadata\Contract\Dto\SystemColumn;
+use App\Module\Metadata\Contract\Dto\SystemField;
 use App\Module\Metadata\Contract\Dto\ViewDefinitionDto;
 use App\Module\Metadata\Contract\Dto\ViewKind;
 use App\Module\Metadata\Domain\Exception\InvalidMetadataDefinition;
@@ -21,11 +23,12 @@ use Symfony\Component\Uid\Uuid;
  * Its name, and the names of its fields, can change: the table and the columns are renamed
  * with them. An archived object (or field) is out of the application while its table (or
  * column) and its records stay; its name stays taken until it is purged.
+ *
+ * Every object is made with the system fields (SystemField): they come after its own fields,
+ * whatever their positions.
  */
 class ObjectDefinition
 {
-    /** Columns every record table gets: field names may not shadow them. */
-    public const array SYSTEM_COLUMNS = ['id', 'created_at', 'updated_at', 'created_by', 'deleted_at', 'sort'];
     public const string TABLE_PREFIX = 'c_';
 
     private string $name;
@@ -63,6 +66,9 @@ class ObjectDefinition
         $this->views = new ArrayCollection();
         $this->createdAt = new \DateTimeImmutable();
         $this->updatedAt = $this->createdAt;
+        foreach (SystemField::cases() as $systemField) {
+            $this->fields->add(new FieldDefinition(Uuid::v7(), $this, $systemField->value, SystemField::TYPE, $systemField->label(), false, false, SystemField::settings(), $this->fields->count(), true));
+        }
     }
 
     public function relabel(string $labelSingular, string $labelPlural): void
@@ -122,6 +128,26 @@ class ObjectDefinition
     }
 
     /**
+     * A field of a system field's name and type, created where the system field already is:
+     * it takes the system field over, giving it its label and settings. A system field is
+     * neither required nor unique.
+     *
+     * @param array<string, mixed> $settings already validated by the field type
+     */
+    public function takeOverSystemField(SystemField $systemField, string $label, bool $isRequired, bool $isUnique, array $settings): FieldDefinition
+    {
+        if ($isRequired || $isUnique) {
+            throw InvalidMetadataDefinition::systemFieldTakeOver($systemField->value);
+        }
+        $field = $this->getField($systemField->value);
+        $field->relabel($label);
+        $field->changeSettings($settings);
+        $this->updatedAt = new \DateTimeImmutable();
+
+        return $field;
+    }
+
+    /**
      * Renames a field and what the object says about it: its label field, its searched fields,
      * the conditions it decides and the relations depending on it. The views, and what other
      * objects say about the field, are the caller's.
@@ -129,6 +155,9 @@ class ObjectDefinition
     public function renameField(string $fieldName, string $newName): FieldDefinition
     {
         $field = $this->getField($fieldName);
+        if ($field->isSystem()) {
+            throw InvalidMetadataDefinition::systemFieldRename($fieldName);
+        }
         $this->assertFieldNameFree($newName);
         $field->rename($newName);
 
@@ -210,6 +239,9 @@ class ObjectDefinition
     public function archiveField(string $fieldName): FieldDefinition
     {
         $field = $this->getField($fieldName);
+        if ($field->isSystem()) {
+            throw InvalidMetadataDefinition::systemFieldArchive($fieldName);
+        }
         $field->markArchived(true);
         if ($this->labelField === $fieldName) {
             $this->labelField = null;
@@ -530,7 +562,7 @@ class ObjectDefinition
     }
 
     /**
-     * @return list<FieldDefinition> the active fields, ordered by position
+     * @return list<FieldDefinition> the active fields, ordered by position, the system fields last
      */
     public function getFields(): array
     {
@@ -572,20 +604,23 @@ class ObjectDefinition
     private function sortedFields(bool $archived): array
     {
         $fields = array_values(array_filter($this->fields->getValues(), static fn (FieldDefinition $field): bool => $field->isArchived() === $archived));
-        usort($fields, static fn (FieldDefinition $a, FieldDefinition $b): int => $a->getPosition() <=> $b->getPosition());
+        usort($fields, static fn (FieldDefinition $a, FieldDefinition $b): int => [$a->isSystem(), $a->getPosition()] <=> [$b->isSystem(), $b->getPosition()]);
 
         return $fields;
     }
 
     /**
-     * A new name must be valid, no system column, and free: an archived field keeps its name
+     * A new name must be valid, no system column nor system field, and free: an archived field keeps its name
      * (and its column) until it is purged.
      */
     private function assertFieldNameFree(string $name): void
     {
         MachineName::assert($name);
-        if (\in_array($name, self::SYSTEM_COLUMNS, true)) {
+        if (null !== SystemColumn::tryFrom($name)) {
             throw InvalidMetadataDefinition::reservedFieldName($name);
+        }
+        if (null !== SystemField::tryFrom($name)) {
+            throw InvalidMetadataDefinition::reservedSystemFieldName($name, SystemField::TYPE);
         }
         foreach ($this->fields as $field) {
             if ($field->getName() === $name) {

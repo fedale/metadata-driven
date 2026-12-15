@@ -28,7 +28,7 @@
                         <td><a href="{{ path('admin_object_show', {object: object.name}) }}">{{ object.labelPlural }}</a></td>
                         <td><code>{{ object.name }}</code></td>
                         <td><code>data.{{ object.tableName }}</code></td>
-                        <td class="md-table__number">{{ object.fields|length }}</td>
+                        <td class="md-table__number">{{ object.ownFields|length }}</td>
                         <td class="md-table__number">{{ record_counts[object.name]|md_number }}</td>
                         <td><a href="{{ path('record_index', {object: object.name}) }}">{{ 'admin.object.show_records'|trans }}</a></td>
                     </tr>

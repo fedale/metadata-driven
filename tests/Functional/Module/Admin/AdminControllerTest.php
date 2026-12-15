@@ -40,7 +40,7 @@ final class AdminControllerTest extends WebTestCase
         $this->addField('book', 'number', ['name' => 'price', 'label' => 'Price', 'settings' => ['decimals' => '2']]);
 
         $book = $this->registry()->getObject('book');
-        self::assertSame(['title', 'genre', 'price'], array_keys($book->fields));
+        self::assertSame(['title', 'genre', 'price', 'active', 'listed', 'visible'], array_keys($book->fields));
         self::assertTrue($book->field('title')->isRequired);
         self::assertSame(200, $book->field('title')->settings['maxLength']);
         // assertEquals: JSONB does not keep the key order.
@@ -54,7 +54,7 @@ final class AdminControllerTest extends WebTestCase
         $columns = self::getContainer()->get(Connection::class)->fetchFirstColumn(
             "SELECT column_name FROM information_schema.columns WHERE table_schema = 'data' AND table_name = 'c_book' ORDER BY ordinal_position",
         );
-        self::assertSame(['id', 'created_at', 'updated_at', 'created_by', 'deleted_at', 'sort', 'title', 'genre', 'price'], $columns);
+        self::assertSame(['id', 'created_at', 'updated_at', 'created_by', 'deleted_at', 'sort', 'active', 'listed', 'visible', 'title', 'genre', 'price'], $columns);
         $this->client->request('GET', '/o/book');
         self::assertResponseIsSuccessful();
     }
@@ -381,6 +381,19 @@ final class AdminControllerTest extends WebTestCase
 
         $crawler = $this->client->request('GET', '/admin/objects/book/fields');
         self::assertResponseIsSuccessful();
+        // No field of its own yet: the system's, at the bottom, the system fields first.
+        self::assertSelectorTextContains('main', 'No fields of its own yet');
+        self::assertSame(
+            ['active', 'listed', 'visible', 'id', 'created_at', 'updated_at', 'created_by', 'deleted_at', 'sort'],
+            $crawler->filter('.md-table__system td:nth-child(2) code')->each(static fn ($code): string => $code->text()),
+        );
+        self::assertSame(3, $crawler->filter('.md-table__system a[href^="/admin/objects/book/fields/"]')->count());
+        // A system field's page changes its label and settings: no restriction, rename nor archive.
+        $this->client->request('GET', '/admin/objects/book/fields/active');
+        self::assertResponseIsSuccessful();
+        self::assertSelectorExists('form[name="field"]');
+        self::assertSelectorNotExists('form[name="rename"], .md-delete-form');
+        $crawler = $this->client->request('GET', '/admin/objects/book/fields');
         // The sidebar: each page, how many fields and views there are (none yet), this one current.
         self::assertSame(
             [['/admin/objects/book/fields', 'Fields 0', 'page'], ['/admin/objects/book/views', 'Views 0', null], ['/admin/objects/book/label-search', 'Label & Search', null], ['/admin/objects/book/other', 'Other', null]],

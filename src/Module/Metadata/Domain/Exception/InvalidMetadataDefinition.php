@@ -33,6 +33,26 @@ final class InvalidMetadataDefinition extends MetadataException
         return new self(new Message('metadata.reserved_field_name', 'Field name "%name%" is reserved for a system column.', ['name' => $name]));
     }
 
+    public static function reservedSystemFieldName(string $name, string $type): self
+    {
+        return new self(new Message('metadata.system_field.reserved_name', 'Field name "%name%" is reserved for a system field: only a %type% field takes it over.', ['name' => $name, 'type' => $type]));
+    }
+
+    public static function systemFieldRename(string $fieldName): self
+    {
+        return new self(new Message('metadata.system_field.rename', 'Field "%field%" belongs to the system: it cannot be renamed.', ['field' => $fieldName]));
+    }
+
+    public static function systemFieldArchive(string $fieldName): self
+    {
+        return new self(new Message('metadata.system_field.archive', 'Field "%field%" belongs to the system: it cannot be archived.', ['field' => $fieldName]));
+    }
+
+    public static function systemFieldTakeOver(string $fieldName): self
+    {
+        return new self(new Message('metadata.system_field.take_over', 'Field "%field%" belongs to the system: it can be neither required nor unique.', ['field' => $fieldName]));
+    }
+
     public static function duplicateField(string $objectName, string $fieldName): self
     {
         return new self(new Message('metadata.duplicate_field', 'Object "%object%" already has a field named "%field%".', ['object' => $objectName, 'field' => $fieldName]));

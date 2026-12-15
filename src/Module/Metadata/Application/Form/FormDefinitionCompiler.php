@@ -187,7 +187,8 @@ final class FormDefinitionCompiler
                     $this->errors[] = new Message('metadata.form.layout_places_root_section', '%path%: the layout places {%section%}, a section of the root: those are cards of their own, shown after the root\'s fields; remove the token.', ['path' => $path, 'section' => $section]);
                 }
                 $compiled['layout'] = [] !== $placedSections ? null : $this->layout($path, $node['layout'], [
-                    'field' => null === $fields ? array_values(array_diff(array_keys($object->fields), [$via])) : $fields,
+                    // As FormNodeDto::fieldNames(): the system fields only when named.
+                    'field' => null === $fields ? array_values(array_diff(array_keys($object->ownFields()), [$via])) : $fields,
                     'service field' => array_column($compiled['service'], 'name'),
                     'section' => null === $parent ? [] : $sectionNames,
                 ]);

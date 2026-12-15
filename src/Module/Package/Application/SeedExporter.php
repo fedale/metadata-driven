@@ -75,6 +75,13 @@ final class SeedExporter
                 }
                 $rows[] = $row;
             }
+            // A system field true in every record says nothing: the records installed get true.
+            foreach ($fields as $fieldName => $field) {
+                if ($field->isSystem && [] === array_filter($rows, static fn (array $row): bool => 'true' !== $row[$fieldName])) {
+                    unset($fields[$fieldName]);
+                    $rows = array_map(static fn (array $row): array => array_diff_key($row, [$fieldName => true]), $rows);
+                }
+            }
             $source = \sprintf('seeds/%s.csv', $name);
             $files[$source] = new StringFile(SeedRecords::toCsv(array_keys($fields), $rows));
             $documents[] = new Document(DocumentKind::Seed, \sprintf('%s.seed.%s', $prefix, $name), [
@@ -119,7 +126,7 @@ final class SeedExporter
     {
         // A formula is computed where the seeds land: nothing to export.
         $fields = array_filter($object->fields, fn (FieldDefinitionDto $field): bool => !$field->isComputed() && !$this->fieldTypes->get($field->type)->isWriteOnly());
-        uasort($fields, static fn (FieldDefinitionDto $a, FieldDefinitionDto $b): int => $a->position <=> $b->position);
+        uasort($fields, static fn (FieldDefinitionDto $a, FieldDefinitionDto $b): int => [$a->isSystem, $a->position] <=> [$b->isSystem, $b->position]);
 
         return $fields;
     }

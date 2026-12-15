@@ -90,7 +90,7 @@ final class TableAdoptionTest extends KernelTestCase
         self::assertFalse($report->dryRun);
         $object = $this->registry()->getObject('project');
         self::assertSame([KeyType::Integer, 'c_project'], [$object->keyType, $object->tableName]);
-        self::assertSame(['name', 'budget', 'starts'], array_keys($object->fields));
+        self::assertSame(['name', 'budget', 'starts', 'active', 'listed', 'visible'], array_keys($object->fields));
         self::assertTrue($object->field('name')->isRequired);
         self::assertTrue($object->field('name')->isUnique);
         self::assertNull($this->tables()->find('project'));

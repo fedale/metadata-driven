@@ -98,8 +98,8 @@ final class FieldRestrictionWorkflowsTest extends KernelTestCase
         $this->signIn('clerk@example.com');
         $run = $this->runManually($workflow);
         self::assertSame(RunLog::COMPLETED, $run->status, (string) RunErrors::english($run->error));
-        self::assertSame(['id', 'name', 'bonus', 'note', 'stage'], array_keys($this->triggerRecord($run)));
-        self::assertSame(['id', 'name', 'bonus', 'note', 'stage'], array_keys($this->found($run, 'all')));
+        self::assertSame(['id', 'name', 'bonus', 'note', 'stage', 'active', 'listed', 'visible'], array_keys($this->triggerRecord($run)));
+        self::assertSame(['id', 'name', 'bonus', 'note', 'stage', 'active', 'listed', 'visible'], array_keys($this->found($run, 'all')));
 
         // A filter on it would tell the salary by elimination: the step fails, with its reason.
         $run = $this->runManually($paid);

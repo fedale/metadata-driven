@@ -546,9 +546,10 @@ final class RecordFormFactory
             return;
         }
 
-        // The target first, then the junction's other fields; the record is the row's owner.
+        // The target first, then the junction's other fields; the record is the row's owner. Not
+        // the system fields: a link takes their defaults, a row stays one line.
         $target = (string) $settings->throughTarget;
-        $fields = [$target, ...array_values(array_diff(array_keys($junction->fields), [$target, (string) $settings->throughSource]))];
+        $fields = [$target, ...array_values(array_diff(array_keys($junction->ownFields()), [$target, (string) $settings->throughSource]))];
         // The repeatable rows of gridview's collection control, one JunctionRowType each.
         // "min" and "max" only guide its buttons: the record manager checks both.
         $label = \is_string($options['label'] ?? null) ? $options['label'] : $field->label;

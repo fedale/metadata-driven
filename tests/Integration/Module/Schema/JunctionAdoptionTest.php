@@ -107,7 +107,7 @@ final class JunctionAdoptionTest extends KernelTestCase
         $registry = self::getContainer()->get(MetadataRegistryInterface::class);
         $member = $registry->getObject('task_member');
         self::assertSame(KeyType::Integer, $member->keyType);
-        self::assertSame(['task', 'person', 'role'], array_keys($member->fields));
+        self::assertSame(['task', 'person', 'role', 'active', 'listed', 'visible'], array_keys($member->fields));
         self::assertSame([['task', 'person']], $member->uniqueTogether);
         $persons = $registry->getObject('task')->field('persons')->manyToMany();
         self::assertNotNull($persons);
@@ -148,7 +148,7 @@ final class JunctionAdoptionTest extends KernelTestCase
         $assignment = $registry->getObject('assignment');
         // Its own key kept: no key added.
         self::assertSame(KeyType::Integer, $assignment->keyType);
-        self::assertSame(['task_id', 'person_id', 'hours'], array_keys($assignment->fields));
+        self::assertSame(['task_id', 'person_id', 'hours', 'active', 'listed', 'visible'], array_keys($assignment->fields));
         self::assertSame([['task_id', 'person_id']], $assignment->uniqueTogether);
         $persons = $registry->getObject('task')->field('persons')->manyToMany();
         self::assertNotNull($persons);

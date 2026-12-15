@@ -54,14 +54,14 @@ final readonly class FormNodeDto
 
     /**
      * The fields shown: the configured ones, or every field of the object but "via" (set by
-     * the form itself).
+     * the form itself) and the system fields (they take their defaults unless named).
      *
      * @return list<string>
      */
     public function fieldNames(ObjectDefinitionDto $object): array
     {
         return $this->fields ?? array_values(array_filter(
-            array_keys($object->fields),
+            array_keys($object->ownFields()),
             fn (string $name): bool => $name !== $this->via,
         ));
     }

@@ -19,6 +19,7 @@ use App\Module\Metadata\Contract\Dto\FieldDefinitionDto;
 use App\Module\Metadata\Contract\Dto\FieldRestriction;
 use App\Module\Metadata\Contract\Dto\KeyType;
 use App\Module\Metadata\Contract\Dto\ObjectDefinitionDto;
+use App\Module\Metadata\Contract\Dto\SystemColumn;
 use App\Module\Metadata\Contract\Dto\ViewDefinitionDto;
 use App\Module\Metadata\Contract\Dto\ViewKind;
 use App\Module\Metadata\Contract\Exception\InvalidFieldSettings;
@@ -170,6 +171,8 @@ final class AdminController extends AbstractController
 
         return $this->objectPage($definition, 'fields', [
             'types' => $this->fieldTypes->all(),
+            // Listed after the system fields, at the bottom: the table has them, no field does.
+            'system_columns' => SystemColumn::names(),
             'incoming' => [...$this->metadata->incomingRelations($definition->name), ...$this->metadata->incomingManyToMany($definition->name)],
             'archived_fields' => array_map(
                 fn (FieldDefinitionDto $field): array => ['field' => $field, 'restore_form' => $this->lifecycle->button('restore', $this->generateUrl('admin_field_restore', ['object' => $definition->name, 'field' => $field->name]))->createView()],

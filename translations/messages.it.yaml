@@ -723,6 +723,7 @@ admin:
         required: obbligatorio
         optional: facoltativo
         unique: univoco
+        system: di sistema
     name_help: 'Lettere minuscole, cifre e trattini bassi singoli, a partire da una lettera.'
     form_expired: 'Il modulo è scaduto: riprova.'
     rewritten: 'Riscritte per usare il nuovo nome: %definitions% (una definizione YAML riscritta perde i commenti).'
@@ -738,7 +739,7 @@ admin:
         field_type: Campo
         left_out: '(lasciala fuori)'
         label: Etichetta
-        what_changes: "Adottarla rinomina la tabella c_<nome> e le colonne come i loro campi, dà alle colonne i tipi che i campi vogliono, aggiunge le colonne di sistema (created_at, updated_at, created_by, deleted_at, sort) e fa della chiave id. I record e le loro chiavi restano. Una colonna lasciata fuori resta nella tabella, sconosciuta all'applicazione."
+        what_changes: "Adottarla rinomina la tabella c_<nome> e le colonne come i loro campi, dà alle colonne i tipi che i campi vogliono, aggiunge le colonne di sistema (created_at, updated_at, created_by, deleted_at, sort) e quelle dei campi di sistema (active, listed, visible, vere dove vuote) e fa della chiave id. I record e le loro chiavi restano. Una colonna lasciata fuori resta nella tabella, sconosciuta all'applicazione."
         try: Prova
         adopt: Adotta
         tried: 'Funziona: adottarla crea l''oggetto "%name%" con queste modifiche. Non è ancora stato cambiato nulla.'
@@ -807,7 +808,34 @@ admin:
             integer: 'Intero, numerato dal database (1, 2, 3…)'
         created: 'Oggetto "%name%" creato, con la sua tabella.'
         add_field: Aggiungi un campo
-        no_fields: 'Ancora nessun campo. La tabella ha solo le colonne di sistema (id, created_at, updated_at, created_by, deleted_at).'
+        no_fields: 'Ancora nessun campo proprio: solo quelli di sistema, qui sotto.'
+        system_fields: Campi di sistema
+        system_fields_help: 'Li ha ogni oggetto. Quelli Sì / No sono campi come gli altri (form, griglie, condizioni), veri per impostazione predefinita: etichetta e impostazioni si possono cambiare; non si rinominano né si archiviano. Le colonne che seguono non sono campi: le valorizza l''applicazione.'
+        system_column:
+            id:
+                label: Chiave
+                type: 'UUID o intero, come scelto per l''oggetto'
+                help: 'Identifica il record.'
+            created_at:
+                label: Creato il
+                type: Data e ora
+                help: 'Quando il record è stato creato.'
+            updated_at:
+                label: Modificato il
+                type: Data e ora
+                help: 'Quando il record è stato modificato l''ultima volta.'
+            created_by:
+                label: Creato da
+                type: Utente
+                help: 'Chi ha creato il record.'
+            deleted_at:
+                label: Eliminato il
+                type: Data e ora
+                help: 'Valorizzato finché il record è nel cestino.'
+            sort:
+                label: Ordine
+                type: Intero
+                help: 'Ordine manuale dei record, 0 per impostazione predefinita.'
         archived_fields: Campi archiviati
         archived_fields_help: 'Fuori da moduli e griglie; colonne e valori restano. <code>metadata:purge %object% --field=&lt;nome&gt;</code> ne elimina uno per sempre.'
         add_view: Aggiungi una vista
@@ -870,6 +898,7 @@ admin:
         unique_help: Garantito da un indice univoco.
         created: 'Campo "%name%" creato, con la sua colonna.'
         saved: Campo salvato.
+        system_help: 'Un campo di sistema: lo ha ogni oggetto, e chi legge o scrive i record lo legge o lo scrive. Non si restringe, non si rinomina e non si archivia.'
         fixed_help: 'Il tipo e le regole non cambiano più una volta creata la colonna, e nemmeno le impostazioni che le danno forma; l''etichetta, le altre impostazioni, la condizione e il nome tecnico possono cambiare.'
         fixed_setting: 'Fissa: dà forma alla colonna.'
         choose_object: Scegli un oggetto

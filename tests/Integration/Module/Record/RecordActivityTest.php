@@ -89,6 +89,10 @@ final class RecordActivityTest extends KernelTestCase
             ['field' => $contact->field('pin')->id, 'name' => 'pin', 'changed' => true],
             ['field' => $contact->field('cv')->id, 'name' => 'cv', 'new' => ['id' => $ada->values['cv'], 'name' => 'ada.pdf']],
             ['field' => $contact->field('tags')->id, 'name' => 'tags', 'added' => [$vip->id], 'removed' => []],
+            // The system fields, true by default.
+            ['field' => $contact->field('active')->id, 'name' => 'active', 'new' => true],
+            ['field' => $contact->field('listed')->id, 'name' => 'listed', 'new' => true],
+            ['field' => $contact->field('visible')->id, 'name' => 'visible', 'new' => true],
         ], $line->changes);
     }
 

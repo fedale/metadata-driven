@@ -55,32 +55,40 @@
         {{ form_end(condition_form) }}
     </section>
 
-    <section class="md-admin__section">
-        <h2>{{ 'admin.field.access'|trans }}</h2>
-        <p class="gv-muted">{{ 'admin.field.access_help'|trans }}</p>
-        <dl class="md-facts">
-            <dt>{{ 'admin.field.who_reads'|trans }}</dt><dd>{{ access.readers }}{% if access.derived %}<br><span class="gv-muted">{{ access.derived }}</span>{% endif %}</dd>
-            <dt>{{ 'admin.field.who_writes'|trans }}</dt><dd>{{ access.writers }}</dd>
-        </dl>
-        {{ form_start(restriction_form, {attr: {class: 'md-form'}}) }}
-            {{ form_rest(restriction_form) }}
-            <button type="submit" class="gv-btn gv-btn-primary">{{ 'admin.field.save_restriction'|trans }}</button>
-        {{ form_end(restriction_form) }}
-    </section>
+    {# A system field is everyone's: neither restricted, renamed nor archived. #}
+    {% if field.isSystem %}
+        <p class="gv-muted">{{ 'admin.field.system_help'|trans }}</p>
+        {% do restriction_form.setRendered %}
+        {% do rename_form.setRendered %}
+        {% do archive_form.setRendered %}
+    {% else %}
+        <section class="md-admin__section">
+            <h2>{{ 'admin.field.access'|trans }}</h2>
+            <p class="gv-muted">{{ 'admin.field.access_help'|trans }}</p>
+            <dl class="md-facts">
+                <dt>{{ 'admin.field.who_reads'|trans }}</dt><dd>{{ access.readers }}{% if access.derived %}<br><span class="gv-muted">{{ access.derived }}</span>{% endif %}</dd>
+                <dt>{{ 'admin.field.who_writes'|trans }}</dt><dd>{{ access.writers }}</dd>
+            </dl>
+            {{ form_start(restriction_form, {attr: {class: 'md-form'}}) }}
+                {{ form_rest(restriction_form) }}
+                <button type="submit" class="gv-btn gv-btn-primary">{{ 'admin.field.save_restriction'|trans }}</button>
+            {{ form_end(restriction_form) }}
+        </section>
 
-    <section class="md-admin__section">
-        <h2>{{ 'admin.machine_name'|trans }}</h2>
-        {{ form_start(rename_form, {attr: {class: 'md-form', novalidate: 'novalidate'}}) }}
-            {{ form_rest(rename_form) }}
-            <button type="submit" class="gv-btn gv-btn-primary">{{ 'admin.rename'|trans }}</button>
-        {{ form_end(rename_form) }}
-    </section>
+        <section class="md-admin__section">
+            <h2>{{ 'admin.machine_name'|trans }}</h2>
+            {{ form_start(rename_form, {attr: {class: 'md-form', novalidate: 'novalidate'}}) }}
+                {{ form_rest(rename_form) }}
+                <button type="submit" class="gv-btn gv-btn-primary">{{ 'admin.rename'|trans }}</button>
+            {{ form_end(rename_form) }}
+        </section>
 
-    <section class="md-admin__section md-admin__section--danger">
-        <h2>{{ 'admin.archive'|trans }}</h2>
-        <p class="gv-muted">{{ 'admin.field.archive_help'|trans }}</p>
-        {{ form_start(archive_form, {attr: {class: 'md-delete-form', 'data-turbo-confirm': 'admin.field.archive_confirm'|trans({'%field%': field.label})}}) }}
-            <button type="submit" class="gv-btn gv-btn-danger">{{ 'admin.field.archive_button'|trans({'%field%': field.label|lower}) }}</button>
-        {{ form_end(archive_form) }}
-    </section>
+        <section class="md-admin__section md-admin__section--danger">
+            <h2>{{ 'admin.archive'|trans }}</h2>
+            <p class="gv-muted">{{ 'admin.field.archive_help'|trans }}</p>
+            {{ form_start(archive_form, {attr: {class: 'md-delete-form', 'data-turbo-confirm': 'admin.field.archive_confirm'|trans({'%field%': field.label})}}) }}
+                <button type="submit" class="gv-btn gv-btn-danger">{{ 'admin.field.archive_button'|trans({'%field%': field.label|lower}) }}</button>
+            {{ form_end(archive_form) }}
+        </section>
+    {% endif %}
 {% endblock %}

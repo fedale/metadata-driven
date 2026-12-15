@@ -16,7 +16,7 @@
 {% block sidebar %}
     <nav class="md-side-nav" aria-label="{{ 'admin.object.sections'|trans }}">
         {% for page, entry in {
-            fields: {route: 'admin_object_show', count: object.fields|length, icon: '<path d="M8 6h13M8 12h13M8 18h13M3 6h.01M3 12h.01M3 18h.01"/>'},
+            fields: {route: 'admin_object_show', count: object.ownFields|length, icon: '<path d="M8 6h13M8 12h13M8 18h13M3 6h.01M3 12h.01M3 18h.01"/>'},
             views: {route: 'admin_object_views', count: object.views|length, icon: '<rect x="3" y="4" width="18" height="16" rx="2"/><path d="M3 10h18M9 10v10"/>'},
             label_search: {route: 'admin_object_label_search', count: null, icon: '<circle cx="11" cy="11" r="7"/><path d="M20 20l-3.5-3.5"/>'},
             other: {route: 'admin_object_other', count: null, icon: '<circle cx="12" cy="12" r="3"/><path d="M12 2v3M12 19v3M4.2 4.2l2.1 2.1M17.7 17.7l2.1 2.1M2 12h3M19 12h3M4.2 19.8l2.1-2.1M17.7 6.3l2.1-2.1"/>'},
