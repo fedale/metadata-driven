@@ -11,18 +11,29 @@ use App\Module\Metadata\Contract\Dto\GridColumnDto;
 use App\Module\Metadata\Contract\Dto\GridViewDto;
 use App\Module\Metadata\Contract\Dto\ObjectDefinitionDto;
 use App\Module\Metadata\Contract\Dto\ServiceFieldDto;
+use App\Module\Metadata\Contract\Dto\SystemField;
 use App\Module\Metadata\Contract\Dto\TranslationKey;
 use App\Module\Metadata\Contract\Dto\ViewDefinitionDto;
 use App\Module\Metadata\Contract\Dto\ViewKind;
+use Symfony\Contracts\Translation\TranslatorInterface;
 
 /**
  * Copies of the definitions with every text in one language: the labels, the options, the
  * titles, and the {t:name} tokens of the layouts and of the grid headings replaced.
  *
  * Only the texts change: names, types, settings and structure stay as they are.
+ *
+ * A system field still holding its own label (SystemField::label()) is in every workspace: the
+ * application gives its label in each language (system_field.* in messages), behind
+ * any translation the workspace made.
  */
 final class MetadataTranslator
 {
+    public function __construct(
+        private readonly TranslatorInterface $translator,
+    ) {
+    }
+
     public function object(ObjectDefinitionDto $object, TranslationLookup $lookup): ObjectDefinitionDto
     {
         $fields = [];
@@ -93,7 +104,7 @@ final class MetadataTranslator
             $field->name,
             $field->columnName,
             $field->type,
-            $lookup->translate(TranslationKey::field($object, $field->name), $field->label),
+            $lookup->translate(TranslationKey::field($object, $field->name), $this->systemLabel($field, $lookup) ?? $field->label),
             $field->isRequired,
             $field->isUnique,
             $settings,
@@ -103,6 +114,20 @@ final class MetadataTranslator
             $field->restriction,
             $field->readGuards,
         );
+    }
+
+    /**
+     * The application's label of a system field in the lookup's language; null for any other
+     * field, or one relabeled (its label is the workspace's).
+     */
+    private function systemLabel(FieldDefinitionDto $field, TranslationLookup $lookup): ?string
+    {
+        $systemField = $field->isSystem ? SystemField::tryFrom($field->name) : null;
+        if (null === $systemField || $field->label !== $systemField->label()) {
+            return null;
+        }
+
+        return $this->translator->trans('system_field.'.$systemField->value, [], null, $lookup->locale);
     }
 
     private function grid(GridViewDto $grid, TranslationLookup $lookup): GridViewDto

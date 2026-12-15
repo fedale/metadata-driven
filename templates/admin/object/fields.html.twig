@@ -1,8 +1,10 @@
 {% extends 'admin/object/_layout.html.twig' %}
 
 {% macro field_row(object, name, field, types) %}
+    {# A system field still holding its own label shows it in the user's language. #}
+    {% set system_label = field.isSystem ? ('system_field.' ~ name)|trans : null %}
     <tr>
-        <td>{{ field.label }}</td>
+        <td>{{ system_label and field.label == ('system_field.' ~ name)|trans({}, 'messages', 'en') ? system_label : field.label }}</td>
         <td><code>{{ field.columnName }}</code></td>
         <td>{{ types[field.type] is defined ? field_type_label(types[field.type]) : field.type }}</td>
         <td>

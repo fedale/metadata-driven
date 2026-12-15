@@ -1491,3 +1491,8 @@ setting:
     save: Salva
     saved: 'Impostazione salvata.'
     deleted: 'Impostazione eliminata.'
+# The labels of the system fields (SystemField), for every workspace: one relabeled keeps its own.
+system_field:
+    active: Attivo
+    listed: Elencato
+    visible: Visibile

@@ -161,7 +161,7 @@ final class LocalizedMetadataRegistry implements MetadataRegistryInterface, Loca
     {
         if (null === $this->lookup) {
             $defaults = $this->catalog->textsOf($this->defaultLocale);
-            $this->lookup = new TranslationLookup($this->locale === $this->defaultLocale ? $defaults : $this->catalog->textsOf($this->locale), $defaults);
+            $this->lookup = new TranslationLookup($this->locale === $this->defaultLocale ? $defaults : $this->catalog->textsOf($this->locale), $defaults, $this->locale);
         }
 
         return $this->lookup;
