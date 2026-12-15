@@ -68,7 +68,7 @@ final class FieldRestrictionScreensTest extends WebTestCase
         // and sorts on it: it opens without them.
         $this->client->request('GET', '/o/employee');
         self::assertResponseIsSuccessful();
-        self::assertSame(['name', 'bonus'], $this->columns());
+        self::assertSame(['name', 'bonus', 'active', 'listed', 'visible'], $this->columns());
         self::assertStringNotContainsString('3123', (string) $this->client->getResponse()->getContent());
         // Asked for in the address, a sort or a filter on it is ignored, not a failure.
         $this->client->request('GET', '/o/employee', ['sort' => '-salary', 'fedaleForm' => ['salary' => '3123']]);
@@ -91,7 +91,7 @@ final class FieldRestrictionScreensTest extends WebTestCase
 
         $this->client->request('GET', '/o/employee');
         self::assertResponseIsSuccessful();
-        self::assertSame(['name', 'salary', 'tag', 'bonus'], $this->columns());
+        self::assertSame(['name', 'salary', 'tag', 'bonus', 'active', 'listed', 'visible'], $this->columns());
     }
 
     public function testTheFormHidesWhatTheUserMayNotReadAndDisablesWhatTheyMayNotWrite(): void
