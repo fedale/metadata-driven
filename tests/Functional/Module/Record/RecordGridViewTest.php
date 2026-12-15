@@ -57,10 +57,11 @@ final class RecordGridViewTest extends WebTestCase
         $crawler = $this->client->request('GET', '/o/pet');
         self::assertResponseIsSuccessful();
 
-        // The columns of the view, in order; the hidden one is there, off until turned on.
+        // The columns of the view, in order, then the system fields; the hidden ones are there,
+        // off until turned on.
         $header = $crawler->filter('table[data-gv="record_pet"] thead.gv-thead-columns th[data-col-key]');
         self::assertSame(
-            ['tag', 'species', 'born_on', 'owner_email', 'weight', 'age', 'column_6'],
+            ['tag', 'species', 'born_on', 'owner_email', 'weight', 'age', 'active', 'listed', 'visible', 'column_9'],
             $header->each(static fn ($th): ?string => $th->attr('data-col-key')),
         );
         self::assertSame('display:none', $header->eq(4)->attr('style'));
@@ -75,6 +76,28 @@ final class RecordGridViewTest extends WebTestCase
         self::assertSame('17/05/2020', $this->cells('born_on')[0]);
         self::assertSame('owner…', $this->cells('owner_email')[0]);
         self::assertSame('owner@example.com', $crawler->filter('#gv-tbody-record_pet td[data-col-key="owner_email"] span')->attr('title'));
+    }
+
+    public function testTheSystemFieldsAreHiddenColumnsUnlessAViewShowsThem(): void
+    {
+        $metadata = self::getContainer()->get(MetadataManagerInterface::class);
+        $metadata->createObject('note', 'Note', 'Notes');
+        $metadata->createField('note', 'title', 'text', 'Title');
+        self::getContainer()->get(RecordManagerInterface::class)->create(new RecordInput('note', ['title' => 'Groceries']));
+
+        // Without a view: every field, the system ones there but off until the "Columns" menu
+        // turns them on (then the actions column).
+        $crawler = $this->client->request('GET', '/o/note');
+        $header = $crawler->filter('table[data-gv="record_note"] thead.gv-thead-columns th[data-col-key]');
+        self::assertSame(['title', 'active', 'listed', 'visible', 'column_4'], $header->each(static fn ($th): ?string => $th->attr('data-col-key')));
+        self::assertSame([null, 'display:none', 'display:none', 'display:none'], \array_slice($header->each(static fn ($th): ?string => $th->attr('style')), 0, 4));
+
+        // A grid view shows what it lists; the system fields it leaves out follow, hidden.
+        $metadata->saveView('note', ViewKind::Grid, 'main', 'columns: [title, active]');
+        $crawler = $this->client->request('GET', '/o/note');
+        $header = $crawler->filter('table[data-gv="record_note"] thead.gv-thead-columns th[data-col-key]');
+        self::assertSame(['title', 'active', 'listed', 'visible', 'column_4'], $header->each(static fn ($th): ?string => $th->attr('data-col-key')));
+        self::assertSame([null, null, 'display:none', 'display:none'], \array_slice($header->each(static fn ($th): ?string => $th->attr('style')), 0, 4));
     }
 
     public function testFiltersAndSortsAVirtualColumnOnItsFields(): void

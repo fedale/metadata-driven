@@ -148,9 +148,10 @@ Tables created before `sort` existed get it from [`schema:sync`](#schemasync).
 
 Every object is also made with three **system fields**, Yes / No, true by default: `active`,
 `listed` and `visible`. Unlike the system columns they're fields: forms, grids, conditions,
-workflows and the API use them as any other, and the record form and the grid show them after
-the object's own fields. A form node or a junction row without a `fields` list leaves them out:
-the records get their defaults. Until relabeled, their labels come in the user's language (in
+workflows and the API use them as any other, and the record form shows them after the object's
+own fields. Every grid has them as hidden columns after its own, which the "Columns" menu turns
+on; a grid view listing one shows it as it says. A form node or a junction row leaves them out
+unless its `fields` list names them: the records get their defaults. Until relabeled, their labels come in the user's language (in
 Italian, "Attivo", "Elencato", "Visibile"); a translation set for the workspace comes first.
 Their label and settings can change; they can't be renamed,
 archived nor restricted. Their columns are `BOOLEAN DEFAULT true`, so a table that gets them
