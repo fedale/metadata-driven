@@ -8,6 +8,7 @@ use App\Module\Access\Application\ActingPrincipal;
 use App\Module\Access\Application\RoleHierarchy;
 use App\Module\Access\Contract\Permissions;
 use App\Module\Access\Contract\Policy\RecordPoliciesInterface;
+use App\Module\Access\Contract\Policy\RecordPolicy;
 use App\Module\Access\Contract\Policy\RecordScope;
 use App\Module\Access\Contract\Policy\RecordScopeInterface;
 use App\Module\Access\Contract\RecordAction;
@@ -91,12 +92,14 @@ final class RecordScopes implements RecordScopeInterface, ResetInterface
         $everyRow = false;
         $everyField = false;
         $granting = 0;
-        foreach ($roles as $role) {
-            if (!\in_array($permission, $this->items->getChildren($role), true)) {
+        $conditions = [];
+        foreach ($roles as $held) {
+            if (!\in_array($permission, $this->items->getChildren($held), true)) {
                 continue;
             }
             ++$granting;
-            $policy = $policies[$role] ?? null;
+            $policy = $policies[$held] ?? null;
+            $conditions[] = $policy?->forAction() ?? new RecordPolicy($held, $object, $action);
             if (null === $policy?->itemRule) {
                 $everyRow = true;
             } else {
@@ -115,9 +118,9 @@ final class RecordScopes implements RecordScopeInterface, ResetInterface
         }
         $fields = $everyField ? null : array_values(array_unique($fields));
         if ($everyRow) {
-            return RecordScope::all($fields);
+            return RecordScope::all($fields, $conditions);
         }
 
-        return RecordScope::rows(1 === \count($rules) ? $rules[0] : Group::any($rules), $fields);
+        return RecordScope::rows(1 === \count($rules) ? $rules[0] : Group::any($rules), $fields, $conditions);
     }
 }

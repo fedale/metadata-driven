@@ -20,6 +20,7 @@ use App\Module\Record\Contract\Dto\RecordInput;
 use App\Module\Record\Contract\Dto\RecordLabel;
 use App\Module\Record\Contract\Dto\RecordOutput;
 use App\Module\Record\Contract\Dto\ReferencingGroup;
+use App\Module\Record\Contract\Event\RecordWriteAction;
 use App\Module\Record\Contract\Exception\RecordDeleteRestricted;
 use App\Module\Record\Contract\Exception\RecordNotFound;
 use App\Module\Record\Contract\Exception\RecordValidationFailed;
@@ -215,7 +216,9 @@ final class RecordController extends AbstractController
         // Reading opens the page; saving needs the update permission.
         $definition = $this->objectFor($object, $request->isMethod('POST') ? RecordAction::Update : RecordAction::Read);
         $record = $this->recordOr404($definition, $id);
-        $canUpdate = $this->access->canRecords($definition->name, RecordAction::Update);
+        // The permission, and the record within the rows the user's roles may edit (their record
+        // policies): else the page is read only, its Delete button gone likewise.
+        $canUpdate = $this->access->canRecords($definition->name, RecordAction::Update) && $this->records->permits(RecordWriteAction::Update, $definition->name, $id);
         $form = $this->forms->create($definition, $record, readOnly: !$canUpdate)->handleRequest($request);
 
         if ($form->isSubmitted() && $form->isValid()) {
@@ -241,7 +244,7 @@ final class RecordController extends AbstractController
                 fn (ReferencingGroup $group): bool => $this->access->canRecords($group->objectName, RecordAction::Read),
             )),
             'can_update' => $canUpdate,
-            'can_delete' => $this->access->canRecords($definition->name, RecordAction::Delete),
+            'can_delete' => $this->access->canRecords($definition->name, RecordAction::Delete) && $this->records->permits(RecordWriteAction::Delete, $definition->name, $id),
             'actions' => array_merge(...array_map(static fn (RecordActionsInterface $actions): array => $actions->actionsFor($definition->name, $id), [...$this->actions])),
             'transitions' => $this->transitions->available($definition->name, $record),
         ]);

@@ -558,7 +558,10 @@ Things that are not obvious from a single file, and that are easy to break.
   edited: `record_policy`, `$CURRENT_USER` variables, the grid's custom cells opened by a left
   click, the conditions page; not enforced) merged into `main` on 2026-12-15. Phase 4 (read
   enforcement: `RecordScopeInterface`, `FieldAccess::scope()`, `RecordScopeSql`, every read path,
-  field lists on read; no migration) on branch `record_scope`, waiting for review.
+  field lists on read; no migration) merged into `main` on 2026-12-15. Phase 5 (write
+  enforcement: rows, fields, validation and presets of Create, Edit and Delete in
+  `RecordManager` through `RecordWritePolicies`; no migration) on branch `record_write_scope`,
+  waiting for review.
 - **A registry of the sessions** (asked 2026-11-28): every account lists its sessions on its
   account page and signs out the ones it chooses; the storage PostgreSQL or Redis, persistent
   remember-me tokens, the IP truncated; one session per account rebuilt on it. Proposed in

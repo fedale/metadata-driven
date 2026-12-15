@@ -113,7 +113,7 @@ final class FormDefinitionFormFactory
         $values = array_filter(
             $values,
             fn (string $name): bool => !$object->hasField($name)
-                || ($this->fieldAccess->canWrite($object, $object->field($name)) && (null === $object->field($name)->manyToMany()?->through || $this->forms->editsRows($object->field($name)))),
+                || ($this->fieldAccess->canWrite($object, $object->field($name), null === $id || '' === $id) && (null === $object->field($name)->manyToMany()?->through || $this->forms->editsRows($object->field($name)))),
             \ARRAY_FILTER_USE_KEY,
         );
         /** @var array<string, mixed> $service keyed by service field name */

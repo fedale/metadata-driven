@@ -276,7 +276,7 @@ final class FormRecordManager implements FormRecordManagerInterface
         $type = $this->fieldTypes->get($definition->type);
         // A field the user may not write has no input to give: the record keeps its value, or
         // a new one takes its default.
-        if ((!$isNew && $type->isWriteOnly()) || !$definition->appliesTo($values) || !$this->fieldAccess->canWrite($object, $definition)) {
+        if ((!$isNew && $type->isWriteOnly()) || !$definition->appliesTo($values) || !$this->fieldAccess->canWrite($object, $definition, $isNew)) {
             return null;
         }
         if (false === $value) {
