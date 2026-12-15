@@ -617,7 +617,7 @@ admin:
         new: Nuovo ruolo
         new_intro: 'A un ruolo puoi dare solo permessi che hai tu.'
         name: Nome
-        name_help: 'ROLE_ e lettere maiuscole, cifre o trattini bassi: ROLE_PET_READER.'
+        name_help: 'Lettere maiuscole, cifre o trattini bassi, dopo il ROLE_ con cui inizia ogni ruolo: PET_READER.'
         description: Descrizione
         created: 'Ruolo %name% creato.'
         saved: 'Ruolo %name% salvato.'

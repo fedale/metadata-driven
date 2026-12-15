@@ -14,6 +14,8 @@ use Symfony\Component\Form\Extension\Core\Type\ChoiceType;
 use Symfony\Component\Form\Extension\Core\Type\FormType;
 use Symfony\Component\Form\Extension\Core\Type\TextType;
 use Symfony\Component\Form\FormError;
+use Symfony\Component\Form\FormEvent;
+use Symfony\Component\Form\FormEvents;
 use Symfony\Component\Form\FormFactoryInterface;
 use Symfony\Component\Form\FormInterface;
 use Symfony\Component\HttpFoundation\Request;
@@ -110,13 +112,23 @@ final class AdminRoleController extends AbstractController
     {
         $this->denyUnlessAllowed();
         $new = $this->forms->createNamedBuilder('new_role', FormType::class)
-            ->add('name', TextType::class, ['label' => 'admin.roles.name', 'help' => 'admin.roles.name_help'])
+            // The name without its ROLE_, which the page shows fixed before the input.
+            ->add('name', TextType::class, ['label' => 'admin.roles.name', 'help' => 'admin.roles.name_help', 'attr' => ['maxlength' => 59, 'autocapitalize' => 'characters', 'spellcheck' => 'false']])
             ->add('description', TextType::class, ['label' => 'admin.roles.description', 'required' => false])
             ->add('permissions', ChoiceType::class, $this->permissionChoices())
+            ->addEventListener(FormEvents::PRE_SUBMIT, static function (FormEvent $event): void {
+                // In capitals, and without a ROLE_ typed or pasted anyway: the form shows it back
+                // so, a name to correct included.
+                $data = $event->getData();
+                if (\is_array($data) && \is_string($data['name'] ?? null)) {
+                    $data['name'] = preg_replace('/^ROLE_/', '', strtoupper(trim($data['name'])));
+                    $event->setData($data);
+                }
+            })
             ->getForm()
             ->handleRequest($request);
         if ($new->isSubmitted() && $new->isValid()) {
-            $name = self::text($new, 'name');
+            $name = 'ROLE_'.self::text($new, 'name');
             try {
                 $this->roles->createRole($name, self::text($new, 'description') ?: null, self::list($new, 'permissions'));
                 $this->addFlash('success', $this->translator->trans('admin.roles.created', ['%name%' => $name]));

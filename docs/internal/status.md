@@ -463,6 +463,10 @@ Things that are not obvious from a single file, and that are easy to break.
   what a junction's rows need and what the package format names: an export leaves share out
   (the format has no share action; adding one is a format change). Next, from the user: the orange icon of the screenshot (a partial / conditional
   permission), to be explained.
+- **A role's name after a fixed ROLE_** (asked 2026-12-15): Add role shows `ROLE_` fixed before
+  the name's input (`md-prefixed`); the name is upper-cased, and a `ROLE_` typed or pasted anyway
+  dropped, before the form reads it (a name to correct comes back so), then saved with the
+  prefix. `WorkspaceRoles` checks the full name as before. Merged into `main` on 2026-12-15.
 - **Members, a page each** (asked 2026-12-13; merged 2026-12-13):
   the sidebar's Members opens to Members (`/admin/members`), Invitations
   (`/admin/members/invitations`) and Invite (`/admin/members/invite`, posting to
@@ -550,7 +554,7 @@ Things that are not obvious from a single file, and that are easy to break.
   with the recommended options (a group is a role). Phase 1 (the `Rule` module: model, JSON,
   validation, variables, PHP evaluator and PostgreSQL compiler agreeing, descriptions) merged
   into `main` on 2026-12-15. Phase 2 (the rule editor: `RuleType`, `rule_builder_controller.js`,
-  `POST /rule/describe`) on branch `rule_editor`.
+  `POST /rule/describe`) merged into `main` on 2026-12-15.
 - **A registry of the sessions** (asked 2026-11-28): every account lists its sessions on its
   account page and signs out the ones it chooses; the storage PostgreSQL or Redis, persistent
   remember-me tokens, the IP truncated; one session per account rebuilt on it. Proposed in
