@@ -104,13 +104,17 @@ final class RecordGridFactory
         ];
         if (null === $grid) {
             $columns = [];
-            // The object's own fields: a grid view names the system fields to show them.
-            foreach ($object->ownFields() as $field) {
+            // Every field, the system ones last: those start hidden, the "Columns" menu turns
+            // them on.
+            foreach ($object->fields as $field) {
                 $type = $this->fieldTypes->get($field->type);
                 if ($type->isWriteOnly() || isset($hidden[$field->name])) {
                     continue;
                 }
                 $column = $this->column($object, $field, $type->widget($field->settings))->label($field->label);
+                if ($field->isSystem) {
+                    $column->visible(false);
+                }
                 // A file column holds an id, a many-to-many one a set of records: there is no
                 // order to sort them by (the bundle's columns are sortable unless told otherwise).
                 $columns[] = $column->sortable($type->isSortable());
@@ -123,6 +127,22 @@ final class RecordGridFactory
                 array_filter($grid->columns, static fn (GridColumnDto $column): bool => $column->isVirtual()),
             ), 1, 0);
             $dataProvider['sort'] = ['map' => $this->sortMap($grid), 'default' => $grid->sort];
+            // The system fields the view does not list come after its columns, hidden: the
+            // "Columns" menu turns them on.
+            $listed = [];
+            foreach ($grid->columns as $column) {
+                $listed[$column->key] = true;
+                if (null !== $column->field) {
+                    $listed[$column->field] = true;
+                }
+            }
+            foreach ($object->fields as $field) {
+                if (!$field->isSystem || isset($listed[$field->name]) || isset($hidden[$field->name])) {
+                    continue;
+                }
+                $columns[] = $this->column($object, $field, $this->fieldTypes->get($field->type)->widget($field->settings))->label($field->label)->visible(false);
+                $dataProvider['sort']['map'][$field->name] = $field->name;
+            }
         }
         $columns[] = $this->actions($object);
         if ([] !== $selectionActions) {
