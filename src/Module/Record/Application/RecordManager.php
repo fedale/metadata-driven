@@ -658,14 +658,23 @@ final class RecordManager implements RecordManagerInterface, RecordFinderInterfa
         return $changed;
     }
 
+    /**
+     * Strict, as what isn't the same is written: a text compares as text ("1.0" is no "1"), a
+     * list item by item. Only a number read back as another kind of number (a decimal column's
+     * text against a float given) compares as a number, and moments by their instant. Anything
+     * else counts as a change: checked, never let through.
+     */
     private static function same(mixed $a, mixed $b): bool
     {
-        return match (true) {
-            $a instanceof \DateTimeInterface && $b instanceof \DateTimeInterface => $a == $b,
-            is_numeric($a) && is_numeric($b) => (float) $a === (float) $b,
-            \is_array($a) && \is_array($b) => $a == $b,
-            default => $a === $b,
-        };
+        if ($a instanceof \DateTimeInterface && $b instanceof \DateTimeInterface) {
+            return $a == $b;
+        }
+        $number = static fn (mixed $value): bool => \is_int($value) || \is_float($value);
+        if (($number($a) || $number($b)) && is_numeric($a) && is_numeric($b)) {
+            return (float) $a === (float) $b;
+        }
+
+        return $a === $b;
     }
 
     private function readScope(ObjectDefinitionDto $object): RecordScope
