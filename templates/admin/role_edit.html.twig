@@ -7,7 +7,7 @@
     {% if roles is not empty %}<p class="gv-muted">{{ 'admin.roles.contains'|trans({'%roles%': roles|join(', ')}) }}</p>{% endif %}
     {{ form_start(form, {attr: {class: 'md-form md-form--wide', novalidate: 'novalidate'}}) }}
         {{ form_errors(form) }}
-        {{ include('admin/_role_permissions.html.twig', {field: form.permissions, matrix: matrix}) }}
+        {{ include('admin/_role_permissions.html.twig', {field: form.permissions, plain: form.plain, matrix: matrix}) }}
         {{ form_rest(form) }}
         <button type="submit" class="gv-btn gv-btn-primary">{{ 'admin.save'|trans }}</button>
     {{ form_end(form) }}

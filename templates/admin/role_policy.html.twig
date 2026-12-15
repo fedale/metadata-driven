@@ -1,0 +1,70 @@
+{% extends 'admin/_layout.html.twig' %}
+
+{#
+    The custom cell of a role's permission grid (AdminRolePolicyController): the conditions the
+    role puts on one action on one object's records, each part where the action has it.
+#}
+
+{% block title %}{{ title }} · {{ role }} · {{ 'admin.title'|trans }}{% endblock %}
+
+{% block body %}
+    <div class="md-page__header">
+        <h1><a href="{{ path('admin_role_edit', {role: role}) }}"><code>{{ role }}</code></a> <span class="gv-muted">· {{ title }}</span></h1>
+    </div>
+    <p class="gv-muted">{{ 'admin.roles.policy.intro'|trans }}</p>
+
+    <div class="md-callout" role="note">
+        <svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="10"/><path d="M12 16v-4M12 8h.01"/></svg>
+        <p>{{ 'admin.roles.policy.not_enforced'|trans }}</p>
+    </div>
+
+    {{ form_start(form, {attr: {class: 'md-form md-form--wide md-policy', novalidate: 'novalidate'}}) }}
+        {{ form_errors(form) }}
+        {% if form.item_rule is defined %}
+            <section class="md-policy__part" aria-labelledby="policy-rows">
+                <h2 id="policy-rows">{{ 'admin.roles.policy.item_rule'|trans }}</h2>
+                {{ form_row(form.item_rule, {label: false}) }}
+            </section>
+        {% endif %}
+        {% if form.fields is defined %}
+            <section class="md-policy__part" aria-labelledby="policy-fields">
+                <h2 id="policy-fields">{{ 'admin.roles.policy.fields_label'|trans }}</h2>
+                {{ form_row(form.fields, {label: false}) }}
+            </section>
+        {% endif %}
+        {% if form.validation is defined %}
+            <section class="md-policy__part" aria-labelledby="policy-validation">
+                <h2 id="policy-validation">{{ 'admin.roles.policy.validation_label'|trans }}</h2>
+                {{ form_row(form.validation, {label: false}) }}
+            </section>
+        {% endif %}
+        {% if form.presets is defined %}
+            <section class="md-policy__part" aria-labelledby="policy-presets">
+                <h2 id="policy-presets">{{ 'admin.roles.policy.presets_label'|trans }}</h2>
+                {{ form_help(form.presets) }}
+                <div class="md-policy__presets">
+                    {% for preset in form.presets %}{{ form_row(preset) }}{% endfor %}
+                </div>
+                {% do form.presets.setRendered %}
+                {# The variables a preset may name, offered by every preset's input. #}
+                <datalist id="policy-variables">
+                    {% for variable in variables %}<option value="${{ variable }}"></option>{% endfor %}
+                </datalist>
+            </section>
+        {% endif %}
+        {{ form_rest(form) }}
+        <div class="md-policy__actions">
+            <button type="submit" class="gv-btn gv-btn-primary">{{ 'admin.save'|trans }}</button>
+            <a class="gv-btn" href="{{ path('admin_role_edit', {role: role}) }}">{{ 'admin.roles.policy.cancel'|trans }}</a>
+        </div>
+    {{ form_end(form) }}
+
+    {% if custom %}
+        {# Its own form: removing the conditions saves nothing typed above. #}
+        <form method="post" action="{{ remove_url }}" class="md-policy__remove">
+            <input type="hidden" name="_token" value="{{ csrf_token('remove_policy_' ~ role ~ '_' ~ object.name ~ '_' ~ action) }}">
+            <button type="submit" class="md-perm-matrix__link">{{ 'admin.roles.policy.remove'|trans }}</button>
+            <span class="gv-muted">{{ 'admin.roles.policy.remove_help'|trans }}</span>
+        </form>
+    {% endif %}
+{% endblock %}

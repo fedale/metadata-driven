@@ -21,7 +21,7 @@ use Symfony\Component\Uid\Uuid;
  *
  * A workspace is its row of core.workspace, its row of core.metadata_state, its data schema (empty:
  * the Schema module fills it from the workspace's metadata) and its RBAC schema with
- * fedale/rbac-bundle's tables. It starts with no objects, members or permissions: workspace:create
+ * fedale/rbac-bundle's tables and the record policies. It starts with no objects, members or permissions: workspace:create
  * adds its permissions, its first admin and a package if asked.
  */
 final class WorkspaceProvisioner implements WorkspaceAdministration
@@ -52,6 +52,15 @@ final class WorkspaceProvisioner implements WorkspaceAdministration
         'ALTER TABLE %1$s.auth_item ADD CONSTRAINT FK_313DC5AADE72171 FOREIGN KEY (rule_name) REFERENCES %1$s.auth_rule (name) ON DELETE SET NULL NOT DEFERRABLE',
         'ALTER TABLE %1$s.auth_item_child ADD CONSTRAINT FK_1611424D3D8E604F FOREIGN KEY (parent) REFERENCES %1$s.auth_item (name) ON DELETE CASCADE NOT DEFERRABLE',
         'ALTER TABLE %1$s.auth_item_child ADD CONSTRAINT FK_1611424D22B35429 FOREIGN KEY (child) REFERENCES %1$s.auth_item (name) ON DELETE CASCADE NOT DEFERRABLE',
+    ];
+
+    /**
+     * The record policies of the workspace's roles (App\Module\Access\Application\Policy\RecordPolicies),
+     * next to the RBAC tables, as migration Version20261215180000 created them in every RBAC schema.
+     */
+    private const array POLICY_DDL = [
+        'CREATE TABLE %1$s.record_policy (role VARCHAR(64) NOT NULL, object VARCHAR(64) NOT NULL, action VARCHAR(16) NOT NULL, item_rule JSON DEFAULT NULL, fields JSON DEFAULT NULL, validation JSON DEFAULT NULL, presets JSON DEFAULT \'{}\' NOT NULL, updated_at TIMESTAMP(0) WITHOUT TIME ZONE NOT NULL, PRIMARY KEY (role, object, action))',
+        'CREATE INDEX idx_record_policy_object ON %1$s.record_policy (object, action)',
     ];
 
     public function __construct(
@@ -95,7 +104,7 @@ final class WorkspaceProvisioner implements WorkspaceAdministration
             $this->connection->executeStatement('INSERT INTO core.metadata_state (workspace_id) VALUES (?)', [$id]);
             $this->connection->executeStatement(\sprintf('CREATE SCHEMA %s', $dataSchema));
             $this->connection->executeStatement(\sprintf('CREATE SCHEMA %s', $rbacSchema));
-            foreach (self::RBAC_DDL as $statement) {
+            foreach ([...self::RBAC_DDL, ...self::POLICY_DDL] as $statement) {
                 $this->connection->executeStatement(\sprintf($statement, $rbacSchema));
             }
         });

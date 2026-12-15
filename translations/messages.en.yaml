@@ -649,6 +649,40 @@ admin:
         allow_all: 'Allow every action on %object%'
         deny_all: 'Deny every action on %object%'
         reset: Reset to default
+        menu_allow: Allow
+        menu_deny: Deny
+        menu_custom: Custom…
+        menu_custom_new: 'Create the role first: conditions are set on a saved role.'
+        menu_custom_held: 'You hold this action with conditions yourself: you can''t set them on a role.'
+        custom_unsaved: 'Leave this page? The changes to the grid are not saved yet.'
+        custom_drop: 'Deny it? Its conditions are dropped when you save.'
+        custom_plain: 'Allow every row and field? Its conditions are dropped when you save.'
+        custom_legend: 'Click a cell to allow, deny or set conditions (Custom…). Orange: allowed, with conditions.'
+        custom_none: 'Deny every action of this row? The conditions of its orange cells are dropped when you save.'
+        policy:
+            rows: 'Rows: %rule%'
+            fields: 'Fields: %fields%'
+            validation: 'Values written: %rule%'
+            presets: 'Preset: %fields%'
+            empty: 'Custom, with no condition yet'
+            invalid: 'To check: a condition names a field that no longer exists.'
+            no_field: none
+            intro: 'Allowed, with conditions: the rows this action reaches, its fields, and for writes what the values must match and the values it gives. A part left empty puts no condition.'
+            not_enforced: 'Conditions are saved but not applied yet: for now the role is still allowed every row and field of this action.'
+            item_rule: Rows
+            item_rule_help: 'The rows the action reaches. No condition: every row.'
+            fields_label: Fields
+            fields_help: 'The fields the action reaches. All ticked: every field, those added later included.'
+            validation_label: Field validation
+            validation_help: 'What the record must match after the write: a write that does not is refused.'
+            presets_label: Field presets
+            presets_help: 'The value a write gives a field left empty: a fixed value, or a variable such as $CURRENT_USER or $TODAY. Empty: no preset.'
+            unknown_variable: 'There is no variable %variable%.'
+            saved: 'Conditions of %role% on %permission% saved.'
+            removed: '%role% is allowed every row and field of %permission% again.'
+            remove: Remove the conditions
+            remove_help: 'The role keeps the permission, on every row and field.'
+            cancel: Cancel
         other_permissions: Other permissions
         column:
             create: Create
@@ -1548,6 +1582,9 @@ rule:
     variable:
         now: Now
         today: Today
+        current_user: Current user
+        current_user_email: "Current user's email"
+        current_user_roles: "Current user's roles"
     editor:
         all: All of these conditions
         any: Any of these conditions
