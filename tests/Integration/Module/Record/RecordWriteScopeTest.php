@@ -49,7 +49,7 @@ final class RecordWriteScopeTest extends KernelTestCase
     {
         $container = self::getContainer();
         self::createPetObject($container);
-        $this->rex = $this->records()->create(new RecordInput('pet', ['name' => 'Rex', 'species' => 'dog', 'age' => 3, 'weight' => 20]))->id;
+        $this->rex = $this->records()->create(new RecordInput('pet', ['name' => 'Rex', 'species' => 'dog', 'age' => 3, 'weight' => 20, 'chip_code' => '1']))->id;
         $this->tom = $this->records()->create(new RecordInput('pet', ['name' => 'Tom', 'species' => 'cat']))->id;
 
         $container->get(PermissionSynchronizer::class)->syncAll();
@@ -81,7 +81,9 @@ final class RecordWriteScopeTest extends KernelTestCase
 
         self::assertSame(['age' => ['record.value.restricted']], $this->refusal(fn () => $this->records()->update($this->rex, new RecordInput('pet', ['age' => 4]))));
         // A form sends the fields it shows, changed or not: the unchanged ones pass.
-        self::assertSame('Rexy', $this->records()->update($this->rex, new RecordInput('pet', ['name' => 'Rexy', 'age' => 3, 'species' => 'dog']))->get('name'));
+        self::assertSame('Rexy', $this->records()->update($this->rex, new RecordInput('pet', ['name' => 'Rexy', 'age' => 3, 'species' => 'dog', 'chip_code' => '1']))->get('name'));
+        // A text compares as text: "1.0" would be written, so it is a change.
+        self::assertSame(['chip_code' => ['record.value.restricted']], $this->refusal(fn () => $this->records()->update($this->rex, new RecordInput('pet', ['chip_code' => '1.0']))));
 
         $fields = self::getContainer()->get(FieldAccessInterface::class);
         $pet = self::getContainer()->get(MetadataRegistryInterface::class)->getObject('pet');
