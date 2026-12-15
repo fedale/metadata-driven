@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 namespace App\Module\Access\Application;
 
+use App\Module\Access\Application\Policy\RecordPolicies;
 use App\Module\Access\Contract\WorkspaceRolesInterface;
 use Doctrine\DBAL\Connection;
 use Fedale\RbacBundle\Contract\AssignmentStorageInterface;
@@ -25,6 +26,7 @@ final class WorkspaceRoles implements WorkspaceRolesInterface
         private readonly ItemStorageInterface $items,
         private readonly AssignmentStorageInterface $assignments,
         private readonly RbacManagerInterface $rbac,
+        private readonly RecordPolicies $policies,
     ) {
     }
 
@@ -141,6 +143,8 @@ final class WorkspaceRoles implements WorkspaceRolesInterface
         foreach (array_diff($held, $permissions) as $permission) {
             $this->rbac->removeChild($role, $permission);
         }
+        // A custom cell turned to deny: the conditions go with the permission.
+        $this->policies->keepPermitted($role, $permissions);
     }
 
     public function setChildRoles(string $role, array $roles): void
@@ -176,7 +180,10 @@ final class WorkspaceRoles implements WorkspaceRolesInterface
         if (null !== $this->items->getItem($name)) {
             throw new \InvalidArgumentException(\sprintf('There is a "%s" already.', $name));
         }
-        $this->rbac->renameItem($role, $name);
+        $this->connection->transactional(function () use ($role, $name): void {
+            $this->rbac->renameItem($role, $name);
+            $this->policies->renameRole($role, $name);
+        });
     }
 
     public function describeRole(string $role, ?string $description): void
@@ -188,7 +195,10 @@ final class WorkspaceRoles implements WorkspaceRolesInterface
     public function deleteRole(string $role): void
     {
         $this->assertRole($role);
-        $this->rbac->removeItem($role);
+        $this->connection->transactional(function () use ($role): void {
+            $this->rbac->removeItem($role);
+            $this->policies->removeRole($role);
+        });
     }
 
     /**

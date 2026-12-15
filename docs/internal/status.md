@@ -554,7 +554,9 @@ Things that are not obvious from a single file, and that are easy to break.
   with the recommended options (a group is a role). Phase 1 (the `Rule` module: model, JSON,
   validation, variables, PHP evaluator and PostgreSQL compiler agreeing, descriptions) merged
   into `main` on 2026-12-15. Phase 2 (the rule editor: `RuleType`, `rule_builder_controller.js`,
-  `POST /rule/describe`) merged into `main` on 2026-12-15.
+  `POST /rule/describe`) merged into `main` on 2026-12-15. Phase 3 (policies stored and
+  edited: `record_policy`, `$CURRENT_USER` variables, the grid's custom cells opened by a left
+  click, the conditions page; not enforced) merged into `main` on 2026-12-15.
 - **A registry of the sessions** (asked 2026-11-28): every account lists its sessions on its
   account page and signs out the ones it chooses; the storage PostgreSQL or Redis, persistent
   remember-me tokens, the IP truncated; one session per account rebuilt on it. Proposed in

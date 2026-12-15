@@ -29,6 +29,7 @@ html { scrollbar-gutter: stable; }
 
 :root :is([data-gridview], [data-gv-scope]) {
     --md-accent-soft: light-dark(#e1efe7, #23362b);
+    --md-custom-color: light-dark(#d97706, #f5a524);   /* a custom permission cell: allowed, with conditions */
     --md-bg-dark: #1b1e1b;                        /* the dark theme's background, for the brand's mixes */
     --md-font-size: 15px;
     --md-font-sans: system-ui, -apple-system, "Segoe UI", sans-serif;
@@ -933,6 +934,59 @@ a:hover { color: var(--gv-color-link-hover); }
 .md-perm-matrix__input:checked + .md-perm-matrix__toggle .md-perm-matrix__deny,
 .md-perm-matrix__input:not(:checked) + .md-perm-matrix__toggle .md-perm-matrix__allow { display: none; }
 /* Not yours to give, or nothing to give yet: denied, greyed, not a control. */
+/* A custom cell (allowed, with conditions): the orange icon while it is ticked, a red dot when a
+   condition names a field purged since. */
+.md-perm-matrix__custom { display: none; color: var(--md-custom-color); }
+.md-perm-matrix__cell--custom .md-perm-matrix__input:checked + .md-perm-matrix__toggle .md-perm-matrix__allow { display: none; }
+.md-perm-matrix__cell--custom .md-perm-matrix__input:checked + .md-perm-matrix__toggle .md-perm-matrix__custom { display: inline; }
+.md-perm-matrix__cell--invalid .md-perm-matrix__toggle { position: relative; }
+.md-perm-matrix__cell--invalid .md-perm-matrix__toggle::after {
+    content: "";
+    position: absolute;
+    inset-block-start: .2rem;
+    inset-inline-end: .2rem;
+    inline-size: .45rem;
+    block-size: .45rem;
+    border-radius: 50%;
+    background: var(--gv-danger-color);
+}
+/* A cell's menu (role_matrix_controller.js), placed under the cell, on top of the page. */
+.md-perm-menu {
+    position: absolute;
+    z-index: 50;
+    display: grid;
+    min-inline-size: 10rem;
+    padding: .25rem;
+    border: 1px solid var(--gv-color-border);
+    border-radius: calc(var(--gv-radius) + 3px);
+    background: var(--gv-color-bg);
+    box-shadow: 0 6px 20px rgb(0 0 0 / .15);
+}
+.md-perm-menu__item {
+    display: flex;
+    align-items: center;
+    gap: .5rem;
+    padding: .4rem .6rem;
+    border: 0;
+    border-radius: var(--gv-radius);
+    background: none;
+    color: var(--gv-color-text);
+    font: inherit;
+    font-size: .875rem;
+    text-align: start;
+    cursor: pointer;
+}
+/* The grid's icons, copied from the cell: shown whatever the cell's state hides there. */
+.md-perm-menu__item svg { display: inline; flex: none; inline-size: 1.1rem; block-size: 1.1rem; }
+.md-perm-menu__item:hover, .md-perm-menu__item:focus-visible { background: var(--gv-color-bg-subtle); outline: none; }
+.md-perm-menu__item[aria-checked="true"] { font-weight: 600; }
+.md-perm-menu__item[aria-disabled="true"] { color: var(--gv-color-text-muted); cursor: not-allowed; }
+/* The custom page (admin/role_policy.html.twig): a part per section. */
+.md-policy__part { margin-block: 1.5rem; }
+.md-policy__part h2 { font-size: 1.1rem; margin-block: 0 .25rem; }
+.md-policy__presets { display: grid; grid-template-columns: repeat(auto-fill, minmax(16rem, 1fr)); gap: 0 1rem; }
+.md-policy__actions { display: flex; gap: .5rem; margin-block-start: 1rem; }
+.md-policy__remove { display: flex; flex-wrap: wrap; gap: .5rem; align-items: baseline; margin-block-start: 1rem; }
 .md-perm-matrix__toggle--fixed { cursor: not-allowed; opacity: .4; }
 .md-perm-matrix__toggle--fixed:hover { background: none; }
 .md-perm-matrix__heading { font-size: 1.1rem; margin-block: 1.5rem .75rem; }

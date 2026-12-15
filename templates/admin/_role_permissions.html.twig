@@ -5,6 +5,13 @@
 
     field:  the form's `permissions` ChoiceType (expanded, multiple): every permission you hold
     matrix: AdminRoleController::permissionMatrix()
+    plain:  the form's `plain` hidden field, on an existing role's page only: the custom cells
+            turned to plain allow from their menu (role_matrix_controller.js)
+
+    A custom cell (allowed, with conditions: the role's record policy) shows an orange icon while
+    its checkbox is ticked. With JavaScript a click on a cell (or Space / Enter on it) opens its
+    menu instead of toggling it: Allow, Deny, Custom…, the last opening the cell's conditions
+    page (docs/access.md, "Conditional permissions"). Without, the click toggles allow / deny.
 
     Every checkbox of `field` is placed here by its value, so the field is marked rendered at the
     end: form_rest() would otherwise print the whole list a second time.
@@ -18,6 +25,7 @@
     delete: '<path d="M3 6h18M8 6V4h8v2M6 6l1 14h10l1-14"/>',
     share: '<circle cx="18" cy="5" r="3"/><circle cx="6" cy="12" r="3"/><circle cx="18" cy="19" r="3"/><path d="M8.6 13.5l6.8 4M15.4 6.5l-6.8 4"/>',
     allow: '<path d="M20 6L9 17l-5-5"/>',
+    custom: '<path d="M4 6h10M18 6h2M4 12h4M12 12h8M4 18h12M20 18h0"/><circle cx="16" cy="6" r="2"/><circle cx="10" cy="12" r="2"/><circle cx="18" cy="18" r="2"/>',
     deny: '<circle cx="12" cy="12" r="9"/><path d="M5.6 5.6l12.8 12.8"/>',
 } %}
 {# The columns, in the order of the screens this follows (RecordAction's cases). #}
@@ -31,8 +39,20 @@
 {{ form_errors(field) }}
 
 {% if matrix.objects is not empty %}
-    <p class="gv-muted">{{ 'admin.roles.matrix_help'|trans }}</p>
-    <div class="md-perm-matrix" data-controller="role-matrix">
+    <div data-controller="role-matrix"
+         data-role-matrix-texts-value="{{ {
+             allow: 'admin.roles.menu_allow'|trans,
+             deny: 'admin.roles.menu_deny'|trans,
+             custom: 'admin.roles.menu_custom'|trans,
+             unsaved: 'admin.roles.custom_unsaved'|trans,
+             drop: 'admin.roles.custom_drop'|trans,
+             plain: 'admin.roles.custom_plain'|trans,
+             none: 'admin.roles.custom_none'|trans,
+         }|json_encode }}">
+    {# Without JavaScript a cell toggles; with it, a click opens its menu: each its own help. #}
+    <p class="gv-muted" data-role-matrix-target="help">{{ 'admin.roles.matrix_help'|trans }}</p>
+    <p class="gv-muted" data-role-matrix-target="legend" hidden>{{ 'admin.roles.custom_legend'|trans }}</p>
+    <div class="md-perm-matrix">
         <table class="md-table">
             <caption class="md-visually-hidden">{{ 'admin.roles.permissions'|trans }}</caption>
             <thead>
@@ -64,12 +84,18 @@
                         {% for action in actions %}
                             {% set cell = object.cells[action] ?? null %}
                             {% set box = cell ? boxes[cell.permission] ?? null : null %}
-                            <td class="md-perm-matrix__cell">
+                            {% set policy = cell.policy ?? null %}
+                            <td class="md-perm-matrix__cell{{ policy ? ' md-perm-matrix__cell--custom' }}{{ policy and policy.invalid ? ' md-perm-matrix__cell--invalid' }}"
+                                {%- if box %} data-role-matrix-target="cell" data-cell="{{ cell.permission|slice(7) }}"{% endif %}
+                                {%- if box and cell.custom_url %} data-custom-url="{{ cell.custom_url }}"
+                                {%- elseif box %} data-custom-why="{{ (plain is defined ? 'admin.roles.menu_custom_held' : 'admin.roles.menu_custom_new')|trans }}"{% endif %}>
                                 {% if box %}
+                                    {% set tip = policy ? cell.label ~ ' — ' ~ policy.summary : cell.label %}
                                     <input type="checkbox" class="md-perm-matrix__input" id="{{ box.vars.id }}" name="{{ box.vars.full_name }}" value="{{ box.vars.value }}"{% if box.vars.checked %} checked{% endif %}>
-                                    <label class="md-perm-matrix__toggle" for="{{ box.vars.id }}" title="{{ cell.label }}">
-                                        <span class="md-visually-hidden">{{ cell.label }}</span>
+                                    <label class="md-perm-matrix__toggle" for="{{ box.vars.id }}" title="{{ tip }}">
+                                        <span class="md-visually-hidden">{{ tip }}</span>
                                         {{ _self.icon(icons.allow, 'md-perm-matrix__allow') }}
+                                        {{ _self.icon(icons.custom, 'md-perm-matrix__custom') }}
                                         {{ _self.icon(icons.deny, 'md-perm-matrix__deny') }}
                                     </label>
                                     {% do box.setRendered %}
@@ -90,7 +116,9 @@
             </tbody>
         </table>
         {# Back to the state the page opened with: the form's own reset, no script needed. #}
-        <p class="md-perm-matrix__foot"><button type="reset" class="md-perm-matrix__link">{{ 'admin.roles.reset'|trans }}</button></p>
+        <p class="md-perm-matrix__foot"><button type="reset" class="md-perm-matrix__link" data-action="role-matrix#reset">{{ 'admin.roles.reset'|trans }}</button></p>
+        {% if plain is defined %}{{ form_widget(plain, {attr: {'data-role-matrix-target': 'plain'}}) }}{% endif %}
+    </div>
     </div>
 {% endif %}
 

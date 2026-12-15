@@ -645,6 +645,40 @@ admin:
         allow_all: 'Consenti ogni azione su %object%'
         deny_all: 'Nega ogni azione su %object%'
         reset: Ripristina lo stato iniziale
+        menu_allow: Consenti
+        menu_deny: Nega
+        menu_custom: Personalizza…
+        menu_custom_new: 'Crea prima il ruolo: le condizioni si impostano su un ruolo salvato.'
+        menu_custom_held: 'Anche tu hai questa azione con delle condizioni: non puoi impostarle su un ruolo.'
+        custom_unsaved: 'Uscire dalla pagina? Le modifiche alla griglia non sono ancora salvate.'
+        custom_drop: 'Negarlo? Le sue condizioni vengono eliminate al salvataggio.'
+        custom_plain: 'Consentire tutte le righe e i campi? Le sue condizioni vengono eliminate al salvataggio.'
+        custom_legend: 'Clic su una cella per consentire, negare o impostare condizioni (Personalizza…). Arancio: consentito, con condizioni.'
+        custom_none: 'Negare tutte le azioni della riga? Le condizioni delle celle arancio vengono eliminate al salvataggio.'
+        policy:
+            rows: 'Righe: %rule%'
+            fields: 'Campi: %fields%'
+            validation: 'Valori scritti: %rule%'
+            presets: 'Preimpostati: %fields%'
+            empty: 'Personalizzato, ancora senza condizioni'
+            invalid: 'Da controllare: una condizione nomina un campo che non esiste più.'
+            no_field: nessuno
+            intro: 'Consentito, con condizioni: le righe che questa azione raggiunge, i suoi campi e, per le scritture, a cosa devono corrispondere i valori e quali valori assegna. Una parte lasciata vuota non pone condizioni.'
+            not_enforced: 'Le condizioni vengono salvate ma non ancora applicate: per ora il ruolo può ancora agire su tutte le righe e tutti i campi di questa azione.'
+            item_rule: Righe
+            item_rule_help: "Le righe che l'azione raggiunge. Nessuna condizione: tutte le righe."
+            fields_label: Campi
+            fields_help: "I campi che l'azione raggiunge. Tutti spuntati: ogni campo, compresi quelli aggiunti in seguito."
+            validation_label: Validazione dei campi
+            validation_help: 'A cosa deve corrispondere il record dopo la scrittura: una scrittura che non corrisponde viene rifiutata.'
+            presets_label: Valori preimpostati
+            presets_help: 'Il valore che una scrittura assegna a un campo lasciato vuoto: un valore fisso o una variabile come $CURRENT_USER o $TODAY. Vuoto: nessun valore.'
+            unknown_variable: 'La variabile %variable% non esiste.'
+            saved: 'Condizioni di %role% su %permission% salvate.'
+            removed: '%role% può di nuovo agire su tutte le righe e tutti i campi di %permission%.'
+            remove: Rimuovi le condizioni
+            remove_help: 'Il ruolo mantiene il permesso, su tutte le righe e tutti i campi.'
+            cancel: Annulla
         other_permissions: Altri permessi
         column:
             create: Crea
@@ -1541,6 +1575,9 @@ rule:
     variable:
         now: Adesso
         today: Oggi
+        current_user: Utente corrente
+        current_user_email: Email dell'utente corrente
+        current_user_roles: Ruoli dell'utente corrente
     editor:
         all: Tutte queste condizioni
         any: Almeno una di queste condizioni

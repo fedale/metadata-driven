@@ -6,12 +6,17 @@ namespace App\Module\Admin\UI\Controller;
 
 use App\Module\Access\Contract\AccessCheckerInterface;
 use App\Module\Access\Contract\Permissions;
+use App\Module\Access\Contract\Policy\RecordPoliciesInterface;
+use App\Module\Access\Contract\RecordAction;
 use App\Module\Access\Contract\WorkspaceRolesInterface;
+use App\Module\Admin\UI\PolicySummary;
+use App\Module\Admin\UI\RoleEditability;
 use App\Module\Metadata\Contract\MetadataRegistryInterface;
 use Symfony\Bundle\FrameworkBundle\Controller\AbstractController;
 use Symfony\Component\DependencyInjection\Attribute\Target;
 use Symfony\Component\Form\Extension\Core\Type\ChoiceType;
 use Symfony\Component\Form\Extension\Core\Type\FormType;
+use Symfony\Component\Form\Extension\Core\Type\HiddenType;
 use Symfony\Component\Form\Extension\Core\Type\TextType;
 use Symfony\Component\Form\FormError;
 use Symfony\Component\Form\FormEvent;
@@ -49,6 +54,9 @@ final class AdminRoleController extends AbstractController
         private readonly MetadataRegistryInterface $metadata,
         private readonly FormFactoryInterface $forms,
         private readonly TranslatorInterface $translator,
+        private readonly RoleEditability $editability,
+        private readonly RecordPoliciesInterface $policies,
+        private readonly PolicySummary $summaries,
     ) {
     }
 
@@ -61,13 +69,13 @@ final class AdminRoleController extends AbstractController
         $this->denyUnlessAllowed();
         $rows = [];
         foreach ($this->roles->roles() as $role => $description) {
-            $editable = $this->isEditable($role);
+            $editable = $this->editability->isEditable($role);
             $rows[] = [
                 'name' => $role,
                 'description' => $description,
                 'permissions' => array_map($this->permissionLabel(...), $this->roles->permissionsOf($role)),
                 'roles' => $this->roles->childRolesOf($role),
-                'holders' => \count($this->holdersOf($role)),
+                'holders' => \count($this->editability->holdersOf($role)),
                 'editable' => $editable,
                 'delete_form' => $editable && $this->isDeletable($role) ? $this->deleteForm($role)->createView() : null,
             ];
@@ -154,11 +162,22 @@ final class AdminRoleController extends AbstractController
         $this->denyUnlessEditable($role);
         $form = $this->forms->createNamedBuilder('role', FormType::class, ['permissions' => $this->roles->permissionsOf($role)])
             ->add('permissions', ChoiceType::class, $this->permissionChoices())
+            // The custom cells turned to plain allow from their menu (role_matrix_controller.js):
+            // "<object>.<action>" each, space separated.
+            ->add('plain', HiddenType::class, ['required' => false])
             ->getForm()
             ->handleRequest($request);
         if ($form->isSubmitted() && $form->isValid()) {
             // Only permissions you hold are choices: anything else is no valid submission.
             $this->roles->setPermissions($role, self::list($form, 'permissions'));
+            foreach (preg_split('/\s+/', self::text($form, 'plain'), -1, \PREG_SPLIT_NO_EMPTY) ?: [] as $cell) {
+                [$object, $action] = explode('.', $cell, 2) + [1 => ''];
+                $recordAction = RecordAction::tryFrom($action);
+                // As on the custom page: only an action you hold with no condition yourself.
+                if (null !== $recordAction && $this->policies->holdsUnconditionally($object, $recordAction)) {
+                    $this->policies->remove($role, $object, $recordAction);
+                }
+            }
             $this->addFlash('success', $this->translator->trans('admin.roles.saved', ['%name%' => $role]));
 
             return $this->redirectToRoute('admin_role_index', [], Response::HTTP_SEE_OTHER);
@@ -168,7 +187,7 @@ final class AdminRoleController extends AbstractController
             'role' => $role,
             'roles' => $this->roles->childRolesOf($role),
             'form' => $form->createView(),
-            'matrix' => $this->permissionMatrix(),
+            'matrix' => $this->permissionMatrix($role),
         ], new Response(status: $form->isSubmitted() ? Response::HTTP_UNPROCESSABLE_ENTITY : Response::HTTP_OK));
     }
 
@@ -221,10 +240,17 @@ final class AdminRoleController extends AbstractController
      * not offered), then the other permissions you hold, grouped as in permissionChoices(). The
      * form stays the one ChoiceType: the template places each of its checkboxes by value.
      *
-     * @return array{objects: list<array{label: string, cells: array<string, array{permission: string, label: string}>}>, groups: array<string, list<string>>}
+     * On an existing role's page, a cell also tells whether the role has conditions on it (its
+     * policy, summed up for the tooltip) and where to set them, when you may: the custom cells.
+     *
+     * @return array{objects: list<array{label: string, cells: array<string, array{permission: string, label: string, policy: array{summary: string, invalid: bool}|null, custom_url: string|null}>}>, groups: array<string, list<string>>}
      */
-    private function permissionMatrix(): array
+    private function permissionMatrix(?string $role = null): array
     {
+        $policies = [];
+        foreach (null === $role ? [] : $this->policies->ofRole($role) as $policy) {
+            $policies[Permissions::record($policy->object, $policy->action)] = $policy;
+        }
         $objects = [];
         $groups = [];
         foreach (array_keys($this->roles->permissions()) as $permission) {
@@ -239,9 +265,15 @@ final class AdminRoleController extends AbstractController
                 'label' => $this->metadata->hasObject($object) ? $this->metadata->getObject($object)->labelPlural : $object,
                 'cells' => [],
             ];
-            $objects[$object]['cells'][substr($permission, \strlen('record.'.$object.'.'))] = [
+            $action = RecordAction::from(substr($permission, \strlen('record.'.$object.'.')));
+            $policy = $policies[$permission] ?? null;
+            $objects[$object]['cells'][$action->value] = [
                 'permission' => $permission,
                 'label' => $this->permissionLabel($permission),
+                'policy' => null === $policy || !$this->metadata->hasObject($object) ? null : $this->summaries->of($policy, $this->metadata->getObject($object)),
+                'custom_url' => null !== $role && $this->metadata->hasObject($object) && $this->policies->holdsUnconditionally($object, $action)
+                    ? $this->generateUrl('admin_role_policy', ['role' => $role, 'object' => $object, 'action' => $action->value])
+                    : null,
             ];
         }
         uasort($objects, static fn (array $a, array $b): int => strnatcasecmp($a['label'], $b['label']));
@@ -305,61 +337,16 @@ final class AdminRoleController extends AbstractController
     }
 
     /**
-     * Who holds the role, directly or through a role containing it: members or not, from the
-     * assignments themselves (a member removed keeps theirs; an email may get one ahead of its
-     * account).
-     *
-     * @return list<string> emails
-     */
-    private function holdersOf(string $role): array
-    {
-        $emails = [];
-        foreach ([$role, ...$this->roles->rolesContaining($role)] as $holding) {
-            $emails = [...$emails, ...$this->roles->assigneesOf($holding)];
-        }
-
-        return array_values(array_unique($emails));
-    }
-
-    /**
-     * Editing a role changes every role containing it: each must be one you could edit, and
-     * whoever holds any of them must hold nothing you couldn't give.
-     */
-    private function isEditable(string $role): bool
-    {
-        foreach ([$role, ...$this->roles->rolesContaining($role)] as $changed) {
-            if (Permissions::SUPER_ADMIN_ROLE === $changed) {
-                return false;
-            }
-            foreach ($this->roles->permissionsOf($changed) as $permission) {
-                if (!$this->access->holds($permission)) {
-                    return false;
-                }
-            }
-        }
-        // Not to take from those above: whoever holds it holds nothing you couldn't give.
-        foreach ($this->holdersOf($role) as $email) {
-            foreach ($this->roles->assignmentsOf($email) as $item) {
-                if (!$this->access->canGrant($item)) {
-                    return false;
-                }
-            }
-        }
-
-        return true;
-    }
-
-    /**
      * No one holds it, and no role contains it: deleting it would change that role.
      */
     private function isDeletable(string $role): bool
     {
-        return [] === $this->holdersOf($role) && [] === $this->roles->rolesContaining($role);
+        return [] === $this->editability->holdersOf($role) && [] === $this->roles->rolesContaining($role);
     }
 
     private function denyUnlessEditable(string $role): void
     {
-        if (!$this->isEditable($role)) {
+        if (!$this->editability->isEditable($role)) {
             throw $this->createAccessDeniedException('This role gives, or is held by someone holding, more than you do: another admin changes it.');
         }
     }

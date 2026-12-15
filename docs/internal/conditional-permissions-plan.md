@@ -32,6 +32,32 @@ free, so the schema comes from the request); the `md-rule-*` styles on gridview 
 dark). Departure: no throw-away page in the test kernel. `RuleTypeTest` renders and submits the
 field through the form factory and Twig, `RuleDescribeControllerTest` covers the endpoint, and the
 widget was driven in a browser on a standalone page of its rendered markup.
+
+Phase 3 (policies stored and edited) done on branch `record_policies`, merged on 2026-12-15:
+
+- **Storage**: `record_policy` in every RBAC schema (migration `Version20261215180000`, the
+  schema of no workspace included; `WorkspaceProvisioner` for new workspaces), no foreign key:
+  fedale/rbac-bundle renames an item by making a new one and dropping the old, which would
+  cascade. `RecordPolicies` (Access, Application) keeps the rows in step: `WorkspaceRoles` calls
+  it on a role renamed, deleted, or losing the permission; it listens to objects and fields
+  renamed and purged (`RuleFields::rename()` in the Rule Contract rewrites rules).
+  `AccessContract\Policy`: `RecordPolicy`, `PolicyPart` (the parts per action, decision 4),
+  `RecordPoliciesInterface`. Saving grants the permission; `holdsUnconditionally()` is the
+  "no more power through policies" check, memoized per request.
+- **Variables**: `CURRENT_USER` and `CURRENT_USER.email` from the User module
+  (`CurrentUserVariables`, the security user's id and email), `CURRENT_USER.roles` from Access
+  (`CurrentRolesVariables`, down the hierarchy through `RoleHierarchy`); none for an API key.
+- **Schema**: `RecordRuleSchemaInterface` (Record Contract), fields typed from their widget;
+  without many-to-many, rollups, formulas, files, passwords. Row rules also drop list (tags)
+  fields, which have no SQL (`PolicySummary::forRows()`).
+- **UI**, departing from the design at the user's request (2026-12-15): **a left click** on a
+  cell opens its menu (Allow, Deny, Custom…; Space / Enter from the keyboard), no right-click
+  nor "⋯"; without JavaScript the click still toggles. The custom page
+  (`AdminRolePolicyController`, `/admin/roles/{role}/permissions/{object}/{action}`) has a
+  section per part rather than tabs, presets as text (`$NAME` for a variable, offered by a
+  datalist), and a "not applied yet" notice. `RoleEditability` is shared by both role pages.
+  Admin may use the Rule module's UI (`RuleType`) in deptrac.
+- **Left for phase 4**: the cache of compiled policies keyed by a revision; enforcement.
 Revised on 2026-12-15 after the user's first review: the engine and its editor are a module of
 this app, not a package nor a gridview-bundle control (decision 1 settled); a rule may test the
 user as well as the record (`$CURRENT_USER.roles contains ROLE_SALES`), so `created_by` is no

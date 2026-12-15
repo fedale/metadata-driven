@@ -416,8 +416,10 @@ its description and the roles giving it themselves). A new role (its name typed 
 or underscores, a `ROLE_` pasted anyway not doubled; a description; its permissions), a role's permissions changed, a role deleted.
 
 A role's permissions, on its page and on Add role, are a grid: a row per object, a column per
-action (**Create**, **View**, **Edit**, **Delete**, **Share**), each cell a toggle between deny (a
-red no-entry sign) and allow (a green check); click it, then Save. A permission you don't hold is
+action (**Create**, **View**, **Edit**, **Delete**, **Share**), each cell deny (a red no-entry
+sign), allow (a green check) or custom (an orange icon: allowed, with conditions). Click a cell
+(or press Space or Enter on it) and choose **Allow**, **Deny** or **Custom…**, then Save; without
+JavaScript a click toggles between deny and allow. A permission you don't hold is
 in the grid all the same, greyed and denied: you can't give it. Hover an object (or tab into
 its row) and **all** / **none** appear beside its name: they allow or deny every action of that
 object you can give. **Reset to default**, at the grid's foot, puts the whole form back as the page
@@ -438,6 +440,47 @@ read"), as checkboxes. Members get roles on
 
 On the members page you give a role you hold, or one all of whose permissions you hold: giving it
 then gives nothing you don't have. The super admin role only a super admin gives.
+
+### Conditional permissions
+
+**Custom…** opens the cell's conditions page (`/admin/roles/<role>/permissions/<object>/<action>`,
+a saved role's): the role is allowed the action, with conditions. Each part applies where the
+action has it; a part left empty puts no condition.
+
+| Part | What it says | Actions |
+|---|---|---|
+| **Rows** | The records the action reaches: a rule on the object's fields and on variables, built with the rule editor. No condition: every record. | View, Edit, Delete, Share |
+| **Fields** | The fields the action reaches. All ticked: every field, those added later included. | View, Create, Edit |
+| **Field validation** | A rule the record must match after the write. | Create, Edit |
+| **Field presets** | The value a write gives a field left empty: a fixed value, or a variable typed as `$NAME` (`$CURRENT_USER`, `$TODAY`). | Create, Edit |
+
+A rule compares a field, or a variable, with a value or a variable, in groups of **All of these
+conditions** (and) or **Any of these conditions** (or), nested: "Owner email is
+`$CURRENT_USER.email`", "Current user's roles contains `ROLE_SALES`". The variables:
+
+| Variable | Value |
+|---|---|
+| `CURRENT_USER` | The member signed in: their id |
+| `CURRENT_USER.email` | Their email |
+| `CURRENT_USER.roles` | Their roles, those assigned and those these contain: "is in this group" is a role |
+| `NOW`, `TODAY` | The moment, and the date |
+
+An API key, or a run with no one signed in, has no current user: a condition on one of those
+variables is false for it. Rows can't be chosen on a tags field (a list); field validation can.
+
+On the grid a custom cell shows the orange icon, its conditions in its tooltip, and a red dot when
+a condition names a field deleted since: check it. **Allow** turns it to plain allow and
+**Deny** denies it; either drops its conditions when you save. **Remove the conditions**, on the
+conditions page, keeps the permission on every row and field. A role's conditions follow it when
+it's renamed and go when it's deleted; they follow an object or a field renamed, and a deleted
+field leaves the field lists and presets (a rule keeps naming it, and is flagged as above).
+
+You set conditions, or plain allow, only on an action **you hold with no condition yourself**:
+a narrower right can't hand out a wider one. Conditions aren't exported with a package's roles.
+
+> **Not enforced yet.** Conditions are saved and edited, and the conditions page says so: for
+> now a role with conditions is still allowed every row and field of the action. Applying them
+> to lists, pages, the API and writes comes next.
 
 ### A package's roles
 
@@ -518,5 +561,6 @@ read and write, always expiring. See [Personal tokens](api.md#personal-tokens--a
 ## Not yet available
 
 - Defining roles, and managing users beyond the members of a workspace, from the admin UI (console only).
-- Rules on single records (e.g. "only the records I created"): the bundle supports them
-  (`auth_rule`), the application does not use them yet.
+- Conditions on records (e.g. "only the records I created") are set on a role's grid
+  ([Conditional permissions](#conditional-permissions)) but not enforced yet; `created_by`, for
+  "the records I created", isn't written yet either.
