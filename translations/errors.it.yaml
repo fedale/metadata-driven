@@ -590,6 +590,20 @@ record:
         unique_together: 'Un altro record ha già gli stessi valori di %fields% e %last%.'
         unknown_field: 'Il campo non esiste.'
         unknown_row: 'La riga non appartiene al record.'
+rule:
+    malformed: 'Una regola è un gruppo ({"all": [...]} o {"any": [...]}) o un confronto ({"field" o "var", "op", "value"}).'
+    malformed_json: 'La regola non è un JSON valido.'
+    no_value: 'L''operatore "%operator%" non prende un valore.'
+    operator_not_allowed: 'L''operatore "%operator%" non si applica a "%subject%".'
+    too_deep: 'I gruppi si annidano al massimo per %depth% livelli.'
+    unknown_field: 'Non c''è nessun campo "%field%".'
+    unknown_operator: 'Non c''è nessun operatore "%operator%".'
+    unknown_variable: 'Non c''è nessuna variabile "%variable%".'
+    value_invalid: 'Il valore dato a "%subject%" non è del suo tipo.'
+    value_list: 'L''operatore "in" su "%subject%" prende un elenco di valori del suo tipo.'
+    value_missing: 'L''operatore "%operator%" su "%subject%" prende un valore.'
+    value_pair: 'L''operatore "between" su "%subject%" prende due valori del suo tipo: il minimo e il massimo.'
+    variable_incompatible: 'La variabile "%variable%" non va bene per "%subject%".'
 schema:
     adopt:
         column_missing: 'Colonna %column%: indica quale campo diventa, o lasciala fuori.'
