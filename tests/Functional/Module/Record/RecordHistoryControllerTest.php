@@ -44,13 +44,13 @@ final class RecordHistoryControllerTest extends WebTestCase
         $metadata->createObject('employee', 'Employee', 'Employees');
         $metadata->createField('employee', 'name', 'text', 'Name', required: true);
         $metadata->createField('employee', 'salary', 'number', 'Salary');
-        $metadata->createField('employee', 'active', 'boolean', 'Active');
+        $metadata->createField('employee', 'remote', 'boolean', 'Remote');
         $metadata->createField('employee', 'department', 'relation', 'Department', settings: ['target' => 'department', 'onDelete' => 'set_null', 'inverseName' => 'employees', 'inverseLabel' => 'Employees']);
         $this->records = self::getContainer()->get(RecordManagerInterface::class);
         $this->sales = $sales = $this->records->create(new RecordInput('department', ['name' => 'Sales']));
         $this->ada = $this->records->create(new RecordInput('employee', ['name' => 'Ada', 'salary' => 3123, 'department' => $sales->id]));
         $this->records->update($this->ada->id, new RecordInput('employee', ['salary' => 4567]));
-        $this->records->update($this->ada->id, new RecordInput('employee', ['name' => 'Ada Lovelace', 'salary' => 5678, 'active' => true]));
+        $this->records->update($this->ada->id, new RecordInput('employee', ['name' => 'Ada Lovelace', 'salary' => 5678, 'remote' => true]));
         // Restricted after the changes: the history follows today's rights.
         $metadata->restrictField('employee', 'salary', FieldRestriction::Read);
     }
@@ -64,7 +64,7 @@ final class RecordHistoryControllerTest extends WebTestCase
         // The update of the salary alone is left out whole; the other leaves the salary out.
         self::assertSame(['Changed', 'Created'], $crawler->filter('.md-history__head strong')->each(static fn ($node): string => $node->text()));
         $changed = $crawler->filter('.md-history__entry')->eq(0);
-        self::assertSame(['Name', 'Active'], $changed->filter('dt')->each(static fn ($node): string => $node->text()));
+        self::assertSame(['Name', 'Remote'], $changed->filter('dt')->each(static fn ($node): string => $node->text()));
         self::assertSame(['Ada → Ada Lovelace', 'empty → Yes'], $changed->filter('dd')->each(static fn ($node): string => $node->text()));
         $content = (string) $this->client->getResponse()->getContent();
         foreach (['3123', '4567', '5678', '3,123', '5.678'] as $salary) {
