@@ -76,7 +76,7 @@ One going [through a junction object](field-types.md#through-a-junction-object) 
 inline (the target and the junction's fields, "+" and "×"), saved with its record as well, as far
 as the user's permissions on the junction go; a row's errors go on its inputs.
 
-A [`file`](field-types.md#file) field, one file or [several](field-types.md#several-files), works
+A [`file`](field-types.md#file) field, one file or [several](field-types.md#file), works
 in any node, the root, a section or a row: the same control as in the record form, its files
 uploaded with the form and stored with their record. A row keeps only the files of its own
 record: posted with the id of another row, its files are refused ("This file is not the file of

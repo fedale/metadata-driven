@@ -561,7 +561,10 @@ Things that are not obvious from a single file, and that are easy to break.
   field lists on read; no migration) merged into `main` on 2026-12-15. Phase 5 (write
   enforcement: rows, fields, validation and presets of Create, Edit and Delete in
   `RecordManager` through `RecordWritePolicies`; no migration) merged into `main` on 2026-12-15.
-  Phase 6 (the final docs) waits for the user's go.
+  Phase 6 (the final docs: `admin.md`, `workflows.md`, `packages.md`, the glossary) merged
+  into `main` on 2026-12-16. Open: a permission held with conditions can
+  still be handed out without them, through the members page, an API key or a workflow (the plan,
+  "Open, found while writing them").
 - **One schema per workspace** (asked 2026-12-16): `data_<id>` (the last 12 digits of the
   workspace's id) holds its records, its roles and its record policies; no RBAC schema of its own,
   no `core.workspace.rbac_schema` (migration `Version20261216100000`: deploy it with the code, and

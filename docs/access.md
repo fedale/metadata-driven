@@ -478,6 +478,12 @@ field leaves the field lists and presets (a rule keeps naming it, and is flagged
 You set conditions, or plain allow, only on an action **you hold with no condition yourself**:
 a narrower right can't hand out a wider one. Conditions aren't exported with a package's roles.
 
+> **Only a role's grid and its conditions pages check this.** Giving a member a role, making an
+> API key and activating a [workflow](workflows.md#permissions) ask whether you hold the role's
+> permissions, not whether you hold them with conditions: someone who views some records only can
+> give a role that views them all. Give `admin.members`, `admin.api` and `admin.workflows` to
+> people whose own permissions have no conditions.
+
 #### What View's conditions do
 
 The conditions on **View** apply wherever records are read for someone: a member signed in, an
@@ -612,6 +618,7 @@ read and write, always expiring. See [Personal tokens](api.md#personal-tokens--a
 
 ## Not yet available
 
-- Defining roles, and managing users beyond the members of a workspace, from the admin UI (console only).
+- Managing users beyond the members of a workspace from the admin UI (console only).
+- Conditions in a package's roles: an exported role gives the action, without its conditions.
 - Sharing records: the Share permission and its conditions can be set on a role's grid, and do
   nothing yet. `created_by`, for "the records I created", isn't written yet either.

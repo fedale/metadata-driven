@@ -514,6 +514,29 @@ the user; what runs on its own sees every field.
   or a webhook sends, and what a `refuse` message tells the user. Don't put a restricted field in
   them unless whoever reads them may read it.
 
+**[Conditional permissions](access.md#conditional-permissions)** (a role allowed an action on some
+records or fields only) apply to a step as they do to whoever it acts as:
+
+| The step | Its conditions |
+|---|---|
+| With `act_as`, in any run | The role's |
+| Without `act_as`, in a run made in someone's request: a manual run, the editor's test, a run before a write | Those of whoever is signed in |
+| Without `act_as`, in the worker: a run after a write, or one resumed after a wait | **None**: the step needs the permission, and then reaches every record and field |
+
+- Where they apply, a `search_records` finds the records in the View rows only (its `total` too); a
+  write out of the rows, of the fields or of the validation fails the step, with the reason in the
+  run's log; the presets fill the fields the step leaves empty.
+- `set_values` is the system's change, not the user's: no field list holds it back. The record
+  must still match the rows and the validation of whoever writes it.
+- The worker has no current user: there a rule on `$CURRENT_USER` is false, so a role whose rows
+  are "Owner is `$CURRENT_USER`" reaches no record as an `act_as`. Give the workflow a role of its
+  own, with rules on the record's fields.
+- To keep a run in the worker within conditions, give its steps an `act_as`.
+
+> **Activating a workflow checks permissions, not their conditions.** Someone allowed to edit some
+> invoices only can activate a workflow that edits them all in the worker, or one acting as a role
+> with no condition. Give `admin.workflows` to people whose own permissions have no conditions.
+
 Defining workflows and seeing their runs needs `admin.workflows`. A run holds the data of the
 records it ran on, whatever object: give `admin.workflows` to whoever may see them.
 

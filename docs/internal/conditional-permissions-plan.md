@@ -111,6 +111,18 @@ Phase 5 (write enforcement) done on branch `record_write_scope`, with decisions 
   stay stored only, the page says so.
 - Fixed on the way: `RecordScopes`' loop variable shadowed its `$role` parameter, so a principal
   allowed by no role of theirs could get no row instead of every row.
+
+Phase 6 (docs) done on branch `conditional_permissions_docs`: `admin.md` (the cell's menu and the
+conditions page), `workflows.md` (whose conditions a step follows), `packages.md`, the glossary;
+`access.md` and `api.md` were written with phases 4 and 5. With it the plan is complete, but for the
+optional parts (phase 0, workflows' `Condition` on the engine).
+
+**Open, found while writing them** (documented as limits, not fixed): `AccessChecker::canGrant()` and
+`userCanGrant()` ask whether a permission is held, not whether it's held with no condition. So
+someone whose right has conditions can hand out the wider one by giving a member a role, making an
+API key or activating a workflow (an `act_as`, or a step run in the worker, where no condition
+applies without one). The role's grid and conditions page do check it (`holdsUnconditionally()`).
+
 Revised on 2026-12-15 after the user's first review: the engine and its editor are a module of
 this app, not a package nor a gridview-bundle control (decision 1 settled); a rule may test the
 user as well as the record (`$CURRENT_USER.roles contains ROLE_SALES`), so `created_by` is no
