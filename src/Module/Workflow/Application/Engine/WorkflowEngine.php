@@ -1293,10 +1293,7 @@ final class WorkflowEngine implements ResetInterface
         // It changes what someone else writes: whoever activated the workflow must still hold
         // that write too (the writer's own permission is checked where they write).
         $permission = Permissions::record($writing->objectName, RecordWriteAction::Create === $writing->action ? RecordAction::Create : RecordAction::Update);
-        $activator = $run->workflow->activatedBy;
-        if (null === $activator || !$this->activatorMay($run, $permission)) {
-            throw new StepFailed(new Message('workflow.run.activator_lost_permission', '%user%, who activated it, no longer holds %permission%.', ['user' => $activator ?? 'No one', 'permission' => $permission]));
-        }
+        $this->allowActivator($run, $permission);
         $values = $chain->values($step->values());
         // It writes for whoever writes: a field they may not change is refused by name, as in
         // their own input; and whoever activated it must hold its permissions too.
@@ -1418,12 +1415,31 @@ final class WorkflowEngine implements ResetInterface
         if (null === $triggeredBy) {
             throw new StepFailed(new Message('workflow.run.no_one_triggered', 'No one triggered this event: choose a role for the step to act as.'));
         }
-        if (!$this->access->userCanGrant($triggeredBy, $permission)) {
+        if (!$this->access->userHolds($triggeredBy, $permission)) {
             throw new StepFailed(new Message('workflow.run.triggerer_without_permission', '%user% does not hold %permission%.', ['user' => $triggeredBy, 'permission' => $permission]));
         }
-        // For a permission, canGrant is holding it.
-        if (null === $activator || !$this->activatorMay($run, $permission)) {
+        // Signed in, their conditions (record policies) apply to what the step reads and writes.
+        // In the worker no one is, and none would: it takes the permission with no condition.
+        if ($this->security->getUser()?->getUserIdentifier() !== $triggeredBy && !$this->access->userCanGrant($triggeredBy, $permission)) {
+            throw new StepFailed(new Message('workflow.run.triggerer_with_conditions', '%user% holds %permission% with conditions only, which a run in the background cannot apply: choose a role for the step to act as.', ['user' => $triggeredBy, 'permission' => $permission]));
+        }
+        $this->allowActivator($run, $permission);
+    }
+
+    /**
+     * Whoever activated the workflow still holds the permission, with no condition: those of
+     * whoever triggers it, if any, are not theirs.
+     *
+     * @throws StepFailed
+     */
+    private function allowActivator(RunLog $run, string $permission): void
+    {
+        $activator = $run->workflow->activatedBy;
+        if (null === $activator || !$this->activatorActive($run) || !$this->access->userHolds($activator, $permission)) {
             throw new StepFailed(new Message('workflow.run.activator_lost_permission', '%user%, who activated it, no longer holds %permission%.', ['user' => $activator ?? 'No one', 'permission' => $permission]));
+        }
+        if (!$this->access->userCanGrant($activator, $permission)) {
+            throw new StepFailed(new Message('workflow.run.activator_with_conditions', '%user%, who activated it, holds %permission% with conditions only.', ['user' => $activator, 'permission' => $permission]));
         }
     }
 

@@ -45,7 +45,8 @@ listed, for its history.
 On every request, the application checks again that whoever made the key can still give its role.
 The key stops working when its maker:
 
-- loses the role, or one of the permissions it gives;
+- loses the role, or one of the permissions it gives, or holds one with
+  [conditions](access.md#conditional-permissions) only (unless they hold the role itself);
 - is removed from the workspace (even though a member removed keeps their roles, unused);
 - has their account deactivated;
 - has their account deleted: the key is then revoked, in every workspace, and stays revoked if the

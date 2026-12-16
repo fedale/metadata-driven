@@ -7,6 +7,7 @@ namespace App\Module\Access\Application;
 use App\Module\Access\Contract\AccessCheckerInterface;
 use App\Module\Access\Contract\FieldAction;
 use App\Module\Access\Contract\Permissions;
+use App\Module\Access\Contract\Policy\RecordPoliciesInterface;
 use App\Module\Access\Contract\PrincipalRolesInterface;
 use App\Module\Access\Contract\RecordAction;
 use Fedale\RbacBundle\Contract\AccessManagerInterface;
@@ -23,6 +24,7 @@ final class AccessChecker implements AccessCheckerInterface
         private readonly AccessManagerInterface $access,
         private readonly ItemStorageInterface $items,
         private readonly AssignmentStorageInterface $assignments,
+        private readonly RecordPoliciesInterface $policies,
         /** @var iterable<PrincipalRolesInterface> */
         #[AutowireIterator(PrincipalRolesInterface::TAG)]
         private readonly iterable $principals = [],
@@ -66,7 +68,11 @@ final class AccessChecker implements AccessCheckerInterface
 
     public function canGrant(string $item): bool
     {
-        return $this->grantable($item, $this->holds(...));
+        return $this->grantable($item, function (string $wanted): bool {
+            $record = Permissions::recordOf($wanted);
+
+            return $this->holds($wanted) && (null === $record || $this->policies->holdsUnconditionally(...$record));
+        });
     }
 
     public function roleGives(string $role, string $item): bool
@@ -87,7 +93,12 @@ final class AccessChecker implements AccessCheckerInterface
     {
         $assigned = $this->assignedTo($email);
 
-        return $this->grantable($item, fn (string $wanted): bool => [] !== array_filter($assigned, fn (string $own): bool => $this->roleGives($own, $wanted)));
+        return $this->grantable($item, function (string $wanted) use ($assigned): bool {
+            $record = Permissions::recordOf($wanted);
+
+            return [] !== array_filter($assigned, fn (string $own): bool => $this->roleGives($own, $wanted))
+                && (null === $record || $this->policies->givenUnconditionally($assigned, ...$record));
+        });
     }
 
     /**
@@ -110,7 +121,8 @@ final class AccessChecker implements AccessCheckerInterface
 
     /**
      * The rule of canGrant(), for whoever $holds tells about: an item they hold; a role, every
-     * permission of which, through the roles it contains, they hold. The super admin role, which
+     * permission of which, through the roles it contains, they hold. A permission on records held
+     * with conditions only is not held here: giving it would give more. The super admin role, which
      * lists no permission, only to whoever holds it.
      *
      * @param callable(string): bool $holds

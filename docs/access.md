@@ -478,11 +478,10 @@ field leaves the field lists and presets (a rule keeps naming it, and is flagged
 You set conditions, or plain allow, only on an action **you hold with no condition yourself**:
 a narrower right can't hand out a wider one. Conditions aren't exported with a package's roles.
 
-> **Only a role's grid and its conditions pages check this.** Giving a member a role, making an
-> API key and activating a [workflow](workflows.md#permissions) ask whether you hold the role's
-> permissions, not whether you hold them with conditions: someone who views some records only can
-> give a role that views them all. Give `admin.members`, `admin.api` and `admin.workflows` to
-> people whose own permissions have no conditions.
+The same holds wherever a right is handed out: giving a member a role, making an API key,
+activating a [workflow](workflows.md#permissions). A role giving an action you hold with conditions
+only isn't yours to give, nor can you change a member who holds it. A role you hold yourself you
+may give: its conditions go with it.
 
 #### What View's conditions do
 
@@ -523,7 +522,7 @@ condition at all lets every write through.
   can't edit a record out of your own reach (handing it to someone else, say).
 - **Fields** (Create, Edit): every field you change is in the role's list. The form offers the
   fields of your roles' lists only; a field sent unchanged, as a form or an API client sends
-  them, isn't a change. A value a workflow or a preset sets is the system's, not yours.
+  them, isn't a change. A value a preset sets is the system's, not yours.
 - **Field validation** (Create, Edit): the record after the write must match the rule, or the
   write is refused with the rule in words. A rule on a field left empty fails unless it says
   so ("Weight is empty, or is less than 80").

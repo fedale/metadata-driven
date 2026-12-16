@@ -46,7 +46,9 @@ interface AccessCheckerInterface
     /**
      * Whether the current user may give an RBAC item to someone, or take it: a permission they
      * hold; a role they hold, or every permission of which, through the roles it contains, they
-     * hold. Giving it then gives nothing they don't have. The super admin role, which lists no
+     * hold. Giving it then gives nothing they don't have: a permission on records they hold with
+     * conditions only (their roles' record policies) they can't give, nor a role giving it, but
+     * for a role they hold, whose conditions go with it. The super admin role, which lists no
      * permission and passes every check, only a super admin gives.
      */
     public function canGrant(string $item): bool;
@@ -67,8 +69,8 @@ interface AccessCheckerInterface
 
     /**
      * Whether the user holds the item: assigned it, or a role containing it (a role through the
-     * hierarchy, the super admin role everything). Not canGrant()'s rule: holding every permission
-     * of a role is not holding the role.
+     * hierarchy, the super admin role everything), with or without conditions. Not canGrant()'s
+     * rule: holding every permission of a role is not holding the role.
      */
     public function userHolds(string $email, string $item): bool;
 }

@@ -562,9 +562,10 @@ Things that are not obvious from a single file, and that are easy to break.
   enforcement: rows, fields, validation and presets of Create, Edit and Delete in
   `RecordManager` through `RecordWritePolicies`; no migration) merged into `main` on 2026-12-15.
   Phase 6 (the final docs: `admin.md`, `workflows.md`, `packages.md`, the glossary) merged
-  into `main` on 2026-12-16. Open: a permission held with conditions can
-  still be handed out without them, through the members page, an API key or a workflow (the plan,
-  "Open, found while writing them").
+  into `main` on 2026-12-16. A gap found then (a
+  permission held with conditions handed out without them, by the members page, an API key or a
+  workflow) is closed (`grant_without_conditions`, merged into `main` on 2026-12-16): API keys and
+  active workflows relying on it stop, with an error saying why.
 - **One schema per workspace** (asked 2026-12-16): `data_<id>` (the last 12 digits of the
   workspace's id) holds its records, its roles and its record policies; no RBAC schema of its own,
   no `core.workspace.rbac_schema` (migration `Version20261216100000`: deploy it with the code, and
