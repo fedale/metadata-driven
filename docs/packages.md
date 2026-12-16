@@ -273,6 +273,10 @@ spec:
   their manual workflows, and their roles as children. Never an `admin.*` permission: a
   package gives rights on data and workflows, not the administration of a workspace. An admin
   adds one by hand if they want.
+- **Conditions aren't exported**: a role allowed an action
+  [with conditions](access.md#conditional-permissions) is exported as allowed the action, so where
+  it's installed it reaches every record and field. Set its conditions again there before giving
+  it to members.
 - **Exported** when every right it gives is on an item exported, or on one of another installed
   package, which the export then requires; a role it includes is exported too, or another
   package's. Anything else refuses the export rather than leaving a right out (`Role

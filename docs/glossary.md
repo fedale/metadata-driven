@@ -81,6 +81,9 @@ code, the commands, the admin UI and the documentation.
 | **Invitation** | A link that makes someone a member of a workspace |
 | **Permission** | The right to do one thing, such as `record.<object>.update` (see [Users and permissions](access.md)) |
 | **Role** | A named set of permissions given to members of a workspace (`fedale/rbac-bundle`); `ROLE_SUPER_ADMIN` holds them all |
+| **Condition** (of a permission) | What narrows an action a role is allowed: the rows and the fields it reaches, the validation and the presets of its writes; a **custom** cell of the role's grid (see [Conditional permissions](access.md#conditional-permissions)) |
+| **Rule** | A test on a record's fields or on variables, in groups of all / any: the rows or the validation of a condition |
+| **Variable** | A value a rule or a preset reads when it runs: `$CURRENT_USER`, `$NOW`, `$TODAY` |
 | **API key** | What a system outside a workspace calls its REST API with, acting as one role of the workspace, never with more rights than whoever made it (see [The REST API](api.md)) |
 | **Personal token** | What a member's own script calls the REST API with, acting as the member, read only or read and write, always expiring (see [Personal tokens](api.md#personal-tokens--accountapi-tokens)) |
 

@@ -252,6 +252,18 @@ What each role of the workspace gives: create a role with permissions you hold, 
 within your reach; **Roles & Permissions**, in the sidebar, opens to **Roles**, **Add role** and
 **Permissions** (each permission and the roles giving it), a page each. It needs `admin.roles`. See [The roles page](access.md#the-roles-page--adminroles).
 
+A role's permissions are a grid, a row per object and a column per action. A click on a cell opens
+its menu: **Allow**, **Deny** or **Custom…**, the action allowed with conditions. Custom… opens a
+page of its own (`/admin/roles/<role>/permissions/<object>/<action>`), for a role already saved:
+
+- **Rows**: which records, by a rule on their fields or on who is signed in;
+- **Fields**: which fields;
+- **Field validation** and **Field presets**: what a write must match, and what it fills in.
+
+Each action shows the parts it has. The cell then turns orange, its conditions in its tooltip. See
+[Conditional permissions](access.md#conditional-permissions) for the parts, the variables
+(`$CURRENT_USER`, `$TODAY`) and what each condition does.
+
 ## A field — `/admin/objects/<object>/fields/<field>`
 
 The field's type, column, rules and settings, and when it applies. **Label** renames it.
