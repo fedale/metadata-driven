@@ -5,10 +5,15 @@ declare(strict_types=1);
 namespace App\Tests\Integration\Module\Workflow;
 
 use App\Module\Access\Application\PermissionSynchronizer;
+use App\Module\Access\Contract\Policy\RecordPoliciesInterface;
+use App\Module\Access\Contract\Policy\RecordPolicy;
+use App\Module\Access\Contract\RecordAction;
+use App\Module\Access\Contract\WorkspaceRolesInterface;
 use App\Module\Record\Contract\Dto\RecordInput;
 use App\Module\Record\Contract\Dto\RecordOutput;
 use App\Module\Record\Contract\RecordFinderInterface;
 use App\Module\Record\Contract\RecordManagerInterface;
+use App\Module\Rule\Contract\RuleJson;
 use App\Module\User\Contract\UserManagerInterface;
 use App\Module\User\Infrastructure\Security\UserProvider;
 use App\Module\Workflow\Application\Engine\ActiveWorkflows;
@@ -70,6 +75,44 @@ final class BackgroundRunsTest extends KernelTestCase
         // The clerk may not create pets: neither may the step, as the clerk.
         $run = $this->engine()->runQueued($this->message('clerk@example.com'));
         self::assertSame([RunLog::FAILED, 'clerk@example.com does not hold record.pet.create.'], [$run?->status, RunErrors::english($run?->error)]);
+    }
+
+    /**
+     * Conditions (record policies) are those of whoever is signed in: in the worker no one is.
+     */
+    public function testAPermissionHeldWithConditionsRunsNothingInTheWorker(): void
+    {
+        $this->giveWithConditions('clerk@example.com');
+        self::getContainer()->get(TokenStorageInterface::class)->setToken(null);
+        $run = $this->engine()->runQueued($this->message('clerk@example.com'));
+        self::assertSame([RunLog::FAILED, 'clerk@example.com holds record.pet.create with conditions only, which a run in the background cannot apply: choose a role for the step to act as.'], [$run?->status, RunErrors::english($run?->error)]);
+
+        // Signed in, their conditions apply to the step: their pets are called Rex.
+        $this->signIn('clerk@example.com');
+        $run = $this->engine()->runQueued($this->message('clerk@example.com'));
+        self::assertSame([RunLog::FAILED, 'The record must match the conditions of your role: %rule%.'], [$run?->status, RunErrors::english($run?->error)]);
+        self::assertSame([], $this->pets());
+    }
+
+    public function testItsActivatorHoldsThePermissionWithNoCondition(): void
+    {
+        $rbac = self::getContainer()->get(RbacManagerInterface::class);
+        $rbac->assign('clerk@example.com', 'record.pet.create');
+        $rbac->revoke('owner@example.com', 'record.pet.create');
+        $this->giveWithConditions('owner@example.com');
+
+        $run = $this->engine()->runQueued($this->message('clerk@example.com'));
+
+        self::assertSame([RunLog::FAILED, 'owner@example.com, who activated it, holds record.pet.create with conditions only.'], [$run?->status, RunErrors::english($run?->error)]);
+        self::assertSame([], $this->pets());
+    }
+
+    private function giveWithConditions(string $email): void
+    {
+        $container = self::getContainer();
+        $container->get(WorkspaceRolesInterface::class)->createRole('ROLE_REX', null, ['record.pet.create']);
+        $container->get(RecordPoliciesInterface::class)->save(new RecordPolicy('ROLE_REX', 'pet', RecordAction::Create, validation: RuleJson::decodeString('{"field":"name","op":"eq","value":"Rex"}')));
+        $container->get(RbacManagerInterface::class)->assign($email, 'ROLE_REX');
     }
 
     public function testARefuseKeepsNothingOfTheRun(): void

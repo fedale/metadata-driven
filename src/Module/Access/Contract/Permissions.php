@@ -42,6 +42,21 @@ final class Permissions
     }
 
     /**
+     * The object and the action of a record permission, null for any other permission or a role.
+     *
+     * @return array{string, RecordAction}|null
+     */
+    public static function recordOf(string $permission): ?array
+    {
+        if (1 !== preg_match('/^record\.([a-z][a-z0-9_]*)\.([a-z]+)$/', $permission, $match)) {
+            return null;
+        }
+        $action = RecordAction::tryFrom($match[2]);
+
+        return null === $action ? null : [$match[1], $action];
+    }
+
+    /**
      * Reading or writing a restricted field, on top of its object's record permissions: made
      * when the field is restricted, removed when its restriction is lifted.
      */

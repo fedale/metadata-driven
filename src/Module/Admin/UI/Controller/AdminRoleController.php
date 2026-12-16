@@ -357,7 +357,7 @@ final class AdminRoleController extends AbstractController
      */
     private static function objectOf(string $permission): ?string
     {
-        return 1 === preg_match('/^record\.([a-z][a-z0-9_]*)\.(read|create|update|delete|share)$/', $permission, $match) ? $match[1] : null;
+        return Permissions::recordOf($permission)[0] ?? null;
     }
 
     /**

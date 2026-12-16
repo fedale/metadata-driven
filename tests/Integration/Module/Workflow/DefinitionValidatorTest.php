@@ -22,6 +22,9 @@ final class DefinitionValidatorTest extends KernelTestCase
 {
     use CreatesRelatedObjects;
 
+    /** @var list<string> the permissions held with conditions only */
+    private array $conditioned = [];
+
     protected function setUp(): void
     {
         self::createRelatedObjects(self::getContainer());
@@ -105,6 +108,20 @@ final class DefinitionValidatorTest extends KernelTestCase
         self::assertSame(['steps.0.type' => ['You do not hold record.person.delete: a step acting as whoever triggered the event may not do what you cannot. Give it an act_as, a role you may give.']], $errors);
     }
 
+    public function testAPermissionHeldWithConditionsIsNotEnoughToActivate(): void
+    {
+        $this->conditioned = ['record.pet.create', 'record.pet.update'];
+
+        self::assertSame(['steps.0.type' => ['You hold record.pet.create with conditions only: a step acting as whoever triggered the event may reach what you cannot. Give it an act_as, a role you may give.']], $this->errors(<<<'YAML'
+            trigger: { on: updated, object: person, when: after }
+            steps: [{ key: pet, type: create_record, object: pet, values: { name: Rex } }]
+            YAML));
+        self::assertSame(['steps.0.type' => ['You hold record.pet.update with conditions only: a workflow of yours may not change what others write there.']], $this->errors(<<<'YAML'
+            trigger: { on: updated, object: pet, when: before }
+            steps: [{ key: name, type: set_values, values: { name: Rex } }]
+            YAML));
+    }
+
     public function testSetValuesChangesOnlyWhatItsActivatorMayWrite(): void
     {
         $errors = $this->errors(<<<'YAML'
@@ -182,9 +199,10 @@ final class DefinitionValidatorTest extends KernelTestCase
     private function validate(string $yaml): void
     {
         $access = $this->createStub(AccessCheckerInterface::class);
-        // The person activating holds ROLE_CLERK, not ROLE_BOSS.
-        $access->method('canGrant')->willReturnCallback(static fn (string $role): bool => 'ROLE_CLERK' === $role);
-        // ...and every permission but deleting people.
+        // The person activating holds ROLE_CLERK, not ROLE_BOSS, and may give every permission
+        // but those held with conditions only.
+        $access->method('canGrant')->willReturnCallback(fn (string $item): bool => 'ROLE_BOSS' !== $item && !\in_array($item, $this->conditioned, true));
+        // ...and holds every permission but deleting people.
         $access->method('holds')->willReturnCallback(static fn (string $item): bool => 'record.person.delete' !== $item);
         $roles = $this->createStub(WorkspaceRolesInterface::class);
         $roles->method('roles')->willReturn(['ROLE_CLERK' => null, 'ROLE_BOSS' => null]);

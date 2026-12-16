@@ -122,11 +122,14 @@ final class RecordPolicies implements RecordPoliciesInterface, ResetInterface
 
     public function holdsUnconditionally(string $object, RecordAction $action): bool
     {
+        return null !== $this->principal->identifier()
+            && $this->access->can(Permissions::record($object, $action))
+            && $this->givenUnconditionally($this->principal->assigned(), $object, $action);
+    }
+
+    public function givenUnconditionally(array $assigned, string $object, RecordAction $action): bool
+    {
         $permission = Permissions::record($object, $action);
-        if (null === $this->principal->identifier() || !$this->access->can($permission)) {
-            return false;
-        }
-        $assigned = $this->principal->assigned();
         // Assigned the permission itself: no role, so no policy, stands in between.
         if (\in_array($permission, $assigned, true)) {
             return true;

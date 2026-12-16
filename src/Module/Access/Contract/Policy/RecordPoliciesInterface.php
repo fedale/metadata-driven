@@ -10,8 +10,6 @@ use App\Module\Access\Contract\RecordAction;
  * The record policies of the workspace's roles (docs/access.md, "Conditional permissions"),
  * stored next to its RBAC tables. They follow their role (renamed, deleted), their object and
  * fields (renamed, purged) and the permission they condition (taken from the role).
- *
- * Phase 3 of docs/internal/conditional-permissions-plan.md: stored and edited, not enforced yet.
  */
 interface RecordPoliciesInterface
 {
@@ -46,4 +44,12 @@ interface RecordPoliciesInterface
      * narrower right can't hand out a wider one, and two rules can't be compared for inclusion.
      */
     public function holdsUnconditionally(string $object, RecordAction $action): bool;
+
+    /**
+     * The same for the items assigned to someone (roles, permissions given directly), whoever is
+     * signed in.
+     *
+     * @param list<string> $assigned
+     */
+    public function givenUnconditionally(array $assigned, string $object, RecordAction $action): bool;
 }

@@ -225,6 +225,8 @@ final class DefinitionValidator
                 $permission = Permissions::record($trigger->name, $action);
                 if (!$this->access->holds($permission)) {
                     $this->error($path.'.type', new Message('workflow.definition.set_values_not_yours', 'You do not hold %permission%: a workflow of yours may not change what others write there.', ['permission' => $permission]));
+                } elseif (!$this->access->canGrant($permission)) {
+                    $this->error($path.'.type', new Message('workflow.definition.set_values_with_conditions', 'You hold %permission% with conditions only: a workflow of yours may not change what others write there.', ['permission' => $permission]));
                 }
             }
         }
@@ -239,6 +241,8 @@ final class DefinitionValidator
                 $permission = Permissions::record($target->name, $action);
                 if (!$this->access->holds($permission)) {
                     $this->error($path.'.type', new Message('workflow.definition.permission_not_yours', 'You do not hold %permission%: a step acting as whoever triggered the event may not do what you cannot. Give it an act_as, a role you may give.', ['permission' => $permission]));
+                } elseif (!$this->access->canGrant($permission)) {
+                    $this->error($path.'.type', new Message('workflow.definition.permission_with_conditions', 'You hold %permission% with conditions only: a step acting as whoever triggered the event may reach what you cannot. Give it an act_as, a role you may give.', ['permission' => $permission]));
                 }
             }
         }
