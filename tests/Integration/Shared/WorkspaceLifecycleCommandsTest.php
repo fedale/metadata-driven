@@ -37,12 +37,12 @@ final class WorkspaceLifecycleCommandsTest extends KernelTestCase
         $globex = $this->workspace('globex');
         self::assertSame('Globex', $globex->name);
         self::assertNotFalse(
-            $this->connection->fetchOne(\sprintf("SELECT 1 FROM %s.auth_item WHERE name = 'admin.metadata'", $globex->rbacSchema)),
+            $this->connection->fetchOne(\sprintf("SELECT 1 FROM %s.auth_item WHERE name = 'admin.metadata'", $globex->dataSchema)),
             'access:sync created the workspace\'s permissions.',
         );
         self::assertSame(
             ['ROLE_SUPER_ADMIN'],
-            $this->connection->fetchFirstColumn(\sprintf("SELECT item_name FROM %s.auth_assignment WHERE user_id = 'anna@example.com'", $globex->rbacSchema)),
+            $this->connection->fetchFirstColumn(\sprintf("SELECT item_name FROM %s.auth_assignment WHERE user_id = 'anna@example.com'", $globex->dataSchema)),
         );
         self::assertSame(['anna@example.com'], $this->members($globex));
     }
@@ -114,10 +114,7 @@ final class WorkspaceLifecycleCommandsTest extends KernelTestCase
 
         self::assertNull(self::getContainer()->get(WorkspaceRegistry::class)->bySlug('globex'));
         self::assertFalse($this->connection->fetchOne('SELECT 1 FROM core.metadata_object WHERE workspace_id = ?', [$globex->id]));
-        self::assertSame([], $this->connection->fetchFirstColumn(
-            'SELECT nspname FROM pg_namespace WHERE nspname IN (?, ?)',
-            [$globex->dataSchema, $globex->rbacSchema],
-        ));
+        self::assertFalse($this->connection->fetchOne('SELECT 1 FROM pg_namespace WHERE nspname = ?', [$globex->dataSchema]));
     }
 
     /**

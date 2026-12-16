@@ -10,6 +10,7 @@ use App\Module\Schema\Application\Table\ProposedNames;
 use App\Module\Schema\Contract\DatabaseTablesInterface;
 use App\Module\Schema\Contract\Dto\DatabaseTable;
 use App\Module\Schema\Contract\Dto\TableKind;
+use App\Shared\Database\DataSchema;
 use App\Shared\Message\Message;
 use Doctrine\DBAL\Connection;
 use PHPUnit\Framework\Attributes\DataProvider;
@@ -39,6 +40,19 @@ final class DatabaseTablesTest extends KernelTestCase
         self::assertNull($this->tables()->find('l_contact__tags'));
         self::assertNull($this->tables()->find('c_old'));
         self::assertNull($this->tables()->find('elsewhere'));
+    }
+
+    /**
+     * The roles' tables live next to the records': an object made of one would let whoever edits
+     * its records edit roles and permissions.
+     */
+    public function testNeverListsTheTablesOfTheRoles(): void
+    {
+        foreach (DataSchema::SYSTEM_TABLES as $table) {
+            self::assertNotFalse(self::getContainer()->get(Connection::class)->fetchOne('SELECT to_regclass(?) IS NOT NULL', ['data.'.$table]), $table);
+            self::assertNull($this->tables()->find($table), $table);
+        }
+        self::assertSame([], $this->tables()->unmanaged());
     }
 
     public function testDescribesATable(): void

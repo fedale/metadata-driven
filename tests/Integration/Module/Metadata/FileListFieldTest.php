@@ -52,7 +52,7 @@ final class FileListFieldTest extends KernelTestCase
         ], $this->columns('l_product__gallery'));
         self::assertEquals([
             'l_product__gallery_pkey' => 'PRIMARY KEY (record_id, target_id)',
-            'fk_l_product__gallery_record_id' => 'FOREIGN KEY (record_id) REFERENCES data.c_product(id) ON DELETE CASCADE',
+            'fk_l_product__gallery_record_id' => 'FOREIGN KEY (record_id) REFERENCES c_product(id) ON DELETE CASCADE',
             // core.file: PostgreSQL leaves out a schema of the search path.
             'fk_l_product__gallery_target_id' => 'FOREIGN KEY (target_id) REFERENCES file(id) ON DELETE RESTRICT',
         ], $this->constraints('l_product__gallery'));

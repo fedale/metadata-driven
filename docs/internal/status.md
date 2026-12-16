@@ -560,8 +560,19 @@ Things that are not obvious from a single file, and that are easy to break.
   enforcement: `RecordScopeInterface`, `FieldAccess::scope()`, `RecordScopeSql`, every read path,
   field lists on read; no migration) merged into `main` on 2026-12-15. Phase 5 (write
   enforcement: rows, fields, validation and presets of Create, Edit and Delete in
-  `RecordManager` through `RecordWritePolicies`; no migration) on branch `record_write_scope`,
-  waiting for review.
+  `RecordManager` through `RecordWritePolicies`; no migration) merged into `main` on 2026-12-15.
+  Phase 6 (the final docs) waits for the user's go.
+- **One schema per workspace** (asked 2026-12-16): `data_<id>` (the last 12 digits of the
+  workspace's id) holds its records, its roles and its record policies; no RBAC schema of its own,
+  no `core.workspace.rbac_schema` (migration `Version20261216100000`: deploy it with the code, and
+  run `make db` and `make db-test`). The roles' tables are never listed nor adopted
+  (`DataSchema::SYSTEM_TABLES`). In the tests' database the default workspace's schema is renamed
+  `data` (`tests/default_workspace_schema.sql`). Renamed with it (migration
+  `Version20261216140000`): `record_policy` → `auth_record_policy`, next to the other `auth_*`
+  tables. The same migration drops `no_workspace_rbac`: with no workspace the application answers
+  "no permission" without reading a table (`WorkspaceItemStorage` and its siblings). Roles of the
+  system's own, if ever needed, would go to `core.system_auth_*`, read there. Merged into
+  `main` on 2026-12-16.
 - **A registry of the sessions** (asked 2026-11-28): every account lists its sessions on its
   account page and signs out the ones it chooses; the storage PostgreSQL or Redis, persistent
   remember-me tokens, the IP truncated; one session per account rebuilt on it. Proposed in

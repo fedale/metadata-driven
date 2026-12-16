@@ -84,7 +84,7 @@ with a role. Only system admins sign in there, and only the command line makes s
 ## Creating and managing workspaces
 
 ```bash
-# A workspace ready to use: its schemas, its permissions, its first admin, a package
+# A workspace ready to use: its schema, its permissions, its first admin, a package
 symfony console workspace:create acme --name="Acme Corp" --admin-email=anna@example.com --package=fedale/registration
 
 symfony console workspace:list                     # slug, name, status, plan, members, objects

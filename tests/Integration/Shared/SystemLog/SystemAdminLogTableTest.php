@@ -20,7 +20,7 @@ final class SystemAdminLogTableTest extends KernelTestCase
 {
     public function testALineReachesTheTableWithItsWorkspaceAndMaps(): void
     {
-        $workspace = new Workspace('f3b0c2a4-0000-4000-8000-000000000001', 'acme', 'Acme', 99, 'ws_acme', 'ws_acme_rbac', true);
+        $workspace = new Workspace('f3b0c2a4-0000-4000-8000-000000000001', 'acme', 'Acme', 99, 'data_acme', true);
 
         self::getContainer()->get(SystemAdminLog::class)->record('workspace.deleted', $workspace, ['email' => 'anna@example.com'], SystemAdminOutcome::Refused, ['reason' => 'default']);
 

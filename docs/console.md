@@ -102,7 +102,7 @@ for no workspace, as the system, across all of them, unless `--workspace` names 
 
 The `metadata:*` commands that write a definition run in **one PostgreSQL transaction**: they save
 the definition in the `core` schema, then the Schema module applies the matching DDL to the record
-table in the workspace's data schema (`data` for the default workspace). If the DDL fails, the definition is rolled back too (PostgreSQL DDL is
+table in the workspace's data schema (`data_<id>`). If the DDL fails, the definition is rolled back too (PostgreSQL DDL is
 transactional), so metadata and tables never disagree. Every DDL statement applied is logged in
 `core.schema_change_log`.
 
@@ -126,7 +126,7 @@ metadata:object:create [--icon=ICON] [--key=KEY] <name> <label-singular> <label-
 
 | Argument / option | Description |
 |---|---|
-| `name` | Machine name, e.g. `pet`. The table is `data.c_<name>`. |
+| `name` | Machine name, e.g. `pet`. The table is `data_<id>.c_<name>`. |
 | `label-singular` | Shown in the UI, e.g. `Pet` ("New pet", "Pet created.") |
 | `label-plural` | Shown in the UI, e.g. `Pets` (grid title, home page) |
 | `--icon` | Icon name, stored for the admin UI (not shown yet) |
@@ -241,7 +241,7 @@ What it changes in the table:
   `date`, `timestamp`, `uuid`);
 - `--unique`: a unique index `uniq_<table>_<column>`;
 - `relation`: an index `idx_<table>_<column>` and a foreign key `fk_<table>_<column>` to the target table;
-- `many_to_many`: no column, but a link table `data.l_<object>__<field>` (`record_id`, `target_id`,
+- `many_to_many`: no column, but a link table `data_<id>.l_<object>__<field>` (`record_id`, `target_id`,
   `created_at`, `created_by`), with foreign keys to both tables; none with `through`: the links
   are the records of the junction object;
 - a text field searched by the object (see `metadata:object:search`): a trigram index
@@ -1255,8 +1255,8 @@ workspace:create [--name=…] [--admin-email=…] [--admin-password=…] [--pack
 
 Creates a workspace ready to use, at `http://<slug>.<WORKSPACE_BASE_HOST>`:
 
-1. its row of `core.workspace` and its two schemas, `t_<id>_data` for its records and `t_<id>_rbac`
-   for its roles, named after its id rather than its slug;
+1. its row of `core.workspace` and its schema, `data_<id>`, for its records and its roles, named
+   after its id (the last 12 digits) rather than its slug;
 2. its permissions and super admin role (`access:sync`);
 3. with `--admin-email`, its first admin: an existing user becomes a member, a new one is created
    (the password is asked, hidden, without `--admin-password`), and gets the super admin role
@@ -1277,7 +1277,7 @@ to run again with `--workspace=acme`.
 ### `workspace:list`
 
 Every workspace: slug, name, status, plan (`(default)` for none of its own), members, objects,
-schemas.
+schema.
 
 ### `workspace:plan`
 
@@ -1386,12 +1386,12 @@ symfony console schema:sync pet --allow-destructive
 ```
 
 ```
-pet (data.c_pet)
+pet (data_3e6f1b2c4d5e.c_pet)
 ----------------
 
- * ALTER TABLE data.c_pet ADD owner UUID DEFAULT NULL
- * ALTER TABLE data.c_pet ADD CONSTRAINT fk_c_pet_owner FOREIGN KEY (owner) REFERENCES data.c_contact (id) ON DELETE SET NULL
- * CREATE INDEX idx_c_pet_owner ON data.c_pet (owner)
+ * ALTER TABLE data_3e6f1b2c4d5e.c_pet ADD owner UUID DEFAULT NULL
+ * ALTER TABLE data_3e6f1b2c4d5e.c_pet ADD CONSTRAINT fk_c_pet_owner FOREIGN KEY (owner) REFERENCES data_3e6f1b2c4d5e.c_contact (id) ON DELETE SET NULL
+ * CREATE INDEX idx_c_pet_owner ON data_3e6f1b2c4d5e.c_pet (owner)
 
  Executed.
 ```
@@ -1420,7 +1420,7 @@ changes, date).
 |---|---|
 | `make up` / `make down` | Start / stop the PostgreSQL container |
 | `make db` | Create the dev database and the `core` schema, then run the migrations |
-| `make db-test` | The same for the test database |
+| `make db-test` | The same for the test database, whose default workspace's schema is renamed `data`, so that the tests can name its tables |
 | `make assets` | Compile the Sass stylesheets |
 | `make cs` / `make cs-fix` | Check / fix the coding standard |
 | `make phpstan` | Static analysis, level max |
@@ -1429,5 +1429,6 @@ changes, date).
 | `make qa` | All of the above checks |
 
 The `core` schema (definitions, logs, settings) is managed by Doctrine migrations; the workspaces'
-data schemas (record tables) only by the commands above. Doctrine's schema tools ignore them, so
+data schemas only by the commands above, but for the tables of the roles, created with the workspace
+and changed by migrations. Doctrine's schema tools ignore them, so
 `doctrine:migrations:diff` never proposes to drop a record table.

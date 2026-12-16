@@ -37,6 +37,6 @@ final class ConfiguredPlansTest extends TestCase
 
     private static function workspace(?string $plan): Workspace
     {
-        return new Workspace('0193a0c4-0000-7000-8000-000000000001', 'acme', 'Acme', 1, 'acme_data', 'acme_rbac', true, $plan);
+        return new Workspace('0193a0c4-0000-7000-8000-000000000001', 'acme', 'Acme', 1, 'data_acme', true, $plan);
     }
 }

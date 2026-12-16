@@ -7,11 +7,11 @@ code, the commands, the admin UI and the documentation.
 
 | Term | Meaning |
 |---|---|
-| **Object** | A kind of data defined at runtime, such as `book` or `customer`, with its own table `data.c_<object>` in the workspace's data schema. Defined from `/admin` or the console |
+| **Object** | A kind of data defined at runtime, such as `book` or `customer`, with its own table `data_<id>.c_<object>` in the workspace's data schema. Defined from `/admin` or the console |
 | **Field** | One piece of data of an object, with a type, a label and settings. It is a column of the object's table, or a link table for a many-to-many field |
 | **Field type** | What a field holds and how it behaves: `text`, `number`, `boolean`, `date`, `email`, `tel`, `url`, `select`, `password`, `file`, `relation`, `many_to_many` (see [Field types](field-types.md)) |
 | **Relation** | A many-to-one field pointing at a record of another object (its **target**) |
-| **Many-to-many field** | A field linking a record to many records of another object, through a link table `data.l_<object>__<field>` or through a **junction object** |
+| **Many-to-many field** | A field linking a record to many records of another object, through a link table `data_<id>.l_<object>__<field>` or through a **junction object** |
 | **Junction object** | An object with its own fields that a many-to-many field goes through (`through`) |
 | **Option** | One of the choices of a `select` field |
 | **Machine name** | The technical name of an object or a field (`published_on`), used for tables, columns, tokens and keys. It is not the **label**, which is the text users see and can be translated |

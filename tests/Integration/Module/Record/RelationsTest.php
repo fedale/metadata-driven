@@ -70,7 +70,7 @@ final class RelationsTest extends KernelTestCase
         $connection = self::getContainer()->get(Connection::class);
 
         self::assertSame(
-            ['fk_c_invoice_customer' => 'FOREIGN KEY (customer) REFERENCES data.c_person(id) ON DELETE RESTRICT'],
+            ['fk_c_invoice_customer' => 'FOREIGN KEY (customer) REFERENCES c_person(id) ON DELETE RESTRICT'],
             $connection->fetchAllKeyValue("SELECT conname, pg_get_constraintdef(oid) FROM pg_constraint WHERE conrelid = 'data.c_invoice'::regclass AND contype = 'f'"),
         );
         self::assertSame(['idx_c_pet_owner'], $connection->fetchFirstColumn("SELECT indexname FROM pg_indexes WHERE schemaname = 'data' AND indexname = 'idx_c_pet_owner'"));

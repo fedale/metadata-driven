@@ -854,7 +854,7 @@ admin:
         sections: Sections of the object
         label_search: Label & Search
         other: Other
-        name_help: 'Lowercase letters, digits and single underscores, starting with a letter. The table is data.c_<name>.'
+        name_help: 'Lowercase letters, digits and single underscores, starting with a letter. The table is c_<name>.'
         singular_label: Singular label
         plural_label: Plural label
         key_type: Key

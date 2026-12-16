@@ -35,7 +35,8 @@ widget was driven in a browser on a standalone page of its rendered markup.
 
 Phase 3 (policies stored and edited) done on branch `record_policies`, merged on 2026-12-15:
 
-- **Storage**: `record_policy` in every RBAC schema (migration `Version20261215180000`, the
+- **Storage**: `auth_record_policy` in every RBAC schema (the workspace's data schema since
+  `Version20261216100000`; migration `Version20261215180000`, the
   schema of no workspace included; `WorkspaceProvisioner` for new workspaces), no foreign key:
   fedale/rbac-bundle renames an item by making a new one and dropping the old, which would
   cascade. `RecordPolicies` (Access, Application) keeps the rows in step: `WorkspaceRoles` calls
@@ -239,7 +240,7 @@ its `Contract`; the module itself sees only `Shared`.
   custom = the permission **and** a policy row. Giving custom grants the permission too, so
   RBAC stays the first gate and everything checking `canRecords()` keeps working.
 - **Storage**: a table next to the workspace's `auth_*` tables, in its RBAC schema:
-  `record_policy (role, object, action, item_rule json null, fields json null,
+  `auth_record_policy (role, object, action, item_rule json null, fields json null,
   validation json null, presets json null, updated_at)`, primary key `(role, object, action)`.
   `fields` null = every field. Listeners keep it in step: role renamed or deleted, object
   renamed or purged, field renamed or purged (a rule naming a purged field becomes invalid and
@@ -308,7 +309,7 @@ Each phase on its own branch, with its tests and docs, reviewed before the next.
    (both evaluators agreeing on every operator). No consumer yet.
 2. **The rule editor**, the module's UI: `RuleType`, widget, Stimulus controller, styles,
    translations, a functional test on a throw-away page of the test kernel.
-3. **Policy storage and the custom page**: `record_policy` (migration per workspace), the
+3. **Policy storage and the custom page**: `auth_record_policy` (migration per workspace), the
    listeners, the context menu and third state in the grid, the custom page saving rules,
    fields, validation, presets. Still not enforced: a banner says so until phase 4 lands (or the
    page stays behind a flag). After phase 4 the banner stays on the write actions' pages only.

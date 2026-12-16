@@ -8,8 +8,9 @@ use App\Module\Schema\Contract\Dto\DatabaseTable;
 
 /**
  * The tables of the workspace's data schema that no object owns: neither an object's table
- * (archived ones included) nor the link table of one of their fields. Read live from the
- * catalog: a table loaded a moment ago is there, with no cache to clear.
+ * (archived ones included) nor the link table of one of their fields, nor one of the
+ * application's own, its roles' (DataSchema::SYSTEM_TABLES). Read live from the catalog: a
+ * table loaded a moment ago is there, with no cache to clear.
  *
  * Only the workspace's own data schema is read: a table loaded into another workspace's, or into
  * "public", is never listed.

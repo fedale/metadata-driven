@@ -92,7 +92,8 @@ After phase 2: both touch `Shared/Tenant`.
   `core.workspace_membership`, `core.workspace_invitation`; the columns `tenant_id` →
   `workspace_id` in every `core` table, with their indexes, constraints and the function
   `core.set_tenant_id` → `core.set_workspace_id`; the session variable it reads.
-- The RBAC schema of the sessions with no workspace, `no_tenant_rbac` → `no_workspace_rbac`,
+- The RBAC schema of the sessions with no workspace, `no_tenant_rbac` → `no_workspace_rbac`
+  (dropped on 2026-12-16),
   and the `search_path` that names it.
 - Commands `tenant:create|delete|list|suspend|resume|run|files:move|member:*` →
   `workspace:*`; the option `--tenant` → `--workspace`.

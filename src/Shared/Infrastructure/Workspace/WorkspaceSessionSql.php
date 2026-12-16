@@ -14,20 +14,14 @@ use App\Shared\Workspace\Workspace;
  * DBAL queries and the row-level security policies read; app.system, 'on' in the system
  * session only, which the policies let see every workspace's rows; and the search_path, core first
  * (doctrine_migration_versions and every unqualified core table must resolve there), then the
- * workspace's RBAC schema, where fedale/rbac-bundle finds its tables unqualified.
+ * workspace's data schema, where fedale/rbac-bundle finds its tables unqualified (the record tables
+ * are always named with their schema).
  *
  * set_config(…, false) rather than SET: it takes its value as an expression, and lasts for the
  * session, not only the transaction.
  */
 final class WorkspaceSessionSql
 {
-    /**
-     * Empty RBAC tables (migration Version20261113130000, renamed by Version20261114100000) for
-     * the sessions of no workspace, in their search_path: fedale/rbac-bundle finds tables there, and
-     * they grant nothing.
-     */
-    public const string NO_WORKSPACE_RBAC = 'no_workspace_rbac';
-
     private const string UUID = '/^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/';
     private const string SLUG = '/^[a-z0-9][a-z0-9-]{0,62}$/';
 
@@ -42,7 +36,7 @@ final class WorkspaceSessionSql
             "SELECT set_config('app.workspace_id', '%s', false), set_config('app.system', '', false), set_config('search_path', '%s, %s, public', false)",
             $workspace->id,
             CoreSchema::NAME,
-            $workspace->rbacSchema,
+            $workspace->dataSchema,
         );
     }
 
@@ -52,7 +46,7 @@ final class WorkspaceSessionSql
      */
     public static function none(): string
     {
-        return \sprintf("SELECT set_config('app.workspace_id', '', false), set_config('app.system', '', false), set_config('search_path', '%s, %s, public', false)", CoreSchema::NAME, self::NO_WORKSPACE_RBAC);
+        return \sprintf("SELECT set_config('app.workspace_id', '', false), set_config('app.system', '', false), set_config('search_path', '%s, public', false)", CoreSchema::NAME);
     }
 
     /**
@@ -62,7 +56,7 @@ final class WorkspaceSessionSql
      */
     public static function system(): string
     {
-        return \sprintf("SELECT set_config('app.workspace_id', '', false), set_config('app.system', 'on', false), set_config('search_path', '%s, %s, public', false)", CoreSchema::NAME, self::NO_WORKSPACE_RBAC);
+        return \sprintf("SELECT set_config('app.workspace_id', '', false), set_config('app.system', 'on', false), set_config('search_path', '%s, public', false)", CoreSchema::NAME);
     }
 
     /**
@@ -81,17 +75,17 @@ final class WorkspaceSessionSql
             DO $$
             DECLARE
                 found_id uuid;
-                found_rbac_schema text;
+                found_data_schema text;
             BEGIN
                 PERFORM set_config('app.workspace_id', '', false);
                 PERFORM set_config('app.system', '', false);
-                PERFORM set_config('search_path', '%1$s, %3$s, public', false);
+                PERFORM set_config('search_path', '%1$s, public', false);
                 -- A block of its own: its error handler rolls back what the block did, and only that.
                 BEGIN
-                    SELECT t.id, t.rbac_schema INTO found_id, found_rbac_schema FROM %1$s.workspace t WHERE t.slug = '%2$s';
+                    SELECT t.id, t.data_schema INTO found_id, found_data_schema FROM %1$s.workspace t WHERE t.slug = '%2$s';
                     IF FOUND THEN
                         PERFORM set_config('app.workspace_id', found_id::text, false);
-                        PERFORM set_config('search_path', '%1$s, ' || quote_ident(found_rbac_schema) || ', public', false);
+                        PERFORM set_config('search_path', '%1$s, ' || quote_ident(found_data_schema) || ', public', false);
                     END IF;
                 EXCEPTION
                     WHEN undefined_table OR undefined_column THEN
@@ -99,6 +93,6 @@ final class WorkspaceSessionSql
                 END;
             END
             $$
-            SQL, CoreSchema::NAME, $slug, self::NO_WORKSPACE_RBAC);
+            SQL, CoreSchema::NAME, $slug);
     }
 }

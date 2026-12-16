@@ -154,7 +154,7 @@ symfony console metadata:object:create author Author Authors
 symfony console metadata:object:create book Book Books
 ```
 
-Each object gets a table in the `data` schema (`data.c_author`, `data.c_book`) with the system
+Each object gets a table in the workspace's schema, `data_<id>` (`c_author`, `c_book`), with the system
 columns `id`, `created_at`, `updated_at`, `created_by`, `deleted_at`, `sort`, and the system
 fields `active`, `listed` and `visible`: Yes / No fields, true by default, listed after the
 object's own.

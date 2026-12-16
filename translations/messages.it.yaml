@@ -850,7 +850,7 @@ admin:
         sections: Sezioni dell'oggetto
         label_search: Etichetta e ricerca
         other: Altro
-        name_help: 'Lettere minuscole, cifre e trattini bassi singoli, a partire da una lettera. La tabella è data.c_<nome>.'
+        name_help: 'Lettere minuscole, cifre e trattini bassi singoli, a partire da una lettera. La tabella è c_<nome>.'
         singular_label: Etichetta al singolare
         plural_label: Etichetta al plurale
         key_type: Chiave

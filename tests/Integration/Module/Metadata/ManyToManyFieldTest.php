@@ -55,8 +55,8 @@ final class ManyToManyFieldTest extends KernelTestCase
         ], $this->columns('l_contact__tags'));
         self::assertEquals([
             'l_contact__tags_pkey' => 'PRIMARY KEY (record_id, target_id)',
-            'fk_l_contact__tags_record_id' => 'FOREIGN KEY (record_id) REFERENCES data.c_contact(id) ON DELETE CASCADE',
-            'fk_l_contact__tags_target_id' => 'FOREIGN KEY (target_id) REFERENCES data.c_tag(id) ON DELETE CASCADE',
+            'fk_l_contact__tags_record_id' => 'FOREIGN KEY (record_id) REFERENCES c_contact(id) ON DELETE CASCADE',
+            'fk_l_contact__tags_target_id' => 'FOREIGN KEY (target_id) REFERENCES c_tag(id) ON DELETE CASCADE',
         ], $this->constraints('l_contact__tags'));
         self::assertEqualsCanonicalizing([
             'CREATE UNIQUE INDEX l_contact__tags_pkey ON data.l_contact__tags USING btree (record_id, target_id)',
@@ -75,7 +75,7 @@ final class ManyToManyFieldTest extends KernelTestCase
         $this->manager->createField('tag', 'related', 'many_to_many', 'Related tags', settings: ['target' => 'tag', 'onDelete' => 'restrict']);
 
         self::assertSame(
-            'FOREIGN KEY (target_id) REFERENCES data.c_tag(id) ON DELETE RESTRICT',
+            'FOREIGN KEY (target_id) REFERENCES c_tag(id) ON DELETE RESTRICT',
             $this->constraints('l_tag__related')['fk_l_tag__related_target_id'],
         );
     }
@@ -161,7 +161,7 @@ final class ManyToManyFieldTest extends KernelTestCase
         $this->manager->renameObject('tag', 'topic');
         self::assertSame('topic', $this->metadata->getObject('person')->field('labels')->target());
         self::assertSame(
-            'FOREIGN KEY (target_id) REFERENCES data.c_topic(id) ON DELETE CASCADE',
+            'FOREIGN KEY (target_id) REFERENCES c_topic(id) ON DELETE CASCADE',
             $this->constraints('l_person__labels')['fk_l_person__labels_target_id'],
         );
         $synchronizer = self::getContainer()->get(SchemaSynchronizerInterface::class);

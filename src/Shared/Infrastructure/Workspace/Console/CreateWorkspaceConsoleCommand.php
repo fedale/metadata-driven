@@ -21,7 +21,7 @@ use Symfony\Component\DependencyInjection\Attribute\Autowire;
 use Symfony\Contracts\EventDispatcher\EventDispatcherInterface;
 
 /**
- * Creates a workspace, ready to use: its schemas and rows (WorkspaceProvisioner), its permissions,
+ * Creates a workspace, ready to use: its schema and rows (WorkspaceProvisioner), its permissions,
  * its first admin, a package if asked.
  *
  * The steps after the first are the commands that do them for any workspace, run with --workspace:
@@ -29,7 +29,7 @@ use Symfony\Contracts\EventDispatcher\EventDispatcherInterface;
  * shared layer may not use the modules, and the commands are what a system admin would type.
  * A step that fails stops the command; the workspace stays, and the steps left can be run by hand.
  */
-#[AsCommand(name: 'workspace:create', description: 'Create a workspace: its schemas, its permissions, its first admin, a package if asked')]
+#[AsCommand(name: 'workspace:create', description: 'Create a workspace: its schema, its permissions, its first admin, a package if asked')]
 #[SystemCommand]
 final class CreateWorkspaceConsoleCommand extends Command
 {
