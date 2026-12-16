@@ -41,6 +41,11 @@ export default class extends Controller {
         this.element.addEventListener('click', this.onClick);
         this.element.addEventListener('keydown', this.onKeyDown);
         document.addEventListener('pointerdown', this.onOutside);
+        // The rest of the form is lost too on leaving for a conditions page: the roles included,
+        // the other permissions.
+        this.onChange = () => { this.dirty = true; };
+        this.form = this.element.closest('form');
+        this.form?.addEventListener('change', this.onChange);
     }
 
     disconnect() {
@@ -48,6 +53,7 @@ export default class extends Controller {
         this.element.removeEventListener('click', this.onClick);
         this.element.removeEventListener('keydown', this.onKeyDown);
         document.removeEventListener('pointerdown', this.onOutside);
+        this.form?.removeEventListener('change', this.onChange);
     }
 
     all(event) {
@@ -140,6 +146,16 @@ export default class extends Controller {
                 });
             }
             menu.append(item);
+        }
+        // What an included role brings isn't this cell's to deny: the menu says so.
+        const inherited = cell.querySelector('[data-inherited-text]')?.textContent.trim();
+        if (inherited) {
+            const note = document.createElement('p');
+            note.id = 'role-matrix-inherited';
+            note.className = 'md-perm-menu__note';
+            note.textContent = `${inherited}. ${this.textsValue.inherited}`;
+            menu.setAttribute('aria-describedby', note.id);
+            menu.append(note);
         }
         // On the body, above the grid's overflow: its keys are its own, not the grid's.
         menu.addEventListener('keydown', (event) => this.menuKey(event));

@@ -435,8 +435,22 @@ read"), as checkboxes. Members get roles on
   keeps their roles; an invited admin gets theirs ahead of their account); through the hierarchy
   too (a role contained in another counts as that one, its holders as its);
 - you delete a role only when, on top of that, no one holds it and no role contains it;
-- the super admin role is never changed here, and roles within roles stay the console's
-  (`rbac:child:add`, below): shown, not changed.
+- a role includes only roles you could give someone, never itself or a role including it; one it
+  includes already that you couldn't give stays in it, shown and not changed;
+- the super admin role is never changed here, nor included in another.
+
+**Included roles**, above the grid on both pages, are the roles this one includes: it gives
+everything they give, through the roles they include in turn, today and as they change, with their
+[conditions](#conditional-permissions). Of ten roles made already, an eleventh can include three and
+give what the three give, with permissions of its own or none. Including only adds: a role can't take
+away what an included one gives. Where several give the same action, the widest wins: one giving it
+with no condition gives every row.
+
+The grid marks what comes from them with an arrow, green, or orange when it comes with conditions:
+in the place of the deny sign where the role's own cell is denied, small in the corner of an allowed
+one. Hover the cell to read which role gives it; the marks follow the roles as you tick them, before
+you save. **Deny** on such a cell takes away the role's own permission only: to lose the rest, take
+the role out of the included ones. A role included in another isn't deleted until it is taken out.
 
 On the members page you give a role you hold, or one all of whose permissions you hold: giving it
 then gives nothing you don't have. The super admin role only a super admin gives.

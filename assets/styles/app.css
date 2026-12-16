@@ -950,6 +950,30 @@ a:hover { color: var(--gv-color-link-hover); }
     border-radius: 50%;
     background: var(--gv-danger-color);
 }
+/* What an included role gives (admin/_role_includes): its arrow, green or orange with conditions,
+   in the place of the deny icon when the role's own cell is denied, small in the corner of an
+   allowed one. */
+.md-perm-matrix__inherited { display: none; color: var(--gv-success-color); }
+.md-perm-matrix__cell--inherited-custom .md-perm-matrix__inherited { color: var(--md-custom-color); }
+.md-perm-matrix__cell--inherited .md-perm-matrix__inherited { display: inline; }
+.md-perm-matrix__cell--inherited .md-perm-matrix__toggle .md-perm-matrix__deny { display: none; }
+.md-perm-matrix__cell--inherited .md-perm-matrix__toggle--fixed { opacity: 1; }
+.md-perm-matrix__cell--inherited .md-perm-matrix__toggle { position: relative; }
+.md-perm-matrix__cell--inherited .md-perm-matrix__input:checked + .md-perm-matrix__toggle .md-perm-matrix__inherited {
+    position: absolute;
+    inset-block-end: 0;
+    inset-inline-end: 0;
+    inline-size: .85rem;
+    block-size: .85rem;
+}
+.md-perm-other { display: flex; flex-wrap: wrap; align-items: baseline; gap: 0 .75rem; }
+.md-perm-other__note { font-size: .8rem; color: var(--gv-success-color); }
+/* The roles a role includes: a card each, its name over its description. */
+fieldset.md-role-includes-field { min-inline-size: 0; max-inline-size: 56rem; }
+.md-role-includes { display: grid; grid-template-columns: repeat(auto-fill, minmax(16rem, 1fr)); gap: .5rem 1rem; margin: .75rem 0 0; padding: 0; list-style: none; }
+.md-role-includes__item { display: flex; gap: .5rem; align-items: baseline; }
+.md-role-includes__item label { font-weight: 400; overflow-wrap: anywhere; }
+.md-role-includes__item small { display: block; color: var(--gv-color-text-muted); }
 /* A cell's menu (role_matrix_controller.js), placed under the cell, on top of the page. */
 .md-perm-menu {
     position: absolute;
@@ -981,6 +1005,7 @@ a:hover { color: var(--gv-color-link-hover); }
 .md-perm-menu__item:hover, .md-perm-menu__item:focus-visible { background: var(--gv-color-bg-subtle); outline: none; }
 .md-perm-menu__item[aria-checked="true"] { font-weight: 600; }
 .md-perm-menu__item[aria-disabled="true"] { color: var(--gv-color-text-muted); cursor: not-allowed; }
+.md-perm-menu__note { max-inline-size: 16rem; margin: .25rem 0 0; padding: .4rem .6rem .25rem; border-block-start: 1px solid var(--gv-color-border); font-size: .8rem; color: var(--gv-color-text-muted); }
 /* The custom page (admin/role_policy.html.twig): a part per section. */
 .md-policy__part { margin-block: 1.5rem; }
 .md-policy__part h2 { font-size: 1.1rem; margin-block: 0 .25rem; }

@@ -1,0 +1,33 @@
+{#
+    The roles a role includes (docs/access.md#the-roles-page--adminroles): a checkbox per role you
+    could give, and those it includes already that you couldn't, fixed. What they bring is marked
+    on the permissions below (_role_permissions.html.twig), live with included_roles_controller.js.
+
+    field:    the form's `roles` ChoiceType (expanded, multiple)
+    includes: AdminRoleController::includes()
+#}
+<fieldset class="md-role-includes-field" aria-describedby="included-roles-help">
+    <legend>{{ 'admin.roles.included'|trans }}</legend>
+    <p class="gv-muted" id="included-roles-help">{{ 'admin.roles.included_help'|trans }}</p>
+    {{ form_errors(field) }}
+    {% if field is empty and includes.kept is empty %}
+        <p class="gv-muted">{{ 'admin.roles.included_none'|trans }}</p>
+    {% else %}
+        <ul class="md-role-includes">
+            {% for role in includes.kept %}
+                <li class="md-role-includes__item" data-included-roles-target="role" data-role="{{ role }}" data-gives="{{ includes.gives[role]|json_encode }}">
+                    <input type="checkbox" id="included-{{ role|lower }}" checked disabled>
+                    <label for="included-{{ role|lower }}"><code>{{ role }}</code><small>{{ 'admin.roles.included_kept'|trans }}</small></label>
+                </li>
+            {% endfor %}
+            {% for child in field %}
+                {% set role = child.vars.value %}
+                <li class="md-role-includes__item" data-included-roles-target="role" data-role="{{ role }}" data-gives="{{ includes.gives[role]|json_encode }}">
+                    {{ form_widget(child) }}
+                    <label for="{{ child.vars.id }}"><code>{{ role }}</code>{% if includes.descriptions[role] %}<small>{{ includes.descriptions[role] }}</small>{% endif %}</label>
+                </li>
+            {% endfor %}
+        </ul>
+    {% endif %}
+</fieldset>
+{% do field.setRendered %}

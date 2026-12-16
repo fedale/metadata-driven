@@ -1,6 +1,6 @@
 {% extends 'admin/_layout.html.twig' %}
 
-{# A new role: its name, description and the permissions it gives, among those you hold. #}
+{# A new role: its name, description, the roles it includes and the permissions it gives. #}
 
 {% block title %}{{ 'admin.roles.new'|trans }} · {{ 'admin.roles.title'|trans }} · {{ 'admin.title'|trans }}{% endblock %}
 
@@ -10,7 +10,7 @@
     </div>
     <p class="gv-muted">{{ 'admin.roles.new_intro'|trans }}</p>
     <section class="md-admin__section" id="add-role">
-        {{ form_start(new_form, {attr: {class: 'md-form md-form--wide', novalidate: 'novalidate'}}) }}
+        {{ form_start(new_form, {attr: {class: 'md-form md-form--wide', novalidate: 'novalidate', 'data-controller': 'included-roles', 'data-included-roles-plain-value': 'admin.roles.inherited'|trans, 'data-included-roles-conditional-value': 'admin.roles.inherited_conditional'|trans}}) }}
             {{ form_errors(new_form) }}
             <div class="md-form__narrow">
                 {#- The name after a fixed ROLE_: every role's name starts with it. -#}
@@ -25,7 +25,8 @@
                 </div>
                 {{ form_row(new_form.description) }}
             </div>
-            {{ include('admin/_role_permissions.html.twig', {field: new_form.permissions, matrix: matrix}) }}
+            {{ include('admin/_role_includes.html.twig', {field: new_form.roles, includes: includes}) }}
+            {{ include('admin/_role_permissions.html.twig', {field: new_form.permissions, matrix: matrix, includes: includes}) }}
             {{ form_rest(new_form) }}
             <button type="submit" class="gv-btn gv-btn-primary">{{ 'admin.create'|trans }}</button>
         {{ form_end(new_form) }}

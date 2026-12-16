@@ -5,6 +5,8 @@ declare(strict_types=1);
 namespace App\Tests\Functional\Module\Admin;
 
 use App\Module\Access\Contract\Permissions;
+use App\Module\Access\Contract\Policy\RecordPoliciesInterface;
+use App\Module\Access\Contract\Policy\RecordPolicy;
 use App\Module\Access\Contract\RecordAction;
 use App\Module\Access\Contract\WorkspaceRolesInterface;
 use App\Module\Metadata\Contract\MetadataManagerInterface;
@@ -13,7 +15,10 @@ use Fedale\RbacBundle\Contract\RbacManagerInterface;
 use Fedale\RbacBundle\Enum\AuthItemType;
 use Symfony\Bundle\FrameworkBundle\KernelBrowser;
 use Symfony\Bundle\FrameworkBundle\Test\WebTestCase;
+use Symfony\Component\DomCrawler\Crawler;
 use Symfony\Component\DomCrawler\Field\ChoiceFormField;
+use Symfony\Component\Translation\TranslatorBagInterface;
+use Symfony\Contracts\Translation\TranslatorInterface;
 
 /**
  * /admin/roles: what each role of the workspace gives (docs/internal/tenant-admin-ui-plan.md,
@@ -177,7 +182,7 @@ final class AdminRoleControllerTest extends WebTestCase
         self::signIn($this->client, 'lena@example.com', ['ROLE_ROLES']);
 
         $crawler = $this->client->request('GET', '/admin/roles/new');
-        $offered = $crawler->filter('form[name="new_role"] input[type="checkbox"]')->each(static fn ($input): string => (string) $input->attr('value'));
+        $offered = $crawler->filter('form[name="new_role"] input[name="new_role[permissions][]"]')->each(static fn ($input): string => (string) $input->attr('value'));
         self::assertEqualsCanonicalizing([Permissions::ROLES, Permissions::record('pet', RecordAction::Read)], $offered);
         // The pets' other actions are in the grid all the same: denied, not offered.
         self::assertCount(4, $crawler->filter('.md-perm-matrix tbody tr')->reduce(static fn ($tr): bool => 'Pets' === trim($tr->filter('.md-perm-matrix__label')->text()))->filter('.md-perm-matrix__toggle--fixed[title="You don\'t hold this permission: denied."]'));
@@ -244,6 +249,121 @@ final class AdminRoleControllerTest extends WebTestCase
         self::assertResponseStatusCodeSame(403);
     }
 
+    /**
+     * A role including others gives what they give: chosen on Add role and on its own page, where
+     * the grid marks what comes from them, with conditions only when every one has some.
+     */
+    public function testARoleIncludesOthers(): void
+    {
+        $read = Permissions::record('pet', RecordAction::Read);
+        $update = Permissions::record('pet', RecordAction::Update);
+        $this->roles()->createRole('ROLE_READER', 'Reads the pets', [$read]);
+        $this->roles()->createRole('ROLE_OWN_READER', null, [$update]);
+        self::getContainer()->get(RecordPoliciesInterface::class)->save(new RecordPolicy('ROLE_OWN_READER', 'pet', RecordAction::Read, fields: ['id']));
+        // What it includes in turn counts too.
+        $this->roles()->createRole('ROLE_CLERK', null, []);
+        $this->roles()->setChildRoles('ROLE_CLERK', ['ROLE_OWN_READER']);
+        self::signInAsSuperAdmin($this->client);
+
+        $this->client->request('GET', '/admin/roles/new');
+        self::assertSelectorTextContains('.md-role-includes', 'Reads the pets');
+        $this->submitPermissions('Create', ['new_role[name]' => 'DESK'], ['ROLE_CLERK']);
+        self::assertSame(['ROLE_CLERK'], $this->roles()->childRolesOf('ROLE_DESK'));
+        self::assertSame([], $this->roles()->permissionsOf('ROLE_DESK'));
+        self::assertSelectorTextContains('.md-table', 'Includes ROLE_CLERK.');
+
+        $crawler = $this->client->request('GET', '/admin/roles/ROLE_DESK');
+        // Never itself, nor the super admin role.
+        self::assertEqualsCanonicalizing(['ROLE_CLERK', 'ROLE_OWN_READER', 'ROLE_READER'], $this->included($crawler));
+        $cell = $crawler->filter(\sprintf('td[data-permission="%s"]', $read));
+        self::assertSame('Given by ROLE_CLERK, with conditions', $cell->filter('[data-inherited-text]')->text());
+        self::assertStringContainsString('md-perm-matrix__cell--inherited-custom', (string) $cell->attr('class'));
+        self::assertNull($cell->filter('input')->attr('checked'), 'Not a permission of its own.');
+        self::assertSame('Given by ROLE_CLERK', $crawler->filter(\sprintf('td[data-permission="%s"] [data-inherited-text]', $update))->text());
+        self::assertSame('', $crawler->filter(\sprintf('td[data-permission="%s"] [data-inherited-text]', Permissions::record('pet', RecordAction::Delete)))->text());
+
+        $this->submitPermissions('Save', [], ['ROLE_CLERK', 'ROLE_READER']);
+        self::assertSame(['ROLE_CLERK', 'ROLE_READER'], $this->roles()->childRolesOf('ROLE_DESK'));
+        $crawler = $this->client->request('GET', '/admin/roles/ROLE_DESK');
+        $cell = $crawler->filter(\sprintf('td[data-permission="%s"]', $read));
+        self::assertSame('Given by ROLE_CLERK, ROLE_READER', $cell->filter('[data-inherited-text]')->text(), 'The widest wins.');
+        self::assertStringNotContainsString('inherited-custom', (string) $cell->attr('class'));
+
+        // A role containing this one is no choice: a circle.
+        $crawler = $this->client->request('GET', '/admin/roles/ROLE_OWN_READER');
+        self::assertSame(['ROLE_READER'], $this->included($crawler));
+        $token = (string) $crawler->filter('input[name="role[_token]"]')->attr('value');
+        $this->client->request('POST', '/admin/roles/ROLE_OWN_READER', ['role' => ['roles' => ['ROLE_DESK'], '_token' => $token]]);
+        self::assertResponseStatusCodeSame(422);
+        self::assertSame([], $this->roles()->childRolesOf('ROLE_OWN_READER'));
+
+        $this->client->request('GET', '/admin/roles/ROLE_DESK');
+        $this->submitPermissions('Save', [], []);
+        self::assertSame([], $this->roles()->childRolesOf('ROLE_DESK'));
+    }
+
+    /**
+     * Including a role gives what it gives: only one you could give, and one you couldn't,
+     * included already, is neither offered nor lost on save.
+     */
+    public function testALesserAdminIncludesOnlyRolesTheyCouldGive(): void
+    {
+        $read = Permissions::record('pet', RecordAction::Read);
+        $this->roles()->createRole('ROLE_ROLES', null, []);
+        self::signIn($this->client, 'lena@example.com', ['ROLE_ROLES']); // makes the admin's permissions
+        $this->roles()->setPermissions('ROLE_ROLES', [Permissions::ROLES, $read]);
+        $this->roles()->createRole('ROLE_READER', null, [$read]);
+        $this->roles()->createRole('ROLE_DESIGNER', null, [Permissions::ADMINISTER]);
+        $this->roles()->createRole('ROLE_HIDDEN', null, []);
+        $this->roles()->setChildRoles('ROLE_HIDDEN', ['ROLE_DESIGNER']);
+        $this->roles()->createRole('ROLE_DESK', null, []);
+        $this->roles()->setChildRoles('ROLE_DESK', ['ROLE_DESIGNER']);
+
+        $crawler = $this->client->request('GET', '/admin/roles/ROLE_DESK');
+        self::assertEqualsCanonicalizing(['ROLE_READER', 'ROLE_ROLES'], $this->included($crawler));
+        self::assertSame('ROLE_DESIGNER', $crawler->filter('.md-role-includes input[disabled]')->closest('li')?->attr('data-role'));
+        $this->submitPermissions('Save', [], ['ROLE_READER']);
+        self::assertSame(['ROLE_DESIGNER', 'ROLE_READER'], $this->roles()->childRolesOf('ROLE_DESK'));
+
+        // Forged in, plainly or through a role including it: refused on both pages.
+        foreach (['ROLE_DESIGNER', 'ROLE_HIDDEN', Permissions::SUPER_ADMIN_ROLE] as $role) {
+            foreach (['/admin/roles/new' => 'new_role', '/admin/roles/ROLE_READER' => 'role'] as $url => $form) {
+                $crawler = $this->client->request('GET', $url);
+                $token = (string) $crawler->filter(\sprintf('input[name="%s[_token]"]', $form))->attr('value');
+                $this->client->request('POST', $url, [$form => ['roles' => [$role], '_token' => $token] + ('new_role' === $form ? ['name' => 'SNEAKY'] : [])]);
+                self::assertResponseStatusCodeSame(422, $role.' on '.$url);
+            }
+        }
+        self::assertArrayNotHasKey('ROLE_SNEAKY', $this->roles()->roles());
+        self::assertSame([], $this->roles()->childRolesOf('ROLE_READER'));
+    }
+
+    /**
+     * @return list<string> the roles the page offers to include
+     */
+    private function included(Crawler $crawler): array
+    {
+        return $crawler->filter('.md-role-includes input:not([disabled])')->each(static fn ($input): string => (string) $input->attr('value'));
+    }
+
+    /**
+     * Every permission that isn't an object's, a field's or a workflow's has its label, in each
+     * language: the form would show its technical name otherwise.
+     */
+    public function testEveryAdministrationPermissionHasItsLabel(): void
+    {
+        $translator = self::getContainer()->get(TranslatorInterface::class);
+        self::assertInstanceOf(TranslatorBagInterface::class, $translator);
+        foreach ((new \ReflectionClass(Permissions::class))->getConstants() as $permission) {
+            if (!\is_string($permission) || Permissions::SUPER_ADMIN_ROLE === $permission) {
+                continue;
+            }
+            foreach (['en', 'it'] as $locale) {
+                self::assertTrue($translator->getCatalogue($locale)->defines('admin.roles.permission.'.str_replace('.', '_', $permission)), $permission.' in '.$locale);
+            }
+        }
+    }
+
     public function testNeedsThePermissionToManageRoles(): void
     {
         self::signIn($this->client, 'editor@example.com', [Permissions::ADMINISTER]);
@@ -254,7 +374,7 @@ final class AdminRoleControllerTest extends WebTestCase
     }
 
     /**
-     * Submits the form of the button, ticking exactly these permissions.
+     * Submits the form of the button, ticking exactly these permissions and included roles.
      *
      * @param array<string, string> $values
      * @param list<string>          $permissions

@@ -606,16 +606,23 @@ admin:
         title: Ruoli
         nav: Ruoli e permessi
         permissions_page: Permessi
-        permissions_intro: "Ogni permesso di questo spazio di lavoro, con i ruoli che lo danno. Un ruolo dà un permesso dalla sua pagina; un ruolo dentro un altro (dalla riga di comando) conta qui solo per quello che lo dà."
+        permissions_intro: "Ogni permesso di questo spazio di lavoro, con i ruoli che lo danno. Un ruolo dà un permesso dalla sua pagina; un ruolo incluso in un altro conta qui solo per quello che dà lui stesso."
         permission_label: Permesso
         given_by: Dato da
         no_permissions: Ancora nessun permesso.
         intro: 'Cosa concede ogni ruolo di questo spazio di lavoro. I ruoli si assegnano dalla pagina dei membri.'
         permissions: Permessi
         holders: Membri
-        contains: 'Contiene %roles% (da riga di comando).'
+        contains: 'Include %roles%.'
+        included: Ruoli inclusi
+        included_help: 'Questo ruolo dà tutto ciò che danno i ruoli spuntati qui, oggi e quando cambieranno, con le loro condizioni. Se più ruoli danno la stessa azione, vince il più ampio. Puoi includere solo ruoli che potresti assegnare.'
+        included_none: 'Ancora nessun altro ruolo che tu possa includere.'
+        included_kept: 'Non puoi toglierlo tu: resta incluso.'
+        inherited: 'Dato da %roles%'
+        inherited_conditional: 'Dato da %roles%, con condizioni'
+        inherited_note: 'Negarlo qui non lo toglie: togli il ruolo da quelli inclusi.'
         new: Nuovo ruolo
-        new_intro: 'A un ruolo puoi dare solo permessi che hai tu.'
+        new_intro: 'A un ruolo puoi dare solo permessi che hai tu, e includere solo ruoli che potresti assegnare.'
         name: Nome
         name_help: 'Lettere maiuscole, cifre o trattini bassi, dopo il ROLE_ con cui inizia ogni ruolo: PET_READER.'
         description: Descrizione
@@ -654,7 +661,7 @@ admin:
         custom_unsaved: 'Uscire dalla pagina? Le modifiche alla griglia non sono ancora salvate.'
         custom_drop: 'Negarlo? Le sue condizioni vengono eliminate al salvataggio.'
         custom_plain: 'Consentire tutte le righe e i campi? Le sue condizioni vengono eliminate al salvataggio.'
-        custom_legend: 'Clic su una cella per consentire, negare o impostare condizioni (Personalizza…). Arancio: consentito, con condizioni.'
+        custom_legend: 'Clic su una cella per consentire, negare o impostare condizioni (Personalizza…). Arancio: consentito, con condizioni. Freccia: dato da un ruolo incluso.'
         custom_none: 'Negare tutte le azioni della riga? Le condizioni delle celle arancio vengono eliminate al salvataggio.'
         policy:
             rows: 'Righe: %rule%'
@@ -694,6 +701,8 @@ admin:
             admin_workflows: Workflow
             admin_history: 'Cronologia dei record'
             admin_api: 'Chiavi API'
+            admin_settings: 'Impostazioni dello spazio di lavoro'
+            api_tokens: 'Token API personali'
     navigation:
         title: Navigazione
         help: 'Le sezioni della pagina Records, nel loro ordine: ognuna elenca oggetti, viste griglia e moduli, mostrati a chi può aprirli.'

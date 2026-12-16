@@ -52,7 +52,7 @@ interface WorkspaceRolesInterface
     public function permissionsOf(string $role): array;
 
     /**
-     * @return list<string> the roles the role contains (the hierarchy, rbac:child:add), by name
+     * @return list<string> the roles the role contains (the hierarchy: the roles page, rbac:child:add), by name
      */
     public function childRolesOf(string $role): array;
 
