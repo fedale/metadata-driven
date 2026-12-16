@@ -20,8 +20,8 @@ must be free: an archived object or field keeps its name until it is purged.
 
 Renaming an **object** renames everything named after it:
 
-- its table `data.c_<name>`, and the indexes and constraints named after the table;
-- the link tables of its `many_to_many` fields, `data.l_<name>__<field>`, with their indexes and
+- its table `data_<id>.c_<name>`, and the indexes and constraints named after the table;
+- the link tables of its `many_to_many` fields, `data_<id>.l_<name>__<field>`, with their indexes and
   constraints;
 - the relation and `many_to_many` fields pointing at it, in every object (`target`), and the
   `many_to_many` fields going through it (`through`);
@@ -34,7 +34,7 @@ Renaming an **object** renames everything named after it:
 Renaming a **field** renames everything naming it:
 
 - its column, and its unique index, relation index and foreign key; for a `many_to_many` field,
-  its link table `data.l_<object>__<name>`, with its indexes and constraints;
+  its link table `data_<id>.l_<object>__<name>`, with its indexes and constraints;
 - the record label, the searched fields and the sets unique together of its object;
 - the conditions it decides, and the cascades depending on it (`dependsOn` in its object,
   `dependsVia` in the relations of other objects pointing at its object);

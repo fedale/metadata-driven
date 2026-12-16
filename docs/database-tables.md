@@ -9,19 +9,19 @@ foreign keys; a table linking two others becomes a many-to-many field. See the p
 
 ## Where to load them
 
-Into the workspace's **data schema**, the PostgreSQL schema holding its record tables: `data` for
-the first workspace, the one named by `core.workspace.data_schema` for the others (see
-[Workspaces](workspaces.md)). No other schema is read: a table loaded into `public`, or into
+Into the workspace's **data schema**, the PostgreSQL schema holding its record tables:
+`data_` and the last 12 digits of the workspace's id, as `workspace:list` shows it (here
+`data_3e6f1b2c4d5e`; see [Workspaces](workspaces.md)). No other schema is read: a table loaded into `public`, or into
 another workspace's schema, is never listed.
 
 ```bash
-pg_restore --schema=data --dbname=app dump.backup          # a custom-format dump
-psql app -c 'SET search_path TO data' -f tables.sql        # a script creating plain tables
+pg_restore --schema=data_3e6f1b2c4d5e --dbname=app dump.backup          # a custom-format dump
+psql app -c 'SET search_path TO data_3e6f1b2c4d5e' -f tables.sql        # a script creating plain tables
 ```
 
 A script that names its schema (`CREATE TABLE public.project ...`) puts the table there whatever
 `search_path` says: edit it, or move the table afterwards (`ALTER TABLE public.project SET SCHEMA
-data`).
+data_3e6f1b2c4d5e`).
 
 ## What is listed
 
@@ -29,6 +29,11 @@ Every table, view or foreign table of the data schema that no object owns: neith
 an object (`c_<object>`, archived objects included) nor the link table of one of their fields
 (`l_<object>__<field>`). The list is read from the database each time the page is shown: a table
 loaded a moment ago is there, with no cache to clear and nothing to restart.
+
+The application's own tables live in the same schema and are never listed, nor adopted: those of
+the workspace's roles and permissions (`auth_assignment`, `auth_item`, `auth_item_child`,
+`auth_rule`) and of their conditions (`auth_record_policy`). A table of yours with one of these names
+cannot be loaded there: rename it first.
 
 `/admin/tables/<table>` (and `metadata:table:list --table=<table>`) shows, for one table:
 
@@ -49,7 +54,7 @@ loaded a moment ago is there, with no cache to clear and nothing to restart.
 | Reason | What to do |
 |---|---|
 | It is a view (a materialized view, a partitioned or foreign table): only a table can become an object | Copy it into a table, if that is what you want |
-| It has no primary key | Add one: `ALTER TABLE data.t ADD PRIMARY KEY (id)`, or a new `id` column first |
+| It has no primary key | Add one: `ALTER TABLE data_3e6f1b2c4d5e.t ADD PRIMARY KEY (id)`, or a new `id` column first |
 | Its primary key has several columns | A table linking two others (its key two columns, each a foreign key) is no reason: see [Tables linking two others](#tables-linking-two-others). Any other key of several columns is not supported: give the table a key of one column first |
 | Its primary key is of another type (a text, a date) | Not yet: only a UUID or an integer can be the key of an object |
 | A trigger, a rule or a view uses it | Adopting it renames the table and some columns, which would break them: drop them first |

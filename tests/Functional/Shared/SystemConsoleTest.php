@@ -113,8 +113,8 @@ final class SystemConsoleTest extends WebTestCase
         self::assertStringStartsWith('http://globex.localhost/invitation/', $link);
         self::assertEmailTextBodyContains($email, $link);
         $connection = self::getContainer()->get(Connection::class);
-        self::assertNotFalse($connection->fetchOne(\sprintf("SELECT 1 FROM %s.auth_item WHERE name = 'admin.members'", $globex->rbacSchema)), 'Its permissions.');
-        self::assertSame(['ROLE_SUPER_ADMIN'], $connection->fetchFirstColumn(\sprintf("SELECT item_name FROM %s.auth_assignment WHERE user_id = 'dora@example.com'", $globex->rbacSchema)));
+        self::assertNotFalse($connection->fetchOne(\sprintf("SELECT 1 FROM %s.auth_item WHERE name = 'admin.members'", $globex->dataSchema)), 'Its permissions.');
+        self::assertSame(['ROLE_SUPER_ADMIN'], $connection->fetchFirstColumn(\sprintf("SELECT item_name FROM %s.auth_assignment WHERE user_id = 'dora@example.com'", $globex->dataSchema)));
     }
 
     public function testSuspendsResumesAndDeletesAWorkspaceButNeverTheDefaultOne(): void
@@ -166,7 +166,7 @@ final class SystemConsoleTest extends WebTestCase
         $crawler = $this->client->request('GET', '/console/workspaces/default');
         $this->client->submit($crawler->filter(\sprintf('form[name="admin_%s"]', $key))->form());
         $connection = self::getContainer()->get(Connection::class);
-        self::assertSame(['ROLE_SUPER_ADMIN'], $connection->fetchFirstColumn("SELECT item_name FROM rbac.auth_assignment WHERE user_id = 'bruno@example.com'"));
+        self::assertSame(['ROLE_SUPER_ADMIN'], $connection->fetchFirstColumn("SELECT item_name FROM data.auth_assignment WHERE user_id = 'bruno@example.com'"));
 
         $crawler = $this->client->followRedirect();
         $this->client->submit($crawler->filter(\sprintf('form[name="remove_%s"]', $key))->form());
@@ -289,7 +289,7 @@ final class SystemConsoleTest extends WebTestCase
         $this->client->submitForm('Invite', ['invite_admin[email]' => 'dora@example.com']);
         $crawler = $this->client->followRedirect();
         $connection = self::getContainer()->get(Connection::class);
-        self::assertSame(['ROLE_SUPER_ADMIN'], $connection->fetchFirstColumn("SELECT item_name FROM rbac.auth_assignment WHERE user_id = 'dora@example.com'"));
+        self::assertSame(['ROLE_SUPER_ADMIN'], $connection->fetchFirstColumn("SELECT item_name FROM data.auth_assignment WHERE user_id = 'dora@example.com'"));
         $users = self::getContainer()->get(UserManagerInterface::class);
         $invitations = $users->invitations($this->workspace('default')->id);
         self::assertCount(1, $invitations);
@@ -302,7 +302,7 @@ final class SystemConsoleTest extends WebTestCase
 
         self::assertSame([], $users->invitations($this->workspace('default')->id));
         self::assertSelectorTextNotContains('main', 'Pending invitations');
-        self::assertSame([], $connection->fetchFirstColumn("SELECT item_name FROM rbac.auth_assignment WHERE user_id = 'dora@example.com'"), 'The role the invitation gave ahead goes with it.');
+        self::assertSame([], $connection->fetchFirstColumn("SELECT item_name FROM data.auth_assignment WHERE user_id = 'dora@example.com'"), 'The role the invitation gave ahead goes with it.');
     }
 
     public function testRevokingAnInvitationTakesTheRoleBackWhoeverTheInviterIsToday(): void
@@ -323,7 +323,7 @@ final class SystemConsoleTest extends WebTestCase
         $this->client->submit($crawler->filter(\sprintf('form[name="revoke_%s"]', $invitations[0]->id))->form());
 
         self::assertSame([], $users->invitations($workspace));
-        self::assertSame([], self::getContainer()->get(Connection::class)->fetchFirstColumn("SELECT item_name FROM rbac.auth_assignment WHERE user_id = 'dora@example.com'"));
+        self::assertSame([], self::getContainer()->get(Connection::class)->fetchFirstColumn("SELECT item_name FROM data.auth_assignment WHERE user_id = 'dora@example.com'"));
     }
 
     public function testDeactivatesAMembersAccountEverywhereAndActivatesItAgain(): void
@@ -382,7 +382,7 @@ final class SystemConsoleTest extends WebTestCase
         self::assertTrue($this->workspace('default')->active);
         self::assertNotSame('Forged', $this->workspace('default')->name);
         self::assertTrue($this->isActive('bruno@example.com'));
-        self::assertSame([], self::getContainer()->get(Connection::class)->fetchFirstColumn("SELECT item_name FROM rbac.auth_assignment WHERE user_id = 'bruno@example.com'"));
+        self::assertSame([], self::getContainer()->get(Connection::class)->fetchFirstColumn("SELECT item_name FROM data.auth_assignment WHERE user_id = 'bruno@example.com'"));
         self::assertContains('bruno@example.com', self::getContainer()->get(UserManagerInterface::class)->membersOf($default->id));
     }
 

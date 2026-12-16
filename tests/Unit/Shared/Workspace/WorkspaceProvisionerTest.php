@@ -38,7 +38,7 @@ final class WorkspaceProvisionerTest extends TestCase
         $this->provisioner($this->connection(inTransaction: true), $files)->delete($this->workspace());
     }
 
-    public function testDropsTheSchemasBeforeTheRowWhoseRecordsReferenceTheFiles(): void
+    public function testDropsTheSchemaBeforeTheRowWhoseRecordsReferenceTheFiles(): void
     {
         $connection = $this->connection(inTransaction: false);
         $statements = [];
@@ -51,8 +51,7 @@ final class WorkspaceProvisionerTest extends TestCase
         $this->provisioner($connection, $this->createStub(FilesystemOperator::class))->delete($this->workspace());
 
         self::assertSame([
-            'DROP SCHEMA IF EXISTS t_3e6f1b2c4d5e_data CASCADE',
-            'DROP SCHEMA IF EXISTS t_3e6f1b2c4d5e_rbac CASCADE',
+            'DROP SCHEMA IF EXISTS data_3e6f1b2c4d5e CASCADE',
             // Its settings (fedale/setting-bundle's), keyed by its number: no foreign key cascades.
             'DELETE FROM core.setting_scoped WHERE tenant_id = ?',
             'DELETE FROM core.setting WHERE tenant_id = ?',
@@ -84,6 +83,6 @@ final class WorkspaceProvisionerTest extends TestCase
 
     private function workspace(): Workspace
     {
-        return new Workspace(self::ID, 'globex', 'Globex', 2, 't_3e6f1b2c4d5e_data', 't_3e6f1b2c4d5e_rbac', true);
+        return new Workspace(self::ID, 'globex', 'Globex', 2, 'data_3e6f1b2c4d5e', true);
     }
 }

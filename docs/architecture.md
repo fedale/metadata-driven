@@ -8,13 +8,13 @@ from `fedale/gridview-bundle`, the runtime settings from `fedale/setting-bundle`
 | Schema | Holds | Managed by |
 |---|---|---|
 | `core` | The workspace registry (`core.workspace`) and who may sign in to each workspace (`core.workspace_membership`); object, field, view and form definitions, the schema change log, users and profiles, the metadata of stored files (`core.file`), the packages installed (`core.package_installation`) and the ids of items in packages (`core.package_item`), the workflows, their versions and their runs (`core.workflow*`), the settings of `fedale/setting-bundle`, `doctrine_migration_versions` | Doctrine ORM and migrations |
-| a workspace's data schema (`data` for the first workspace) | One table per object, `c_<object>`, holding the records, and one link table per many-to-many field, `l_<object>__<field>` | The Schema module, from the workspace's metadata |
-| a workspace's RBAC schema (`rbac` for the first workspace) | The tables of `fedale/rbac-bundle` (`auth_*`): the workspace's roles, permissions and assignments | Created with the workspace |
-| `no_workspace_rbac` | The same tables, empty: the RBAC tables of a session with no workspace (the system's, the console's), where the bundle finds tables and no permission | Migrations |
+| `data_<id>`, a workspace's data schema (`<id>`: the last 12 digits of the workspace's id) | One table per object, `c_<object>`, holding the records, and one link table per many-to-many field or list of files, `l_<object>__<field>` | The Schema module, from the workspace's metadata |
+| | Next to them, the workspace's roles, permissions and assignments (the tables of `fedale/rbac-bundle`, `auth_*`) and its record policies (`auth_record_policy`) | Created with the workspace |
 
 Every session's `search_path` starts with `core`, so the tables whose mapping names no schema
 (Doctrine's migration table, the settings) are found there; then comes the current workspace's
-RBAC schema, where `fedale/rbac-bundle` finds its tables unqualified; then `public`, which holds
+data schema, where `fedale/rbac-bundle` finds its tables unqualified (the record tables are always
+named with their schema); then `public`, which holds
 no table, only the `pg_trgm` extension. The application sets the path itself (see "Workspaces")
 because `DATABASE_URL` can't: `pdo_pgsql` ignores the libpq `options` parameter, and the Symfony
 CLI replaces the URL with the one from the Docker container.
@@ -30,8 +30,9 @@ guide says how to use and deploy them. Under the hood (see also
 [the plan](internal/multi-tenancy-plan.md)):
 
 - `core.workspace` registers them: a slug, a name, a `number` (for `fedale/setting-bundle`, whose
-  tenant ids are integers), its data schema and its RBAC schema, and a status (`active` or
-  `suspended`). The installation's first workspace is `default`, with `data` and `rbac`.
+  tenant ids are integers), its data schema, and a status (`active` or `suspended`). The
+  installation's first workspace is `default`. The schema is named after the id, not the slug:
+  `workspace:list` tells which is whose.
 - The core tables whose rows belong to a workspace (the definitions, the schema change log, the
   files, the packages: `WorkspaceScope::TABLES`) carry a `workspace_id`. Unique names are unique per
   workspace: two workspaces may both have an `account` object.
@@ -88,8 +89,11 @@ guide says how to use and deploy them. Under the hood (see also
   do its graphs in memory. It needs nothing else, since each workspace has its own tables: every
   assignment stays in the bundle's `global` tenant (`auth_assignment.tenant_id`, its default),
   and `scoped_assignments`, for tables shared by every workspace, stays off. A session with no
-  workspace is `global` to the bundle, and reads the empty tables of `no_workspace_rbac`.
-- `DeclareWorkspaceSchemaListener` brings the schema tools in line (the unmapped column, the RBAC
+  workspace is `global` to the bundle, and nobody has a permission there: `WorkspaceItemStorage`,
+  `WorkspaceAssignmentStorage` and `WorkspaceRuleStorage`, in front of the bundle's reads, answer
+  "none" without looking for a table, since only the workspaces have them. (A system admin's
+  `ROLE_SYSTEM_ADMIN` comes from the user's flag, not from here.)
+- `DeclareWorkspaceSchemaListener` brings the schema tools in line (the unmapped column, the roles'
   tables, the workspaces' schemas), so `migrations:diff` stays empty.
 
 The settings: `WORKSPACE_BASE_HOST` (default `localhost`) and `WORKSPACE_DEFAULT` (default `default`;
@@ -157,7 +161,7 @@ package catalog uses it too (see [Packages](packages.md)). It depends on `symfon
 | Record | Record storage, the write pipeline, delete rules, lookups, the grid source, record forms (with their view layout), forms and their pages, the download of the files of the records (`/files/{id}`), CSV imports (`record:import`, the wizard, the background imports in `core.record_import`); the read scopes of the record policies on every read path (`RecordScopeSql`); the REST API's model, records read and written, files and OpenAPI document (`/api/v1/objects…`, `/api/v1/files/{id}`, `/api/v1/openapi.json`) | Metadata, FieldType, Validation, Search, Access, File, User, Notification, Preference |
 | Admin | The no-code builder at `/admin`, on `MetadataManagerInterface` | Metadata, FieldType, Schema |
 | User | Users and their profiles (with their language and theme, resolved through Preference), sign-in (Symfony Security), `user:create`; `ActingUserInterface`, work done as a user where no one is signed in (the worker) | Preference |
-| Access | The permissions of objects and admin, checked through `fedale/rbac-bundle`; `access:sync`; the record policies (conditions a role puts on an action, `record_policy` in the RBAC schema), stored and edited; the record scopes of whoever acts (`RecordScopeInterface`), applied by the Record module on reads (`FieldAccess::scope()`) and writes (`RecordWritePolicies`) | Metadata, Rule |
+| Access | The permissions of objects and admin, checked through `fedale/rbac-bundle`; `access:sync`; the record policies (conditions a role puts on an action, `auth_record_policy` in the data schema), stored and edited; the record scopes of whoever acts (`RecordScopeInterface`), applied by the Record module on reads (`FieldAccess::scope()`) and writes (`RecordWritePolicies`) | Metadata, Rule |
 | Package | Packages: the export of objects, views, forms and translations (`metadata:package:export`), their validation (`metadata:package:validate`), their install and their upgrades through `MetadataManagerInterface` in one transaction (`metadata:package:install`, `metadata:package:upgrade`, `metadata:package:list`), the installations (`core.package_installation`), the ids items keep in a package (`core.package_item`), the indexes looked into (`core.package_source`), downloads over https (`symfony/http-client`) checked against their checksum and signature; the admin pages at `/admin/packages`; the records of seeds, through the record pipeline; built on `Fedale\PackageFormat` | Metadata, Record, FieldType, File, Access |
 | File | Stored files: their bytes in the `record_files` Flysystem storage, keyed by their SHA-256 (the same bytes are stored once), their metadata in `core.file`, the type detected from the content; their thumbnails (`imagine/imagine`, GD); the GC, `metadata:files:gc`, which finds the references in the foreign keys to `core.file` (no other module needed); `FileStorageInterface`, `ThumbnailerInterface` | — |
 | Workflow | Record workflows: their definitions and versions (`core.workflow*`), the engine listening to the Record module's events, the runs, `/admin/workflows`, `workflow:runs:gc` (see [Workflows](workflows.md)) | Metadata, Record, Access |
@@ -186,7 +190,7 @@ metadata:field:create pet owner relation …
        │    └─ trigger: metadata revision + 1      │ transaction
        └─ FieldDefinitionCreated (event)           │
             └─ SchemaSynchronizer (Schema)         │
-                 └─ ALTER TABLE data.c_pet …       ┘
+                 └─ ALTER TABLE data_<id>.c_pet …  ┘
   └─ MetadataChanged (after commit) → the local metadata cache is dropped
 ```
 

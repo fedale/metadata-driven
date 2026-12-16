@@ -10,7 +10,7 @@ fedale_rbac:
     inject_assigned_roles: false
     provider: doctrine
 
-    # Each workspace has its own auth_* tables, in its RBAC schema (see docs/architecture.md,
+    # Each workspace has its own auth_* tables, in its data schema (see docs/architecture.md,
     # "Workspaces"): the context only tells the bundle which workspace they are, so that its cache
     # and its graphs in memory are kept per workspace. No scoped_assignments: that is for tables
     # shared by every workspace.

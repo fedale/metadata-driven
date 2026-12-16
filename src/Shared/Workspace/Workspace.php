@@ -12,8 +12,7 @@ final readonly class Workspace
     /**
      * @param string           $id         a UUID
      * @param int              $number     a small integer of its own, for fedale/setting-bundle, whose workspace ids are integers
-     * @param non-empty-string $dataSchema the schema of its record tables
-     * @param non-empty-string $rbacSchema the schema of its fedale/rbac-bundle tables, until the bundle knows about workspaces
+     * @param non-empty-string $dataSchema its schema: its record tables, its fedale/rbac-bundle tables and its record policies
      */
     public function __construct(
         public string $id,
@@ -21,7 +20,6 @@ final readonly class Workspace
         public string $name,
         public int $number,
         public string $dataSchema,
-        public string $rbacSchema,
         public bool $active,
         /** Its plan (Plans), null for the default one. */
         public ?string $plan = null,

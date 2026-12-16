@@ -13,7 +13,7 @@ use Fedale\RbacBundle\Contract\RbacManagerInterface;
 use Fedale\RbacBundle\Enum\AuthItemType;
 
 /**
- * Through fedale/rbac-bundle, whose tables are the current workspace's (its RBAC schema is in the
+ * Through fedale/rbac-bundle, whose tables are the current workspace's (its data schema is in the
  * session's search_path).
  */
 final class WorkspaceRoles implements WorkspaceRolesInterface
@@ -91,7 +91,7 @@ final class WorkspaceRoles implements WorkspaceRolesInterface
 
     public function assigneesOf(string $role): array
     {
-        // The bundle reads assignments per user only: its table, in the workspace's RBAC schema
+        // The bundle reads assignments per user only: its table, in the workspace's data schema
         // (first after core in the session's search_path).
         /** @var list<string> $emails */
         $emails = $this->connection->fetchFirstColumn('SELECT user_id FROM auth_assignment WHERE item_name = ? ORDER BY user_id', [$role]);

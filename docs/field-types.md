@@ -577,7 +577,7 @@ contract.
 - A file field cannot be **unique**: every upload is a new file. It cannot be **searched** nor
   the **label** of the records either: its value is no text (refused when configured).
 - **Several files** (`multiple: true`): the field has no column; its files are rows of a link
-  table of its own, `data.l_<object>__<field>` (record, file, position), which follows the field
+  table of its own, `data_<id>.l_<object>__<field>` (record, file, position), which follows the field
   when it is renamed, archived or purged, like the link table of a
   [`many_to_many`](#many_to_many) field.
   - **The value** is a list of file ids, in order; a record without files reads an empty list.
@@ -711,7 +711,7 @@ What happens when a **linked record is deleted**, per `onDelete`:
 There is no `cascade`: deleting a tag never deletes the contacts it was linked to.
 
 **Storage.** The field has no column in its object's table. Its links live in a table of their
-own, `data.l_<object>__<field>` (`data.l_contact__tags`), one row per link:
+own, `data_<id>.l_<object>__<field>` (`data_<id>.l_contact__tags`), one row per link:
 
 | Column | Holds |
 |---|---|

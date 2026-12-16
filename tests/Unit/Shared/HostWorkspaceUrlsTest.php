@@ -30,7 +30,7 @@ final class HostWorkspaceUrlsTest extends TestCase
     public function testAVerifiedDomainIsLinkedOverHttpsWithoutThePort(): void
     {
         $urls = self::urls('http://localhost:8000');
-        $acme = new Workspace('acme-id', 'acme', 'Acme', 1, 'data_acme', 'rbac_acme', true, domain: 'crm.acme.com');
+        $acme = new Workspace('acme-id', 'acme', 'Acme', 1, 'data_acme', true, domain: 'crm.acme.com');
 
         self::assertSame('https://crm.acme.com/invitation/abc', $urls->ofWorkspace($acme, '/invitation/abc'));
         self::assertSame('http://console.app.example.com:8000/', $urls->ofConsole(), 'The console keeps DEFAULT_URI\'s scheme and port.');
@@ -38,7 +38,7 @@ final class HostWorkspaceUrlsTest extends TestCase
 
     public function testAFailingDomainIsNotLinked(): void
     {
-        $acme = new Workspace('acme-id', 'acme', 'Acme', 1, 'data_acme', 'rbac_acme', true, domain: 'crm.acme.com', domainFailing: true);
+        $acme = new Workspace('acme-id', 'acme', 'Acme', 1, 'data_acme', true, domain: 'crm.acme.com', domainFailing: true);
 
         self::assertSame('https://acme.app.example.com/', self::urls('https://app.example.com')->ofWorkspace($acme), 'Its record missing, the domain may have changed hands.');
     }
@@ -69,7 +69,7 @@ final class HostWorkspaceUrlsTest extends TestCase
 
             public function byId(string $id): ?Workspace
             {
-                return 'acme-id' === $id ? new Workspace('acme-id', 'acme', 'Acme', 2, 'data_acme', 'rbac_acme', true) : null;
+                return 'acme-id' === $id ? new Workspace('acme-id', 'acme', 'Acme', 2, 'data_acme', true) : null;
             }
 
             public function byDomain(string $domain): ?Workspace
@@ -93,6 +93,6 @@ final class HostWorkspaceUrlsTest extends TestCase
 
     private static function workspace(string $slug): Workspace
     {
-        return new Workspace($slug.'-id', $slug, ucfirst($slug), 1, 'data_'.$slug, 'rbac_'.$slug, true);
+        return new Workspace($slug.'-id', $slug, ucfirst($slug), 1, 'data_'.$slug, true);
     }
 }

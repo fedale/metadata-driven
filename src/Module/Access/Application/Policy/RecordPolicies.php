@@ -28,7 +28,7 @@ use Symfony\Component\EventDispatcher\Attribute\AsEventListener;
 use Symfony\Contracts\Service\ResetInterface;
 
 /**
- * The record policies, in the record_policy table of the workspace's RBAC schema (found through
+ * The record policies, in the auth_record_policy table of the workspace's data schema (found through
  * the session's search_path, as fedale/rbac-bundle's tables are). No foreign key ties a row to
  * its role: renaming an RBAC item makes a new one and drops the old, which would cascade. The
  * policies follow their role from WorkspaceRoles instead, and their object and fields from the
@@ -36,7 +36,7 @@ use Symfony\Contracts\Service\ResetInterface;
  */
 final class RecordPolicies implements RecordPoliciesInterface, ResetInterface
 {
-    private const string TABLE = 'record_policy';
+    private const string TABLE = 'auth_record_policy';
 
     /**
      * "<role> <object>.<action>" of every policy, read once a request for holdsUnconditionally(),

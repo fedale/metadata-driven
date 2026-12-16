@@ -27,7 +27,7 @@ use Symfony\Component\Security\Core\User\UserProviderInterface;
  * Users are global, so only the members of the request's workspace are found: signing in to
  * another workspace fails as a wrong password does, and since the session's user is loaded again
  * on every request (refreshUser()), a session replayed on another workspace's host, or one whose
- * membership was removed, is signed out. The roles are the workspace's: its RBAC schema is first
+ * membership was removed, is signed out. The roles are the workspace's: its data schema is first
  * after core in the session's search_path.
  *
  * On the system console only its system admins are found, with ROLE_SYSTEM_ADMIN alone:

@@ -12,6 +12,7 @@ use App\Module\Schema\Contract\Dto\DatabaseColumn;
 use App\Module\Schema\Contract\Dto\DatabaseForeignKey;
 use App\Module\Schema\Contract\Dto\DatabaseTable;
 use App\Module\Schema\Contract\Dto\TableKind;
+use App\Shared\Database\DataSchema;
 use App\Shared\Message\Message;
 use App\Shared\Workspace\CurrentWorkspace;
 use Doctrine\DBAL\Connection;
@@ -130,13 +131,14 @@ final class PgDatabaseTables implements DatabaseTablesInterface
     }
 
     /**
-     * The tables the metadata owns: the objects' (archived ones too) and their link tables.
+     * The tables somebody owns: the application (the roles' tables, DataSchema::SYSTEM_TABLES) or
+     * the metadata, the objects' (archived ones too) and their link tables.
      *
      * @return array<string, true>
      */
     private function managedTables(): array
     {
-        $managed = [];
+        $managed = array_fill_keys(DataSchema::SYSTEM_TABLES, true);
         foreach ([...array_values($this->metadata->allObjects()), ...array_values($this->metadata->archivedObjects())] as $object) {
             $managed[$object->tableName] = true;
             foreach ($this->tables->objectNames($object)['links'] as $link) {

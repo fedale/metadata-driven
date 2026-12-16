@@ -25,6 +25,7 @@ db-test: ## Create the test database and run migrations
 	$(CONSOLE) --env=test doctrine:database:create --if-not-exists
 	$(CONSOLE) --env=test dbal:run-sql --quiet 'CREATE SCHEMA IF NOT EXISTS core'
 	$(CONSOLE) --env=test doctrine:migrations:migrate --no-interaction --allow-no-migration
+	$(CONSOLE) --env=test dbal:run-sql --quiet -- "$$(cat tests/default_workspace_schema.sql)"
 
 cs: ## Check coding standard
 	$(PHP) vendor/bin/php-cs-fixer fix --dry-run --diff

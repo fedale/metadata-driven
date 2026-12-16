@@ -19,9 +19,9 @@ use Symfony\Component\Uid\Uuid;
  * (WorkspaceSwitcher::system()): where row-level security applies, a workspace's session may not
  * write another workspace's rows.
  *
- * A workspace is its row of core.workspace, its row of core.metadata_state, its data schema (empty:
- * the Schema module fills it from the workspace's metadata) and its RBAC schema with
- * fedale/rbac-bundle's tables and the record policies. It starts with no objects, members or permissions: workspace:create
+ * A workspace is its row of core.workspace, its row of core.metadata_state, its data schema with
+ * fedale/rbac-bundle's tables and the record policies (the Schema module adds the record tables,
+ * from the workspace's metadata). It starts with no objects, members or permissions: workspace:create
  * adds its permissions, its first admin and a package if asked.
  */
 final class WorkspaceProvisioner implements WorkspaceAdministration
@@ -56,11 +56,12 @@ final class WorkspaceProvisioner implements WorkspaceAdministration
 
     /**
      * The record policies of the workspace's roles (App\Module\Access\Application\Policy\RecordPolicies),
-     * next to the RBAC tables, as migration Version20261215180000 created them in every RBAC schema.
+     * next to the RBAC tables, as migration Version20261215180000 created them
+     * and Version20261216140000 named them.
      */
     private const array POLICY_DDL = [
-        'CREATE TABLE %1$s.record_policy (role VARCHAR(64) NOT NULL, object VARCHAR(64) NOT NULL, action VARCHAR(16) NOT NULL, item_rule JSON DEFAULT NULL, fields JSON DEFAULT NULL, validation JSON DEFAULT NULL, presets JSON DEFAULT \'{}\' NOT NULL, updated_at TIMESTAMP(0) WITHOUT TIME ZONE NOT NULL, PRIMARY KEY (role, object, action))',
-        'CREATE INDEX idx_record_policy_object ON %1$s.record_policy (object, action)',
+        'CREATE TABLE %1$s.auth_record_policy (role VARCHAR(64) NOT NULL, object VARCHAR(64) NOT NULL, action VARCHAR(16) NOT NULL, item_rule JSON DEFAULT NULL, fields JSON DEFAULT NULL, validation JSON DEFAULT NULL, presets JSON DEFAULT \'{}\' NOT NULL, updated_at TIMESTAMP(0) WITHOUT TIME ZONE NOT NULL, PRIMARY KEY (role, object, action))',
+        'CREATE INDEX idx_auth_record_policy_object ON %1$s.auth_record_policy (object, action)',
     ];
 
     public function __construct(
@@ -92,20 +93,17 @@ final class WorkspaceProvisioner implements WorkspaceAdministration
 
         // Named after the id, not the slug, which may change: the random end of a UUID v7.
         $id = Uuid::v7()->toRfc4122();
-        $base = 't_'.substr(str_replace('-', '', $id), -12);
-        $dataSchema = $base.'_data';
-        $rbacSchema = $base.'_rbac';
+        $dataSchema = 'data_'.substr(str_replace('-', '', $id), -12);
 
-        $this->connection->transactional(function () use ($id, $slug, $name, $dataSchema, $rbacSchema): void {
+        $this->connection->transactional(function () use ($id, $slug, $name, $dataSchema): void {
             $this->connection->executeStatement(
-                'INSERT INTO core.workspace (id, slug, name, data_schema, rbac_schema) VALUES (?, ?, ?, ?, ?)',
-                [$id, $slug, $name, $dataSchema, $rbacSchema],
+                'INSERT INTO core.workspace (id, slug, name, data_schema) VALUES (?, ?, ?, ?)',
+                [$id, $slug, $name, $dataSchema],
             );
             $this->connection->executeStatement('INSERT INTO core.metadata_state (workspace_id) VALUES (?)', [$id]);
             $this->connection->executeStatement(\sprintf('CREATE SCHEMA %s', $dataSchema));
-            $this->connection->executeStatement(\sprintf('CREATE SCHEMA %s', $rbacSchema));
             foreach ([...self::RBAC_DDL, ...self::POLICY_DDL] as $statement) {
-                $this->connection->executeStatement(\sprintf($statement, $rbacSchema));
+                $this->connection->executeStatement(\sprintf($statement, $dataSchema));
             }
         });
 
@@ -146,7 +144,7 @@ final class WorkspaceProvisioner implements WorkspaceAdministration
     }
 
     /**
-     * Drops the workspace's schemas (its records, its roles) and deletes its rows of every core
+     * Drops the workspace's schema (its records, its roles) and deletes its rows of every core
      * table (the foreign keys to core.workspace cascade) and its settings (fedale/setting-bundle's,
      * keyed by its number, no foreign key), in one transaction; then the directories of its files in
      * the record_files and the workspace_branding storages, named after its id (the File module's
@@ -156,9 +154,8 @@ final class WorkspaceProvisioner implements WorkspaceAdministration
     {
         $this->assertSystem();
         $this->connection->transactional(function () use ($workspace): void {
-            // The schemas first: the record tables reference core.file, RESTRICT.
+            // The schema first: the record tables reference core.file, RESTRICT.
             $this->connection->executeStatement(\sprintf('DROP SCHEMA IF EXISTS %s CASCADE', $workspace->dataSchema));
-            $this->connection->executeStatement(\sprintf('DROP SCHEMA IF EXISTS %s CASCADE', $workspace->rbacSchema));
             $this->connection->executeStatement('DELETE FROM core.setting_scoped WHERE tenant_id = ?', [$workspace->number]);
             $this->connection->executeStatement('DELETE FROM core.setting WHERE tenant_id = ?', [$workspace->number]);
             $this->connection->executeStatement('DELETE FROM core.workspace WHERE id = ?', [$workspace->id]);

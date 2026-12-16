@@ -19,9 +19,9 @@ use Doctrine\ORM\Tools\ToolEvents;
  *   created them. No model maps the column (the domain doesn't know about workspaces; a trigger
  *   fills it in, the workspace filter reads it), so the diff would drop it.
  * - No fedale/rbac-bundle tables: the bundle maps them, unqualified, but each workspace has its own,
- *   in its RBAC schema, hidden from the schema tools (doctrine.yaml); the diff would create them
+ *   in its data schema, hidden from the schema tools (doctrine.yaml); the diff would create them
  *   in core.
- * - Every workspace's schemas, declared: their tables are hidden, but schema names are not
+ * - Every workspace's schema, declared: its tables are hidden, but schema names are not
  *   filtered, and every diff would emit a spurious "CREATE SCHEMA" in down().
  */
 #[AsDoctrineListener(event: ToolEvents::postGenerateSchema)]
@@ -61,13 +61,9 @@ final class DeclareWorkspaceSchemaListener
                 $schema->dropTable($name);
             }
         }
-        $namespaces = [WorkspaceSessionSql::NO_WORKSPACE_RBAC];
         foreach ($this->workspaces->all() as $workspace) {
-            $namespaces = [...$namespaces, $workspace->dataSchema, $workspace->rbacSchema];
-        }
-        foreach ($namespaces as $namespace) {
-            if (!$schema->hasNamespace($namespace)) {
-                $schema->createNamespace($namespace);
+            if (!$schema->hasNamespace($workspace->dataSchema)) {
+                $schema->createNamespace($workspace->dataSchema);
             }
         }
         foreach (WorkspaceScope::TABLES as $name) {

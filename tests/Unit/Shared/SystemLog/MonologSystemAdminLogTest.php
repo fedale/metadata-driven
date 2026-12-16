@@ -75,6 +75,6 @@ final class MonologSystemAdminLogTest extends TestCase
 
     private function workspace(): Workspace
     {
-        return new Workspace('f3b0c2a4-0000-4000-8000-000000000001', 'acme', 'Acme', 2, 'ws_acme', 'ws_acme_rbac', true);
+        return new Workspace('f3b0c2a4-0000-4000-8000-000000000001', 'acme', 'Acme', 2, 'data_acme', true);
     }
 }

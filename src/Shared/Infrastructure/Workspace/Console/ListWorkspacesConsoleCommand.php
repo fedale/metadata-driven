@@ -13,7 +13,7 @@ use Symfony\Component\Console\Style\SymfonyStyle;
  * Every workspace, with what it holds. A workspace command: the system session sees every
  * workspace's rows.
  */
-#[AsCommand(name: 'workspace:list', description: 'List the workspaces: slug, name, status, members, objects, schemas')]
+#[AsCommand(name: 'workspace:list', description: 'List the workspaces: slug, name, status, members, objects, schema')]
 final class ListWorkspacesConsoleCommand
 {
     public function __construct(
@@ -32,10 +32,10 @@ final class ListWorkspacesConsoleCommand
                 $workspace->plan ?? '(default)',
                 $members,
                 $objects,
-                $workspace->dataSchema.', '.$workspace->rbacSchema,
+                $workspace->dataSchema,
             ];
         }
-        $io->table(['Slug', 'Name', 'Status', 'Plan', 'Members', 'Objects', 'Schemas'], $rows);
+        $io->table(['Slug', 'Name', 'Status', 'Plan', 'Members', 'Objects', 'Schema'], $rows);
 
         return Command::SUCCESS;
     }
