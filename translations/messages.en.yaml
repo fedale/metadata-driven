@@ -610,16 +610,23 @@ admin:
         title: Roles
         nav: Roles & Permissions
         permissions_page: Permissions
-        permissions_intro: 'Every permission of this workspace, with the roles giving it. A role gives a permission on its own page; a role inside another (from the command line) counts here only for the one giving it.'
+        permissions_intro: 'Every permission of this workspace, with the roles giving it. A role gives a permission on its own page; a role included in another counts here only for what it gives itself.'
         permission_label: Permission
         given_by: Given by
         no_permissions: No permission yet.
         intro: 'What each role of this workspace gives. Members get roles on the members page.'
         permissions: Permissions
         holders: Members
-        contains: 'Contains %roles% (from the command line).'
+        contains: 'Includes %roles%.'
+        included: Included roles
+        included_help: 'This role gives everything the roles ticked here give, today and as they change, with their conditions. Where several give the same action, the widest wins. You can include only roles you could give someone.'
+        included_none: 'No other role you could include yet.'
+        included_kept: 'Not yours to take out: it stays included.'
+        inherited: 'Given by %roles%'
+        inherited_conditional: 'Given by %roles%, with conditions'
+        inherited_note: 'Denying it here doesn''t take it away: take the role out of the included ones.'
         new: New role
-        new_intro: 'You can give a role only permissions you hold yourself.'
+        new_intro: 'You can give a role only permissions you hold yourself, and include only roles you could give.'
         name: Name
         name_help: 'Capital letters, digits or underscores, after the ROLE_ every role starts with: PET_READER.'
         description: Description
@@ -658,7 +665,7 @@ admin:
         custom_unsaved: 'Leave this page? The changes to the grid are not saved yet.'
         custom_drop: 'Deny it? Its conditions are dropped when you save.'
         custom_plain: 'Allow every row and field? Its conditions are dropped when you save.'
-        custom_legend: 'Click a cell to allow, deny or set conditions (Custom…). Orange: allowed, with conditions.'
+        custom_legend: 'Click a cell to allow, deny or set conditions (Custom…). Orange: allowed, with conditions. An arrow: given by an included role.'
         custom_none: 'Deny every action of this row? The conditions of its orange cells are dropped when you save.'
         policy:
             rows: 'Rows: %rule%'
@@ -698,6 +705,8 @@ admin:
             admin_workflows: Workflows
             admin_history: 'History of the records'
             admin_api: 'API keys'
+            admin_settings: 'Workspace settings'
+            api_tokens: 'Personal API tokens'
     navigation:
         title: Navigation
         help: 'The sections of the Records page, in their order: each lists objects, grid views and forms, shown to whom may open them.'

@@ -566,6 +566,11 @@ Things that are not obvious from a single file, and that are easy to break.
   permission held with conditions handed out without them, by the members page, an API key or a
   workflow) is closed (`grant_without_conditions`, merged into `main` on 2026-12-16): API keys and
   active workflows relying on it stop, with an error saying why.
+- **Included roles** (`included_roles`, merged into `main` on 2026-12-16, no migration): on a role's page and
+  Add role, the roles it includes (`RoleInclusions`, only those you could give:
+  `setChildRoles()`), and on the grid what they bring, marked with an arrow as they are ticked
+  (`included_roles_controller.js`). A role taking permissions away from one it includes was
+  asked about, and dropped: not needed.
 - **One schema per workspace** (asked 2026-12-16): `data_<id>` (the last 12 digits of the
   workspace's id) holds its records, its roles and its record policies; no RBAC schema of its own,
   no `core.workspace.rbac_schema` (migration `Version20261216100000`: deploy it with the code, and

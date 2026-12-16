@@ -248,8 +248,8 @@ and **Invite**, a page each. It needs the
 
 ## Roles — `/admin/roles`
 
-What each role of the workspace gives: create a role with permissions you hold, change or delete one
-within your reach; **Roles & Permissions**, in the sidebar, opens to **Roles**, **Add role** and
+What each role of the workspace gives: create a role with permissions you hold, or including other
+roles (it gives what they give, marked on its grid), change or delete one within your reach; **Roles & Permissions**, in the sidebar, opens to **Roles**, **Add role** and
 **Permissions** (each permission and the roles giving it), a page each. It needs `admin.roles`. See [The roles page](access.md#the-roles-page--adminroles).
 
 A role's permissions are a grid, a row per object and a column per action. A click on a cell opens

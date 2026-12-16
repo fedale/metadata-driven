@@ -5,6 +5,9 @@
 
     field:  the form's `permissions` ChoiceType (expanded, multiple): every permission you hold
     matrix: AdminRoleController::permissionMatrix()
+    includes: AdminRoleController::includes(): what the roles included (admin/_role_includes)
+            bring is marked on its cells, whatever the role's own say (included_roles_controller.js
+            keeps the marks as the roles are ticked)
     plain:  the form's `plain` hidden field, on an existing role's page only: the custom cells
             turned to plain allow from their menu (role_matrix_controller.js)
 
@@ -26,10 +29,14 @@
     share: '<circle cx="18" cy="5" r="3"/><circle cx="6" cy="12" r="3"/><circle cx="18" cy="19" r="3"/><path d="M8.6 13.5l6.8 4M15.4 6.5l-6.8 4"/>',
     allow: '<path d="M20 6L9 17l-5-5"/>',
     custom: '<path d="M4 6h10M18 6h2M4 12h4M12 12h8M4 18h12M20 18h0"/><circle cx="16" cy="6" r="2"/><circle cx="10" cy="12" r="2"/><circle cx="18" cy="18" r="2"/>',
+    inherited: '<path d="M5 4v7a4 4 0 0 0 4 4h10"/><path d="M15 11l4 4-4 4"/>',
     deny: '<circle cx="12" cy="12" r="9"/><path d="M5.6 5.6l12.8 12.8"/>',
 } %}
 {# The columns, in the order of the screens this follows (RecordAction's cases). #}
 {% set actions = ['create', 'read', 'update', 'delete', 'share'] %}
+
+{# What an included role brings, in words: the same texts the script has. #}
+{% macro inherited(mark) %}{{ mark ? (mark.conditional ? 'admin.roles.inherited_conditional' : 'admin.roles.inherited')|trans({'%roles%': mark.roles|join(', ')}) }}{% endmacro %}
 
 {% set boxes = {} %}
 {% for child in field %}
@@ -48,6 +55,7 @@
              drop: 'admin.roles.custom_drop'|trans,
              plain: 'admin.roles.custom_plain'|trans,
              none: 'admin.roles.custom_none'|trans,
+             inherited: 'admin.roles.inherited_note'|trans,
          }|json_encode }}">
     {# Without JavaScript a cell toggles; with it, a click opens its menu: each its own help. #}
     <p class="gv-muted" data-role-matrix-target="help">{{ 'admin.roles.matrix_help'|trans }}</p>
@@ -85,18 +93,22 @@
                             {% set cell = object.cells[action] ?? null %}
                             {% set box = cell ? boxes[cell.permission] ?? null : null %}
                             {% set policy = cell.policy ?? null %}
-                            <td class="md-perm-matrix__cell{{ policy ? ' md-perm-matrix__cell--custom' }}{{ policy and policy.invalid ? ' md-perm-matrix__cell--invalid' }}"
+                            {% set mark = cell ? includes.inherited[cell.permission] ?? null : null %}
+                            <td class="md-perm-matrix__cell{{ mark ? ' md-perm-matrix__cell--inherited' }}{{ mark and mark.conditional ? ' md-perm-matrix__cell--inherited-custom' }}{{ policy ? ' md-perm-matrix__cell--custom' }}{{ policy and policy.invalid ? ' md-perm-matrix__cell--invalid' }}"
+                                {%- if cell %} data-included-roles-target="mark" data-permission="{{ cell.permission }}"{% endif %}
                                 {%- if box %} data-role-matrix-target="cell" data-cell="{{ cell.permission|slice(7) }}"{% endif %}
                                 {%- if box and cell.custom_url %} data-custom-url="{{ cell.custom_url }}"
                                 {%- elseif box %} data-custom-why="{{ (plain is defined ? 'admin.roles.menu_custom_held' : 'admin.roles.menu_custom_new')|trans }}"{% endif %}>
                                 {% if box %}
                                     {% set tip = policy ? cell.label ~ ' — ' ~ policy.summary : cell.label %}
                                     <input type="checkbox" class="md-perm-matrix__input" id="{{ box.vars.id }}" name="{{ box.vars.full_name }}" value="{{ box.vars.value }}"{% if box.vars.checked %} checked{% endif %}>
-                                    <label class="md-perm-matrix__toggle" for="{{ box.vars.id }}" title="{{ tip }}">
+                                    <label class="md-perm-matrix__toggle" for="{{ box.vars.id }}" title="{{ tip }}{{ mark ? ' — ' ~ _self.inherited(mark) }}" data-tip="{{ tip }}">
                                         <span class="md-visually-hidden">{{ tip }}</span>
+                                        <span class="md-visually-hidden" data-inherited-text>{{ _self.inherited(mark) }}</span>
                                         {{ _self.icon(icons.allow, 'md-perm-matrix__allow') }}
                                         {{ _self.icon(icons.custom, 'md-perm-matrix__custom') }}
                                         {{ _self.icon(icons.deny, 'md-perm-matrix__deny') }}
+                                        {{ _self.icon(icons.inherited, 'md-perm-matrix__inherited') }}
                                     </label>
                                     {% do box.setRendered %}
                                 {% else %}
@@ -106,9 +118,11 @@
                                        created yet (an object older than its action, before
                                        access:sync). #}
                                     {% set why = not cell ? 'admin.roles.not_created'|trans : (cell.conditional ? 'admin.roles.held_with_conditions'|trans : 'admin.roles.not_held'|trans) %}
-                                    <span class="md-perm-matrix__toggle md-perm-matrix__toggle--fixed" title="{{ why }}">
+                                    <span class="md-perm-matrix__toggle md-perm-matrix__toggle--fixed" title="{{ why }}{{ mark ? ' — ' ~ _self.inherited(mark) }}" data-tip="{{ why }}">
                                         <span class="md-visually-hidden">{{ cell.label ?? ('admin.roles.column.' ~ action)|trans }}: {{ why }}</span>
+                                        <span class="md-visually-hidden" data-inherited-text>{{ _self.inherited(mark) }}</span>
                                         {{ _self.icon(icons.deny, 'md-perm-matrix__deny') }}
+                                        {{ _self.icon(icons.inherited, 'md-perm-matrix__inherited') }}
                                     </span>
                                 {% endif %}
                             </td>
@@ -130,7 +144,13 @@
         <fieldset>
             <legend>{{ group }}</legend>
             {% for permission in permissions %}
-                {% if boxes[permission] is defined %}{{ form_row(boxes[permission]) }}{% endif %}
+                {% if boxes[permission] is defined %}
+                    {% set mark = includes.inherited[permission] ?? null %}
+                    <div class="md-perm-other" data-included-roles-target="mark" data-permission="{{ permission }}">
+                        {{ form_row(boxes[permission]) }}
+                        <span class="md-perm-other__note" data-inherited-text>{{ _self.inherited(mark) }}</span>
+                    </div>
+                {% endif %}
             {% endfor %}
         </fieldset>
     {% endfor %}

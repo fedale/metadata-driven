@@ -297,7 +297,7 @@ the members page's reviews, so that defining roles is no way to more power:
 - you delete a role only when no member holds it;
 - the super admin role is never edited from the admin;
 - the role hierarchy (a role within a role) stays the console's (`rbac:child:add`): shown, not
-  edited.
+  edited. (Since 2026-12-16 it is edited there too, "Included roles": see access.md.)
 
 Branch `tenant_roles_ui`, from `user_profile`.
 
