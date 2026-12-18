@@ -41,7 +41,7 @@ final class LocalizedAdminPagesTest extends WebTestCase
             '/admin/objects/pet/other' => 'Pets',
             '/admin/objects/pet/fields/new' => 'Nuovo campo: scegli il tipo',
             '/admin/objects/pet/fields/new/text' => 'Nuovo campo (testo) su Pets',
-            '/admin/objects/pet/fields/species' => 'Species',
+            '/admin/objects/pet/fields/species' => 'Pets',
             '/admin/objects/pet/views/new' => 'Nuova vista',
             '/admin/forms' => 'Moduli',
             '/admin/forms/new' => 'Nuovo modulo',

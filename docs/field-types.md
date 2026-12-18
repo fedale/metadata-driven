@@ -130,7 +130,7 @@ symfony console metadata:field:condition qualification hours            # always
   stored value decides.
 - A form's own `required` list ([forms](forms.md#required-fields)) follows the
   conditions too.
-- The condition can be set and changed at any time, from the admin (the field's page, section
+- The condition can be set and changed at any time, from the admin (the field's page, button
   **Condition**) or the console. It changes no column.
 
 ## `text`

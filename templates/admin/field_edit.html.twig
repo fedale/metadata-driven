@@ -1,94 +1,190 @@
-{% extends 'base.html.twig' %}
+{% extends 'admin/object/_layout.html.twig' %}
 
-{% block title %}{{ field.label }} · {{ object.labelPlural }}{% endblock %}
+{#
+  A field's page, one of its object's (the sidebar marks Fields). Its parts are tabs, a row of
+  buttons over the content, one shown at a time (?tab=<name>, AdminController::fieldPage()):
+  General, Validation, Settings, Condition, Who reads and writes it, Advanced. Each part is a
+  card, its title and a line on what it's for, then its form, saved on its own and coming back
+  to its tab. A system field has no access or advanced tab; a type without settings outside
+  validation no settings tab. The forms of the tabs not shown are marked rendered, so form_rest()
+  of the one shown doesn't print them. Once a form is changed and not saved, a badge says so and
+  leaving the page asks first (unsaved-changes controller).
+#}
 
-{% block body %}
-    <p><a href="{{ path('admin_object_show', {object: object.name}) }}">&larr; {{ object.labelPlural }}</a></p>
-    <h1>{{ field.label }} <span class="gv-muted">· <code>{{ object.name }}.{{ field.name }}</code></span></h1>
+{% macro card(title, description) %}
+    <div class="md-card__header md-card__header--stacked">
+        <h3 class="md-card__title">{{ title }}</h3>
+        {% if description %}<p class="md-card__description">{{ description }}</p>{% endif %}
+    </div>
+{% endmacro %}
 
-    <dl class="md-facts">
-        <dt>{{ 'admin.type'|trans }}</dt><dd>{{ field_type_label(type) }}</dd>
-        <dt>{{ 'admin.column'|trans }}</dt><dd><code>data.{{ object.tableName }}.{{ field.columnName }}</code></dd>
-        <dt>{{ 'admin.rules'|trans }}</dt><dd>{{ (field.isRequired ? 'admin.rule.required' : 'admin.rule.optional')|trans }}{{ field.isUnique ? ', ' ~ 'admin.rule.unique'|trans }}</dd>
-        <dt>{{ 'admin.settings'|trans }}</dt><dd><code class="md-settings">{{ field.settings|json_encode }}</code></dd>
-        <dt>{{ 'admin.field.applies'|trans }}</dt><dd>
-            {%- if field.condition -%}
-                {{ 'admin.field.applies_when'|trans({'%field%': field.condition.field, '%values%': field.condition.values|join('admin.field.applies_or'|trans)}) }}
-            {%- else -%}
-                {{ 'admin.field.applies_always'|trans }}
-            {%- endif -%}
-        </dd>
-    </dl>
-    <p class="gv-muted">{{ 'admin.field.fixed_help'|trans }}</p>
+{% block title %}{{ field.label }} · {{ object.labelPlural }} · {{ 'admin.title'|trans }}{% endblock %}
 
-    {{ form_start(form, {attr: {class: 'md-form', novalidate: 'novalidate'}}) }}
-        {{ form_errors(form) }}
-        {{ form_rest(form) }}
-        <button type="submit" class="gv-btn gv-btn-primary">{{ 'admin.save'|trans }}</button>
-    {{ form_end(form) }}
+{% block section %}
+    {% import _self as page %}
+    {% set check = '<path d="M5 12l5 5L20 7"/>' %}
+    {% set dash = '<path d="M6 12h12"/>' %}
+    <div data-controller="unsaved-changes" data-unsaved-changes-message-value="{{ 'admin.field.unsaved_confirm'|trans }}">
+        <div class="md-page__header">
+            <h2>{{ field.label }} <span class="gv-muted">· <code>{{ object.name }}.{{ field.name }}</code></span></h2>
+            <div class="md-page__actions">
+                <a class="gv-btn md-btn-plain" href="{{ path('admin_object_show', {object: object.name}) }}">
+                    <svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M19 12H5M12 19l-7-7 7-7"/></svg>
+                    {{ 'admin.field.back'|trans }}
+                </a>
+            </div>
+        </div>
 
-    {% if settings_form.settings|length > 0 %}
-        <section class="md-admin__section">
-            <h2>{{ 'admin.settings'|trans }}</h2>
-            {{ form_start(settings_form, {attr: {class: 'md-form', novalidate: 'novalidate'}}) }}
-                {{ form_errors(settings_form) }}
-                {{ form_errors(settings_form.settings) }}
-                {{ form_widget(settings_form.settings) }}
-                {{ form_rest(settings_form) }}
-                {% if type.computed %}
-                    {{ include('admin/_formula_check.html.twig', {check: formula_check}) }}
-                    <button type="submit" name="check" value="1" class="gv-btn">{{ 'admin.formula.check'|trans }}</button>
+        <nav class="md-field-tabs" aria-label="{{ 'admin.field.parts'|trans }}">
+            {% for name in tabs %}
+                <a href="{{ path('admin_field_edit', {object: object.name, field: field.name, tab: name}) }}"
+                   class="gv-btn{{ name == tab ? ' gv-btn-primary' }}"{% if name == tab %} aria-current="page"{% endif %}>{{ ('admin.field.tab.' ~ name)|trans }}</a>
+            {% endfor %}
+            <span class="md-badge md-badge--warning md-field-tabs__unsaved" data-unsaved-changes-target="badge" hidden>{{ 'admin.field.unsaved'|trans }}</span>
+        </nav>
+
+        {% if tab == 'general' %}
+            <section class="md-card">
+                {{ page.card('admin.field.tab.general'|trans, 'admin.field.general_help'|trans) }}
+                <dl class="md-facts">
+                    <dt>{{ 'admin.type'|trans }}</dt><dd>{{ field_type_label(type) }}</dd>
+                    <dt>{{ 'admin.column'|trans }}</dt><dd><code>data.{{ object.tableName }}.{{ field.columnName }}</code></dd>
+                    <dt>{{ 'admin.field.applies'|trans }}</dt><dd>
+                        {%- if field.condition -%}
+                            {{ 'admin.field.applies_when'|trans({'%field%': field.condition.field, '%values%': field.condition.values|join('admin.field.applies_or'|trans)}) }}
+                        {%- else -%}
+                            {{ 'admin.field.applies_always'|trans }}
+                        {%- endif -%}
+                    </dd>
+                </dl>
+                {% if field.isSystem %}<p class="gv-muted">{{ 'admin.field.system_help'|trans }}</p>{% endif %}
+                {{ form_start(form, {attr: {class: 'md-form', novalidate: 'novalidate'}}) }}
+                    {{ form_errors(form) }}
+                    {{ form_rest(form) }}
+                    <button type="submit" class="gv-btn gv-btn-primary">{{ 'admin.save'|trans }}</button>
+                {{ form_end(form) }}
+            </section>
+        {% else %}
+            {% do form.setRendered %}
+        {% endif %}
+
+        {% if tab == 'validation' %}
+            <section class="md-card">
+                {{ page.card('admin.field.tab.validation'|trans, 'admin.field.validation_help'|trans) }}
+                {# Fixed once the column exists: shown, not editable. #}
+                <dl class="md-facts">
+                    <dt>{{ 'admin.rule.required'|trans }}</dt><dd>{{ (field.isRequired ? 'admin.field.yes' : 'admin.field.no')|trans }}</dd>
+                    <dt>{{ 'admin.rule.unique'|trans }}</dt><dd>{{ (field.isUnique ? 'admin.field.yes' : 'admin.field.no')|trans }}</dd>
+                </dl>
+                <p class="gv-muted">{{ 'admin.field.fixed_help'|trans }}</p>
+                {% if validation_form.settings|length > 0 %}
+                    {{ form_start(validation_form, {attr: {class: 'md-form', novalidate: 'novalidate'}}) }}
+                        {{ form_errors(validation_form) }}
+                        {{ form_errors(validation_form.settings) }}
+                        {{ form_widget(validation_form.settings) }}
+                        {{ form_rest(validation_form) }}
+                        <button type="submit" class="gv-btn gv-btn-primary">{{ 'admin.field.save_validation'|trans }}</button>
+                    {{ form_end(validation_form) }}
+                {% else %}
+                    {% do validation_form.setRendered %}
                 {% endif %}
-                <button type="submit" class="gv-btn gv-btn-primary">{{ 'admin.field.save_settings'|trans }}</button>
-            {{ form_end(settings_form) }}
-        </section>
-    {% else %}
-        {% do settings_form.settings.setRendered %}
-    {% endif %}
+            </section>
+        {% else %}
+            {% do validation_form.setRendered %}
+        {% endif %}
 
-    <section class="md-admin__section">
-        <h2>{{ 'admin.field.condition'|trans }}</h2>
-        <p class="gv-muted">{{ 'admin.field.condition_help'|trans }}</p>
-        {{ form_start(condition_form, {attr: {class: 'md-form'}}) }}
-            {{ form_rest(condition_form) }}
-            <button type="submit" class="gv-btn gv-btn-primary">{{ 'admin.field.save_condition'|trans }}</button>
-        {{ form_end(condition_form) }}
-    </section>
+        {% if tab == 'settings' %}
+            <section class="md-card">
+                {{ page.card('admin.field.tab.settings'|trans, 'admin.field.settings_help'|trans) }}
+                {{ form_start(settings_form, {attr: {class: 'md-form', novalidate: 'novalidate'}}) }}
+                    {{ form_errors(settings_form) }}
+                    {{ form_errors(settings_form.settings) }}
+                    {{ form_widget(settings_form.settings) }}
+                    {{ form_rest(settings_form) }}
+                    {% if type.computed %}
+                        {{ include('admin/_formula_check.html.twig', {check: formula_check}) }}
+                        <button type="submit" name="check" value="1" class="gv-btn">{{ 'admin.formula.check'|trans }}</button>
+                    {% endif %}
+                    <button type="submit" class="gv-btn gv-btn-primary">{{ 'admin.field.save_settings'|trans }}</button>
+                {{ form_end(settings_form) }}
+            </section>
+        {% else %}
+            {% do settings_form.setRendered %}
+        {% endif %}
 
-    {# A system field is everyone's: neither restricted, renamed nor archived. #}
-    {% if field.isSystem %}
-        <p class="gv-muted">{{ 'admin.field.system_help'|trans }}</p>
-        {% do restriction_form.setRendered %}
-        {% do rename_form.setRendered %}
-        {% do archive_form.setRendered %}
-    {% else %}
-        <section class="md-admin__section">
-            <h2>{{ 'admin.field.access'|trans }}</h2>
-            <p class="gv-muted">{{ 'admin.field.access_help'|trans }}</p>
-            <dl class="md-facts">
-                <dt>{{ 'admin.field.who_reads'|trans }}</dt><dd>{{ access.readers }}{% if access.derived %}<br><span class="gv-muted">{{ access.derived }}</span>{% endif %}</dd>
-                <dt>{{ 'admin.field.who_writes'|trans }}</dt><dd>{{ access.writers }}</dd>
-            </dl>
-            {{ form_start(restriction_form, {attr: {class: 'md-form'}}) }}
-                {{ form_rest(restriction_form) }}
-                <button type="submit" class="gv-btn gv-btn-primary">{{ 'admin.field.save_restriction'|trans }}</button>
-            {{ form_end(restriction_form) }}
-        </section>
+        {% if tab == 'condition' %}
+            <section class="md-card">
+                {{ page.card('admin.field.tab.condition'|trans, 'admin.field.condition_help'|trans) }}
+                {{ form_start(condition_form, {attr: {class: 'md-form'}}) }}
+                    {{ form_rest(condition_form) }}
+                    <button type="submit" class="gv-btn gv-btn-primary">{{ 'admin.field.save_condition'|trans }}</button>
+                {{ form_end(condition_form) }}
+            </section>
+        {% else %}
+            {% do condition_form.setRendered %}
+        {% endif %}
 
-        <section class="md-admin__section">
-            <h2>{{ 'admin.machine_name'|trans }}</h2>
-            {{ form_start(rename_form, {attr: {class: 'md-form', novalidate: 'novalidate'}}) }}
-                {{ form_rest(rename_form) }}
-                <button type="submit" class="gv-btn gv-btn-primary">{{ 'admin.rename'|trans }}</button>
-            {{ form_end(rename_form) }}
-        </section>
+        {% if tab == 'access' %}
+            <section class="md-card">
+                {{ page.card('admin.field.tab.access'|trans, 'admin.field.access_help'|trans) }}
+                <dl class="md-facts">
+                    <dt>{{ 'admin.field.who_reads'|trans }}</dt><dd>{{ access.readers }}{% if access.derived %}<br><span class="gv-muted">{{ access.derived }}</span>{% endif %}</dd>
+                    <dt>{{ 'admin.field.who_writes'|trans }}</dt><dd>{{ access.writers }}</dd>
+                </dl>
+                {{ form_start(restriction_form, {attr: {class: 'md-form'}}) }}
+                    {{ form_rest(restriction_form) }}
+                    <button type="submit" class="gv-btn gv-btn-primary">{{ 'admin.field.save_restriction'|trans }}</button>
+                {{ form_end(restriction_form) }}
 
-        <section class="md-admin__section md-admin__section--danger">
-            <h2>{{ 'admin.archive'|trans }}</h2>
-            <p class="gv-muted">{{ 'admin.field.archive_help'|trans }}</p>
-            {{ form_start(archive_form, {attr: {class: 'md-delete-form', 'data-turbo-confirm': 'admin.field.archive_confirm'|trans({'%field%': field.label})}}) }}
-                <button type="submit" class="gv-btn gv-btn-danger">{{ 'admin.field.archive_button'|trans({'%field%': field.label|lower}) }}</button>
-            {{ form_end(archive_form) }}
-        </section>
-    {% endif %}
+                {# Each role, read only: its page changes what it gives. #}
+                {% if role_access is not empty %}
+                    <table class="md-table md-field-roles">
+                        <caption class="md-visually-hidden">{{ 'admin.field.roles_caption'|trans }}</caption>
+                        <thead><tr><th scope="col">{{ 'admin.field.role'|trans }}</th><th scope="col">{{ 'admin.field.reads'|trans }}</th><th scope="col">{{ 'admin.field.writes'|trans }}</th></tr></thead>
+                        <tbody>
+                            {% for row in role_access %}
+                                <tr>
+                                    <th scope="row"><a href="{{ path('admin_role_edit', {role: row.role}) }}">{{ row.role }}</a></th>
+                                    {% for granted in [row.reads, row.writes] %}
+                                        <td class="md-field-roles__cell{{ granted ? ' md-field-roles__cell--on' }}">
+                                            <svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">{{ (granted ? check : dash)|raw }}</svg>
+                                            <span class="md-visually-hidden">{{ (granted ? 'admin.field.yes' : 'admin.field.no')|trans }}</span>
+                                        </td>
+                                    {% endfor %}
+                                </tr>
+                            {% endfor %}
+                        </tbody>
+                    </table>
+                    <p class="gv-muted">{{ 'admin.field.roles_help'|trans }}</p>
+                {% endif %}
+            </section>
+        {% else %}
+            {% do restriction_form.setRendered %}
+        {% endif %}
+
+        {% if tab == 'advanced' %}
+            <section class="md-card">
+                {{ page.card('admin.field.tab.advanced'|trans, 'admin.field.advanced_help'|trans) }}
+                <dl class="md-facts">
+                    <dt>{{ 'admin.column'|trans }}</dt><dd><code>data.{{ object.tableName }}.{{ field.columnName }}</code></dd>
+                </dl>
+                <h4 class="md-field-part">{{ 'admin.machine_name'|trans }}</h4>
+                {{ form_start(rename_form, {attr: {class: 'md-form', novalidate: 'novalidate'}}) }}
+                    {{ form_rest(rename_form) }}
+                    <button type="submit" class="gv-btn">{{ 'admin.rename'|trans }}</button>
+                {{ form_end(rename_form) }}
+
+                <div class="md-admin__section md-admin__section--danger">
+                    <h4 class="md-field-part">{{ 'admin.archive'|trans }}</h4>
+                    <p class="gv-muted">{{ 'admin.field.archive_help'|trans }}</p>
+                    {{ form_start(archive_form, {attr: {class: 'md-delete-form', 'data-turbo-confirm': 'admin.field.archive_confirm'|trans({'%field%': field.label})}}) }}
+                        <button type="submit" class="gv-btn gv-btn-danger">{{ 'admin.field.archive_button'|trans({'%field%': field.label|lower}) }}</button>
+                    {{ form_end(archive_form) }}
+                </div>
+            </section>
+        {% else %}
+            {% do rename_form.setRendered %}
+            {% do archive_form.setRendered %}
+        {% endif %}
+    </div>
 {% endblock %}

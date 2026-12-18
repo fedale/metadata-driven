@@ -1463,6 +1463,24 @@ fieldset.md-role-includes-field { min-inline-size: 0; max-inline-size: 56rem; }
 .md-object__section > .md-page__header h2 { margin-bottom: 0; }
 .md-object__section > h3 { margin: 1.75rem 0 .5rem; font-size: 1rem; }
 .md-object__section .md-admin__section { margin-top: 1.5rem; }
+
+/* A field's parts (admin/field_edit.html.twig): a row of buttons, the one shown primary;
+   the part under it starts right away. */
+.md-field-tabs { display: flex; flex-wrap: wrap; gap: .4rem; margin-block-end: 1rem; }
+.md-field-tabs { align-items: center; }
+/* The badge of unsaved changes, at the row's end (unsaved_changes_controller.js). */
+.md-field-tabs__unsaved { margin-inline-start: auto; }
+/* A part is a card: its title over its line of help, then its facts and its form. */
+.md-card__header--stacked { display: block; }
+.md-object__section .md-card .md-facts { margin-block-end: 1rem; }
+.md-object__section .md-card .md-admin__section--danger { margin-top: 1.5rem; }
+.md-field-part { margin: 1.25rem 0 .5rem; font-size: .95rem; font-weight: 600; }
+/* What each role may do with the field: a tick or a dash per cell, read only. */
+.md-field-roles { margin-top: 1.5rem; border: 1px solid var(--gv-table-border); border-radius: var(--gv-radius); }
+.md-field-roles th:not(:first-child), .md-field-roles__cell { text-align: center; inline-size: 8rem; }
+.md-field-roles tbody th { background: none; font-weight: 500; }
+.md-field-roles__cell { color: var(--gv-color-text-muted); }
+.md-field-roles__cell--on { color: var(--gv-color-primary); }
 .md-object__section > h2 + .md-admin__section, .md-object__section > h2 + .md-admin__columns > .md-admin__section { margin-top: 0; }
 .md-object__section .md-admin__section h3 { margin: 0 0 .5rem; }
 

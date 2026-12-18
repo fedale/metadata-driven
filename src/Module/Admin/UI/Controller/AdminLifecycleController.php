@@ -78,10 +78,10 @@ final class AdminLifecycleController extends AbstractController
         $form = $this->forms->rename('', $field, '')->handleRequest($request);
         $name = $this->submittedName($form);
         if (null !== $name && $this->run(fn (): array => $this->manager->renameField($object, $field, $name), $this->translator->trans('admin.field.renamed', ['%old%' => $field, '%new%' => $name]))) {
-            return $this->redirectToRoute('admin_field_edit', ['object' => $object, 'field' => $name], Response::HTTP_SEE_OTHER);
+            return $this->redirectToRoute('admin_field_edit', ['object' => $object, 'field' => $name, 'tab' => 'advanced'], Response::HTTP_SEE_OTHER);
         }
 
-        return $this->redirectToRoute('admin_field_edit', ['object' => $object, 'field' => $field], Response::HTTP_SEE_OTHER);
+        return $this->redirectToRoute('admin_field_edit', ['object' => $object, 'field' => $field, 'tab' => 'advanced'], Response::HTTP_SEE_OTHER);
     }
 
     #[Route('/objects/{object}/fields/{field}/archive', name: 'field_archive', methods: ['POST'])]
@@ -92,7 +92,7 @@ final class AdminLifecycleController extends AbstractController
             return $this->redirectToRoute('admin_object_show', ['object' => $object], Response::HTTP_SEE_OTHER);
         }
 
-        return $this->redirectToRoute('admin_field_edit', ['object' => $object, 'field' => $field], Response::HTTP_SEE_OTHER);
+        return $this->redirectToRoute('admin_field_edit', ['object' => $object, 'field' => $field, 'tab' => 'advanced'], Response::HTTP_SEE_OTHER);
     }
 
     #[Route('/objects/{object}/archived-fields/{field}/restore', name: 'field_restore', methods: ['POST'])]

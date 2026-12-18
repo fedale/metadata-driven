@@ -972,6 +972,29 @@ admin:
         archived: 'Object "%name%" is archived: out of the application, its table and records kept.'
         restored: 'Object "%name%" is back, with its records.'
     field:
+        unsaved: 'Unsaved changes'
+        unsaved_confirm: 'Some changes are not saved. Leave the page anyway?'
+        general_help: 'What the field is, and the name people see.'
+        validation_help: 'Which values are accepted.'
+        settings_help: 'How the field shows and behaves.'
+        advanced_help: 'Technical details: changing them may break integrations and API clients.'
+        save_validation: 'Save validation'
+        role: 'Role'
+        reads: 'Reads'
+        writes: 'Writes'
+        roles_caption: 'What each role may do with the field'
+        roles_help: 'From the permissions each role gives, the roles it includes counted. To change them, open the role. A condition on the records may still narrow which ones.'
+        yes: 'Yes'
+        no: 'No'
+        back: Back to the fields
+        parts: The parts of the field
+        tab:
+            general: General
+            validation: Validation
+            settings: Settings
+            condition: Condition
+            access: Who reads and writes it
+            advanced: Advanced
         new: New field
         choose_type: 'New field: choose its type'
         field_types: Field types

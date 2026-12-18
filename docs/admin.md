@@ -282,18 +282,35 @@ Each action shows the parts it has. The cell then turns orange, its conditions i
 
 ## A field — `/admin/objects/<object>/fields/<field>`
 
-The field's type, column, rules and settings, and when it applies. **Label** renames it.
-**Settings** changes them: the form of the field's type, with the current values; the settings that
-shape the column are shown disabled (see [Changing settings](field-types.md#changing-settings)).
-**Condition** makes it apply only while another field holds some values: choose the deciding
-field (the object's choice and yes/no fields are offered, each with its values in the help), type
-the values separated by commas, and save; **Always** removes the condition. See
-[Conditions](field-types.md#conditions). **Who reads and writes it** says who does (whoever reads
-or changes the object's records, or the roles giving the field's permissions; a formula or a
-rollup restricted through what it reads says so) and restricts the field: none, for writing, or for
-reading and writing. See [Restricting a field](access.md#restricting-a-field). **Machine name** renames the field, its column and what
-names it (views and forms included); **Archive** takes it out of the forms and grids,
-its values kept. See [Renaming and archiving](lifecycle.md).
+One of the object's pages: the object's sidebar stays, with **Fields** marked. Its parts are a row
+of buttons over the content, one part shown at a time, each a card with what it's for
+(`?tab=general`, `validation`, `settings`, `condition`, `access`, `advanced`); saving a part
+comes back to it. Once a form is changed and not saved, **Unsaved changes** shows at the row's
+end, and leaving the page asks first. A system field has no **Who reads and writes it** and no
+**Advanced**; a type without settings outside validation has no **Settings**.
+
+- **General**: the field's type, column and when it applies; **Label** renames it.
+- **Validation**: whether it's required and unique (fixed once the field exists), and the
+  settings deciding which values are accepted: a text's length and pattern, a number's bounds, a
+  password's rules, a file's types and size, how many tags or linked records. Saved apart from
+  the other settings: each keeps its value when the other part is saved.
+- **Settings**: the type's other settings, with the current values; those that shape the column
+  are shown disabled (see [Changing settings](field-types.md#changing-settings)). A formula's
+  **Check** is here.
+- **Condition** makes it apply only while another field holds some values: choose the deciding
+  field (the object's choice and yes/no fields are offered, each with its values in the help),
+  type the values separated by commas, and save; **Always** removes the condition. See
+  [Conditions](field-types.md#conditions).
+- **Who reads and writes it** says who does (whoever reads or changes the object's records, or
+  the roles giving the field's permissions; a formula or a rollup restricted through what it
+  reads says so) and restricts the field: none, for writing, or for reading and writing. See
+  [Restricting a field](access.md#restricting-a-field). Under it, a table of every role with
+  whether it reads and writes the field, from the permissions it gives and those of the roles it
+  includes; read only, each role links to its page, where they change. A condition on the
+  records (a role's policy) may still narrow which records.
+- **Advanced**: the column, **Machine name**, which renames the field, its column and what names
+  it (views and forms included), and **Archive**, which takes it out of the forms and grids, its
+  values kept. See [Renaming and archiving](lifecycle.md).
 
 ## What cannot be changed
 

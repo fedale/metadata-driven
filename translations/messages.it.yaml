@@ -968,6 +968,29 @@ admin:
         archived: 'Oggetto "%name%" archiviato: fuori dall''applicazione, tabella e record restano.'
         restored: 'L''oggetto "%name%" è tornato, con i suoi record.'
     field:
+        unsaved: 'Modifiche non salvate'
+        unsaved_confirm: 'Alcune modifiche non sono salvate. Lasciare comunque la pagina?'
+        general_help: 'Che cos''è il campo, e il nome che vede chi lo usa.'
+        validation_help: 'Quali valori sono accettati.'
+        settings_help: 'Come il campo si mostra e si comporta.'
+        advanced_help: 'Dettagli tecnici: cambiarli può rompere integrazioni e client API.'
+        save_validation: 'Salva la validazione'
+        role: 'Ruolo'
+        reads: 'Legge'
+        writes: 'Scrive'
+        roles_caption: 'Cosa può fare ogni ruolo con il campo'
+        roles_help: 'Dai permessi che ogni ruolo dà, contando i ruoli che include. Per cambiarli, apri il ruolo. Una condizione sui record può ancora restringere quali.'
+        yes: 'Sì'
+        no: 'No'
+        back: Torna ai campi
+        parts: Le parti del campo
+        tab:
+            general: Generale
+            validation: Validazione
+            settings: Impostazioni
+            condition: Condizione
+            access: Chi lo legge e chi lo scrive
+            advanced: Avanzate
         new: Nuovo campo
         choose_type: 'Nuovo campo: scegli il tipo'
         field_types: Tipi di campo

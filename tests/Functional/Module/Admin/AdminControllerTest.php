@@ -106,7 +106,7 @@ final class AdminControllerTest extends WebTestCase
 
         // assertEquals: JSONB does not keep the key order.
         self::assertEquals(['options' => ['Urgent', 'Later'], 'restrict' => false, 'max' => 5, 'maxLength' => 50], $this->registry()->getObject('ticket')->field('labels')->settings);
-        $crawler = $this->client->request('GET', '/admin/objects/ticket/fields/labels');
+        $crawler = $this->client->request('GET', '/admin/objects/ticket/fields/labels?tab=settings');
         self::assertSame("Urgent\nLater", $crawler->filter('textarea[name="field_settings[settings][options]"]')->text(null, false));
 
         $this->addField('ticket', 'tags', ['name' => 'keywords', 'label' => 'Keywords', 'settings' => ['options' => "urgent\nUrgent"]]);
@@ -242,11 +242,14 @@ final class AdminControllerTest extends WebTestCase
         $this->addField('course', 'select', ['name' => 'kind', 'label' => 'Kind', 'settings' => ['options' => "online | Online\nclassroom | Classroom"]]);
         $this->addField('course', 'text', ['name' => 'room', 'label' => 'Room']);
 
-        $this->client->request('GET', '/admin/objects/course/fields/room');
+        $this->client->request('GET', '/admin/objects/course/fields/room?tab=condition');
         self::assertSelectorTextContains('form[name="condition"]', 'kind: online, classroom');
         $this->client->submitForm('Save condition', ['condition[when]' => 'kind', 'condition[values]' => 'classroom']);
+        // Back to its tab; the field's facts are on the first one.
+        self::assertResponseRedirects('/admin/objects/course/fields/room?tab=condition', 303);
         $this->client->followRedirect();
         self::assertSelectorTextContains('.md-flash--success', 'Condition saved.');
+        $this->client->request('GET', '/admin/objects/course/fields/room');
         self::assertSelectorTextContains('.md-facts', 'when kind is classroom');
         self::assertSame(['classroom'], $this->registry()->getObject('course')->field('room')->condition?->values);
 
@@ -259,7 +262,7 @@ final class AdminControllerTest extends WebTestCase
         self::assertNull($crawler->filter('[data-gv-field="kind"]')->attr('data-controller'));
 
         // A value the choice never holds is refused, and "Always" removes the condition.
-        $this->client->request('GET', '/admin/objects/course/fields/room');
+        $this->client->request('GET', '/admin/objects/course/fields/room?tab=condition');
         $this->client->submitForm('Save condition', ['condition[when]' => 'kind', 'condition[values]' => 'webinar']);
         $this->client->followRedirect();
         self::assertSelectorTextContains('.md-flash--error', 'never holds webinar');
@@ -267,26 +270,57 @@ final class AdminControllerTest extends WebTestCase
         self::assertNull($this->registry()->getObject('course')->field('room')->condition);
     }
 
+    public function testAFieldsPageKeepsTheObjectsSidebarAndShowsOnePartAtATime(): void
+    {
+        $this->createObject('member', 'Member', 'Members');
+        $this->addField('member', 'text', ['name' => 'code', 'label' => 'Code']);
+
+        $crawler = $this->client->request('GET', '/admin/objects/member/fields/code');
+        self::assertResponseIsSuccessful();
+        self::assertSelectorTextContains('.md-side-nav__item--current', 'Fields');
+        self::assertSame(['General', 'Validation', 'Settings', 'Condition', 'Who reads and writes it', 'Advanced'], $crawler->filter('.md-field-tabs a')->each(static fn ($link): string => trim($link->text())));
+        self::assertSelectorTextSame('.md-field-tabs a[aria-current="page"]', 'General');
+        self::assertSelectorExists('form[name="field"]');
+        self::assertSelectorNotExists('form[name="condition"]');
+
+        // A tab it doesn't have shows the first one.
+        $this->client->request('GET', '/admin/objects/member/fields/code?tab=nothing');
+        self::assertSelectorTextSame('.md-field-tabs a[aria-current="page"]', 'General');
+        $this->client->request('GET', '/admin/objects/member/fields/code?tab=condition');
+        self::assertSelectorExists('form[name="condition"]');
+        self::assertSelectorNotExists('form[name="field"]');
+    }
+
     public function testEditsTheSettingsOfAField(): void
     {
         $this->createObject('member', 'Member', 'Members');
         $this->addField('member', 'text', ['name' => 'code', 'label' => 'Code', 'settings' => ['maxLength' => '10', 'pattern' => '[A-Z]+']]);
 
-        $crawler = $this->client->request('GET', '/admin/objects/member/fields/code');
+        $crawler = $this->client->request('GET', '/admin/objects/member/fields/code?tab=validation');
         // The length shapes the column: shown, not editable.
-        self::assertSame('disabled', $crawler->filter('input[name="field_settings[settings][maxLength]"]')->attr('disabled'));
-        self::assertSame('[A-Z]+', $crawler->filter('input[name="field_settings[settings][pattern]"]')->attr('value'));
+        self::assertSame('disabled', $crawler->filter('input[name="field_validation[settings][maxLength]"]')->attr('disabled'));
+        self::assertSame('[A-Z]+', $crawler->filter('input[name="field_validation[settings][pattern]"]')->attr('value'));
 
-        $this->client->submitForm('Save settings', ['field_settings[settings][pattern]' => '[A-Z0-9]+', 'field_settings[settings][patternMessage]' => 'Capitals and digits.']);
-        self::assertResponseRedirects('/admin/objects/member/fields/code', 303);
+        $this->client->submitForm('Save validation', ['field_validation[settings][pattern]' => '[A-Z0-9]+', 'field_validation[settings][patternMessage]' => 'Capitals and digits.']);
+        self::assertResponseRedirects('/admin/objects/member/fields/code?tab=validation', 303);
         $settings = $this->registry()->getObject('member')->field('code')->settings;
         self::assertSame('[A-Z0-9]+', $settings['pattern']);
         self::assertSame(10, $settings['maxLength']);
 
         $this->client->followRedirect();
-        $this->client->submitForm('Save settings', ['field_settings[settings][pattern]' => '[A-Z']);
+        $this->client->submitForm('Save validation', ['field_validation[settings][pattern]' => '[A-Z']);
         self::assertResponseStatusCodeSame(422);
         self::assertAnySelectorTextContains('.gv-form-error', 'not a valid regular expression');
+        // Refused, its own tab again.
+        self::assertSelectorTextSame('.md-field-tabs a[aria-current="page"]', 'Validation');
+
+        // The other settings are on their own tab, saved apart: the pattern stays.
+        $crawler = $this->client->request('GET', '/admin/objects/member/fields/code?tab=settings');
+        self::assertCount(1, $crawler->filter('input[name="field_settings[settings][multiline]"]'));
+        self::assertCount(0, $crawler->filter('input[name="field_settings[settings][pattern]"]'));
+        $this->client->submitForm('Save settings');
+        self::assertResponseRedirects('/admin/objects/member/fields/code?tab=settings', 303);
+        self::assertSame('[A-Z0-9]+', $this->registry()->getObject('member')->field('code')->settings['pattern']);
     }
 
     public function testManagesViewsFromTheUi(): void
