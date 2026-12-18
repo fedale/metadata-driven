@@ -35,13 +35,18 @@ final class FieldSettingsForm
 
     /**
      * @param FormBuilderInterface<mixed> $builder
-     * @param array<string, mixed>|null   $current the settings of an existing field: shown, and the
-     *                                             fixed ones (they shape the column) disabled
+     * @param array<string, mixed>|null   $current    the settings of an existing field: shown, and the
+     *                                                fixed ones (they shape the column) disabled
+     * @param bool|null                   $validation true: only the settings deciding which values are
+     *                                                accepted; false: only the others; null: all of them
      */
-    public function add(FormBuilderInterface $builder, FieldTypeInterface $type, ?array $current = null): void
+    public function add(FormBuilderInterface $builder, FieldTypeInterface $type, ?array $current = null, ?bool $validation = null): void
     {
         $settings = $builder->create('settings', FormType::class, ['label' => false, 'data' => $current ?? $type->defaultSettings()]);
         foreach ($type->settingDefinitions() as $definition) {
+            if (null !== $validation && $definition->validation !== $validation) {
+                continue;
+            }
             [$formType, $options] = $this->control($type, $definition);
             $fixed = null !== $current && $definition->fixed;
             $help = $this->texts->settingHelp($type, $definition);

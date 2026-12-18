@@ -38,13 +38,13 @@ final class AdminLifecycleControllerTest extends WebTestCase
         self::assertSelectorTextContains('.md-flash--success', 'Object "profile" is now "person", with its table. Rewritten to name the new one: form "registration"');
         self::assertSelectorTextContains('h1', 'person');
 
-        $crawler = $this->client->request('GET', '/admin/objects/person/fields/city');
+        $crawler = $this->client->request('GET', '/admin/objects/person/fields/city?tab=advanced');
         $this->client->submit($crawler->filter('form[name="rename"]')->form(['rename[name]' => 'town']));
-        self::assertResponseRedirects('/admin/objects/person/fields/town', 303);
+        self::assertResponseRedirects('/admin/objects/person/fields/town?tab=advanced', 303);
         self::assertTrue($this->registry()->getObject('person')->hasField('town'));
 
         // A name taken is refused, and nothing changes.
-        $crawler = $this->client->request('GET', '/admin/objects/person/fields/town');
+        $crawler = $this->client->request('GET', '/admin/objects/person/fields/town?tab=advanced');
         $this->client->submit($crawler->filter('form[name="rename"]')->form(['rename[name]' => 'zipcode']));
         $this->client->followRedirect();
         self::assertSelectorTextContains('.md-flash--error', 'Object "person" already has a field named "zipcode".');
@@ -53,17 +53,17 @@ final class AdminLifecycleControllerTest extends WebTestCase
     public function testArchivesAndRestoresAFieldAndAnObject(): void
     {
         // Listed by the form: refused, with the uses listed.
-        $crawler = $this->client->request('GET', '/admin/objects/account/fields/lastname');
+        $crawler = $this->client->request('GET', '/admin/objects/account/fields/lastname?tab=advanced');
         $this->client->submit($crawler->filter('form[name="archive"]')->form());
         $this->client->followRedirect();
         self::assertSelectorTextContains('.md-flash--error', 'Field "account.lastname" cannot be archived, it is still used: form "registration", (root): fields.');
 
-        $crawler = $this->client->request('GET', '/admin/objects/profile/fields/birthdate');
+        $crawler = $this->client->request('GET', '/admin/objects/profile/fields/birthdate?tab=advanced');
         $this->client->submit($crawler->filter('form[name="archive"]')->form());
         self::assertResponseRedirects('/admin/objects/profile/fields', 303);
         $crawler = $this->client->followRedirect();
         self::assertSelectorTextContains('.md-archived', 'birthdate');
-        $this->client->request('GET', '/admin/objects/profile/fields/birthdate');
+        $this->client->request('GET', '/admin/objects/profile/fields/birthdate?tab=advanced');
         self::assertResponseStatusCodeSame(404);
 
         $this->client->submit($crawler->filter('.md-archived form')->form());

@@ -60,11 +60,11 @@ final class FileFieldType extends AbstractFieldType
     public function settingDefinitions(): array
     {
         return [
-            new SettingDefinition('accept', SettingKind::String, 'Accepted types', 'MIME types separated by commas, e.g. application/pdf, image/*. The type is read from the content of the file, not from its name. Empty: any type.'),
-            new SettingDefinition('maxSize', SettingKind::Integer, 'Maximum size (MB)', \sprintf('From 1 to %d MB. The upload limits of the server apply too.', self::MAX_SIZE_MB), true, ['min' => 1, 'max' => self::MAX_SIZE_MB]),
-            new SettingDefinition('image', SettingKind::Boolean, 'Images only', 'Accepts images only (JPEG, PNG, GIF, WebP...), checked to be real images.'),
+            new SettingDefinition('accept', SettingKind::String, 'Accepted types', 'MIME types separated by commas, e.g. application/pdf, image/*. The type is read from the content of the file, not from its name. Empty: any type.', validation: true),
+            new SettingDefinition('maxSize', SettingKind::Integer, 'Maximum size (MB)', \sprintf('From 1 to %d MB. The upload limits of the server apply too.', self::MAX_SIZE_MB), true, ['min' => 1, 'max' => self::MAX_SIZE_MB], validation: true),
+            new SettingDefinition('image', SettingKind::Boolean, 'Images only', 'Accepts images only (JPEG, PNG, GIF, WebP...), checked to be real images.', validation: true),
             new SettingDefinition('multiple', SettingKind::Boolean, 'Several files', 'The field holds a list of files, in the order chosen, instead of one file. It cannot change once the field exists.', fixed: true),
-            new SettingDefinition('max', SettingKind::Integer, 'Most files', \sprintf('With several files: how many the field may hold, from 1 to %d. Empty: no limit.', self::MAX_FILES), options: ['min' => 1, 'max' => self::MAX_FILES]),
+            new SettingDefinition('max', SettingKind::Integer, 'Most files', \sprintf('With several files: how many the field may hold, from 1 to %d. Empty: no limit.', self::MAX_FILES), options: ['min' => 1, 'max' => self::MAX_FILES], validation: true),
         ];
     }
 

@@ -7,6 +7,7 @@ namespace App\Module\Admin\UI\Controller;
 use App\Module\Access\Contract\AccessCheckerInterface;
 use App\Module\Access\Contract\FieldAction;
 use App\Module\Access\Contract\Permissions;
+use App\Module\Access\Contract\RecordAction;
 use App\Module\Access\Contract\WorkspaceRolesInterface;
 use App\Module\Admin\UI\Form\FieldSettingsForm;
 use App\Module\Admin\UI\Form\LifecycleForms;
@@ -423,9 +424,13 @@ final class AdminController extends AbstractController
             }
         }
 
-        return $this->fieldPage($definition, $fieldDefinition, $form, $this->fieldSettingsForm($definition, $fieldDefinition));
+        return $this->fieldPage($definition, $fieldDefinition, $request->query->getString('tab'), ['general' => $form]);
     }
 
+    /**
+     * Saves one part of a field's settings, ?part=validation (those deciding which values are
+     * accepted) or the others: the settings left out keep their value.
+     */
     #[Route('/objects/{object}/fields/{field}/settings', name: 'field_settings', methods: ['POST'])]
     public function configureFieldSettings(string $object, string $field, Request $request): Response
     {
@@ -435,41 +440,64 @@ final class AdminController extends AbstractController
             throw $this->createNotFoundException(\sprintf('Object "%s" has no field "%s".', $object, $field));
         }
         $fieldDefinition = $definition->field($field);
-        $form = $this->fieldSettingsForm($definition, $fieldDefinition)->handleRequest($request);
+        $part = 'validation' === $request->query->getString('part') ? 'validation' : 'settings';
+        $form = $this->fieldSettingsForm($definition, $fieldDefinition, $part)->handleRequest($request);
         if ($form->isSubmitted() && $form->isValid() && $fieldDefinition->isComputed() && $request->request->has('check')) {
             $settings = array_filter($this->settingsForm->dataForUpdate($form), static fn (mixed $value): bool => null !== $value) + $fieldDefinition->settings;
 
-            return $this->fieldPage($definition, $fieldDefinition, $this->labelForm($fieldDefinition), $form, $this->checkFormula($definition, $field, $settings));
+            return $this->fieldPage($definition, $fieldDefinition, $part, [$part => $form], $this->checkFormula($definition, $field, $settings));
         }
         if ($form->isSubmitted() && $form->isValid()
             && $this->apply($form, fn () => $this->manager->configureFieldSettings($definition->name, $field, $this->settingsForm->dataForUpdate($form)))) {
             $this->addFlash('success', $this->translator->trans('admin.field.settings_saved'));
 
-            return $this->redirectToRoute('admin_field_edit', ['object' => $definition->name, 'field' => $field], Response::HTTP_SEE_OTHER);
+            return $this->redirectToRoute('admin_field_edit', ['object' => $definition->name, 'field' => $field, 'tab' => $part], Response::HTTP_SEE_OTHER);
         }
 
         // Refused: the page again, with the errors next to the settings.
-        return $this->fieldPage($definition, $fieldDefinition, $this->labelForm($fieldDefinition), $form);
+        return $this->fieldPage($definition, $fieldDefinition, $part, [$part => $form]);
     }
 
     /**
-     * The page of a field: its label, its settings and its condition, each a form of its own.
+     * The page of a field, one of the object's pages: its parts (general, validation, settings,
+     * condition, access, advanced) are tabs, buttons over the content, one shown at a time
+     * (?tab=<name>); each part is a form of its own, and comes back to its tab.
      *
-     * @param FormInterface<mixed>                                        $labelForm
-     * @param FormInterface<mixed>                                        $settingsForm
+     * @param string                                                      $tab          the tab shown; the first when it isn't one of the field's
+     * @param array<string, FormInterface<mixed>>                         $forms        the submitted form of a part ("general", "validation",
+     *                                                                                  "settings"), to show with its errors; the others are made
      * @param array{errors: list<string>, values: list<string|null>}|null $formulaCheck a formula's "Check"
      */
-    private function fieldPage(ObjectDefinitionDto $object, FieldDefinitionDto $field, FormInterface $labelForm, FormInterface $settingsForm, ?array $formulaCheck = null): Response
+    private function fieldPage(ObjectDefinitionDto $object, FieldDefinitionDto $field, string $tab, array $forms = [], ?array $formulaCheck = null): Response
     {
+        $labelForm = $forms['general'] ?? $this->labelForm($field);
+        $validationForm = $forms['validation'] ?? $this->fieldSettingsForm($object, $field, 'validation');
+        $settingsForm = $forms['settings'] ?? $this->fieldSettingsForm($object, $field, 'settings');
+        // A system field is everyone's: neither restricted, renamed nor archived. A type without
+        // settings of a part has no tab for it; Validation always has the field's rules.
+        $tabs = array_keys(array_filter([
+            'general' => true,
+            'validation' => true,
+            'settings' => \count($settingsForm->get('settings')) > 0,
+            'condition' => true,
+            'access' => !$field->isSystem,
+            'advanced' => !$field->isSystem,
+        ]));
+
         return $this->render('admin/field_edit.html.twig', [
+            'current' => 'fields',
+            'tabs' => $tabs,
+            'tab' => \in_array($tab, $tabs, true) ? $tab : $tabs[0],
             'formula_check' => $formulaCheck,
             'object' => $object,
             'field' => $field,
             'type' => $this->fieldTypes->get($field->type),
             'form' => $labelForm,
+            'validation_form' => $validationForm,
             'condition_form' => $this->conditionForm($object, $field)->createView(),
             'restriction_form' => $this->restrictionForm($object, $field)->createView(),
             'access' => $this->access($object, $field),
+            'role_access' => $field->isSystem ? [] : $this->roleAccess($object, $field),
             // A FormInterface: render() answers 422 when it was submitted and refused.
             'settings_form' => $settingsForm,
             'rename_form' => $this->lifecycle->rename($this->generateUrl('admin_field_rename', ['object' => $object->name, 'field' => $field->name]), $field->name, 'admin.field.rename_help')->createView(),
@@ -520,7 +548,7 @@ final class AdminController extends AbstractController
             );
         }
 
-        return $this->redirectToRoute('admin_field_edit', ['object' => $definition->name, 'field' => $field], Response::HTTP_SEE_OTHER);
+        return $this->redirectToRoute('admin_field_edit', ['object' => $definition->name, 'field' => $field, 'tab' => 'condition'], Response::HTTP_SEE_OTHER);
     }
 
     #[Route('/objects/{object}/fields/{field}/restriction', name: 'field_restriction', methods: ['POST'])]
@@ -540,7 +568,7 @@ final class AdminController extends AbstractController
             );
         }
 
-        return $this->redirectToRoute('admin_field_edit', ['object' => $definition->name, 'field' => $field], Response::HTTP_SEE_OTHER);
+        return $this->redirectToRoute('admin_field_edit', ['object' => $definition->name, 'field' => $field, 'tab' => 'access'], Response::HTTP_SEE_OTHER);
     }
 
     #[Route('/objects/{object}/views/new', name: 'view_new', methods: ['GET', 'POST'])]
@@ -820,16 +848,18 @@ final class AdminController extends AbstractController
     }
 
     /**
-     * The settings of an existing field, generated from its type like those of a new field.
+     * The settings of an existing field, generated from its type like those of a new field: one
+     * part of them, "validation" (those deciding which values are accepted) or "settings" (the
+     * others), each a form of its own on its own tab.
      *
      * @return FormInterface<mixed>
      */
-    private function fieldSettingsForm(ObjectDefinitionDto $object, FieldDefinitionDto $field): FormInterface
+    private function fieldSettingsForm(ObjectDefinitionDto $object, FieldDefinitionDto $field, string $part): FormInterface
     {
-        $builder = $this->forms->createNamedBuilder('field_settings', FormType::class, null, [
-            'action' => $this->generateUrl('admin_field_settings', ['object' => $object->name, 'field' => $field->name]),
+        $builder = $this->forms->createNamedBuilder('field_'.$part, FormType::class, null, [
+            'action' => $this->generateUrl('admin_field_settings', ['object' => $object->name, 'field' => $field->name] + ('validation' === $part ? ['part' => 'validation'] : [])),
         ]);
-        $this->settingsForm->add($builder, $this->fieldTypes->get($field->type), $field->settings);
+        $this->settingsForm->add($builder, $this->fieldTypes->get($field->type), $field->settings, 'validation' === $part);
 
         return $builder->getForm();
     }
@@ -924,6 +954,55 @@ final class AdminController extends AbstractController
             'writers' => $writers,
             'derived' => null !== $readers && [] !== $derived ? $this->translator->trans('admin.field.derived', ['%fields%' => implode(', ', $derived)]) : null,
         ];
+    }
+
+    /**
+     * Whether each role of the workspace reads and writes the field, from the permissions it
+     * gives, directly or through the roles it contains: the record's (read; create or update)
+     * and, when the field is restricted, the field's own; reading also needs every restricted
+     * field the field is computed from. Read only: a role's page changes them. A condition on
+     * the records (a role's policy) may still narrow which records.
+     *
+     * @return list<array{role: string, reads: bool, writes: bool}>
+     */
+    private function roleAccess(ObjectDefinitionDto $object, FieldDefinitionDto $field): array
+    {
+        $rows = [];
+        foreach (array_keys($this->roles->roles()) as $role) {
+            $permissions = $this->effectivePermissions($role);
+            $has = static fn (string $permission): bool => isset($permissions[$permission]);
+            $reads = $has(Permissions::record($object->name, RecordAction::Read));
+            foreach ($field->readGuards as $guard) {
+                [$guardObject, $guardField] = explode('.', $guard, 2) + [1 => ''];
+                $reads = $reads && $has(Permissions::field($guardObject, $guardField, FieldAction::Read));
+            }
+            $writes = !$field->isComputed()
+                && ($has(Permissions::record($object->name, RecordAction::Create)) || $has(Permissions::record($object->name, RecordAction::Update)))
+                && (null === $field->restriction || $has(Permissions::field($object->name, $field->name, FieldAction::Write)));
+            $rows[] = ['role' => $role, 'reads' => $reads, 'writes' => $writes];
+        }
+
+        return $rows;
+    }
+
+    /**
+     * @param array<string, true> $seen the roles walked already: a hierarchy has no circle, but a
+     *                                  role reached twice is counted once
+     *
+     * @return array<string, true> the permissions the role gives, its child roles' included
+     */
+    private function effectivePermissions(string $role, array &$seen = []): array
+    {
+        if (isset($seen[$role])) {
+            return [];
+        }
+        $seen[$role] = true;
+        $permissions = array_fill_keys($this->roles->permissionsOf($role), true);
+        foreach ($this->roles->childRolesOf($role) as $child) {
+            $permissions += $this->effectivePermissions($child, $seen);
+        }
+
+        return $permissions;
     }
 
     private function rolesGiving(string $permission): string

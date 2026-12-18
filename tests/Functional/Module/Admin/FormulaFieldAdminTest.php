@@ -60,11 +60,11 @@ final class FormulaFieldAdminTest extends WebTestCase
         self::assertSame('{price} * {quantity}', $field->settings['expression']);
 
         // Changed on its page: checked, then saved.
-        $crawler = $this->client->request('GET', '/admin/objects/line/fields/amount');
+        $crawler = $this->client->request('GET', '/admin/objects/line/fields/amount?tab=settings');
         $this->client->submit($crawler->selectButton('Check')->form(['field_settings[settings][expression]' => '{price} * {quantity} * 2']));
         self::assertSame(['20.00', '6.00'], $this->client->getCrawler()->filter('.md-formula-check__values code')->each(static fn ($code): string => $code->text()));
         $this->client->submit($this->client->getCrawler()->selectButton('Save settings')->form(['field_settings[settings][expression]' => '{price} * {quantity} * 2']));
-        self::assertResponseRedirects('/admin/objects/line/fields/amount', 303);
+        self::assertResponseRedirects('/admin/objects/line/fields/amount?tab=settings', 303);
 
         // The grid shows it; the record's form shows it, disabled, and saves without it.
         $this->client->request('GET', '/o/line', ['sort' => 'product']);

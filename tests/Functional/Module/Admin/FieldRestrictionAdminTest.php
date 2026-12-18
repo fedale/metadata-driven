@@ -6,6 +6,7 @@ namespace App\Tests\Functional\Module\Admin;
 
 use App\Module\Access\Contract\FieldAction;
 use App\Module\Access\Contract\Permissions;
+use App\Module\Access\Contract\RecordAction;
 use App\Module\Access\Contract\WorkspaceRolesInterface;
 use App\Module\Metadata\Contract\Dto\FieldRestriction;
 use App\Module\Metadata\Contract\MetadataManagerInterface;
@@ -39,9 +40,34 @@ final class FieldRestrictionAdminTest extends WebTestCase
         self::signInAsSuperAdmin($this->client);
     }
 
+    public function testShowsWhatEachRoleMayDoWithTheField(): void
+    {
+        // Restricted first: the field's permissions exist from then on.
+        self::getContainer()->get(MetadataManagerInterface::class)->restrictField('employee', 'salary', FieldRestriction::Read);
+        $roles = self::getContainer()->get(WorkspaceRolesInterface::class);
+        $roles->createRole('ROLE_READER', null, [Permissions::record('employee', RecordAction::Read)]);
+        $roles->createRole('ROLE_CLERK', null, [Permissions::record('employee', RecordAction::Update)]);
+        // Through a role it includes.
+        $roles->createRole('ROLE_MANAGER', null, [Permissions::field('employee', 'salary', FieldAction::Read)]);
+        $roles->setChildRoles('ROLE_MANAGER', ['ROLE_READER']);
+
+        $crawler = $this->client->request('GET', '/admin/objects/employee/fields/salary?tab=access');
+
+        $rows = [];
+        foreach ($crawler->filter('.md-field-roles tbody tr') as $row) {
+            $row = new Crawler($row);
+            $rows[$row->filter('th')->text()] = $row->filter('td')->each(static fn (Crawler $cell): bool => str_contains((string) $cell->attr('class'), '--on'));
+        }
+        // Restricted for reading: the record's permission is not enough, the field's is needed too.
+        self::assertSame([false, false], $rows['ROLE_READER']);
+        self::assertSame([false, false], $rows['ROLE_CLERK']);
+        self::assertSame([true, false], $rows['ROLE_MANAGER']);
+        self::assertSame('/admin/roles/ROLE_MANAGER', $crawler->filter('.md-field-roles a:contains("ROLE_MANAGER")')->attr('href'));
+    }
+
     public function testRestrictsAFieldFromItsPage(): void
     {
-        $this->client->request('GET', '/admin/objects/employee/fields/salary');
+        $this->client->request('GET', '/admin/objects/employee/fields/salary?tab=access');
         self::assertResponseIsSuccessful();
         self::assertSelectorTextContains('main', 'Whoever reads Employees');
         self::assertSelectorTextContains('main', 'Whoever creates or changes Employees');
@@ -55,21 +81,21 @@ final class FieldRestrictionAdminTest extends WebTestCase
         // A role giving it is named.
         $roles = self::getContainer()->get(WorkspaceRolesInterface::class);
         $roles->createRole('ROLE_PAYROLL', null, [Permissions::field('employee', 'salary', FieldAction::Read), Permissions::field('employee', 'salary', FieldAction::Write)]);
-        $this->client->request('GET', '/admin/objects/employee/fields/salary');
+        $this->client->request('GET', '/admin/objects/employee/fields/salary?tab=access');
         self::assertSelectorTextContains('main', 'The roles giving it: ROLE_PAYROLL');
 
         // What is computed from it says so.
-        $this->client->request('GET', '/admin/objects/employee/fields/yearly');
+        $this->client->request('GET', '/admin/objects/employee/fields/yearly?tab=access');
         self::assertSelectorTextContains('main', 'Computed from employee.salary, restricted for reading');
         self::assertSelectorTextContains('main', 'Nobody: it is computed');
 
         // Refused, with its reason: a required field without a default.
-        $this->client->request('GET', '/admin/objects/employee/fields/name');
+        $this->client->request('GET', '/admin/objects/employee/fields/name?tab=access');
         $this->client->submitForm('Save restriction', ['restriction[restriction]' => 'write']);
         $this->client->followRedirect();
         self::assertSelectorTextContains('.md-flash--error', 'it is required: whoever may create records must fill it in');
 
-        $this->client->request('GET', '/admin/objects/employee/fields/salary');
+        $this->client->request('GET', '/admin/objects/employee/fields/salary?tab=access');
         $this->client->submitForm('Save restriction', ['restriction[restriction]' => '']);
         self::assertNull($this->registry()->getObject('employee')->field('salary')->restriction);
     }

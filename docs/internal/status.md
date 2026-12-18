@@ -545,6 +545,21 @@ Things that are not obvious from a single file, and that are easy to break.
 
 ### In progress
 
+- **A field's page among the object's** (asked 2026-12-18; merged 2026-12-18): the
+  field's page extends `admin/object/_layout.html.twig` (the object's sidebar stays, Fields
+  marked) and shows its parts as a row of buttons, one at a time (`?tab=`, chosen in
+  `AdminController::fieldPage()`); every save of a part redirects to its tab. Server-side
+  tabs, no JavaScript: a refused form (settings, 422) re-renders its own tab with the errors.
+  Then, from a screenshot the user gave (2026-12-18): each tab a card (title, one line of
+  help); **Validation** split from Settings (`SettingDefinition::$validation`, the settings
+  form built per part, `?part=validation`, saved apart since a settings update merges);
+  **Advanced** joins the machine name, the column and Archive; under the restriction, a read
+  only table of the roles (reads / writes, child roles counted, `roleAccess()`), each linking
+  to its page; an Unsaved changes badge and a question on leaving
+  (`unsaved_changes_controller.js`, Turbo's `turbo:before-visit` and `beforeunload`).
+  Left for later, asked: a field's own help text, placeholder and default value (a branch of
+  its own: new metadata, cache, package format, record forms); a text's minimum length needs
+  the format library's catalog first (`field-types.v1.json` lists text's settings).
 - **Groups of objects** (asked 2026-12-18; merged 2026-12-18): the sidebar's Objects opens
   to **List** (`/admin/objects/list`, `admin_index`; `/admin`, `admin_home`, the top bar's Manage,
   redirects there, so the admin's first page can change) and **Groups** (`/admin/objects/groups`, `AdminObjectGroupController`,

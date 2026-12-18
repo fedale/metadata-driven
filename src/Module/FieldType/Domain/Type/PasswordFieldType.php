@@ -47,10 +47,10 @@ final class PasswordFieldType extends AbstractFieldType
     public function settingDefinitions(): array
     {
         return [
-            new SettingDefinition('minLength', SettingKind::Integer, 'Minimum length', null, true, ['min' => 1, 'max' => self::MAX_MIN_LENGTH]),
-            new SettingDefinition('requireMixedCase', SettingKind::Boolean, 'Upper and lower case letters'),
-            new SettingDefinition('requireDigit', SettingKind::Boolean, 'At least one digit'),
-            new SettingDefinition('requireSymbol', SettingKind::Boolean, 'At least one symbol', 'Any character that is neither a letter nor a digit.'),
+            new SettingDefinition('minLength', SettingKind::Integer, 'Minimum length', null, true, ['min' => 1, 'max' => self::MAX_MIN_LENGTH], validation: true),
+            new SettingDefinition('requireMixedCase', SettingKind::Boolean, 'Upper and lower case letters', validation: true),
+            new SettingDefinition('requireDigit', SettingKind::Boolean, 'At least one digit', validation: true),
+            new SettingDefinition('requireSymbol', SettingKind::Boolean, 'At least one symbol', 'Any character that is neither a letter nor a digit.', validation: true),
             new SettingDefinition('confirm', SettingKind::Boolean, 'Ask twice', 'The form asks for the password a second time and checks both match; the second one is not stored.'),
             new SettingDefinition('strengthMeter', SettingKind::Boolean, 'Strength meter', 'Shows how strong the password is while it is typed. A hint only: the rules above decide what is accepted.'),
             new SettingDefinition('revealToggle', SettingKind::Boolean, 'Show/hide button', 'An eye in the input shows the password in clear, and hides it again.'),
