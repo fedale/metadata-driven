@@ -537,6 +537,7 @@ admin:
         object: Aggiungi oggetto
         form: Aggiungi modulo
         section: Aggiungi sezione
+        object_group: Aggiungi gruppo
         package: Aggiungi pacchetto
         index: Aggiungi indice
         member: Aggiungi membro
@@ -703,6 +704,25 @@ admin:
             admin_api: 'Chiavi API'
             admin_settings: 'Impostazioni dello spazio di lavoro'
             api_tokens: 'Token API personali'
+    object_groups:
+        nav: Gruppi
+        list: Lista
+        title: Gruppi di oggetti
+        help: 'Insiemi di oggetti a cui dai un nome e che riempi: un oggetto può stare in quanti gruppi vuoi.'
+        empty: 'Ancora nessun gruppo.'
+        label: Etichetta
+        relabel: Rinomina
+        relabel_help: "Modifica l'etichetta, poi Rinomina"
+        delete: Elimina il gruppo
+        no_objects: 'Ancora nessun oggetto in questo gruppo.'
+        archived: '(archiviato)'
+        remove: Togli
+        add_object: 'Aggiungi a questo gruppo'
+        add: Aggiungi
+        new: Nuovo gruppo
+        create: Crea il gruppo
+        cancel: Annulla
+        saved: 'Gruppi salvati.'
     navigation:
         title: Navigazione
         help: 'Le sezioni della pagina Records, nel loro ordine: ognuna elenca oggetti, viste griglia e moduli, mostrati a chi può aprirli.'

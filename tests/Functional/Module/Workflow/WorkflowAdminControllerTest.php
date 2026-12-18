@@ -41,7 +41,7 @@ final class WorkflowAdminControllerTest extends WebTestCase
         self::signIn($this->client, 'anna@example.com', ['admin.metadata']);
         $this->client->request('GET', '/admin/workflows');
         self::assertResponseStatusCodeSame(403);
-        $this->client->request('GET', '/admin');
+        $this->client->request('GET', '/admin/objects/list');
         self::assertSelectorNotExists('a[href="/admin/workflows"]');
     }
 
@@ -69,7 +69,7 @@ final class WorkflowAdminControllerTest extends WebTestCase
     public function testWritesADraftShowsItsProblemsActivatesItAndShowsItsRuns(): void
     {
         self::signInAsSuperAdmin($this->client);
-        $crawler = $this->client->request('GET', '/admin');
+        $crawler = $this->client->request('GET', '/admin/objects/list');
         $this->client->click($crawler->selectLink('Workflows')->link());
         $this->client->clickLink('Add workflow');
         $this->client->submitForm('Create the draft', ['workflow[name]' => 'Welcome', 'workflow[definition]' => "trigger: { on: created, object: dragon, when: after }\nsteps: [{ key: a, type: filter, when: { field: \$trigger.record.x, op: empty } }]"]);

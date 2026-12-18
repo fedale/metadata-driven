@@ -100,7 +100,23 @@ final class AdminController extends AbstractController
     ) {
     }
 
-    #[Route('', name: 'index', methods: ['GET'])]
+    /**
+     * The admin's entry point, the top bar's Manage: the objects' list for now. Links name this
+     * route, not the list's, so the first page can change without touching them.
+     */
+    #[Route('', name: 'home', methods: ['GET'])]
+    public function home(): Response
+    {
+        $this->denyUnlessAdministrator();
+
+        return $this->redirectToRoute('admin_index');
+    }
+
+    /**
+     * The objects' list. Its route outranks /admin/objects/{object} (a redirect to an object's
+     * fields): an object named "list" is still reached at /admin/objects/list/fields.
+     */
+    #[Route('/objects/list', name: 'index', methods: ['GET'], priority: 1)]
     public function index(): Response
     {
         $this->denyUnlessAdministrator();

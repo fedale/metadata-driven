@@ -38,7 +38,7 @@ final class DatabaseTablesPagesTest extends WebTestCase
     {
         self::signInAsSuperAdmin($this->client);
 
-        $crawler = $this->client->request('GET', '/admin');
+        $crawler = $this->client->request('GET', '/admin/objects/list');
         self::assertResponseIsSuccessful();
         $rows = $crawler->filter('.md-table--database-only tbody tr');
         self::assertSame(['loose', 'project', 'project_activity'], $rows->each(static fn ($row): string => $row->filter('td')->first()->text()));
@@ -54,7 +54,7 @@ final class DatabaseTablesPagesTest extends WebTestCase
         }
         self::signInAsSuperAdmin($this->client);
 
-        $this->client->request('GET', '/admin');
+        $this->client->request('GET', '/admin/objects/list');
         self::assertSelectorNotExists('.md-table--database-only');
         self::assertSelectorTextContains('body', 'Load them into the schema data');
     }
@@ -160,7 +160,7 @@ final class DatabaseTablesPagesTest extends WebTestCase
         self::assertSame('number', $alone->filter('select[name="adopt[t0][columns][c0][type]"] option[selected]')->attr('value'));
 
         $this->client->submit($crawler->selectButton('Adopt')->form());
-        self::assertResponseRedirects('/admin', 303);
+        self::assertResponseRedirects('/admin/objects/list', 303);
         $this->client->followRedirect();
         self::assertSelectorTextContains('.md-flash--success', 'The tables are the objects project, project_activity now.');
         self::assertSame('project', self::getContainer()->get(MetadataRegistryInterface::class)->getObject('project_activity')->field('project')->relation()?->target);
@@ -182,7 +182,7 @@ final class DatabaseTablesPagesTest extends WebTestCase
         self::assertSame('labels', $crawler->filter('input[name="adopt[t2][junction][field]"]')->attr('value'));
 
         $this->client->submit($crawler->selectButton('Adopt')->form());
-        self::assertResponseRedirects('/admin', 303);
+        self::assertResponseRedirects('/admin/objects/list', 303);
         $registry = self::getContainer()->get(MetadataRegistryInterface::class);
         self::assertFalse($registry->hasObject('project_label'));
         self::assertSame('label', $registry->getObject('project')->field('labels')->manyToMany()?->target);
@@ -204,7 +204,7 @@ final class DatabaseTablesPagesTest extends WebTestCase
         self::assertSame('object', $modes->filter('[checked]')->attr('value'));
 
         $this->client->submit($crawler->selectButton('Adopt')->form(['adopt[t2][junction][mode]' => 'none']));
-        self::assertResponseRedirects('/admin', 303);
+        self::assertResponseRedirects('/admin/objects/list', 303);
         $registry = self::getContainer()->get(MetadataRegistryInterface::class);
         self::assertFalse($registry->getObject('project')->hasField('labels'));
         self::assertTrue($registry->hasObject('project_label'));

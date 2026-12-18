@@ -132,7 +132,7 @@ final class AccessControlTest extends WebTestCase
         $this->client->request('GET', \sprintf('/o/pet/%s/edit', $fido->id));
         self::assertSelectorExists('button:contains("Save")');
 
-        $this->client->request('GET', '/admin');
+        $this->client->request('GET', '/admin/objects/list');
         self::assertResponseStatusCodeSame(403);
     }
 
@@ -140,7 +140,7 @@ final class AccessControlTest extends WebTestCase
     {
         self::signIn($this->client, 'builder@example.com', [Permissions::ADMINISTER]);
 
-        $this->client->request('GET', '/admin');
+        $this->client->request('GET', '/admin/objects/list');
         self::assertResponseIsSuccessful();
         self::assertSelectorExists('.md-topbar__nav a[href="/admin"]');
         // Managing the objects does not open their records.
@@ -152,7 +152,7 @@ final class AccessControlTest extends WebTestCase
     {
         self::signInAsSuperAdmin($this->client);
 
-        $crawler = $this->client->request('GET', '/admin');
+        $crawler = $this->client->request('GET', '/admin/objects/list');
         self::assertResponseIsSuccessful();
         // Manage, Records, Members, Workflows, Settings: in this order, and nothing else.
         self::assertSame(
@@ -168,18 +168,18 @@ final class AccessControlTest extends WebTestCase
     public function testARevokedRoleSignsTheSessionOut(): void
     {
         self::signInAsSuperAdmin($this->client);
-        $this->client->request('GET', '/admin');
+        $this->client->request('GET', '/admin/objects/list');
         self::assertResponseIsSuccessful();
 
         // A permission granted meanwhile applies at once, without signing out.
         $rbac = self::getContainer()->get(RbacManagerInterface::class);
         $rbac->assign('admin@example.com', 'record.pet.read');
-        $this->client->request('GET', '/admin');
+        $this->client->request('GET', '/admin/objects/list');
         self::assertResponseIsSuccessful();
 
         // The token still holds ROLE_SUPER_ADMIN: the changed roles drop the session.
         $rbac->revoke('admin@example.com', Permissions::SUPER_ADMIN_ROLE);
-        $this->client->request('GET', '/admin');
+        $this->client->request('GET', '/admin/objects/list');
         self::assertResponseRedirects('/login', 302);
     }
 

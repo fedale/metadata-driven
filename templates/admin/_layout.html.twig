@@ -4,9 +4,10 @@
   The layout of the admin's pages: in the sidebar, its sections, each shown to whoever holds its
   permission (docs/admin.md): Objects (/admin, the admin's first page), Forms, Translations,
   Navigation, Packages (admin.metadata), Members, Roles, Workflows, History, API, Settings (each
-  its own). Translations, Packages, Members, Roles & Permissions, Workflows and Settings (General,
-  Branding, Layout) open to their own pages, open
-  while one of them is shown; a workflow's own pages (its editor, versions, runs) mark Add & List.
+  its own). Objects (List, Groups), Translations, Packages, Members, Roles & Permissions, Workflows
+  and Settings (General, Branding, Layout) open to their own pages, open
+  while one of them is shown; a workflow's own pages (its editor, versions, runs) mark Add & List,
+  an object's own pages (fields, views…) mark List.
   Among the packages' pages, the install and upgrade previews mark the page they start from, the
   export Installed, whose button it is.
   The current one is found from the route: a page needs to name nothing. A page keeps its
@@ -29,7 +30,10 @@
 {% block sidebar %}
     <nav class="md-side-nav" aria-label="{{ 'admin.title'|trans }}">
         {% for page, entry in {
-            objects: {route: 'admin_index', label: 'admin.objects', permission: 'admin.metadata', icon: '<ellipse cx="12" cy="5" rx="8" ry="3"/><path d="M4 5v14c0 1.7 3.6 3 8 3s8-1.3 8-3V5M4 12c0 1.7 3.6 3 8 3s8-1.3 8-3"/>'},
+            objects: {route: 'admin_index', label: 'admin.objects', permission: 'admin.metadata', icon: '<ellipse cx="12" cy="5" rx="8" ry="3"/><path d="M4 5v14c0 1.7 3.6 3 8 3s8-1.3 8-3V5M4 12c0 1.7 3.6 3 8 3s8-1.3 8-3"/>', children: {
+                list: {routes: ['admin_index'], label: 'admin.object_groups.list', default: true},
+                groups: {routes: ['admin_object_group_index'], label: 'admin.object_groups.nav'},
+            }},
             forms: {route: 'admin_form_index', label: 'admin.forms', permission: 'admin.metadata', icon: '<path d="M14 3H6a2 2 0 0 0-2 2v14a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V9z"/><path d="M14 3v6h6M8 13h8M8 17h5"/>'},
             translations: {route: 'admin_translation_index', label: 'admin.translations', permission: 'admin.metadata', icon: '<path d="M4 5h8M8 3v2M6 5c0 4 2 7 6 9M10 5c0 4-3 8-6 9"/><path d="M13 21l4-9 4 9M14.5 18h5"/>'},
             navigation: {route: 'admin_navigation_index', label: 'admin.navigation.title', permission: 'admin.metadata', icon: '<path d="M3 6h18M3 12h12M3 18h6"/>'},

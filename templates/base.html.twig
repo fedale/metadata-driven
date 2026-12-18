@@ -82,7 +82,7 @@
             {% if app.user %}
                 <nav class="md-topbar__nav">
                     {# Manage (the admin) first; Roles, History and API are in its sidebar (docs/admin.md). #}
-                    {% if can('admin.metadata') %}<a href="{{ path('admin_index') }}">{{ 'nav.admin'|trans }}</a>{% endif %}
+                    {% if can('admin.metadata') %}<a href="{{ path('admin_home') }}">{{ 'nav.admin'|trans }}</a>{% endif %}
                     <a href="{{ path('app_home') }}">{{ 'nav.records'|trans }}</a>
                     {% if can('admin.members') %}<a href="{{ path('admin_member_index') }}">{{ 'nav.members'|trans }}</a>{% endif %}
                     {% if can('admin.workflows') %}<a href="{{ path('admin_workflow_index') }}">{{ 'nav.workflows'|trans }}</a>{% endif %}
