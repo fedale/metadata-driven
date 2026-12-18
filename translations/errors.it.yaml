@@ -252,6 +252,14 @@ metadata:
         searched: 'Il campo "%field%" è un campo %type%, senza un testo proprio: non si può cercare.'
         unique: 'Il campo "%field%" è un campo %type%, senza un testo proprio: non può essere univoco.'
     not_unique_type: 'Il campo "%field%" è di tipo "%type%", che non può essere univoco.'
+    object_group:
+        already_there: 'L''oggetto "%object%" è già nel gruppo "%group%".'
+        label_invalid: 'Un''etichetta da 1 a %max% caratteri.'
+        name_invalid: 'Lettere minuscole e cifre, parole unite da trattini bassi, al massimo %max% caratteri.'
+        name_taken: 'Un altro gruppo ha questo nome.'
+        no_group: 'Non esiste il gruppo di oggetti "%id%".'
+        no_object: 'Non esiste l''oggetto "%id%".'
+        not_there: 'L''oggetto "%object%" non è nel gruppo "%group%".'
     object_not_found: 'L''oggetto "%name%" non esiste.'
     option:
         held_by_records: 'dei record la contengono ancora (%count%)'

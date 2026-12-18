@@ -368,7 +368,7 @@ final class AdminControllerTest extends WebTestCase
 
         self::assertResponseIsSuccessful();
         self::assertSelectorTextContains('.md-page__header h1', 'New object');
-        self::assertSelectorTextContains('.md-page__header .md-page__actions a.gv-btn.md-btn-plain[href="/admin"]', 'Return to Objects');
+        self::assertSelectorTextContains('.md-page__header .md-page__actions a.gv-btn.md-btn-plain[href="/admin/objects/list"]', 'Return to Objects');
     }
 
     public function testTheObjectHasAPageForEachEntryOfItsSidebar(): void
@@ -427,7 +427,7 @@ final class AdminControllerTest extends WebTestCase
         $gone = $records->create(new RecordInput('book', ['title' => 'Gone']));
         $records->delete('book', $gone->id);
 
-        $crawler = $this->client->request('GET', '/admin');
+        $crawler = $this->client->request('GET', '/admin/objects/list');
 
         // Fields, records (the deleted one left out), the way to them.
         $row = $crawler->filter('tr:contains("Books")');
@@ -435,9 +435,16 @@ final class AdminControllerTest extends WebTestCase
         self::assertSame('/o/book', $row->selectLink('Show records')->attr('href'));
     }
 
+    public function testTheAdminsEntryPointOpensTheObjectsList(): void
+    {
+        $this->client->request('GET', '/admin');
+
+        self::assertResponseRedirects('/admin/objects/list', 302);
+    }
+
     public function testTheAdminsPagesShareASidebarAndEachOffersToAdd(): void
     {
-        $crawler = $this->client->request('GET', '/admin');
+        $crawler = $this->client->request('GET', '/admin/objects/list');
 
         self::assertResponseIsSuccessful();
         // Every section the super admin may open, Objects first and current.
@@ -446,11 +453,15 @@ final class AdminControllerTest extends WebTestCase
             // Its entries: links, and Translations, which opens to the objects' texts.
             $crawler->filter('.md-side-nav > a, .md-side-nav > details > summary')->each(static fn ($link): string => trim($link->text())),
         );
-        self::assertSelectorTextSame('.md-side-nav a[aria-current="page"]', 'Objects');
+        self::assertSelectorTextSame('.md-side-nav .md-side-nav__item--current', 'Objects');
+        // Objects opens to its List and its Groups, the List current.
+        self::assertSame(['List', 'Groups'], $crawler->filter('details.md-side-nav__group[open] .md-side-nav__child')->each(static fn ($link): string => trim($link->text())));
+        self::assertSelectorTextSame('.md-side-nav__child[aria-current="page"]', 'List');
         // No buttons to the other sections over the list any more: its own "Add" only.
         self::assertSame(['Add object'], $crawler->filter('.md-page__header a.gv-btn')->each(static fn ($link): string => trim($link->text())));
 
         foreach ([
+            '/admin/objects/groups' => ['Objects', 'Add group', '#add-group'],
             '/admin/forms' => ['Forms', 'Add form', '/admin/forms/new'],
             '/admin/navigation' => ['Navigation', 'Add section', '#add-section'],
             '/admin/packages' => ['Packages', 'Add package', '/admin/packages/install'],

@@ -6,16 +6,16 @@ console. It needs the `admin.metadata` permission (or `ROLE_SUPER_ADMIN`), see
 [Users and permissions](access.md).
 
 The admin's pages share a sidebar, each entry shown to whoever holds its permission: **Objects**
-(`/admin`, the first page), **Forms**, **Translations**, **Navigation**, **Packages**
+(**List**, `/admin/objects/list`, the first page `/admin` leads to, and **Groups**, `/admin/objects/groups`), **Forms**, **Translations**, **Navigation**, **Packages**
 (`admin.metadata`), **Members** (`admin.members`), **Roles** (`admin.roles`), **Workflows**
 (`admin.workflows`), **History** (`admin.history`), **API** (`admin.api`), **Settings**
 (`admin.settings`); the page open is marked.
 Next to each page's title, its **Add …** button where it makes something: **Add object**, **Add
-form**, **Add package** and **Add workflow** open their page, **Add section**, **Add member**, **Add
+form**, **Add package** and **Add workflow** open their page, **Add group**, **Add section**, **Add member**, **Add
 role** and **Add key** lead to the form at the bottom of the page. **Settings** is also linked in
 the top bar.
 
-## Objects — `/admin`
+## Objects — `/admin/objects/list`
 
 The list of objects, with their machine name, table, number of fields and number of records (the
 deleted ones left out), and **Show records**, their grid. **New object** asks for the machine name, the two labels and the **Key**, the type of the
@@ -34,7 +34,7 @@ adopted (see [Adopting a table](database-tables.md#adopting-a-table)). Then the 
 An object has four pages, one per entry of their sidebar (**Fields** and **Views** with how many
 there are, the current one marked): `/admin/objects/<object>/fields`, `/views`, `/label-search` and
 `/other`; `/admin/objects/<object>` leads to the fields. Next to the title, **Return to Objects**
-(back to `/admin`) and **Show records** (its grid). A change made on a page comes back to it.
+(back to `/admin/objects/list`) and **Show records** (its grid). A change made on a page comes back to it.
 **New object** (`/admin/objects/new`) has **Return to Objects** next to its title too.
 
 | Page | Part | What it does | Console equivalent |
@@ -89,6 +89,22 @@ colours, Format, full screen and a preview of the saved form; under it the struc
 definition, the objects with their fields and relation fields (the form's own first, searchable),
 and **Delete form**. Saving reports every error of the definition at once, those of the `layout`s
 included. See [Forms](forms.md#admin-ui-and-console) and its [Layouts](forms.md#layouts).
+
+## Groups of objects — `/admin/objects/groups`
+
+Named sets of objects, under **Objects** in the sidebar as **Groups**. Each group has a name
+(lowercase, `shop`, fixed once created) and a label, and holds any objects you choose; an object
+may be in any number of groups. The page shows a card per group, by label:
+
+- **Add group**, over the page, asks for a label and a name in a dialog.
+- A group's card: its label, which you edit in place and save with **Rename**, its name, and on
+  the right the bin to delete it (its objects stay, out of it).
+- Its objects, one a row, with × to take one out; an archived object stays in its groups, marked
+  as such, and can't be added until it's restored.
+- **Add to this group…**, at the card's foot, offers the objects the group doesn't hold yet.
+
+A group points at its objects by id: a rename keeps an object in it, a purge takes it out. Groups
+don't change the Records page yet: that is still the [navigation](#navigation--adminnavigation)'s.
 
 ## Navigation — `/admin/navigation`
 

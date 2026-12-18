@@ -541,6 +541,7 @@ admin:
         object: Add object
         form: Add form
         section: Add section
+        object_group: Add group
         package: Add package
         index: Add index
         member: Add member
@@ -707,6 +708,25 @@ admin:
             admin_api: 'API keys'
             admin_settings: 'Workspace settings'
             api_tokens: 'Personal API tokens'
+    object_groups:
+        nav: Groups
+        list: List
+        title: Groups of objects
+        help: 'Sets of objects you name and fill: an object may be in any number of them.'
+        empty: 'No group yet.'
+        label: Label
+        relabel: Rename
+        relabel_help: 'Edit the label, then Rename'
+        delete: Delete the group
+        no_objects: 'No object in this group yet.'
+        archived: '(archived)'
+        remove: Take out
+        add_object: 'Add to this group'
+        add: Add
+        new: New group
+        create: Create the group
+        cancel: Cancel
+        saved: 'Groups saved.'
     navigation:
         title: Navigation
         help: 'The sections of the Records page, in their order: each lists objects, grid views and forms, shown to whom may open them.'

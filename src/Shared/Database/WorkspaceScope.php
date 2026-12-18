@@ -39,6 +39,8 @@ final class WorkspaceScope
         'metadata_navigation_section',
         'metadata_navigation_item',
         'metadata_navigation_hidden',
+        'metadata_object_group',
+        'metadata_object_group_member',
         'schema_change_log',
         'file',
         'package_installation',

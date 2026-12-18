@@ -33,7 +33,7 @@ final class LocalizedAdminPagesTest extends WebTestCase
     public function testEveryAdminPageIsInTheLanguageOfTheUser(): void
     {
         foreach ([
-            '/admin' => 'Oggetti',
+            '/admin/objects/list' => 'Oggetti',
             '/admin/objects/new' => 'Nuovo oggetto',
             '/admin/objects/pet/fields' => 'Pets',
             '/admin/objects/pet/views' => 'Pets',

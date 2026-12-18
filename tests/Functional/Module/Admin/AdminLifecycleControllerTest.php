@@ -75,7 +75,7 @@ final class AdminLifecycleControllerTest extends WebTestCase
         self::getContainer()->get(MetadataManagerInterface::class)->createObject('note', 'Note', 'Notes');
         $crawler = $this->client->request('GET', '/admin/objects/note/other');
         $this->client->submit($crawler->filter('form[name="archive"]')->form());
-        self::assertResponseRedirects('/admin', 303);
+        self::assertResponseRedirects('/admin/objects/list', 303);
         $crawler = $this->client->followRedirect();
         self::assertSelectorTextContains('#archived-objects', 'Archived');
         $this->client->request('GET', '/o/note');

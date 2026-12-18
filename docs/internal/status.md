@@ -545,6 +545,15 @@ Things that are not obvious from a single file, and that are easy to break.
 
 ### In progress
 
+- **Groups of objects** (asked 2026-12-18; merged 2026-12-18): the sidebar's Objects opens
+  to **List** (`/admin/objects/list`, `admin_index`; `/admin`, `admin_home`, the top bar's Manage,
+  redirects there, so the admin's first page can change) and **Groups** (`/admin/objects/groups`, `AdminObjectGroupController`,
+  its GET route at priority 1 over `/admin/objects/{object}`). A group has a name and a label
+  and holds objects by id, an object in any number of groups (`core.metadata_object_group`,
+  `core.metadata_object_group_member`, DBAL, RLS, kept out of the ORM and of the metadata
+  snapshot; `ObjectGroupsInterface`). Not used anywhere else yet: the user is to decide whether
+  the navigation (which the user wants to rethink, separately) takes groups as items, and
+  whether packages carry them.
 - **Conditional permissions** (asked 2026-12-15): a third, custom state in a role's grid (the
   orange icon), opened by right-click: item rules built from fields, operators and variables
   (`$CURRENT_USER`) with AND/OR, field permissions, and for writes field validation and presets
