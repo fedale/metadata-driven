@@ -73,6 +73,14 @@ final class InvitationController extends AbstractController
                 if (!$accepted->keepAssignments) {
                     $this->roles->revokeAll($accepted->email);
                 }
+                // The roles it was sent with, its inviter's choice among those they could give:
+                // on their own after the revocation (the roles read before it may be cached for
+                // this request), with what the account holds here otherwise.
+                if ([] !== $accepted->roles) {
+                    $this->roles->setRoles($accepted->email, $accepted->keepAssignments
+                        ? array_values(array_unique([...$this->roles->rolesOf($accepted->email), ...$accepted->roles]))
+                        : $accepted->roles);
+                }
                 // Signed in at the next request, not this one: fedale/rbac-bundle keeps the
                 // assignments it read during a request, so a user loaded now would carry the
                 // roles just revoked, and be signed out at once for it.

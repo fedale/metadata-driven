@@ -194,6 +194,27 @@ language, status.md.
 - The generator: `password_generator_controller.js` (Generate, Show, Copy).
 - Tests: `ConsoleAccountTest`.
 
+## Phase 3, as delivered (2026-12-19, branch `member_creation`)
+
+- `AdminMemberController::create()`, `/admin/members/create` (`admin_member_create`), a fourth
+  child of **Members** in the sidebar and a **Create account** button on the members list. The
+  form (`create_member`): email, names, the mode, the password with the generator, roles among
+  `grantable()` (a forged one: 422). The workspace is the current one, never named.
+- **Said clearly** (decided with the user, in place of "the same answer"): an address that has an
+  account gets an invitation, and the flash says so (`admin.members.create_existing`); the page
+  goes to **Invitations**. Hiding it bought little: the account appears among the members or not.
+- **The roles ride on the invitation** (decided with the user: effective on acceptance, nothing
+  left if revoked), in place of assignments made ahead: migration `Version20261219140000`,
+  `core.workspace_invitation.roles` (JSONB), `Invitation::$roles`, `UserManager::invite(...,
+  roles:)`. `InvitationController` gives them on acceptance: added to the assignments kept when
+  the inviter outranked the address, alone after `revokeAll()` otherwise. The **Invitations**
+  list shows them.
+- A new account: the assignments keyed by the address before it existed (a console invitation
+  revoked, say) are revoked when the admin doesn't hold them all, as an invitation of theirs
+  would on acceptance; then the roles ticked.
+- The rate: the invitations' limiter (`invitationMail->allow()`), 20 an hour, either way.
+- Tests: `MemberAccountCreationTest`.
+
 ## Open questions
 
 - Whether a workspace admin may also **resend** the welcome link of an account they created

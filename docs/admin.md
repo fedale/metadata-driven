@@ -257,8 +257,9 @@ are listed there too, with their owner and access, and can be revoked. See
 ## Members — `/admin/members`
 
 Who may sign in to this workspace, and with which of its roles: invite someone (a link they accept),
-tick their roles, remove them. **Members**, in the sidebar, opens to **Members**, **Invitations**
-and **Invite**, a page each. It needs the
+tick their roles, remove them, or create an account for someone (a welcome link or a password
+they change). **Members**, in the sidebar, opens to **Members**, **Invitations**, **Invite** and
+**Create account**, a page each. It needs the
 `admin.members` permission rather than `admin.metadata`, and it is linked from the top bar. See
 [The members page](access.md#the-members-page--adminmembers).
 

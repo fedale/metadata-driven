@@ -58,8 +58,8 @@ final class AdminMemberControllerTest extends WebTestCase
         self::signInAsSuperAdmin($this->client);
 
         $crawler = $this->client->request('GET', '/admin/members');
-        self::assertSame(['Members', 'Invitations', 'Invite'], $crawler->filter('details.md-side-nav__group[open] .md-side-nav__child')->each(static fn ($link): string => trim($link->text())));
-        foreach (['/admin/members' => 'Members', '/admin/members/invitations' => 'Invitations', '/admin/members/invite' => 'Invite'] as $url => $current) {
+        self::assertSame(['Members', 'Invitations', 'Invite', 'Create account'], $crawler->filter('details.md-side-nav__group[open] .md-side-nav__child')->each(static fn ($link): string => trim($link->text())));
+        foreach (['/admin/members' => 'Members', '/admin/members/invitations' => 'Invitations', '/admin/members/invite' => 'Invite', '/admin/members/create' => 'Create account'] as $url => $current) {
             $this->client->request('GET', $url);
             self::assertResponseIsSuccessful($url);
             self::assertSelectorTextSame('.md-side-nav__child[aria-current="page"]', $current, $url);

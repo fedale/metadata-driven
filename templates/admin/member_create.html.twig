@@ -1,0 +1,43 @@
+{% extends 'admin/_layout.html.twig' %}
+
+{#
+  An account made for someone (/admin/members/create), a member of this workspace with roles you
+  may give: a welcome link, or a password you give (typed or generated), changed at its first
+  sign-in. An address that has an account already gets an invitation instead (docs/admin.md).
+#}
+
+{% block title %}{{ 'admin.members.create'|trans }} · {{ 'admin.members.title'|trans }} · {{ 'admin.title'|trans }}{% endblock %}
+
+{% block body %}
+    <div class="md-page__header">
+        <h1>{{ 'admin.members.title'|trans }} <span class="gv-muted">· {{ 'admin.members.create'|trans }}</span></h1>
+    </div>
+    <p class="gv-muted">{{ 'admin.members.create_intro'|trans }}</p>
+    <section class="md-admin__section">
+        {{ form_start(form, {attr: {class: 'md-form md-account-new', novalidate: 'novalidate'}}) }}
+            {{ form_errors(form) }}
+            {{ form_row(form.email) }}
+            {{ form_row(form.first_name) }}
+            {{ form_row(form.last_name) }}
+            <fieldset class="md-account-new__password">
+                {{ form_row(form.mode) }}
+                <div data-controller="password-generator">
+                    {{ form_row(form.password) }}
+                    <div class="md-account-new__generator">
+                        <button type="button" class="gv-btn gv-btn-sm" data-action="password-generator#generate">{{ 'console.accounts.generate'|trans }}</button>
+                        <button type="button" class="gv-btn gv-btn-sm" data-action="password-generator#toggle">{{ 'console.accounts.show'|trans }}</button>
+                        <button type="button" class="gv-btn gv-btn-sm" data-action="password-generator#copy" data-password-generator-target="copy"
+                                data-copied-label="{{ 'console.accounts.copied'|trans }}">{{ 'console.accounts.copy'|trans }}</button>
+                    </div>
+                </div>
+            </fieldset>
+            {% if form.roles.vars.choices is empty %}
+                {% do form.roles.setRendered() %}
+            {% else %}
+                {{ form_row(form.roles) }}
+            {% endif %}
+            {{ form_rest(form) }}
+            <button type="submit" class="gv-btn gv-btn-primary">{{ 'admin.members.create_submit'|trans }}</button>
+        {{ form_end(form) }}
+    </section>
+{% endblock %}
