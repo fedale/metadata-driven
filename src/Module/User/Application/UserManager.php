@@ -9,19 +9,24 @@ use App\Module\Preference\Contract\PreferencesInterface;
 use App\Module\User\Application\Photo\AccountPhotos;
 use App\Module\User\Application\Session\RememberMeTokens;
 use App\Module\User\Application\Session\UserSessions;
+use App\Module\User\Contract\Dto\CreatedAccount;
 use App\Module\User\Contract\Dto\Invitation;
 use App\Module\User\Contract\Dto\Member;
+use App\Module\User\Contract\Dto\NewAccount;
+use App\Module\User\Contract\Dto\PasswordLink;
 use App\Module\User\Contract\Dto\PasswordReset;
 use App\Module\User\Contract\Dto\Profile;
 use App\Module\User\Contract\Event\MemberAdded;
 use App\Module\User\Contract\UserManagerInterface;
 use App\Module\User\Domain\Exception\InvalidUser;
+use App\Module\User\Domain\Model\PasswordLinkKind;
 use App\Module\User\Domain\Model\User;
 use App\Module\User\Domain\Model\UserProfile;
 use App\Module\User\Domain\Repository\InvitationRepository;
 use App\Module\User\Domain\Repository\MembershipRepository;
 use App\Module\User\Domain\Repository\PasswordResetRepository;
 use App\Module\User\Domain\Repository\UserRepository;
+use App\Shared\Transaction\TransactionRunner;
 use App\Shared\Workspace\CurrentWorkspace;
 use Symfony\Component\DependencyInjection\Attribute\Autowire;
 use Symfony\Component\PasswordHasher\Hasher\PasswordHasherFactoryInterface;
@@ -41,7 +46,6 @@ final class UserManager implements UserManagerInterface
     public const int INVITATION_MAX_FAILURES = 5;
 
     /** How long a password reset's link works. */
-    private const string PASSWORD_RESET_LIFETIME = '+1 hour';
 
     /**
      * @param list<string> $enabledLocales
@@ -63,6 +67,7 @@ final class UserManager implements UserManagerInterface
         private readonly AccountPhotos $photos,
         private readonly RememberMeTokens $rememberMeTokens,
         private readonly PreferencesInterface $preferences,
+        private readonly TransactionRunner $transactions,
     ) {
     }
 
@@ -99,6 +104,34 @@ final class UserManager implements UserManagerInterface
         }
 
         return $user->getId()->toRfc4122();
+    }
+
+    public function createAccount(NewAccount $account): CreatedAccount
+    {
+        $email = User::normalizeEmail($account->email);
+        if (null !== $this->users->findByEmail($email)) {
+            throw InvalidUser::emailTaken($email);
+        }
+        if (null !== $account->password && mb_strlen($account->password) < self::MIN_PASSWORD_LENGTH) {
+            throw InvalidUser::passwordTooShort(self::MIN_PASSWORD_LENGTH);
+        }
+        $hasher = $this->hashers->getPasswordHasher(PasswordAuthenticatedUserInterface::class);
+        // No password given: an unusable one, random and thrown away at once, so that the column
+        // is never empty and nobody knows it; the welcome link chooses the real one.
+        $hash = $hasher->hash($account->password ?? bin2hex(random_bytes(32)));
+
+        return $this->transactions->run(function () use ($account, $email, $hash): CreatedAccount {
+            $user = new User(Uuid::v7(), $email, $hash);
+            $user->requirePasswordChange();
+            new UserProfile(Uuid::v7(), $user, $account->firstName, $account->lastName);
+            $this->users->save($user);
+            foreach (array_unique($account->workspaceIds) as $workspaceId) {
+                $this->join($workspaceId, $user);
+            }
+            $link = $account->sendsLink() ? $this->newPasswordLink($user, PasswordLinkKind::Welcome) : null;
+
+            return new CreatedAccount($user->getId()->toRfc4122(), $user->getEmail(), $link);
+        });
     }
 
     public function changeLocale(string $email, ?string $locale): void
@@ -242,7 +275,7 @@ final class UserManager implements UserManagerInterface
         if (mb_strlen($newPassword) < self::MIN_PASSWORD_LENGTH) {
             throw InvalidUser::passwordTooShort(self::MIN_PASSWORD_LENGTH);
         }
-        $user->changePasswordHash($hasher->hash($newPassword));
+        $user->choosePassword($hasher->hash($newPassword));
         // A trusted device skips the code, not the password: a new password asks for both again.
         $user->forgetTrustedDevices();
         $this->users->save($user);
@@ -257,20 +290,35 @@ final class UserManager implements UserManagerInterface
         if (null === $user || !$user->isActive()) {
             return null;
         }
-        $token = rtrim(strtr(base64_encode(random_bytes(32)), '+/', '-_'), '=');
-        $now = new \DateTimeImmutable();
-        $expiresAt = $now->modify(self::PASSWORD_RESET_LIFETIME);
-        $this->passwordResets->replace($user->getId(), hash('sha256', $token), $now, $expiresAt);
 
-        return new PasswordReset($user->getEmail(), $token, $expiresAt, self::mailLocale($user->getLocale()), $user->getFormats());
+        return $this->newPasswordLink($user, PasswordLinkKind::Reset);
     }
 
     public function openPasswordReset(string $token): ?string
     {
-        $email = $this->passwordResets->pendingEmail(hash('sha256', $token), new \DateTimeImmutable());
-        $user = null === $email ? null : $this->users->findByEmail($email);
+        return $this->openPasswordLink($token)?->email;
+    }
 
-        return null !== $user && $user->isActive() ? $user->getEmail() : null;
+    public function openPasswordLink(string $token): ?PasswordLink
+    {
+        $pending = $this->passwordResets->pending(hash('sha256', $token), new \DateTimeImmutable());
+        $user = null === $pending ? null : $this->users->findByEmail($pending['email']);
+
+        return null !== $pending && null !== $user && $user->isActive() ? new PasswordLink($user->getEmail(), PasswordLinkKind::Welcome === $pending['kind']) : null;
+    }
+
+    /**
+     * A link to choose a password, in place of the one the account had pending: the token is in
+     * the returned link only, its SHA-256 stored.
+     */
+    private function newPasswordLink(User $user, PasswordLinkKind $kind): PasswordReset
+    {
+        $token = rtrim(strtr(base64_encode(random_bytes(32)), '+/', '-_'), '=');
+        $now = new \DateTimeImmutable();
+        $expiresAt = $now->modify($kind->lifetime());
+        $this->passwordResets->replace($user->getId(), hash('sha256', $token), $now, $expiresAt, $kind);
+
+        return new PasswordReset($user->getEmail(), $token, $expiresAt, self::mailLocale($user->getLocale()), $user->getFormats());
     }
 
     public function resetPassword(string $token, string $newPassword): string
@@ -286,7 +334,7 @@ final class UserManager implements UserManagerInterface
         $user = $this->user($email);
         // A new hash: every session and remember-me cookie of the account ends
         // (SecurityUser::isEqualTo(), the cookie's signature).
-        $user->changePasswordHash($this->hashers->getPasswordHasher(PasswordAuthenticatedUserInterface::class)->hash($newPassword));
+        $user->choosePassword($this->hashers->getPasswordHasher(PasswordAuthenticatedUserInterface::class)->hash($newPassword));
         $user->forgetTrustedDevices();
         $this->users->save($user);
         $this->sessions->revokeAll($user->getId()->toRfc4122());

@@ -169,6 +169,11 @@ account:
     password_open: 'Change password'
     password_cancel: Cancel
     password_changed: 'Password changed: your other sessions have ended.'
+    given_password: The password you were given
+    password_chosen: 'Your password is saved.'
+    choose_password: Choose your password
+    choose_password_intro: 'The account %email% was created for you with a password someone else knows: choose your own before you go on.'
+    save_password: Save my password
     two_factor:
         title: Two-factor authentication
         intro: 'Ask for a code of an authenticator app on your phone too, after your password: someone who learns the password still cannot sign in.'
@@ -296,6 +301,9 @@ password_reset:
     repeat: Repeat it
     save: Save the password
     done: 'Your password is changed: sign in with it.'
+    welcome_title: Choose your password
+    welcome_choose: 'Your account %email% is ready: choose its password to sign in.'
+    welcome_done: 'Your password is saved: sign in with it.'
 notifications:
     title: Notifications
     intro: 'What the workspace tells you: from its workflows, for now. They are kept 90 days.'

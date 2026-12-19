@@ -26,6 +26,12 @@ class User
     private ?string $totpSecret = null;
     private ?\DateTimeImmutable $totpEnabledAt = null;
 
+    /**
+     * The password is not the account's own yet (an admin created the account): it must choose one
+     * before anything else (docs/internal/user-creation-plan.md).
+     */
+    private bool $passwordChangeRequired = false;
+
     /** Raised to forget every trusted device of the account (their cookies carry it). */
     private int $trustedDeviceVersion = 0;
 
@@ -59,9 +65,34 @@ class User
         $this->profile = $profile;
     }
 
+    /**
+     * Another hash of the same password (a rehash on sign-in): what the account chose stays as it is.
+     */
     public function changePasswordHash(string $passwordHash): void
     {
         $this->passwordHash = $passwordHash;
+    }
+
+    /**
+     * A password the account chose itself: a change, a reset, the welcome link.
+     */
+    public function choosePassword(string $passwordHash): void
+    {
+        $this->passwordHash = $passwordHash;
+        $this->passwordChangeRequired = false;
+    }
+
+    /**
+     * The password was given by someone else: the account must choose its own.
+     */
+    public function requirePasswordChange(): void
+    {
+        $this->passwordChangeRequired = true;
+    }
+
+    public function isPasswordChangeRequired(): bool
+    {
+        return $this->passwordChangeRequired;
     }
 
     /**

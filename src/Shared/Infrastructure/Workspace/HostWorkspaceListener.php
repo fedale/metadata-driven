@@ -44,7 +44,7 @@ final class HostWorkspaceListener
      * The account's pages that answer on the console. Its other routes (turning the second factor
      * on or off, the sessions' sign-out, the deletion, the API tokens) do not.
      */
-    private const array ACCOUNT_PAGES = ['/account', '/account/preferences', '/account/security', '/account/sessions'];
+    private const array ACCOUNT_PAGES = ['/account', '/account/preferences', '/account/security', '/account/sessions', '/account/password/change'];
 
     /**
      * Signing in to the console: the form, the code of the second factor and where it posts, the

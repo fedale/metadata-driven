@@ -1,0 +1,7 @@
+{% extends 'email/base.txt.twig' %}
+
+{% block content %}{{ (workspace ? 'welcome.body_workspace' : 'welcome.body')|trans({'%workspace%': workspace, '%email%': account_email}, 'email') }}
+
+{{ 'welcome.choose'|trans({}, 'email') }}: {{ link }}
+
+{{ 'welcome.expires'|trans({'%date%': expires_at|md_datetime(formats), '%zone%': formats.timezone}, 'email') }}{% endblock %}

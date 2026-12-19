@@ -168,6 +168,11 @@ account:
     password_open: 'Cambia password'
     password_cancel: Annulla
     password_changed: 'Password cambiata: le altre sessioni sono state chiuse.'
+    given_password: La password che ti è stata data
+    password_chosen: 'La tua password è salvata.'
+    choose_password: Scegli la tua password
+    choose_password_intro: "L'account %email% è stato creato per te con una password che conosce anche qualcun altro: scegline una tua prima di continuare."
+    save_password: Salva la mia password
     two_factor:
         title: Autenticazione a due fattori
         intro: "Dopo la password, chiedi anche un codice di un'app di autenticazione sul telefono: chi scopre la password non riesce comunque ad accedere."
@@ -295,6 +300,9 @@ password_reset:
     repeat: Ripetila
     save: Salva la password
     done: 'La password è cambiata: accedi con quella nuova.'
+    welcome_title: Scegli la tua password
+    welcome_choose: 'Il tuo account %email% è pronto: scegli la password per accedere.'
+    welcome_done: 'La tua password è salvata: accedi con questa.'
 notifications:
     title: Notifiche
     intro: 'Quello che il workspace ti segnala: per ora dai suoi workflow. Restano 90 giorni.'

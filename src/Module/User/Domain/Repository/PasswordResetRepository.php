@@ -4,23 +4,28 @@ declare(strict_types=1);
 
 namespace App\Module\User\Domain\Repository;
 
+use App\Module\User\Domain\Model\PasswordLinkKind;
 use Symfony\Component\Uid\Uuid;
 
 /**
- * core.app_user_password_reset: accounts are global, so are their resets. Tokens are looked up by their
+ * core.app_user_password_reset: the links to choose a password, a reset or a welcome
+ * (PasswordLinkKind). Accounts are global, so are their links. Tokens are looked up by their
  * SHA-256.
  */
 interface PasswordResetRepository
 {
     /**
-     * The account's new reset, in place of any it had pending: one at a time.
+     * The account's new link, in place of any it had pending, of either kind: one at a time.
      */
-    public function replace(Uuid $userId, string $tokenHash, \DateTimeImmutable $createdAt, \DateTimeImmutable $expiresAt): void;
+    public function replace(Uuid $userId, string $tokenHash, \DateTimeImmutable $createdAt, \DateTimeImmutable $expiresAt, PasswordLinkKind $kind = PasswordLinkKind::Reset): void;
 
     /**
-     * The email of the account a pending reset is for: not used, not expired. Null otherwise.
+     * The email of the account a pending link is for (not used, not expired), and its kind. Null
+     * otherwise.
+     *
+     * @return array{email: string, kind: PasswordLinkKind}|null
      */
-    public function pendingEmail(string $tokenHash, \DateTimeImmutable $now): ?string;
+    public function pending(string $tokenHash, \DateTimeImmutable $now): ?array;
 
     /**
      * Uses the pending reset, once: false when another request used it first.
