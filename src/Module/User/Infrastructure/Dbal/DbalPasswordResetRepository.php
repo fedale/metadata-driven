@@ -18,8 +18,8 @@ final class DbalPasswordResetRepository implements PasswordResetRepository
     public function replace(Uuid $userId, string $tokenHash, \DateTimeImmutable $createdAt, \DateTimeImmutable $expiresAt): void
     {
         $this->connection->transactional(function (Connection $connection) use ($userId, $tokenHash, $createdAt, $expiresAt): void {
-            $connection->executeStatement('DELETE FROM core.password_reset WHERE user_id = ? AND used_at IS NULL', [$userId->toRfc4122()]);
-            $connection->insert('core.password_reset', [
+            $connection->executeStatement('DELETE FROM core.app_user_password_reset WHERE user_id = ? AND used_at IS NULL', [$userId->toRfc4122()]);
+            $connection->insert('core.app_user_password_reset', [
                 'id' => Uuid::v7()->toRfc4122(),
                 'user_id' => $userId->toRfc4122(),
                 'token_hash' => $tokenHash,
@@ -35,7 +35,7 @@ final class DbalPasswordResetRepository implements PasswordResetRepository
     public function pendingEmail(string $tokenHash, \DateTimeImmutable $now): ?string
     {
         $email = $this->connection->fetchOne(
-            'SELECT u.email FROM core.password_reset r JOIN core.app_user u ON u.id = r.user_id WHERE r.token_hash = :hash AND r.used_at IS NULL AND r.expires_at > :now',
+            'SELECT u.email FROM core.app_user_password_reset r JOIN core.app_user u ON u.id = r.user_id WHERE r.token_hash = :hash AND r.used_at IS NULL AND r.expires_at > :now',
             ['hash' => $tokenHash, 'now' => $now],
             ['now' => Types::DATETIME_IMMUTABLE],
         );
@@ -47,7 +47,7 @@ final class DbalPasswordResetRepository implements PasswordResetRepository
     {
         // One statement: of two requests with the same link, one only finds it unused.
         return 1 === $this->connection->executeStatement(
-            'UPDATE core.password_reset SET used_at = :now WHERE token_hash = :hash AND used_at IS NULL AND expires_at > :now',
+            'UPDATE core.app_user_password_reset SET used_at = :now WHERE token_hash = :hash AND used_at IS NULL AND expires_at > :now',
             ['hash' => $tokenHash, 'now' => $now],
             ['now' => Types::DATETIME_IMMUTABLE],
         );

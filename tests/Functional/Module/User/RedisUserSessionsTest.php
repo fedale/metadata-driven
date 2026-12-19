@@ -30,7 +30,7 @@ final class RedisUserSessionsTest extends UserSessionsTest
         $keys = $redis->keys(self::PREFIX.'session:*');
         self::assertIsArray($keys);
         self::assertCount(1, $keys);
-        self::assertSame(0, self::getContainer()->get(Connection::class)->fetchOne('SELECT COUNT(*) FROM core.user_session'));
+        self::assertSame(0, self::getContainer()->get(Connection::class)->fetchOne('SELECT COUNT(*) FROM core.app_user_session'));
     }
 
     protected function tearDown(): void

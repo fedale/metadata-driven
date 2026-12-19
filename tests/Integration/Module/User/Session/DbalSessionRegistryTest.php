@@ -8,7 +8,7 @@ use App\Module\User\Application\Session\SessionRegistry;
 use App\Module\User\Infrastructure\Dbal\DbalSessionRegistry;
 
 /**
- * The sessions' registry in PostgreSQL (core.user_session).
+ * The sessions' registry in PostgreSQL (core.app_user_session).
  */
 final class DbalSessionRegistryTest extends SessionRegistryTestCase
 {

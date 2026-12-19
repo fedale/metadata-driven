@@ -12,7 +12,7 @@ use Symfony\Component\DependencyInjection\Attribute\Autowire;
 
 /**
  * The storage of the sessions' registry, chosen by SECURITY_SESSION_REGISTRY (services.yaml):
- * `postgres` (core.user_session), or the DSN of a Redis server (`redis://host:6379`, `rediss://…`
+ * `postgres` (core.app_user_session), or the DSN of a Redis server (`redis://host:6379`, `rediss://…`
  * for TLS, with `?dbindex=` or a password as symfony/cache reads them).
  */
 final class SessionRegistryFactory
