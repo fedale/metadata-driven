@@ -507,8 +507,9 @@ Things that are not obvious from a single file, and that are easy to break.
   then shows and saves that object's group only, and the language switch keeps it.
 - **`public/assets` in a dev checkout**: when it holds a compiled asset map
   (`asset-map:compile`, git-ignored), AssetMapper serves those files even in dev, so a change to
-  `assets/` does not show (seen on 2026-12-12 with the new layout). Delete the folder, or
-  compile again after every change.
+  `assets/` does not show (seen on 2026-12-12 with the new layout, and on 2026-12-19 with the
+  role page's icons and ROLE_ field). `make assets` builds only the Sass and does not help.
+  Delete the folder, or compile again after every change.
 - **Light theme and theme toggle** (merged 2026-11-21): the user liked the palette as a dark theme; the light one was redesigned to mirror it
   (same green, neutrals tinted towards it instead of the warm beige). Tokens written once with
   `light-dark()`; a toggle (top bar, corner of the sign-in page) forces the other theme through

@@ -17,8 +17,9 @@
                 <div class="gv-form-row">
                     {{ form_label(new_form.name) }}
                     <div class="md-prefixed">
-                        <span class="md-prefixed__prefix">ROLE_</span>
-                        {{ form_widget(new_form.name, {attr: {class: 'md-prefixed__input'}}) }}
+                        {#- A label so a click on ROLE_ focuses the input; aria-hidden keeps it out of the reading order, it still ends the field's name ("Name ROLE_"). -#}
+                        <label class="md-prefixed__prefix" for="{{ new_form.name.vars.id }}" aria-hidden="true">ROLE_</label>
+                        {{ form_widget(new_form.name, {attr: {class: 'md-prefixed__input', spellcheck: 'false', autocomplete: 'off'}}) }}
                     </div>
                     {{ form_help(new_form.name) }}
                     {{ form_errors(new_form.name) }}

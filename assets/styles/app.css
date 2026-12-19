@@ -902,23 +902,40 @@ a:hover { color: var(--gv-color-link-hover); }
 /* A role's permissions: an object per row, an action per column, each cell a toggle between deny
    and allow. The checkbox stays in the page (focus, the form's value), hidden behind its label. */
 .md-form__narrow { max-width: 32rem; }
-/* An input after a fixed text, joined as one control: a role's name after ROLE_ (admin/role_new). */
-.md-prefixed { display: flex; align-items: stretch; }
-.md-prefixed__prefix {
-    display: inline-flex;
-    align-items: center;
-    padding-inline: .6rem;
-    border: 1px solid var(--gv-input-border, var(--gv-color-border));
-    border-inline-end: 0;
-    border-start-start-radius: var(--gv-radius);
-    border-end-start-radius: var(--gv-radius);
-    background: var(--gv-color-bg-subtle);
-    color: var(--gv-color-text-muted);
+/* An input after a fixed text, drawn as one field: a role's name after ROLE_ (admin/role_new).
+   The wrapper carries the field's border, background and focus ring; the prefix is plain text in
+   it (a label, so a click on it focuses the input) and the input inside has no frame of its own,
+   both in the same monospace face, so ROLE_ reads as the start of the name but can't be edited. */
+.md-prefixed {
+    display: flex;
+    align-items: baseline;
+    box-sizing: border-box;
+    width: 100%;
+    padding: var(--gv-input-padding);
+    border: 1px solid var(--gv-input-border);
+    border-radius: var(--gv-input-radius);
+    background: var(--gv-input-bg);
+    color: var(--gv-input-color);
     font-family: ui-monospace, SFMono-Regular, Menlo, monospace;
-    font-size: .875rem;
-    user-select: none;
+    font-size: var(--gv-input-font-size);
+    cursor: text;
+    transition: border-color var(--gv-transition), box-shadow var(--gv-transition);
 }
-.md-prefixed .md-prefixed__input { flex: 1; min-inline-size: 0; border-start-start-radius: 0; border-end-start-radius: 0; text-transform: uppercase; }
+.md-prefixed:focus-within { border-color: var(--gv-input-border-focus); box-shadow: var(--gv-input-shadow-focus); }
+.md-prefixed__prefix { color: var(--gv-color-text-muted); user-select: none; cursor: text; }
+:is([data-gridview], [data-gv-scope]) .md-prefixed .md-prefixed__input,
+:is([data-gridview], [data-gv-scope]) .md-prefixed .md-prefixed__input:focus {
+    flex: 1;
+    min-inline-size: 0;
+    padding: 0;
+    border: 0;
+    border-radius: 0;
+    background: transparent;
+    box-shadow: none;
+    outline: none;
+    font: inherit;
+    text-transform: uppercase;
+}
 .md-perm-matrix { max-width: 56rem; margin-block-end: 1.5rem; overflow-x: auto; border: 1px solid var(--gv-color-border); border-radius: calc(var(--gv-radius) + 3px); }
 .md-perm-matrix .md-table tbody tr:last-child > * { border-bottom: 0; }
 .md-perm-matrix tbody th { font-weight: 400; color: var(--gv-color-text); background: transparent; }
