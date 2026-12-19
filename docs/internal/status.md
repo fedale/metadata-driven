@@ -240,6 +240,13 @@ Things that are not obvious from a single file, and that are easy to break.
   **A new step of signing in** (a route the firewall sends to before the sign-in is complete, as
   `/2fa` and `/login/takeover`) **must be added to `SIGN_IN_PAGES`**, or a system admin cannot
   sign in to the console (fixed 2026-12-19, branch `console_sign_in`: both were missing).
+- **Passwords an account must change** (`password_change_required`, user-creation-plan.md): only
+  `User::choosePassword()` clears the flag; `changePasswordHash()` is the rehash on sign-in and
+  must keep it. While it is set, `RequirePasswordChange` sends every page to
+  `/account/password/change`: **a route such an account needs before the change** (as signing
+  out) **goes in its `ALLOWED_ROUTES`**. A welcome link is a row of
+  `core.app_user_password_reset` of kind `welcome`: a reset asked for replaces it, as one link per
+  account is pending.
 - **Security forms**: the stateless CSRF token input needs `data-controller="csrf-protection"` to
   work in a real browser.
 - **"Keep me signed in"** (since 2026-11-28): persistent tokens, `core.rememberme_token`, the table of
@@ -559,7 +566,8 @@ Things that are not obvious from a single file, and that are easy to break.
   (from `user_creation`), waiting for review: **System console** in a system admin's account
   menu, in a workspace only; `SecurityUser::isSystemAdmin()` (not compared, reloaded on every
   request) and the `console_url()` Twig function (`WorkspaceLinks`, through
-  `WorkspaceUrls::ofConsole()`).
+  `WorkspaceUrls::ofConsole()`). Phase 1 done on branch `account_creation` (from `console_link`),
+  waiting for review: see the plan, "Phase 1, as delivered".
 - **The account tables' prefix** (asked 2026-12-19; branch `user_table_prefix`, waiting for
   review): `core.user_session`, `core.user_backup_code` and `core.password_reset` renamed
   `core.app_user_session`, `core.app_user_backup_code` and `core.app_user_password_reset` (migration `Version20261219100000`, keys and indexes too), in line

@@ -32,7 +32,8 @@ use Symfony\Contracts\Translation\TranslatorInterface;
 
 /**
  * "Forgot your password?": a link by email, on whatever host it was asked (accounts are global),
- * working an hour and once.
+ * working an hour and once. Its page serves the welcome link of an account an admin created too
+ * (a week, once), with its own words.
  *
  * The answer is the same whether an account has the address or not, and the requests are limited
  * per address and per IP before anything is looked up: the page tells nothing of the accounts,
@@ -98,14 +99,15 @@ final class PasswordResetController extends AbstractController
     #[Route('/password/reset/{token}', name: 'password_reset', requirements: ['token' => '[A-Za-z0-9_-]{43}'], methods: ['GET', 'POST'])]
     public function reset(string $token, Request $request, MessageTranslator $messages): Response
     {
-        $email = $this->users->openPasswordReset($token)
+        // A reset, or the welcome link of an account an admin created: the same page, its words aside.
+        $link = $this->users->openPasswordLink($token)
             ?? throw $this->createNotFoundException('This link to reset the password is no longer valid.');
 
         $form = $this->resetForm()->handleRequest($request);
         if ($form->isSubmitted() && $form->isValid()) {
             try {
                 $this->users->resetPassword($token, self::text($form, 'password'));
-                $this->addFlash('success', $this->translator->trans('password_reset.done'));
+                $this->addFlash('success', $this->translator->trans($link->welcome ? 'password_reset.welcome_done' : 'password_reset.done'));
 
                 return $this->redirectToRoute('app_login', [], Response::HTTP_SEE_OTHER);
             } catch (UserException $e) {
@@ -114,7 +116,8 @@ final class PasswordResetController extends AbstractController
         }
 
         $response = $this->render('security/password_reset.html.twig', [
-            'email' => $email,
+            'email' => $link->email,
+            'welcome' => $link->welcome,
             'form' => $form->createView(),
         ], new Response(status: $form->isSubmitted() ? Response::HTTP_UNPROCESSABLE_ENTITY : Response::HTTP_OK));
         // The token is in this page's address: no link of it tells it to another site.

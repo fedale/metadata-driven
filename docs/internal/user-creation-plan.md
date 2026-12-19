@@ -59,8 +59,10 @@ admin creates the account from the web, ready to use, with its roles.
   link lasts 7 days (a reset an hour), and its page says "Choose your password" instead of
   "Reset your password". Same rules otherwise: one pending per account, used once, refused for
   a deactivated account. Resending replaces the pending one.
-- The email (`WelcomeMail`, Admin UI, next to `InvitationMail`): from the workspace's host (or its
-  domain once verified), in the creator's language; the link is also shown once in the page,
+- The email (`WelcomeMailInterface`, User Contract, implemented by `User\Application\WelcomeMail`:
+  the command line and the Admin UI both send it, and Admin sees only the User Contract): from the
+  workspace's host (or its domain once verified; the console's for an account of no workspace),
+  in the creator's language; the link is also shown once in the page,
   for an address that receives no mail (as invitations do). `MailNotSent` is a flash, not a
   failure: the account exists.
 
@@ -124,9 +126,10 @@ of not revealing the account, said in the form's help text.
 
 ### Command line
 
-- `user:create` gets `--send-link` (no password asked, the welcome link sent and printed),
-  `--must-change` (with a password given), and `--role=<role>` (repeatable, with
-  `--workspace`).
+- `user:create` gets `--send-link` (no password asked, the welcome link sent and printed) and
+  `--must-change` (with a password given). Without either it keeps making an account whose
+  password is its own (the first administrator's). No `--role`: the User module doesn't see
+  Access (deptrac), and `rbac:assign` does it; the command says so.
 
 ### Reaching the console from a workspace
 
@@ -157,6 +160,19 @@ Each on its own branch, reviewed before the next.
 Docs with each phase: access.md (users, the members page, `user:create`), workspaces.md (the
 console, Users), admin.md, console.md, the `messages.*.yaml` and `errors.*.yaml` of every
 language, status.md.
+
+## Phase 1, as delivered (2026-12-19, branch `account_creation`)
+
+- Migration `Version20261219120000`: `core.app_user.password_change_required`,
+  `core.app_user_password_reset.kind` (`PasswordLinkKind`: `reset`, an hour; `welcome`, a week).
+- `User::choosePassword()` (a change, a reset, the welcome link: clears the flag) next to
+  `changePasswordHash()` (the rehash on sign-in: leaves it). `UserManagerInterface::createAccount()`
+  and `openPasswordLink()` (the reset's page tells the two kinds apart); `openPasswordReset()` stays.
+- The forced change: `RequirePasswordChange` (request listener, priority 4) and
+  `/account/password/change` (AccountController, answering on the console too); the UI reads the
+  flag through `Application\PasswordChangeRequirement`, which `SecurityUser` implements.
+- `user:create --send-link | --must-change`; no `--role` (see "Command line").
+- Tests: `AccountCreationTest`.
 
 ## Open questions
 

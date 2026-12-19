@@ -10,6 +10,7 @@ use App\Module\Preference\Contract\PreferenceChoicesInterface;
 use App\Module\Preference\Contract\PreferenceLevel;
 use App\Module\Preference\Contract\PreferencesInterface;
 use App\Module\User\Application\Deletion\AccountDeletion;
+use App\Module\User\Application\PasswordChangeRequirement;
 use App\Module\User\Application\Photo\AccountPhotos;
 use App\Module\User\Application\Photo\PhotoSize;
 use App\Module\User\Application\Session\DeviceLabel;
@@ -252,6 +253,47 @@ final class AccountController extends AbstractController
             'password_form' => $password->createView(),
             'two_factor' => $this->twoFactor->status($email),
         ], new Response(status: $password->isSubmitted() ? Response::HTTP_UNPROCESSABLE_ENTITY : Response::HTTP_OK));
+    }
+
+    /**
+     * The first change of a password an admin gave (docs/internal/user-creation-plan.md): every
+     * page sends here until it is done (RequirePasswordChange). The account changes it from its
+     * security page otherwise.
+     */
+    #[Route('/account/password/change', name: 'app_account_password_change', methods: ['GET', 'POST'])]
+    #[IsGranted('IS_AUTHENTICATED')]
+    public function changeGivenPassword(Request $request, MessageTranslator $messages): Response
+    {
+        $user = $this->getUser();
+        if (!$user instanceof PasswordChangeRequirement || !$user->isPasswordChangeRequired()) {
+            return $this->redirectToRoute('app_account_security', [], Response::HTTP_SEE_OTHER);
+        }
+        $email = $this->email();
+        $form = $this->forms->createNamedBuilder('password', FormType::class)
+            ->add('current', PasswordType::class, ['label' => 'account.given_password'])
+            ->add('new', RepeatedType::class, [
+                'type' => PasswordType::class,
+                'invalid_message' => $this->translator->trans('account.passwords_differ'),
+                'first_options' => ['label' => 'account.new_password', 'help' => 'account.new_password_help'],
+                'second_options' => ['label' => 'account.repeat_password'],
+            ])
+            ->getForm()
+            ->handleRequest($request);
+        if ($form->isSubmitted() && $form->isValid()) {
+            try {
+                $this->users->changePassword($email, self::text($form, 'current'), self::text($form, 'new'));
+                $this->addFlash('success', $this->translator->trans('account.password_chosen'));
+
+                return $this->signedInAgain($email, 'app_home');
+            } catch (UserException $e) {
+                $form->get('current')->addError(new FormError($messages->trans($e->text)));
+            }
+        }
+
+        return $this->render('account/password_change.html.twig', [
+            'form' => $form->createView(),
+            'email' => $email,
+        ], new Response(status: $form->isSubmitted() ? Response::HTTP_UNPROCESSABLE_ENTITY : Response::HTTP_OK));
     }
 
     /**

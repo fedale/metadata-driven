@@ -17,6 +17,13 @@ password_reset:
     choose: 'Scegli una nuova password'
     link: 'Oppure apri questo indirizzo:'
     expires: 'Il link vale una volta, fino al %date% (%zone%). Se non l''hai chiesto tu, ignora questa email: la tua password resta com''è.'
+welcome:
+    subject: 'Il tuo account è pronto'
+    body: 'È stato creato un account per te: %email%. Scegli la password per accedere.'
+    body_workspace: 'È stato creato un account per te in %workspace%: %email%. Scegli la password per accedere.'
+    choose: 'Scegli la tua password'
+    link: 'Oppure apri questo indirizzo:'
+    expires: 'Il link vale una volta, fino al %date% (%zone%). Dopo la scadenza, chiedi una nuova password dalla pagina di accesso.'
 notification:
     subject: '%title%'
     open: 'Apri'

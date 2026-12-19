@@ -60,7 +60,7 @@ symfony console <command> --help        # the same reference, from the command i
 | [`setting:list`, `setting:set`, `setting:delete`, `setting:scoped:set`, `setting:scoped:delete`](#settinglist-settingset-settingdelete) | List, write and delete any setting of `fedale/setting-bundle`, of the system or of a workspace |
 | `system:admin` | List, grant or revoke the system admins who may enter the system console — see [Workspaces](workspaces.md#the-system-console) |
 | `system:package:repo` | List, add or remove the package indexes offered to every workspace — see [Packages](packages.md#publishing-and-downloading) |
-| `user:create` | Create a user who can sign in, a member of the command's workspace — see [Users and permissions](access.md#usercreate) |
+| `user:create` | Create a user who can sign in, a member of the command's workspace; for someone else, with a welcome link (`--send-link`) or a password to change (`--must-change`) — see [Users and permissions](access.md#usercreate) |
 | [`user:deactivate`, `user:activate`](#userdeactivate-useractivate) | Stop an account from signing in anywhere, its data kept; let it sign in again |
 | [`user:delete`](#userdelete) | Delete an account for good, in every workspace |
 | [`user:2fa:disable`](#user2fadisable) | Turn an account's two-factor authentication off (a lost phone and backup codes) |

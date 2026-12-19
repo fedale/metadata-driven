@@ -4,8 +4,11 @@ declare(strict_types=1);
 
 namespace App\Module\User\Contract;
 
+use App\Module\User\Contract\Dto\CreatedAccount;
 use App\Module\User\Contract\Dto\Invitation;
 use App\Module\User\Contract\Dto\Member;
+use App\Module\User\Contract\Dto\NewAccount;
+use App\Module\User\Contract\Dto\PasswordLink;
 use App\Module\User\Contract\Dto\PasswordReset;
 use App\Module\User\Contract\Dto\Profile;
 use App\Module\User\Contract\Exception\UserException;
@@ -22,6 +25,17 @@ interface UserManagerInterface
      * @throws UserException invalid or taken email, password too short
      */
     public function createUser(string $email, string $plainPassword, ?string $firstName = null, ?string $lastName = null): string;
+
+    /**
+     * Creates an account for someone else: an admin's, from the console or a workspace's members
+     * page, or the command line's. Its password is never its own: the one given must be changed at
+     * the first sign-in; without one, the account holds an unusable password and gets a welcome
+     * link (a week, once) to choose its own. It becomes a member of the workspaces named, and of
+     * no other, the current one included. Its roles are the caller's to give.
+     *
+     * @throws UserException invalid or taken email, password too short
+     */
+    public function createAccount(NewAccount $account): CreatedAccount;
 
     /**
      * Sets the language the user reads the application in: one of the enabled locales, or
@@ -145,6 +159,12 @@ interface UserManagerInterface
      * Null otherwise.
      */
     public function openPasswordReset(string $token): ?string;
+
+    /**
+     * A link to choose a password, a reset or a welcome link: pending, not expired, the account
+     * active. Null otherwise. resetPassword() uses either.
+     */
+    public function openPasswordLink(string $token): ?PasswordLink;
 
     /**
      * Gives the account a new password, and uses the link: once. Every session and remember-me

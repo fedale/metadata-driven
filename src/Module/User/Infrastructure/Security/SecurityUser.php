@@ -5,6 +5,7 @@ declare(strict_types=1);
 namespace App\Module\User\Infrastructure\Security;
 
 use App\Module\User\Application\AccountChoices;
+use App\Module\User\Application\PasswordChangeRequirement;
 use App\Module\User\Application\Session\SignedInSession;
 use App\Module\User\Domain\Model\User;
 use Scheb\TwoFactorBundle\Model\Totp\TotpConfiguration;
@@ -23,7 +24,7 @@ use Symfony\Component\Security\Core\User\UserInterface;
  * compared on every request with the user loaded again for the request's workspace
  * (isEqualTo()). It binds a remember-me cookie too, as a signature property (security.yaml).
  */
-final class SecurityUser implements UserInterface, PasswordAuthenticatedUserInterface, EquatableInterface, SignedInSession, AccountChoices, TotpTwoFactorInterface, TrustedDeviceInterface
+final class SecurityUser implements UserInterface, PasswordAuthenticatedUserInterface, EquatableInterface, SignedInSession, AccountChoices, PasswordChangeRequirement, TotpTwoFactorInterface, TrustedDeviceInterface
 {
     public const string BASE_ROLE = 'ROLE_USER';
 
@@ -79,6 +80,13 @@ final class SecurityUser implements UserInterface, PasswordAuthenticatedUserInte
     private bool $systemAdmin = false;
 
     /**
+     * The password is not the account's own yet (an admin gave it): every page but the change of
+     * password sends there (RequirePasswordChange). Reloaded on every request; a change of
+     * password signs the session in again anyway. Not promoted, like the others. Not compared.
+     */
+    private bool $passwordChangeRequired = false;
+
+    /**
      * @param list<string>               $assignedRoles
      * @param array<string, string|null> $formats
      */
@@ -98,6 +106,7 @@ final class SecurityUser implements UserInterface, PasswordAuthenticatedUserInte
         int $trustedDeviceVersion = 0,
         array $formats = [],
         bool $systemAdmin = false,
+        bool $passwordChangeRequired = false,
     ) {
         $this->workspaceId = $workspaceId;
         $this->photo = $photo;
@@ -106,6 +115,7 @@ final class SecurityUser implements UserInterface, PasswordAuthenticatedUserInte
         $this->trustedDeviceVersion = $trustedDeviceVersion;
         $this->formats = $formats;
         $this->systemAdmin = $systemAdmin;
+        $this->passwordChangeRequired = $passwordChangeRequired;
     }
 
     /**
@@ -113,7 +123,7 @@ final class SecurityUser implements UserInterface, PasswordAuthenticatedUserInte
      */
     public static function fromUser(User $user, array $assignedRoles, ?string $workspaceId = null, #[\SensitiveParameter] ?string $totpSecret = null): self
     {
-        return new self($user->getId()->toRfc4122(), $user->getEmail(), $user->getPasswordHash(), $user->getDisplayName(), $assignedRoles, $user->getLocale(), $workspaceId, $user->getTheme(), $user->getPhoto(), $user->isTotpEnabled(), $totpSecret, $user->getTrustedDeviceVersion(), $user->getFormats(), $user->isSystemAdmin());
+        return new self($user->getId()->toRfc4122(), $user->getEmail(), $user->getPasswordHash(), $user->getDisplayName(), $assignedRoles, $user->getLocale(), $workspaceId, $user->getTheme(), $user->getPhoto(), $user->isTotpEnabled(), $totpSecret, $user->getTrustedDeviceVersion(), $user->getFormats(), $user->isSystemAdmin(), $user->isPasswordChangeRequired());
     }
 
     public function isTotpAuthenticationEnabled(): bool
@@ -265,6 +275,11 @@ final class SecurityUser implements UserInterface, PasswordAuthenticatedUserInte
     public function isSystemAdmin(): bool
     {
         return $this->systemAdmin;
+    }
+
+    public function isPasswordChangeRequired(): bool
+    {
+        return $this->passwordChangeRequired;
     }
 
     /**

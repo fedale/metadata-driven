@@ -18,6 +18,11 @@
                 <option name="default">0</option>
             </options>
         </field>
+        <field name="passwordChangeRequired" type="boolean" column="password_change_required">
+            <options>
+                <option name="default">0</option>
+            </options>
+        </field>
         <field name="createdAt" type="datetime_immutable"/>
         <field name="lastLoginAt" type="datetime_immutable" nullable="true"/>
         <field name="totpSecret" type="text" nullable="true"/>
