@@ -239,7 +239,7 @@ Things that are not obvious from a single file, and that are easy to break.
   sign-in steps, a few account pages, the password reset, the assets); anything else is a 404.
   **A new step of signing in** (a route the firewall sends to before the sign-in is complete, as
   `/2fa` and `/login/takeover`) **must be added to `SIGN_IN_PAGES`**, or a system admin cannot
-  sign in to the console (fixed 2026-12-19, branch `console_sign_in`: both were missing).
+  sign in to the console (fixed 2026-12-19, merged the same day: both were missing).
 - **Passwords an account must change** (`password_change_required`, user-creation-plan.md): only
   `User::choosePassword()` clears the flag; `changePasswordHash()` is the rehash on sign-in and
   must keep it. While it is set, `RequirePasswordChange` sends every page to
@@ -558,30 +558,23 @@ Things that are not obvious from a single file, and that are easy to break.
 
 ### In progress
 
-- **Creating accounts from the web** (asked 2026-12-19): planned in
-  [user-creation-plan.md](user-creation-plan.md), branch `user_creation`; the system admin from
-  the console for any workspace, a workspace admin for theirs only; a welcome link or a password
-  typed (or generated) by the admin, changed at the first sign-in; roles given at creation.
-  Phases 0 (a console link in the account menu) to 4. Phase 0 done on branch `console_link`
-  (from `user_creation`), waiting for review: **System console** in a system admin's account
-  menu, in a workspace only; `SecurityUser::isSystemAdmin()` (not compared, reloaded on every
-  request) and the `console_url()` Twig function (`WorkspaceLinks`, through
-  `WorkspaceUrls::ofConsole()`). Phase 1 done on branch `account_creation` (from `console_link`),
-  waiting for review: see the plan, "Phase 1, as delivered". Phase 2 (the console's accounts) done
-  on branch `console_accounts` (from `account_creation`), waiting for review: "Phase 2, as
-  delivered". Phase 3 (a workspace admin's **Create account**, `/admin/members/create`) done on
-  branch `member_creation` (from `console_accounts`), waiting for review: "Phase 3, as
-  delivered"; an existing address gets an invitation, said so, carrying the roles
-  (`core.workspace_invitation.roles`) to its acceptance. Phase 4 (the `user_created` event of the
-  system admins' workflows, once per account, in no workspace) done on branch
-  `user_created_event` (from `member_creation`), waiting for review: "Phase 4, as delivered".
-  All phases done.
-- **The account tables' prefix** (asked 2026-12-19; branch `user_table_prefix`, waiting for
-  review): `core.user_session`, `core.user_backup_code` and `core.password_reset` renamed
-  `core.app_user_session`, `core.app_user_backup_code` and `core.app_user_password_reset` (migration `Version20261219100000`, keys and indexes too), in line
-  with `core.app_user` and `core.app_user_profile`. **A new table of an account takes the
-  `app_user_` prefix** (`core.rememberme_token` keeps the name Symfony's `DoctrineTokenProvider`
-  gives it). The finished plans keep the old names.
+- **Creating accounts from the web** (asked 2026-12-19; merged 2026-12-19, phases 0 to 4): see
+  [user-creation-plan.md](user-creation-plan.md) and its "as delivered" sections. The system
+  admin from the console for any workspace (`/console/accounts`), a workspace admin for theirs
+  only (`/admin/members/create`); a welcome link or a password typed (or generated) by the
+  admin, changed at the first sign-in (`core.app_user.password_change_required`); roles given at
+  creation. **System console** in a system admin's account menu (`console_url()`). An address
+  that has an account, on a workspace admin's page: an invitation instead, said so (the user's
+  choice, over hiding it), carrying the roles (`core.workspace_invitation.roles`) to its
+  acceptance. `user_created`, a system admins' workflow event, once per account, in no
+  workspace (if, filter, refuse, http_request only).
+- **The account tables' prefix** (asked 2026-12-19; merged 2026-12-19): `core.user_session`,
+  `core.user_backup_code` and `core.password_reset` renamed `core.app_user_session`,
+  `core.app_user_backup_code` and `core.app_user_password_reset` (migration
+  `Version20261219100000`, keys and indexes too), in line with `core.app_user` and
+  `core.app_user_profile`. **A new table of an account takes the `app_user_` prefix**
+  (`core.rememberme_token` keeps the name Symfony's `DoctrineTokenProvider` gives it). The
+  finished plans keep the old names.
 - **A field's page among the object's** (asked 2026-12-18; merged 2026-12-18): the
   field's page extends `admin/object/_layout.html.twig` (the object's sidebar stays, Fields
   marked) and shows its parts as a row of buttons, one at a time (`?tab=`, chosen in
