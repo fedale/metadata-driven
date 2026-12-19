@@ -821,6 +821,13 @@ admin:
         add: Invita qualcuno
         add_intro: 'Un invito dura 7 giorni. Il suo link arriva per email, ed è mostrato anche qui una volta, per un indirizzo che non riceve posta.'
         add_submit: Invita
+        create: Crea account
+        create_intro: "Un account pronto all'uso, membro di questo spazio di lavoro, con i ruoli che puoi dare: la password la sceglie con un link di benvenuto, oppure gliene dai una che cambierà al primo accesso. Se l'indirizzo ha già un account, qui o in un altro spazio di lavoro, riceve invece un invito, con gli stessi ruoli."
+        create_email_help: "Un indirizzo che ha già un account riceve invece un invito: la sua password resta la sua."
+        create_password_help: "Almeno 12 caratteri. Comunicala tu: non viene inviata per email. Non usata se l'indirizzo ha già un account."
+        create_submit: "Crea l'account"
+        created: "L'account %email% è creato, membro di questo spazio di lavoro."
+        create_existing: "Questo indirizzo ha già un account: ha ricevuto un invito a unirsi, con i ruoli che hai scelto. La sua password resta la sua."
         invited: 'Invito per %email% creato e inviato per email.'
         invitation_not_sent: 'L''invito per %email% è creato, ma la sua email non è partita: comunica tu il link.'
         invitation_limit: 'Hai inviato molti inviti nell''ultima ora: riprova più tardi.'

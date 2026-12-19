@@ -825,6 +825,13 @@ admin:
         add: Invite someone
         add_intro: 'An invitation lasts 7 days. Its link goes by email, and is shown here once too, for an address that receives no mail.'
         add_submit: Invite
+        create: Create account
+        create_intro: 'An account ready to use, a member of this workspace, with roles you may give: a welcome link lets them choose its password, or you give one they change at their first sign-in. If the address has an account already, in this workspace or another, it gets an invitation instead, with the same roles.'
+        create_email_help: 'An address that has an account already gets an invitation instead: its password stays its own.'
+        create_password_help: '12 characters at least. Give it to them yourself: it is not emailed. Not used if the address has an account already.'
+        create_submit: Create the account
+        created: 'The account %email% is created, a member of this workspace.'
+        create_existing: 'This address has an account already: it got an invitation to join, with the roles you chose. Its password stays its own.'
         invited: 'Invitation for %email% created and sent by email.'
         invitation_not_sent: 'The invitation for %email% is created, but its email could not be sent: pass its link on.'
         invitation_limit: 'You sent many invitations in the last hour: try again later.'

@@ -419,7 +419,7 @@ final class UserManager implements UserManagerInterface
         return true;
     }
 
-    public function invite(string $email, string $workspaceId, string $invitedBy, bool $keepAssignments, bool $replaceOthers = false): string
+    public function invite(string $email, string $workspaceId, string $invitedBy, bool $keepAssignments, bool $replaceOthers = false, array $roles = []): string
     {
         $email = User::normalizeEmail($email);
         // Inviting a member would only be a way to touch what they have here; their membership
@@ -439,7 +439,7 @@ final class UserManager implements UserManagerInterface
         $token = rtrim(strtr(base64_encode(random_bytes(32)), '+/', '-_'), '=');
         $now = new \DateTimeImmutable();
         $this->invitations->add(
-            new Invitation(Uuid::v7()->toRfc4122(), $email, $invitedBy, $now, $now->modify(self::INVITATION_LIFETIME), $keepAssignments),
+            new Invitation(Uuid::v7()->toRfc4122(), $email, $invitedBy, $now, $now->modify(self::INVITATION_LIFETIME), $keepAssignments, array_values(array_unique($roles))),
             $workspaceId,
             hash('sha256', $token),
         );

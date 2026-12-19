@@ -27,6 +27,7 @@
                     <tr>
                         <th scope="col">{{ 'admin.members.email'|trans }}</th>
                         <th scope="col">{{ 'admin.members.invited_by'|trans }}</th>
+                        <th scope="col">{{ 'admin.members.roles'|trans }}</th>
                         <th scope="col">{{ 'admin.members.expires'|trans }}</th>
                         <th scope="col"><span class="md-visually-hidden">{{ 'admin.actions'|trans }}</span></th>
                     </tr>
@@ -36,6 +37,7 @@
                         <tr>
                             <td>{{ row.invitation.email }}</td>
                             <td>{{ row.invitation.invitedBy }}</td>
+                            <td>{{ row.invitation.roles is empty ? '—' : row.invitation.roles|join(', ') }}</td>
                             <td>{{ row.invitation.expiresAt|md_datetime }}</td>
                             <td>
                                 {{ form_start(row.revoke_form, {attr: {'data-turbo-confirm': 'admin.members.revoke_confirm'|trans({'%email%': row.invitation.email})}}) }}

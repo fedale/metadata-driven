@@ -9,8 +9,10 @@ use App\Module\Access\Contract\Permissions;
 use App\Module\Access\Contract\WorkspaceRolesInterface;
 use App\Module\Admin\UI\InvitationMail;
 use App\Module\User\Contract\Dto\Member;
+use App\Module\User\Contract\Dto\NewAccount;
 use App\Module\User\Contract\Exception\UserException;
 use App\Module\User\Contract\UserManagerInterface;
+use App\Module\User\Contract\WelcomeMailInterface;
 use App\Shared\Mail\MailNotSent;
 use App\Shared\Message\MessageTranslator;
 use App\Shared\Workspace\CurrentWorkspace;
@@ -19,6 +21,9 @@ use Symfony\Bundle\FrameworkBundle\Controller\AbstractController;
 use Symfony\Component\Form\Extension\Core\Type\ChoiceType;
 use Symfony\Component\Form\Extension\Core\Type\EmailType;
 use Symfony\Component\Form\Extension\Core\Type\FormType;
+use Symfony\Component\Form\Extension\Core\Type\PasswordType;
+use Symfony\Component\Form\Extension\Core\Type\TextType;
+use Symfony\Component\Form\FormError;
 use Symfony\Component\Form\FormFactoryInterface;
 use Symfony\Component\Form\FormInterface;
 use Symfony\Component\HttpFoundation\Request;
@@ -28,8 +33,9 @@ use Symfony\Contracts\Translation\TranslatorInterface;
 
 /**
  * The members of the current workspace: who may sign in to it, with which of its roles
- * (docs/internal/tenant-admin-ui-plan.md, parts A and A2). New members come by invitation.
- * A page each, under Members in the admin's sidebar: Members, Invitations, Invite.
+ * (docs/internal/tenant-admin-ui-plan.md, parts A and A2). New members come by invitation, or
+ * with an account created for them (docs/internal/user-creation-plan.md, phase 3). A page each,
+ * under Members in the admin's sidebar: Members, Invitations, Invite, Create account.
  *
  * A member is named in the forms by a short hash of their email, not the email: no address in
  * a URL, and an id of its own for each row's forms.
@@ -53,6 +59,7 @@ final class AdminMemberController extends AbstractController
         private readonly TranslatorInterface $translator,
         private readonly InvitationMail $invitationMail,
         private readonly Workspaces $workspaces,
+        private readonly WelcomeMailInterface $welcomeMail,
     ) {
     }
 
@@ -134,6 +141,88 @@ final class AdminMemberController extends AbstractController
 
         // Among the invitations, with its link.
         return $this->redirectToRoute('admin_member_invitations', [], Response::HTTP_SEE_OTHER);
+    }
+
+    /**
+     * An account made for someone, a member of this workspace only, with roles you may give: a
+     * welcome link, or a password you give, changed at its first sign-in. An address that has an
+     * account already (anywhere in the installation) gets an invitation instead, with the same
+     * roles, and the page says so: its account appearing among the members or not would tell it
+     * anyway. Nothing of that account changes; its password is never yours to set.
+     */
+    #[Route('/create', name: 'create', methods: ['GET', 'POST'])]
+    public function create(Request $request, MessageTranslator $messages): Response
+    {
+        $this->denyUnlessAllowed();
+        $form = $this->newAccountForm($this->grantable())->handleRequest($request);
+        if (!$form->isSubmitted() || !$form->isValid()) {
+            return $this->createPage($form, $form->isSubmitted() ? Response::HTTP_UNPROCESSABLE_ENTITY : Response::HTTP_OK);
+        }
+        $password = 'password' === self::text($form, 'mode') ? self::password($form) : null;
+        if ('' === $password) {
+            $form->get('password')->addError(new FormError($this->translator->trans('console.accounts.password_required')));
+
+            return $this->createPage($form, Response::HTTP_UNPROCESSABLE_ENTITY);
+        }
+        /** @var list<string> $roles */
+        $roles = array_values(array_filter((array) $form->get('roles')->getData(), \is_string(...)));
+        // Counted with the invitations: either way an email leaves for the address.
+        if (!$this->invitationMail->allow($this->yourEmail())) {
+            $this->addFlash('error', $this->translator->trans('admin.members.invitation_limit'));
+
+            return $this->redirectToRoute('admin_member_create', [], Response::HTTP_SEE_OTHER);
+        }
+        $workspace = $this->workspaces->byId($this->workspace->id()) ?? throw new \LogicException('The current workspace is gone.');
+        $email = mb_strtolower(trim(self::text($form, 'email')));
+        $existing = $this->users->canonicalEmail($email);
+
+        if (null !== $existing) {
+            try {
+                $token = $this->users->invite($existing, $workspace->id, $this->yourEmail(), $this->outranks($existing), roles: $roles);
+            } catch (UserException $e) {
+                $this->addFlash('error', $messages->trans($e->text));
+
+                return $this->redirectToRoute('admin_member_create', [], Response::HTTP_SEE_OTHER);
+            }
+            $this->addFlash('success', $this->translator->trans('admin.members.create_existing', ['%email%' => $existing]));
+            $this->addFlash('invitation', $this->invitationMail->link($workspace, $token));
+            try {
+                $this->invitationMail->send($workspace, $existing, $token, $this->yourEmail(), $request->getLocale());
+            } catch (MailNotSent) {
+                $this->addFlash('error', $this->translator->trans('admin.members.invitation_not_sent', ['%email%' => $existing]));
+            }
+
+            return $this->redirectToRoute('admin_member_invitations', [], Response::HTTP_SEE_OTHER);
+        }
+
+        // Assignments keyed by the address before it had an account (a console's invitation
+        // revoked, say) that you don't hold all of: none of them comes with it, as an invitation
+        // of yours would take them away on acceptance.
+        $outranks = $this->outranks($email);
+        try {
+            $account = $this->users->createAccount(new NewAccount($email, self::nullable($form, 'first_name'), self::nullable($form, 'last_name'), $password, [$workspace->id]));
+        } catch (UserException $e) {
+            $form->get('user.password_too_short' === $e->text->key ? 'password' : 'email')->addError(new FormError($messages->trans($e->text)));
+
+            return $this->createPage($form, Response::HTTP_UNPROCESSABLE_ENTITY);
+        }
+        if (!$outranks) {
+            $this->roles->revokeAll($account->email);
+        }
+        if ([] !== $roles) {
+            $this->roles->setRoles($account->email, $outranks ? array_values(array_unique([...$this->roles->rolesOf($account->email), ...$roles])) : $roles);
+        }
+        $this->addFlash('success', $this->translator->trans('admin.members.created', ['%email%' => $account->email]));
+        if (null !== $account->welcomeLink) {
+            $this->addFlash('welcome_link', $this->welcomeMail->link($account->welcomeLink, $workspace));
+            try {
+                $this->welcomeMail->send($account->welcomeLink, $workspace, $request->getLocale());
+            } catch (MailNotSent) {
+                $this->addFlash('error', $this->translator->trans('console.accounts.link_not_sent', ['%email%' => $account->email]));
+            }
+        }
+
+        return $this->redirectToRoute('admin_member_index', [], Response::HTTP_SEE_OTHER);
     }
 
     #[Route('/invitations/{id}/revoke', name: 'invitation_revoke', requirements: ['id' => '[0-9a-f-]{36}'], methods: ['POST'])]
@@ -241,6 +330,74 @@ final class AdminMemberController extends AbstractController
     private function invitePage(FormInterface $add, int $status = Response::HTTP_OK): Response
     {
         return $this->render('admin/member_invite.html.twig', ['add_form' => $add->createView()], new Response(status: $status));
+    }
+
+    /**
+     * @param FormInterface<mixed> $form
+     */
+    private function createPage(FormInterface $form, int $status = Response::HTTP_OK): Response
+    {
+        return $this->render('admin/member_create.html.twig', ['form' => $form->createView()], new Response(status: $status));
+    }
+
+    /**
+     * Only the roles you may give are choices: a forged one makes the form invalid.
+     *
+     * @param list<string> $roles
+     *
+     * @return FormInterface<mixed>
+     */
+    private function newAccountForm(array $roles): FormInterface
+    {
+        return $this->forms->createNamedBuilder('create_member', FormType::class, ['mode' => 'link'], [
+            'action' => $this->generateUrl('admin_member_create'),
+        ])
+            ->add('email', EmailType::class, ['label' => 'admin.members.email', 'help' => 'admin.members.create_email_help'])
+            ->add('first_name', TextType::class, ['label' => 'console.accounts.first_name', 'required' => false])
+            ->add('last_name', TextType::class, ['label' => 'console.accounts.last_name', 'required' => false])
+            ->add('mode', ChoiceType::class, [
+                'label' => 'console.accounts.mode',
+                'expanded' => true,
+                'choices' => ['console.accounts.mode_link' => 'link', 'console.accounts.mode_password' => 'password'],
+            ])
+            ->add('password', PasswordType::class, [
+                'label' => 'console.accounts.password',
+                'help' => 'admin.members.create_password_help',
+                'required' => false,
+                'always_empty' => false,
+                'attr' => ['autocomplete' => 'new-password', 'data-password-generator-target' => 'input'],
+            ])
+            ->add('roles', ChoiceType::class, [
+                'label' => 'admin.members.roles',
+                'choices' => array_combine($roles, $roles),
+                'choice_translation_domain' => false,
+                'multiple' => true,
+                'expanded' => true,
+                'required' => false,
+            ])
+            ->getForm();
+    }
+
+    /**
+     * The password as typed: spaces are part of it.
+     *
+     * @param FormInterface<mixed> $form
+     */
+    private static function password(FormInterface $form): string
+    {
+        $value = $form->get('password')->getData();
+
+        return \is_string($value) ? $value : '';
+    }
+
+    /**
+     * @param FormInterface<mixed> $form
+     */
+    private static function nullable(FormInterface $form, string $child): ?string
+    {
+        $value = trim(self::text($form, $child));
+
+        return '' === $value ? null : $value;
     }
 
     /**

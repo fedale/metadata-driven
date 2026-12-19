@@ -223,14 +223,16 @@ interface UserManagerInterface
      * One invitation per email is pending: the inviter's own replaces theirs; another inviter's
      * is refused unless $replaceOthers (the system admin, above every admin).
      *
-     * @param bool $keepAssignments false: take the account's assignments in the workspace away on
-     *                              acceptance (its inviter doesn't hold them all)
+     * @param bool         $keepAssignments false: take the account's assignments in the workspace away on
+     *                                      acceptance (its inviter doesn't hold them all)
+     * @param list<string> $roles           the workspace's roles its acceptance gives (the caller checks the
+     *                                      inviter may give them); nothing is assigned before
      *
      * @return string the token of the invitation's link, shown once, never stored
      *
      * @throws UserException not an email address, a member, another inviter's pending invitation
      */
-    public function invite(string $email, string $workspaceId, string $invitedBy, bool $keepAssignments, bool $replaceOthers = false): string;
+    public function invite(string $email, string $workspaceId, string $invitedBy, bool $keepAssignments, bool $replaceOthers = false, array $roles = []): string;
 
     /**
      * @return list<Invitation> the workspace's pending invitations, the newest first

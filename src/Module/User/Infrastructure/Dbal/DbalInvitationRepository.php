@@ -11,7 +11,7 @@ use Doctrine\DBAL\Types\Types;
 
 final class DbalInvitationRepository implements InvitationRepository
 {
-    private const string COLUMNS = 'id, email, invited_by, created_at, expires_at, keep_assignments';
+    private const string COLUMNS = 'id, email, invited_by, created_at, expires_at, keep_assignments, roles';
     private const string PENDING = 'accepted_at IS NULL AND expires_at > :now AND failed_attempts < :max';
 
     public function __construct(private readonly Connection $connection)
@@ -27,6 +27,7 @@ final class DbalInvitationRepository implements InvitationRepository
             'token_hash' => $tokenHash,
             'invited_by' => $invitation->invitedBy,
             'keep_assignments' => $invitation->keepAssignments,
+            'roles' => json_encode($invitation->roles, \JSON_THROW_ON_ERROR),
             'created_at' => $invitation->createdAt,
             'expires_at' => $invitation->expiresAt,
         ], [
@@ -111,6 +112,17 @@ final class DbalInvitationRepository implements InvitationRepository
             new \DateTimeImmutable($text('created_at')),
             new \DateTimeImmutable($text('expires_at')),
             true === $row['keep_assignments'],
+            self::roles($row['roles'] ?? null),
         );
+    }
+
+    /**
+     * @return list<string>
+     */
+    private static function roles(mixed $value): array
+    {
+        $roles = \is_string($value) ? json_decode($value, true) : null;
+
+        return array_values(array_filter(\is_array($roles) ? $roles : [], \is_string(...)));
     }
 }

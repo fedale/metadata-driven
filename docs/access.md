@@ -192,8 +192,10 @@ signs the account out of the workspaces too, and the other way round.
 The same, from the admin, for whoever holds `admin.members` (or the super admin role), in each
 workspace: linked from the top bar as **Members**. **Members**, in the admin's sidebar, opens to
 a page each: **Members** (`/admin/members`, the list, with each one's roles), **Invitations**
-(`/admin/members/invitations`, those pending, to revoke, and the link of one just sent) and
-**Invite** (`/admin/members/invite`, the form; **Add member** over the other two leads there).
+(`/admin/members/invitations`, those pending with the roles they carry, to revoke, and the link
+of one just sent), **Invite** (`/admin/members/invite`, the form; **Add member** over the other
+two leads there) and **Create account** (`/admin/members/create`, an account made for someone:
+see [Accounts made for someone else](#accounts-made-for-someone-else)).
 
 - **The members** of the workspace: name, email, roles, last sign-in. Members of other workspaces
   aren't listed.
@@ -309,7 +311,8 @@ other on a narrow screen). A form saved comes back to its own page.
 
 An account can be made for someone else, ready to use: by a system admin on the console
 (**Accounts**, see [Workspaces](workspaces.md#the-system-console)), for any workspaces and with
-its roles there, or from the command line (`user:create --send-link` or `--must-change`,
+its roles there; by a workspace's admin, for their workspace only (**Create account** on the
+members page, [below](#from-the-members-page)); or from the command line (`user:create --send-link` or `--must-change`,
 [above](#usercreate)). Its password is never its
 own at first, so the person chooses one before anything else:
 
@@ -325,6 +328,24 @@ own at first, so the person chooses one before anything else:
 
 `core.app_user.password_change_required` marks such an account, in both cases, until it chooses
 its password (from the welcome link, a reset or that page).
+
+#### From the members page
+
+**Create account** (`/admin/members/create`, the same permission as the members page): email,
+names, a welcome link or a password (**Generate** writes one), and roles among those you may give
+(the rule of [the members page](#the-members-page--adminmembers): those you hold, or whose every
+permission you hold). The account is a member of this workspace only; there is no way to name
+another. It counts against the same 20 an hour as the invitations.
+
+Accounts are shared by every workspace, and an admin never sets the password of one that exists.
+So **an address that has an account already** (here or in another workspace) gets an
+**invitation** instead, and the page says so: nothing of the account changes, its password stays
+its own (a password you typed is not used: the form's help says so), and you land on
+**Invitations** with its link. The roles you ticked travel with the invitation
+(`core.workspace_invitation.roles`, shown in the list) and are given when it is accepted, added
+to those held here when you may change the member's roles, in place of them otherwise; revoked or
+expired, it leaves nothing behind. A former member's assignments you don't hold all of don't come
+back, as with any invitation of yours.
 
 ### A forgotten password — `/password/forgot`
 

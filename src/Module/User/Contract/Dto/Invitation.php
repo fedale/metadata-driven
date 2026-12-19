@@ -11,8 +11,10 @@ namespace App\Module\User\Contract\Dto;
 final readonly class Invitation
 {
     /**
-     * @param bool $keepAssignments false: the account's assignments in the workspace are taken away
-     *                              on acceptance (its inviter doesn't hold them all)
+     * @param bool         $keepAssignments false: the account's assignments in the workspace are taken away
+     *                                      on acceptance (its inviter doesn't hold them all)
+     * @param list<string> $roles           the roles of the workspace the acceptance gives, its inviter's
+     *                                      choice among those they could give
      */
     public function __construct(
         public string $id,
@@ -21,6 +23,7 @@ final readonly class Invitation
         public \DateTimeImmutable $createdAt,
         public \DateTimeImmutable $expiresAt,
         public bool $keepAssignments,
+        public array $roles = [],
     ) {
     }
 }
