@@ -216,7 +216,7 @@ final class DefinitionValidator
                 TriggerEvent::Created => [RecordAction::Create],
                 TriggerEvent::Updated, TriggerEvent::Transitioned => [RecordAction::Update],
                 TriggerEvent::CreatedOrUpdated => [RecordAction::Create, RecordAction::Update],
-                TriggerEvent::Deleted, TriggerEvent::Manual, TriggerEvent::WorkspaceCreated, TriggerEvent::MemberAdded, TriggerEvent::Schedule, TriggerEvent::Webhook, TriggerEvent::Called => [],
+                TriggerEvent::Deleted, TriggerEvent::Manual, TriggerEvent::WorkspaceCreated, TriggerEvent::MemberAdded, TriggerEvent::UserCreated, TriggerEvent::Schedule, TriggerEvent::Webhook, TriggerEvent::Called => [],
             };
             if (TriggerEvent::Deleted === $definition->trigger->on) {
                 $this->error($path.'.type', new Message('workflow.definition.set_values_on_delete', 'set_values changes the values being written: a delete writes none.'));
@@ -330,6 +330,7 @@ final class DefinitionValidator
             TriggerEvent::Schedule === $definition->trigger->on => ['scheduled_at'],
             TriggerEvent::Webhook === $definition->trigger->on => ['body', 'query'],
             TriggerEvent::MemberAdded === $definition->trigger->on => ['workspace', 'member'],
+            TriggerEvent::UserCreated === $definition->trigger->on => ['account', 'workspaces'],
             $definition->trigger->runsOnAll() => ['object', 'action', 'records', 'input'],
             $manual => ['object', 'action', 'record', 'input'],
             TriggerEvent::Transitioned === $definition->trigger->on => ['object', 'action', 'record', 'before', 'changed', 'transition'],
@@ -340,7 +341,11 @@ final class DefinitionValidator
 
             return;
         }
-        $platform = ['workspace' => ['id', 'slug', 'name'], 'member' => ['email']];
+        if ('workspaces' === $segments[1]) {
+            // A list, of the workspaces the account joined (id, slug, name each): any index.
+            return;
+        }
+        $platform = ['workspace' => ['id', 'slug', 'name'], 'member' => ['email'], 'account' => ['email', 'first_name', 'last_name', 'password']];
         if (isset($platform[$segments[1]])) {
             if (isset($segments[2]) && !\in_array($segments[2], $platform[$segments[1]], true)) {
                 $this->error($at, new Message('workflow.definition.trigger_part_holds', '$trigger.%part% holds %holds%: not "%name%".', ['part' => $segments[1], 'holds' => implode(', ', $platform[$segments[1]]), 'name' => $segments[2]]));

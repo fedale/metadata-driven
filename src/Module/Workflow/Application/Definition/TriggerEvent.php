@@ -30,13 +30,24 @@ enum TriggerEvent: string
     case WorkspaceCreated = 'workspace_created';
     /** The platform's: a member added to a workspace. */
     case MemberAdded = 'member_added';
+    /** The platform's: an account created, in no workspace (it may have joined some, or none). */
+    case UserCreated = 'user_created';
 
     /**
      * An event of the platform: the system admin's workflows run on it, in no workspace's list.
      */
     public function isPlatform(): bool
     {
-        return \in_array($this, [self::WorkspaceCreated, self::MemberAdded], true);
+        return \in_array($this, [self::WorkspaceCreated, self::MemberAdded, self::UserCreated], true);
+    }
+
+    /**
+     * A platform event of no workspace: its workflows enter none, so they take only the steps
+     * that need none (StepType::forAccount()).
+     */
+    public function isOutsideWorkspaces(): bool
+    {
+        return self::UserCreated === $this;
     }
 
     public function matches(RecordWriteAction $action): bool
@@ -46,7 +57,7 @@ enum TriggerEvent: string
             self::Updated => RecordWriteAction::Update === $action,
             self::CreatedOrUpdated => RecordWriteAction::Delete !== $action,
             self::Deleted => RecordWriteAction::Delete === $action,
-            self::Manual, self::WorkspaceCreated, self::MemberAdded, self::Schedule, self::Webhook, self::Called => false,
+            self::Manual, self::WorkspaceCreated, self::MemberAdded, self::UserCreated, self::Schedule, self::Webhook, self::Called => false,
             // Its transition says (Trigger::fires()).
             self::Transitioned => RecordWriteAction::Update === $action,
         };

@@ -13,7 +13,7 @@ use App\Module\Workflow\Application\Definition\TriggerEvent;
 final readonly class RunPlatformEvents
 {
     /**
-     * @param list<array{TriggerEvent, string, array<string, mixed>}> $events event, workspace id, what $trigger holds
+     * @param list<array{TriggerEvent, string|null, array<string, mixed>}> $events event, workspace id (null: none), what $trigger holds
      */
     public function __construct(
         public array $events,

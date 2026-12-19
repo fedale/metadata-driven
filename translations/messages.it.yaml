@@ -1282,6 +1282,7 @@ admin:
         type_assign_role: 'Assegna un ruolo'
         on_workspace_created: 'un workspace creato'
         on_member_added: 'un membro aggiunto'
+        on_user_created: 'un account creato'
         package: 'Pacchetto'
         repo: 'Indice (facoltativo)'
         email: 'Email'

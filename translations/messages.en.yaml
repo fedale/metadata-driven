@@ -1286,6 +1286,7 @@ admin:
         type_assign_role: 'Give a role'
         on_workspace_created: 'a workspace created'
         on_member_added: 'a member added'
+        on_user_created: 'an account created'
         package: 'Package'
         repo: 'Index (optional)'
         email: 'Email'

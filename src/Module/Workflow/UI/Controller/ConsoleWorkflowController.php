@@ -20,7 +20,7 @@ final class ConsoleWorkflowController extends AbstractWorkflowController
 {
     private const string PLATFORM_EXAMPLE = <<<'YAML'
         # Every new workspace gets a package.
-        trigger: { on: workspace_created }   # on: workspace_created, member_added
+        trigger: { on: workspace_created }   # on: workspace_created, member_added, user_created
         steps:
           - key: app
             type: install_package             # or assign_role: { email: '{{ $trigger.member.email }}', role: ROLE_CLERK }

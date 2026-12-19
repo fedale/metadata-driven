@@ -618,6 +618,7 @@ steps:
 |---|---|---|
 | `workspace_created` | a workspace made on the console's page or with `workspace:create`, once its permissions, its first admin and its package are there | `workspace` (`id`, `slug`, `name`) |
 | `member_added` | someone becomes a member: an invitation accepted, `workspace:member:add`, `user:create --workspace` (not one who was a member already) | `workspace`, `member` (`email`) |
+| `user_created` | an account created: on the console, by a workspace's admin (**Create account**), with `user:create`, or by an invitation accepted with an address that had none. Once per account, in **no workspace** | `account` (`email`, `first_name`, `last_name`, `password`: `welcome_link`, `to_change` or `own`), `workspaces` (those it joined, each `id`, `slug`, `name`; maybe none) |
 
 | Step | Options | Does |
 |---|---|---|
@@ -635,8 +636,22 @@ steps:
     body: 'You can sign in now.'
 ```
 
+```yaml
+# Every new account is announced to the CRM.
+trigger: { on: user_created }
+steps:
+  - key: crm
+    type: http_request
+    method: POST
+    url: https://crm.example.com/hooks/accounts
+    body: { email: '{{ $trigger.account.email }}', first_name: '{{ $trigger.account.first_name }}' }
+```
+
 `if`, `filter`, `refuse`, `http_request` and `send_email` work as anywhere (`send_email` to
-members only: `{ member: '{{ $trigger.member.email }}' }` welcomes a new one); no other step. They act **as the system**, as the
+members only: `{ member: '{{ $trigger.member.email }}' }` welcomes a new one); no other step.
+A workflow on `user_created` enters no workspace (`$workspace` is null too): it takes `if`,
+`filter`, `refuse` and `http_request` only. Each workspace the account joined raises its own
+`member_added`, after it, for what is done there (a role, a welcome). They act **as the system**, as the
 console's commands do: no `act_as`, no permission checked; only system admins define them, and
 no workspace sees them or their runs (`$user` is null, `$workspace` the workspace concerned).
 They run **in the background**, once the response is sent (or the command done): one after another, each step

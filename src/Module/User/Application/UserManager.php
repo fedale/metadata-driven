@@ -19,6 +19,7 @@ use App\Module\User\Contract\Dto\PasswordLink;
 use App\Module\User\Contract\Dto\PasswordReset;
 use App\Module\User\Contract\Dto\Profile;
 use App\Module\User\Contract\Event\MemberAdded;
+use App\Module\User\Contract\Event\UserCreated;
 use App\Module\User\Contract\UserManagerInterface;
 use App\Module\User\Domain\Exception\InvalidUser;
 use App\Module\User\Domain\Model\PasswordLinkKind;
@@ -101,8 +102,11 @@ final class UserManager implements UserManagerInterface
         $user = new User(Uuid::v7(), $email, $hash);
         new UserProfile(Uuid::v7(), $user, $firstName, $lastName);
         $this->users->save($user);
-        if ($this->workspace->isSelected()) {
-            $this->join($this->workspace->id(), $user);
+        $workspaceIds = $this->workspace->isSelected() ? [$this->workspace->id()] : [];
+        // Before its memberships: the account comes first, then where it joins.
+        $this->events->dispatch(new UserCreated($user->getEmail(), $firstName, $lastName, $workspaceIds, UserCreated::PASSWORD_OWN));
+        foreach ($workspaceIds as $workspaceId) {
+            $this->join($workspaceId, $user);
         }
 
         return $user->getId()->toRfc4122();
@@ -127,7 +131,9 @@ final class UserManager implements UserManagerInterface
             $user->requirePasswordChange();
             new UserProfile(Uuid::v7(), $user, $account->firstName, $account->lastName);
             $this->users->save($user);
-            foreach (array_unique($account->workspaceIds) as $workspaceId) {
+            $workspaceIds = array_values(array_unique($account->workspaceIds));
+            $this->events->dispatch(new UserCreated($user->getEmail(), $account->firstName, $account->lastName, $workspaceIds, $account->sendsLink() ? UserCreated::PASSWORD_WELCOME_LINK : UserCreated::PASSWORD_TO_CHANGE));
+            foreach ($workspaceIds as $workspaceId) {
                 $this->join($workspaceId, $user);
             }
             $link = $account->sendsLink() ? $this->newPasswordLink($user, PasswordLinkKind::Welcome) : null;

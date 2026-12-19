@@ -215,6 +215,25 @@ language, status.md.
 - The rate: the invitations' limiter (`invitationMail->allow()`), 20 an hour, either way.
 - Tests: `MemberAccountCreationTest`.
 
+## Phase 4, as delivered (2026-12-19, branch `user_created_event`)
+
+- **Once per account** (decided with the user), in no workspace: `UserCreated` (User Contract
+  event: email, names, the workspaces joined, how the password comes: `own`, `welcome_link`,
+  `to_change`), raised by `UserManager::createUser()` (the invitations, the first administrator,
+  `user:create` without flags) and `createAccount()`, before the memberships and their
+  `MemberAdded`.
+- `TriggerEvent::UserCreated` (`user_created`), a platform event of no workspace
+  (`isOutsideWorkspaces()`): `PlatformWorkflows` keeps it with no workspace id and names the
+  workspaces in `$trigger.workspaces` when it runs; `WorkflowEngine::runPlatform()` takes a null
+  workspace (no `$user`, no `$workspace`).
+- Steps: `if`, `filter`, `refuse`, `http_request` only (`StepType::forAccount()`, checked by
+  `DefinitionParser`, `workflow.definition.account_step`): `send_email` reaches a workspace's
+  members, `install_package` and `assign_role` act in one; `member_added` does those.
+- No "created by" in `$trigger`: the User module does not know who is signed in; the system
+  admins' log has it.
+- Tests: `PlatformWorkflowsTest` (the run, the trigger's data, the steps refused),
+  `DefinitionParserTest`.
+
 ## Open questions
 
 - Whether a workspace admin may also **resend** the welcome link of an account they created
