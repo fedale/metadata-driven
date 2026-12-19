@@ -555,7 +555,11 @@ Things that are not obvious from a single file, and that are easy to break.
   [user-creation-plan.md](user-creation-plan.md), branch `user_creation`; the system admin from
   the console for any workspace, a workspace admin for theirs only; a welcome link or a password
   typed (or generated) by the admin, changed at the first sign-in; roles given at creation.
-  Phases 0 (a console link in the account menu) to 4; none started.
+  Phases 0 (a console link in the account menu) to 4. Phase 0 done on branch `console_link`
+  (from `user_creation`), waiting for review: **System console** in a system admin's account
+  menu, in a workspace only; `SecurityUser::isSystemAdmin()` (not compared, reloaded on every
+  request) and the `console_url()` Twig function (`WorkspaceLinks`, through
+  `WorkspaceUrls::ofConsole()`).
 - **The account tables' prefix** (asked 2026-12-19; branch `user_table_prefix`, waiting for
   review): `core.user_session`, `core.user_backup_code` and `core.password_reset` renamed
   `core.app_user_session`, `core.app_user_backup_code` and `core.app_user_password_reset` (migration `Version20261219100000`, keys and indexes too), in line

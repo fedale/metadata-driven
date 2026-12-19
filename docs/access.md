@@ -180,7 +180,8 @@ leaves their roles in the workspace, unused until they're a member again.
 ### System admins
 
 System admins sign in to the system console, `console.<base host>`, to manage the
-workspaces (see [Workspaces](workspaces.md#the-system-console)). `system:admin grant|revoke <email>`
+workspaces (see [Workspaces](workspaces.md#the-system-console)); in a workspace, **System
+console** in their account menu leads there. `system:admin grant|revoke <email>`
 makes them, from the command line only; there they hold `ROLE_SYSTEM_ADMIN`, and nothing in any
 workspace they're no member of. Signing in, everywhere, is throttled: five tries a minute per address
 and email. With [one session per account](#one-session-per-account), signing in to the console

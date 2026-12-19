@@ -13,6 +13,7 @@ nav:
     workspace_settings: Settings
     history: History
     api_keys: API
+    system_console: System console
     sign_out: Sign out
     theme: Switch between the light and the dark theme
 console:

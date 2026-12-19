@@ -15,7 +15,8 @@ use Twig\Attribute\AsTwigFunction;
 /**
  * The workspaces a user may sign in to, for the workspace switcher of the top bar: each a link to its
  * address, as WorkspaceUrls builds it (its own domain, or its subdomain). Users sign in to each
- * workspace on its own: a session is per host.
+ * workspace on its own: a session is per host. And the address of the system console, for the
+ * account menu of a system admin.
  */
 final class WorkspaceLinks
 {
@@ -56,5 +57,15 @@ final class WorkspaceLinks
         usort($links, static fn (array $a, array $b): int => strcasecmp($a['name'], $b['name']));
 
         return \count($links) < 2 ? [] : $links;
+    }
+
+    /**
+     * The console's home, on its own host (WorkspaceUrls::ofConsole()): signing in there is a
+     * session of its own.
+     */
+    #[AsTwigFunction('console_url')]
+    public function consoleUrl(): string
+    {
+        return $this->urls->ofConsole('/console');
     }
 }
