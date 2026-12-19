@@ -551,6 +551,11 @@ Things that are not obvious from a single file, and that are easy to break.
 
 ### In progress
 
+- **Creating accounts from the web** (asked 2026-12-19): planned in
+  [user-creation-plan.md](user-creation-plan.md), branch `user_creation`; the system admin from
+  the console for any workspace, a workspace admin for theirs only; a welcome link or a password
+  typed (or generated) by the admin, changed at the first sign-in; roles given at creation.
+  Phases 0 (a console link in the account menu) to 4; none started.
 - **The account tables' prefix** (asked 2026-12-19; branch `user_table_prefix`, waiting for
   review): `core.user_session`, `core.user_backup_code` and `core.password_reset` renamed
   `core.app_user_session`, `core.app_user_backup_code` and `core.app_user_password_reset` (migration `Version20261219100000`, keys and indexes too), in line
