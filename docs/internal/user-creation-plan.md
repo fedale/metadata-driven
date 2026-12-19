@@ -174,6 +174,26 @@ language, status.md.
 - `user:create --send-link | --must-change`; no `--role` (see "Command line").
 - Tests: `AccountCreationTest`.
 
+## Phase 2, as delivered (2026-12-19, branch `console_accounts`)
+
+- `ConsoleAccountController` (Admin UI): `/console/accounts` (list), `/console/accounts/new`
+  (`?workspace=<slug>` ticks one), `POST /console/accounts/welcome` (the link sent again, the
+  account's email in a CSRF-protected form). **Accounts** in the console's menu, **Create
+  account** on a workspace's page.
+- The list is a table with a search (`?q=`, email or name, LIKE's wildcards escaped) and pages of
+  50, not the gridview: a grid source must implement the bundle's interface, which the User
+  Contract may not extend (it sees only Shared), and Admin may not read core.app_user itself.
+  `UserManagerInterface::accounts()` (`Account`, `AccountList`) and `requestWelcomeLink()`.
+- The form: one group per workspace (its box, its roles read in its session); roles of a
+  workspace left unticked are ignored. A taken address: the error, logged as refused, and the
+  **Add it to the workspaces ticked** button (`addToWorkspace()`, roles added to those held,
+  `member.added` per workspace); nothing of the account changes.
+- Log: `account.created` (details: `password` `welcome_link` | `given`, the workspaces and their
+  roles; refused with the reason), `account.welcome_link_sent`, `account.welcome_email` (failed),
+  `member.added`.
+- The generator: `password_generator_controller.js` (Generate, Show, Copy).
+- Tests: `ConsoleAccountTest`.
+
 ## Open questions
 
 - Whether a workspace admin may also **resend** the welcome link of an account they created

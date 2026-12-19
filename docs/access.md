@@ -307,8 +307,10 @@ other on a narrow screen). A form saved comes back to its own page.
 
 ### Accounts made for someone else
 
-An account can be made for someone else, ready to use: from the command line today
-(`user:create --send-link` or `--must-change`, [above](#usercreate)). Its password is never its
+An account can be made for someone else, ready to use: by a system admin on the console
+(**Accounts**, see [Workspaces](workspaces.md#the-system-console)), for any workspaces and with
+its roles there, or from the command line (`user:create --send-link` or `--must-change`,
+[above](#usercreate)). Its password is never its
 own at first, so the person chooses one before anything else:
 
 - **A welcome link** (no password given): the address gets an email, "Your account is ready",

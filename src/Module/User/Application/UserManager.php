@@ -9,6 +9,8 @@ use App\Module\Preference\Contract\PreferencesInterface;
 use App\Module\User\Application\Photo\AccountPhotos;
 use App\Module\User\Application\Session\RememberMeTokens;
 use App\Module\User\Application\Session\UserSessions;
+use App\Module\User\Contract\Dto\Account;
+use App\Module\User\Contract\Dto\AccountList;
 use App\Module\User\Contract\Dto\CreatedAccount;
 use App\Module\User\Contract\Dto\Invitation;
 use App\Module\User\Contract\Dto\Member;
@@ -132,6 +134,36 @@ final class UserManager implements UserManagerInterface
 
             return new CreatedAccount($user->getId()->toRfc4122(), $user->getEmail(), $link);
         });
+    }
+
+    public function accounts(string $search = '', int $offset = 0, int $limit = 50): AccountList
+    {
+        $accounts = [];
+        foreach ($this->users->search($search, max(0, $offset), max(1, $limit)) as $user) {
+            $accounts[] = new Account(
+                $user->getId()->toRfc4122(),
+                $user->getEmail(),
+                $user->getDisplayName(),
+                $user->isActive(),
+                $user->isSystemAdmin(),
+                $user->isPasswordChangeRequired(),
+                $user->getCreatedAt(),
+                $user->getLastLoginAt(),
+                $this->memberships->workspacesOf($user->getId()),
+            );
+        }
+
+        return new AccountList($accounts, $this->users->countMatching($search));
+    }
+
+    public function requestWelcomeLink(string $email): ?PasswordReset
+    {
+        $user = $this->users->findByEmail(User::normalizeEmail($email));
+        if (null === $user || !$user->isActive() || !$user->isPasswordChangeRequired()) {
+            return null;
+        }
+
+        return $this->newPasswordLink($user, PasswordLinkKind::Welcome);
     }
 
     public function changeLocale(string $email, ?string $locale): void

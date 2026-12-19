@@ -1,0 +1,89 @@
+{% extends 'base.html.twig' %}
+
+{#
+  The installation's accounts on the console (/console/accounts): searched by email or name, paged;
+  the link of an account just created, or sent again, shown once.
+#}
+
+{% block title %}{{ 'console.accounts.title'|trans }} · {{ 'console.title'|trans }}{% endblock %}
+
+{% block body %}
+    <div class="md-page__header">
+        <h1>{{ 'console.accounts.title'|trans }}</h1>
+        <a class="gv-btn gv-btn-primary" href="{{ path('console_account_new') }}">{{ 'console.accounts.new'|trans }}</a>
+    </div>
+
+    {% for link in app.flashes('welcome_link') %}
+        <div class="md-flash md-flash--success" role="status" data-controller="clipboard" data-clipboard-text-value="{{ link }}">
+            <p>{{ 'console.accounts.link_once'|trans }}</p>
+            <input type="text" class="gv-form-control" value="{{ link }}" readonly aria-label="{{ 'console.accounts.link_once'|trans }}">
+            <button type="button" class="gv-btn gv-btn-sm" data-action="clipboard#copy" data-clipboard-target="button"
+                    data-copied-label="{{ 'console.accounts.copied'|trans }}">{{ 'console.accounts.copy'|trans }}</button>
+        </div>
+    {% endfor %}
+
+    <form method="get" action="{{ path('console_accounts') }}" class="md-search" role="search">
+        <input type="search" name="q" value="{{ search }}" class="gv-form-control"
+               placeholder="{{ 'console.accounts.search'|trans }}" aria-label="{{ 'console.accounts.search'|trans }}">
+        <button type="submit" class="gv-btn">{{ 'console.accounts.search_submit'|trans }}</button>
+    </form>
+
+    {% if rows is empty %}
+        <p class="gv-muted">{{ 'console.accounts.none'|trans }}</p>
+    {% else %}
+        <table class="md-table md-accounts">
+            <thead>
+                <tr>
+                    <th scope="col">{{ 'admin.name'|trans }}</th>
+                    <th scope="col">{{ 'admin.members.email'|trans }}</th>
+                    <th scope="col">{{ 'console.workspaces'|trans }}</th>
+                    <th scope="col">{{ 'console.account'|trans }}</th>
+                    <th scope="col">{{ 'console.accounts.last_login'|trans }}</th>
+                    <th scope="col"><span class="md-visually-hidden">{{ 'admin.actions'|trans }}</span></th>
+                </tr>
+            </thead>
+            <tbody>
+                {% for row in rows %}
+                    {% set account = row.account %}
+                    <tr>
+                        <td>{{ account.displayName }}{% if account.systemAdmin %} <span class="md-badge">{{ 'console.accounts.system_admin'|trans }}</span>{% endif %}</td>
+                        <td>{{ account.email }}</td>
+                        <td>
+                            {% for workspace in row.workspaces %}
+                                <a href="{{ path('console_workspace_show', {slug: workspace.slug}) }}">{{ workspace.slug }}</a>{% if not loop.last %}, {% endif %}
+                            {% else %}
+                                <span class="gv-muted">—</span>
+                            {% endfor %}
+                        </td>
+                        <td>
+                            {% if not account.active %}
+                                {{ 'console.accounts.inactive'|trans }}
+                            {% elseif account.passwordChangeRequired %}
+                                {{ 'console.accounts.password_pending'|trans }}
+                            {% else %}
+                                {{ 'console.accounts.active'|trans }}
+                            {% endif %}
+                        </td>
+                        <td>{{ account.lastLoginAt ? account.lastLoginAt|md_datetime : '—' }}</td>
+                        <td>
+                            {% if row.welcome_form %}
+                                {{ form_start(row.welcome_form) }}
+                                    {{ form_rest(row.welcome_form) }}
+                                    <button type="submit" class="gv-btn gv-btn-sm">{{ 'console.accounts.resend'|trans }}</button>
+                                {{ form_end(row.welcome_form) }}
+                            {% endif %}
+                        </td>
+                    </tr>
+                {% endfor %}
+            </tbody>
+        </table>
+
+        {% if pages > 1 %}
+            <nav class="md-pager" aria-label="{{ 'notifications.pages'|trans }}">
+                {% if page > 1 %}<a class="gv-btn gv-btn-sm" href="{{ path('console_accounts', {q: search, page: page - 1}) }}">{{ 'console.accounts.previous'|trans }}</a>{% endif %}
+                <span>{{ 'notifications.page'|trans({'%page%': page, '%pages%': pages}) }}</span>
+                {% if page < pages %}<a class="gv-btn gv-btn-sm" href="{{ path('console_accounts', {q: search, page: page + 1}) }}">{{ 'console.accounts.next'|trans }}</a>{% endif %}
+            </nav>
+        {% endif %}
+    {% endif %}
+{% endblock %}

@@ -1598,3 +1598,13 @@ fieldset.md-role-includes-field { min-inline-size: 0; max-inline-size: 56rem; }
 .md-form-object__fields { display: flex; flex-wrap: wrap; gap: .35rem; padding: 0 .75rem .6rem; }
 .md-form-object__relation { margin: 0; padding: 0 .75rem .6rem; font-size: .8rem; color: var(--gv-color-text-muted); }
 .md-editor [hidden] { display: none !important; }
+
+/* The console's accounts (console/accounts.html.twig, console/account_new.html.twig): the search
+   above the list; the new account's password with its generator, and one group per workspace,
+   its box then its roles side by side. */
+.md-search { display: flex; gap: .5rem; max-width: 32rem; margin-block: 1rem; }
+.md-account-new fieldset { border: 1px solid var(--gv-color-border); border-radius: var(--gv-radius, .375rem); padding: .75rem 1rem; margin-block: 1rem; }
+.md-account-new__generator { display: flex; flex-wrap: wrap; gap: .5rem; margin-block-start: -.25rem; }
+.md-account-new__workspace { padding-block: .5rem; border-block-start: 1px solid var(--gv-color-border); }
+.md-account-new__workspace:first-of-type { border-block-start: 0; }
+.md-account-new__workspace > div:last-child > div { display: flex; flex-wrap: wrap; gap: .25rem 1rem; }
