@@ -144,6 +144,12 @@
         {{ form_end(invite_form) }}
     </section>
 
+    <section class="md-admin__section">
+        <h2>{{ 'console.accounts.new'|trans }}</h2>
+        <p class="gv-muted">{{ 'console.accounts.new_intro'|trans }}</p>
+        <a class="gv-btn" href="{{ path('console_account_new', {workspace: workspace.slug}) }}">{{ 'console.accounts.new'|trans }}</a>
+    </section>
+
     {% if not is_default %}
         <section class="md-admin__section">
             <h2>{{ 'console.delete'|trans }}</h2>

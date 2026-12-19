@@ -48,6 +48,15 @@ symfony console system:admin revoke olga@example.com  # their console session en
   accept it on the workspace's host, with their account or a new one, and hold its super admin
   role), rename (its name; the slug stays, it is the workspace's address), suspend or resume,
   delete (typing the slug back; never the default workspace).
+- **Accounts**: every account of the installation (its workspaces, whether it is active or still
+  has to choose its password, its last sign-in), searched by email or name. **Create account**
+  makes one ready to use, a member of the workspaces you tick with its roles in each (none is
+  allowed): a welcome link by email lets the person choose the password, or you give one,
+  typed or generated, that they change at their first sign-in (see
+  [Accounts made for someone else](access.md#accounts-made-for-someone-else)). An address that
+  has an account already is said so: add it to the workspaces ticked instead. **Send the link
+  again** for an account that hasn't chosen its password. A workspace's page has **Create
+  account** too, with the workspace ticked.
 - **A workspace's members**: give or take the super admin role, remove, invite another admin.
 - **Its pending invitations**, whoever sent them: revoke one, and its link stops working. Revoking
   one takes back the super admin role an invitation gave to the email ahead of the acceptance,
@@ -71,7 +80,7 @@ filter it by date, by who, by action, by workspace or by outcome, or search it; 
 links to its own lines (**Its log**). Each line is kept a year (`system-log:gc`), and written as
 JSON to `var/log/system_admin.log` too, for your log tool (see
 [Running in production](#running-in-production)). It covers every change made on the console
-(workspaces, members, invitations, accounts, package indexes, workflows, settings with their old
+(workspaces, members, invitations, accounts created or added, welcome links sent again, package indexes, workflows, settings with their old
 and new values), what was refused and why, the sign-ins to the console, accepted and refused, and
 the commands that change the system (see
 [Console commands](console.md#the-commands-that-change-the-system-are-logged)). A setting whose

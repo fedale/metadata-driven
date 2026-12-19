@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 namespace App\Module\User\Contract;
 
+use App\Module\User\Contract\Dto\AccountList;
 use App\Module\User\Contract\Dto\CreatedAccount;
 use App\Module\User\Contract\Dto\Invitation;
 use App\Module\User\Contract\Dto\Member;
@@ -36,6 +37,19 @@ interface UserManagerInterface
      * @throws UserException invalid or taken email, password too short
      */
     public function createAccount(NewAccount $account): CreatedAccount;
+
+    /**
+     * The installation's accounts whose email or name holds the search (any case; all of them when
+     * empty), by email: a page, and how many match. For the console: users are global.
+     */
+    public function accounts(string $search = '', int $offset = 0, int $limit = 50): AccountList;
+
+    /**
+     * A new welcome link for an account that has not chosen its password yet (created by an
+     * admin, active), in place of the one it had pending. Null otherwise: an account that chose
+     * its own uses "Forgot your password?".
+     */
+    public function requestWelcomeLink(string $email): ?PasswordReset;
 
     /**
      * Sets the language the user reads the application in: one of the enabled locales, or

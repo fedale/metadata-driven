@@ -567,7 +567,9 @@ Things that are not obvious from a single file, and that are easy to break.
   menu, in a workspace only; `SecurityUser::isSystemAdmin()` (not compared, reloaded on every
   request) and the `console_url()` Twig function (`WorkspaceLinks`, through
   `WorkspaceUrls::ofConsole()`). Phase 1 done on branch `account_creation` (from `console_link`),
-  waiting for review: see the plan, "Phase 1, as delivered".
+  waiting for review: see the plan, "Phase 1, as delivered". Phase 2 (the console's accounts) done
+  on branch `console_accounts` (from `account_creation`), waiting for review: "Phase 2, as
+  delivered".
 - **The account tables' prefix** (asked 2026-12-19; branch `user_table_prefix`, waiting for
   review): `core.user_session`, `core.user_backup_code` and `core.password_reset` renamed
   `core.app_user_session`, `core.app_user_backup_code` and `core.app_user_password_reset` (migration `Version20261219100000`, keys and indexes too), in line

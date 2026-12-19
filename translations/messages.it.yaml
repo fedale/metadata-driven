@@ -21,6 +21,45 @@ console:
     indexes: Indici dei pacchetti
     workflows: Workflow
     settings: Impostazioni
+    accounts:
+        nav: Account
+        title: Account
+        new: Crea account
+        new_intro: "Un account pronto all'uso, membro di questo spazio di lavoro e degli altri che spunti, con i suoi ruoli: la password la sceglie con un link di benvenuto, oppure gliene dai una che cambierà al primo accesso."
+        search: Cerca per email o nome
+        search_submit: Cerca
+        none: Nessun account.
+        last_login: Ultimo accesso
+        system_admin: admin di sistema
+        active: Attivo
+        inactive: Disattivato
+        password_pending: Password non ancora scelta
+        resend: Rimanda il link
+        first_name: Nome
+        last_name: Cognome
+        mode: Password
+        mode_link: 'Un link di benvenuto via email: la sceglie la persona (una settimana, una volta)'
+        mode_password: 'Una che do io: la cambierà al primo accesso'
+        password: Password da dare
+        password_help: 'Almeno 12 caratteri. Comunicala tu: non viene inviata per email.'
+        password_required: 'Scrivi o genera la password da dare, oppure scegli il link di benvenuto.'
+        generate: Genera
+        show: Mostra
+        copy: Copia
+        copied: Copiata
+        workspaces_help: "Spunta gli spazi di lavoro di cui fa parte, e i suoi ruoli in ciascuno: anche nessuno, un account da aggiungere dopo."
+        roles: Ruoli
+        create: "Crea l'account"
+        add_existing: Aggiungilo agli spazi di lavoro spuntati
+        taken: "Questo indirizzo ha già un account: aggiungilo agli spazi di lavoro spuntati, oppure scegli un altro indirizzo."
+        added: '%email% ora fa parte degli spazi di lavoro spuntati.'
+        created: "L'account %email% è creato."
+        link_once: "Il link di benvenuto, mostrato solo ora (nel caso l'email non arrivi):"
+        link_sent: 'Il link di benvenuto sta arrivando a %email%.'
+        link_not_sent: "L'email a %email% non è partita: dagli tu il link qui sopra."
+        no_link: 'Questo account ha già scelto la sua password: può chiederne una nuova dalla pagina di accesso.'
+        previous: Precedenti
+        next: Successivi
     log:
         nav: Log
         title: Log degli admin di sistema

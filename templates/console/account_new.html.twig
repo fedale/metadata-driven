@@ -1,0 +1,57 @@
+{% extends 'base.html.twig' %}
+
+{#
+  A new account on the console (/console/accounts/new): its email and name, its password (a
+  welcome link, or one given, typed or generated, to change at the first sign-in), and the
+  workspaces it joins with its roles in each. An address that has an account already is said so,
+  with a button to add it to the workspaces ticked instead.
+#}
+
+{% block title %}{{ 'console.accounts.new'|trans }} · {{ 'console.title'|trans }}{% endblock %}
+
+{% block body %}
+    <p><a href="{{ path('console_accounts') }}">&larr; {{ 'console.accounts.title'|trans }}</a></p>
+    <h1>{{ 'console.accounts.new'|trans }}</h1>
+
+    {{ form_start(form, {attr: {class: 'md-form md-account-new', novalidate: 'novalidate'}}) }}
+        {{ form_errors(form) }}
+        {{ form_row(form.email) }}
+        {{ form_row(form.first_name) }}
+        {{ form_row(form.last_name) }}
+
+        <fieldset class="md-account-new__password">
+            {{ form_row(form.mode) }}
+            <div data-controller="password-generator">
+                {{ form_row(form.password) }}
+                <div class="md-account-new__generator">
+                    <button type="button" class="gv-btn gv-btn-sm" data-action="password-generator#generate">{{ 'console.accounts.generate'|trans }}</button>
+                    <button type="button" class="gv-btn gv-btn-sm" data-action="password-generator#toggle">{{ 'console.accounts.show'|trans }}</button>
+                    <button type="button" class="gv-btn gv-btn-sm" data-action="password-generator#copy" data-password-generator-target="copy"
+                            data-copied-label="{{ 'console.accounts.copied'|trans }}">{{ 'console.accounts.copy'|trans }}</button>
+                </div>
+            </div>
+        </fieldset>
+
+        <fieldset class="md-account-new__workspaces">
+            <legend>{{ 'console.workspaces'|trans }}</legend>
+            <p class="gv-muted">{{ 'console.accounts.workspaces_help'|trans }}</p>
+            {% for workspace in workspaces %}
+                {% set group = form['ws_' ~ workspace.slug|replace({'-': '_'})] %}
+                <div class="md-account-new__workspace">
+                    {{ form_row(group.member) }}
+                    {{ form_row(group.roles) }}
+                </div>
+            {% endfor %}
+        </fieldset>
+
+        <div class="md-login__actions">
+            {{ form_widget(form.create, {attr: {class: 'gv-btn gv-btn-primary'}}) }}
+            {% if taken %}
+                {{ form_widget(form.add_existing, {attr: {class: 'gv-btn'}}) }}
+            {% else %}
+                {% do form.add_existing.setRendered() %}
+            {% endif %}
+        </div>
+        {{ form_rest(form) }}
+    {{ form_end(form) }}
+{% endblock %}
