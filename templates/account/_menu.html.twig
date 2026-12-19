@@ -2,7 +2,8 @@
   The account menu of the top bar: the avatar opens it (user-menu Stimulus controller), Esc or a
   click outside closes it. In it: the name and the address, links to My account, the language,
   the theme (light, dark, or the device's: saved in the profile in the background by the
-  theme-toggle controller; the one in use pressed, inherited or chosen), signing out. A disclosure, not an ARIA menu: it holds forms.
+  theme-toggle controller; the one in use pressed, inherited or chosen), the system console for
+  a system admin (in a workspace: it is on a host of its own), signing out. A disclosure, not an ARIA menu: it holds forms.
 #}
 {%- set user = app.user -%}
 {%- set name = user.displayName -%}
@@ -34,6 +35,12 @@
             <svg viewBox="0 0 24 24" width="15" height="15" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><circle cx="12" cy="12" r="3"/><path d="M12 2v3M12 19v3M4.2 4.2l2.1 2.1M17.7 17.7l2.1 2.1M2 12h3M19 12h3M4.2 19.8l2.1-2.1M17.7 6.3l2.1-2.1"/></svg>
             {{ 'nav.settings'|trans }}
         </a>
+        {% if user.systemAdmin and not app.request.attributes.get('_system_console') %}
+            <a href="{{ console_url() }}" class="md-user-menu__item" data-turbo="false">
+                <svg viewBox="0 0 24 24" width="15" height="15" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="3" y="4" width="18" height="16" rx="2"/><path d="M7 9l3 3-3 3M13 15h4"/></svg>
+                {{ 'nav.system_console'|trans }}
+            </a>
+        {% endif %}
 
         <div class="md-user-menu__separator"></div>
 

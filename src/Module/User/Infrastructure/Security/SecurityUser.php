@@ -71,6 +71,14 @@ final class SecurityUser implements UserInterface, PasswordAuthenticatedUserInte
     private array $formats = [];
 
     /**
+     * Whether the account is a system admin of the installation, for the link to the console in
+     * the account menu: in a workspace their roles are the workspace's, ROLE_SYSTEM_ADMIN being the
+     * console's only. Reloaded with the user on every request, so a revoked flag hides the link at
+     * the next one. Not promoted, like the others. Not compared.
+     */
+    private bool $systemAdmin = false;
+
+    /**
      * @param list<string>               $assignedRoles
      * @param array<string, string|null> $formats
      */
@@ -89,6 +97,7 @@ final class SecurityUser implements UserInterface, PasswordAuthenticatedUserInte
         ?string $totpSecret = null,
         int $trustedDeviceVersion = 0,
         array $formats = [],
+        bool $systemAdmin = false,
     ) {
         $this->workspaceId = $workspaceId;
         $this->photo = $photo;
@@ -96,6 +105,7 @@ final class SecurityUser implements UserInterface, PasswordAuthenticatedUserInte
         $this->totpSecret = $totpSecret;
         $this->trustedDeviceVersion = $trustedDeviceVersion;
         $this->formats = $formats;
+        $this->systemAdmin = $systemAdmin;
     }
 
     /**
@@ -103,7 +113,7 @@ final class SecurityUser implements UserInterface, PasswordAuthenticatedUserInte
      */
     public static function fromUser(User $user, array $assignedRoles, ?string $workspaceId = null, #[\SensitiveParameter] ?string $totpSecret = null): self
     {
-        return new self($user->getId()->toRfc4122(), $user->getEmail(), $user->getPasswordHash(), $user->getDisplayName(), $assignedRoles, $user->getLocale(), $workspaceId, $user->getTheme(), $user->getPhoto(), $user->isTotpEnabled(), $totpSecret, $user->getTrustedDeviceVersion(), $user->getFormats());
+        return new self($user->getId()->toRfc4122(), $user->getEmail(), $user->getPasswordHash(), $user->getDisplayName(), $assignedRoles, $user->getLocale(), $workspaceId, $user->getTheme(), $user->getPhoto(), $user->isTotpEnabled(), $totpSecret, $user->getTrustedDeviceVersion(), $user->getFormats(), $user->isSystemAdmin());
     }
 
     public function isTotpAuthenticationEnabled(): bool
@@ -250,6 +260,11 @@ final class SecurityUser implements UserInterface, PasswordAuthenticatedUserInte
     public function getFormats(): array
     {
         return $this->formats;
+    }
+
+    public function isSystemAdmin(): bool
+    {
+        return $this->systemAdmin;
     }
 
     /**

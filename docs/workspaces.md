@@ -33,7 +33,9 @@ A workspace can also answer on a domain of its own, `crm.acme.com`: see
 ## The system console
 
 System admins manage the workspaces from the **system console**, at
-`https://console.<base host>` (`console.localhost` in development), with their ordinary account:
+`https://console.<base host>` (`console.localhost` in development), with their ordinary account.
+In a workspace, their account menu (the avatar in the top bar) links to it: **System console**.
+The console is a host of its own, so they sign in there again, a session of its own:
 
 ```bash
 symfony console system:admin grant olga@example.com    # olga may enter the console

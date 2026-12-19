@@ -144,6 +144,34 @@ final class AccountControllerTest extends WebTestCase
         self::assertSelectorNotExists('.md-topbar > .md-theme, .md-topbar > .md-theme-form');
     }
 
+    /**
+     * The console is on a host of its own, which no page of a workspace links to but this entry,
+     * a system admin's only.
+     */
+    public function testASystemAdminFindsTheConsoleInTheAccountMenu(): void
+    {
+        $link = '.md-user-menu a.md-user-menu__item[href="http://console.localhost/console"]';
+        self::signIn($this->client, 'anna@example.com');
+        $this->client->request('GET', '/');
+        self::assertSelectorNotExists($link);
+
+        // The flag is read on every request: no new sign-in needed, either way.
+        $this->users()->setSystemAdmin('anna@example.com', true);
+        $this->client->request('GET', '/');
+        self::assertSelectorExists($link);
+        self::assertSelectorTextContains($link, 'System console');
+
+        // On the console itself, no link to it.
+        $this->client->getCookieJar()->clear();
+        $this->client->setServerParameter('HTTP_HOST', 'console.localhost');
+        $this->client->request('GET', '/login');
+        $this->client->submitForm('Sign in', ['email' => 'anna@example.com', 'password' => self::PASSWORD]);
+        $this->client->request('GET', '/console');
+        self::assertResponseIsSuccessful();
+        self::assertSelectorExists('.md-user-menu');
+        self::assertSelectorNotExists('.md-user-menu a.md-user-menu__item[href$="/console"]');
+    }
+
     public function testTheThemeChosenInTheAccountMenuIsSavedInTheProfile(): void
     {
         self::signIn($this->client, 'anna@example.com');

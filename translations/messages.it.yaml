@@ -12,6 +12,7 @@ nav:
     workspace_settings: Impostazioni
     history: Cronologia
     api_keys: API
+    system_console: Console di sistema
     sign_out: Esci
     theme: Passa dal tema chiaro a quello scuro e viceversa
 console:
