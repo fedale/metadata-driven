@@ -329,6 +329,9 @@ own at first, so the person chooses one before anything else:
 `core.app_user.password_change_required` marks such an account, in both cases, until it chooses
 its password (from the welcome link, a reset or that page).
 
+Every account created, these and those of the invitations, runs the system admins' workflows on
+`user_created` (see [Workflows](workflows.md#the-system-admins-workflows)).
+
 #### From the members page
 
 **Create account** (`/admin/members/create`, the same permission as the members page): email,

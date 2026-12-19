@@ -48,6 +48,16 @@ enum StepType: string
     }
 
     /**
+     * Whether a system workflow on an event of no workspace (an account created) may take the
+     * step: those needing no workspace. send_email reaches a workspace's members, the platform's
+     * steps act in a workspace.
+     */
+    public function forAccount(): bool
+    {
+        return \in_array($this, [self::If, self::Filter, self::Refuse, self::HttpRequest], true);
+    }
+
+    /**
      * Whether the step writes records: it needs a permission, and may act as a role.
      */
     public function writes(): bool

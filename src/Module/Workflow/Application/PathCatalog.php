@@ -40,7 +40,9 @@ final class PathCatalog
         $object = $definition->trigger->object;
         if ($definition->trigger->isPlatform()) {
             // No workspace's objects: the console's session has none.
-            $trigger = ['$trigger.workspace.id', '$trigger.workspace.slug', '$trigger.workspace.name', ...(TriggerEvent::MemberAdded === $definition->trigger->on ? ['$trigger.member.email'] : [])];
+            $trigger = TriggerEvent::UserCreated === $definition->trigger->on
+                ? ['$trigger.account.email', '$trigger.account.first_name', '$trigger.account.last_name', '$trigger.account.password', '$trigger.workspaces']
+                : ['$trigger.workspace.id', '$trigger.workspace.slug', '$trigger.workspace.name', ...(TriggerEvent::MemberAdded === $definition->trigger->on ? ['$trigger.member.email'] : [])];
             $steps = [];
             foreach ($definition->allSteps() as $step) {
                 $steps[$step->key] = match ($step->type) {

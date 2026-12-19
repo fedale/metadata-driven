@@ -572,7 +572,10 @@ Things that are not obvious from a single file, and that are easy to break.
   delivered". Phase 3 (a workspace admin's **Create account**, `/admin/members/create`) done on
   branch `member_creation` (from `console_accounts`), waiting for review: "Phase 3, as
   delivered"; an existing address gets an invitation, said so, carrying the roles
-  (`core.workspace_invitation.roles`) to its acceptance.
+  (`core.workspace_invitation.roles`) to its acceptance. Phase 4 (the `user_created` event of the
+  system admins' workflows, once per account, in no workspace) done on branch
+  `user_created_event` (from `member_creation`), waiting for review: "Phase 4, as delivered".
+  All phases done.
 - **The account tables' prefix** (asked 2026-12-19; branch `user_table_prefix`, waiting for
   review): `core.user_session`, `core.user_backup_code` and `core.password_reset` renamed
   `core.app_user_session`, `core.app_user_backup_code` and `core.app_user_password_reset` (migration `Version20261219100000`, keys and indexes too), in line

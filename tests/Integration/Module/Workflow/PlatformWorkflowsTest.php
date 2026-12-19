@@ -8,6 +8,7 @@ use App\Module\Access\Contract\AccessSetupInterface;
 use App\Module\Access\Contract\WorkspaceRolesInterface;
 use App\Module\Metadata\Contract\MetadataRegistryInterface;
 use App\Module\Package\Application\Source\PackageSources;
+use App\Module\User\Contract\Dto\NewAccount;
 use App\Module\User\Contract\UserManagerInterface;
 use App\Module\User\Infrastructure\Security\UserProvider;
 use App\Module\Workflow\Application\Engine\RunLog;
@@ -198,6 +199,70 @@ final class PlatformWorkflowsTest extends KernelTestCase
         self::assertStringContainsString('The disk is full.', $error);
     }
 
+    /**
+     * Once per account, in no workspace: $trigger names the account and the workspaces it joined;
+     * no $user, no $workspace.
+     */
+    public function testAnAccountCreatedRunsOnceInNoWorkspace(): void
+    {
+        $this->activate('Welcome links', <<<'YAML'
+            trigger: { on: user_created }
+            steps:
+              - { key: linked, type: filter, when: { field: $trigger.account.password, op: eq, value: welcome_link } }
+            YAML);
+        $users = self::getContainer()->get(UserManagerInterface::class);
+
+        $users->createAccount(new NewAccount('Dora@Example.com', 'Dora', 'Maar', null, [$this->beta->id]));
+        $runs = self::getContainer()->get(PlatformWorkflows::class)->runPending();
+
+        self::assertCount(1, $runs, 'One run for the account; its membership of beta runs no member_added workflow here.');
+        self::assertSame(RunLog::COMPLETED, $runs[0]->status, (string) $runs[0]->error);
+        self::assertSame(['passed' => true], $runs[0]->steps[0]['output']);
+        self::assertSame([
+            'account' => ['email' => 'dora@example.com', 'first_name' => 'Dora', 'last_name' => 'Maar', 'password' => 'welcome_link'],
+            'workspaces' => [['id' => $this->beta->id, 'slug' => 'beta', 'name' => 'Beta']],
+        ], $runs[0]->chain['$trigger']);
+        self::assertNull($runs[0]->chain['$user']);
+        self::assertNull($runs[0]->chain['$workspace']);
+
+        // A password given, in no workspace: the filter stops it.
+        $users->createAccount(new NewAccount('eve@example.com', null, null, 'a password to change 1'));
+        $runs = self::getContainer()->get(PlatformWorkflows::class)->runPending();
+        self::assertSame(['passed' => false], $runs[0]->steps[0]['output']);
+        $trigger = $runs[0]->chain['$trigger'];
+        self::assertIsArray($trigger);
+        self::assertSame([], $trigger['workspaces']);
+        self::assertIsArray($trigger['account']);
+        self::assertSame('to_change', $trigger['account']['password']);
+
+        // An account whose password is its own (an invitation accepted, the first administrator).
+        $users->createUser('fay@example.com', 'correct horse battery staple');
+        $runs = self::getContainer()->get(PlatformWorkflows::class)->runPending();
+        $trigger = $runs[0]->chain['$trigger'];
+        self::assertIsArray($trigger);
+        self::assertIsArray($trigger['account']);
+        self::assertSame('own', $trigger['account']['password']);
+    }
+
+    public function testAnAccountCreatedTakesNoStepOfAWorkspace(): void
+    {
+        $manager = self::getContainer()->get(WorkflowManager::class);
+        $this->sessions()->asSystem(static function () use ($manager): void {
+            try {
+                $manager->activate($manager->create('Clerks everywhere', null, <<<'YAML'
+                    trigger: { on: user_created }
+                    steps:
+                      - { key: clerk, type: assign_role, email: '{{ $trigger.account.email }}', role: ROLE_CLERK }
+                      - { key: hi, type: send_email, to: [{ member: '{{ $trigger.account.email }}' }], subject: Hi }
+                    YAML));
+                self::fail('Refused.');
+            } catch (InvalidWorkflowDefinition $e) {
+                $refused = 'A workflow on an account created runs in no workspace: it takes if, filter, refuse and http_request only.';
+                self::assertSame([[$refused], [$refused]], [array_map(strval(...), $e->errors['steps.0.type']), array_map(strval(...), $e->errors['steps.1.type'])]);
+            }
+        });
+    }
+
     public function testEachSideDefinesItsOwn(): void
     {
         // A workspace defines no workflow on the platform's events...
@@ -217,7 +282,7 @@ final class PlatformWorkflowsTest extends KernelTestCase
                 $manager->activate($workflow);
                 self::fail('Refused.');
             } catch (InvalidWorkflowDefinition $e) {
-                self::assertSame(['The system console\'s workflows run on the platform\'s events: workspace_created, member_added.'], array_map(strval(...), $e->errors['trigger.on']));
+                self::assertSame(['The system console\'s workflows run on the platform\'s events: workspace_created, member_added, user_created.'], array_map(strval(...), $e->errors['trigger.on']));
             }
         });
     }

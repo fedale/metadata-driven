@@ -686,6 +686,7 @@ workflow:
         required: 'Obbligatorio.'
         unknown_input: 'Il form non ha questo input.'
     definition:
+        account_step: 'Un workflow su un account creato non gira in nessun workspace: prende solo if, filter, refuse e http_request.'
         act_as_schedule: 'Dietro a una pianificazione non c''è nessuno: un passo che legge o scrive record agisce come un ruolo che puoi assegnare.'
         act_as_webhook: 'Dietro a un webhook non c''è nessuno: un passo che legge o scrive record agisce come un ruolo che puoi assegnare.'
         at: '%path%: %message%'

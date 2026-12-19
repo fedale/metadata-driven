@@ -53,6 +53,9 @@ final class DefinitionParser
     /** The definition read is on a platform event: the system admin's steps only. */
     private bool $platform = false;
 
+    /** The definition read is on a platform event of no workspace: the steps needing none only. */
+    private bool $outsideWorkspaces = false;
+
     /** The definition read is called by other workflows: run inside their runs, it may return. */
     private bool $called = false;
 
@@ -81,7 +84,9 @@ final class DefinitionParser
         // A run no write waits for: as a manual one's, its steps after the fact.
         $this->manual = \is_array($data['trigger'] ?? null) && \in_array($data['trigger']['on'] ?? null, ['manual', 'schedule', 'webhook', 'called'], true);
         $this->called = \is_array($data['trigger'] ?? null) && 'called' === ($data['trigger']['on'] ?? null);
-        $this->platform = \is_array($data['trigger'] ?? null) && \is_string($data['trigger']['on'] ?? null) && true === TriggerEvent::tryFrom($data['trigger']['on'])?->isPlatform();
+        $on = \is_array($data['trigger'] ?? null) && \is_string($data['trigger']['on'] ?? null) ? TriggerEvent::tryFrom($data['trigger']['on']) : null;
+        $this->platform = true === $on?->isPlatform();
+        $this->outsideWorkspaces = true === $on?->isOutsideWorkspaces();
 
         $this->unknownKeys($data, ['trigger', 'steps'], '');
         $trigger = $this->trigger($data['trigger'] ?? null);
@@ -318,7 +323,9 @@ final class DefinitionParser
                 $this->error($path.'.'.$option, new Message('workflow.definition.required', 'Required.'));
             }
         }
-        if ($this->platform && !$type->forPlatform()) {
+        if ($this->outsideWorkspaces && !$type->forAccount()) {
+            $this->error($path.'.type', new Message('workflow.definition.account_step', 'A workflow on an account created runs in no workspace: it takes if, filter, refuse and http_request only.'));
+        } elseif ($this->platform && !$type->forPlatform()) {
             $this->error($path.'.type', new Message('workflow.definition.platform_step', 'A workflow on the platform\'s events takes if, filter, refuse, http_request, send_email, install_package and assign_role only.'));
         } elseif (!$this->platform && $type->isPlatform()) {
             $this->error($path.'.type', new Message('workflow.definition.system_step', '%type% is a step of the system admin\'s workflows, on the platform\'s events.', ['type' => $type->value]));

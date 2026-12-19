@@ -497,13 +497,16 @@ final class WorkflowEngine implements ResetInterface
      * on its own. A failed step fails the run; what the steps before it did stays. The run is the
      * system's (no workspace).
      *
-     * @param array<string, mixed> $trigger what $trigger holds: workspace, member
+     * @param Workspace|null       $workspace the workspace concerned; null for an event of none
+     *                                        (an account created): $workspace is null then, and
+     *                                        the steps acting in one fail
+     * @param array<string, mixed> $trigger   what $trigger holds: workspace, member; account, workspaces
      */
-    public function runPlatform(ActiveWorkflow $workflow, Workspace $workspace, array $trigger): RunLog
+    public function runPlatform(ActiveWorkflow $workflow, ?Workspace $workspace, array $trigger): RunLog
     {
         ++$this->pending;
         $run = new RunLog($workflow, '', null, $workflow->definition->trigger->on->value, 'platform', null, 1, new \DateTimeImmutable());
-        $chain = $this->chain($trigger, ['slug' => $workspace->slug, 'name' => $workspace->name]);
+        $chain = null === $workspace ? $this->chain($trigger, system: true) : $this->chain($trigger, ['slug' => $workspace->slug, 'name' => $workspace->name]);
         $this->platformWorkspace = $workspace;
         $broken = null;
         try {
@@ -710,11 +713,13 @@ final class WorkflowEngine implements ResetInterface
      * @param array<string, mixed>                   $trigger   what $trigger holds
      * @param array{slug: string, name: string}|null $workspace a system workflow's: the one concerned,
      *                                                          and no $user (no one is behind the platform)
+     * @param bool                                   $system    a system workflow's on an event of no
+     *                                                          workspace: no $user, no $workspace
      */
-    private function chain(array $trigger, ?array $workspace = null): DataChain
+    private function chain(array $trigger, ?array $workspace = null, bool $system = false): DataChain
     {
-        $user = null === $workspace ? $this->who() : null;
-        if (null === $workspace && $this->workspace->isSelected() && null !== $current = $this->workspaces->byId($this->workspace->id())) {
+        $user = null === $workspace && !$system ? $this->who() : null;
+        if (null === $workspace && !$system && $this->workspace->isSelected() && null !== $current = $this->workspaces->byId($this->workspace->id())) {
             $workspace = ['slug' => $current->slug, 'name' => $current->name];
         }
         $now = new \DateTimeImmutable();
