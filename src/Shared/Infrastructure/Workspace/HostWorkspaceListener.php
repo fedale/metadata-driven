@@ -41,10 +41,16 @@ use Symfony\Component\HttpKernel\KernelEvents;
 final class HostWorkspaceListener
 {
     /**
-     * The account's pages that answer on the console. Its other routes (the second factor, the
-     * sessions' sign-out, the deletion, the API tokens) do not.
+     * The account's pages that answer on the console. Its other routes (turning the second factor
+     * on or off, the sessions' sign-out, the deletion, the API tokens) do not.
      */
     private const array ACCOUNT_PAGES = ['/account', '/account/preferences', '/account/security', '/account/sessions'];
+
+    /**
+     * Signing in to the console: the form, the code of the second factor and where it posts, the
+     * confirmation of one session per account (SessionTakeoverAuthenticator), signing out.
+     */
+    private const array SIGN_IN_PAGES = ['/login', '/2fa', '/2fa_check', '/login/takeover', '/logout'];
 
     public function __construct(
         private readonly WorkspaceRegistry $registry,
@@ -79,7 +85,7 @@ final class HostWorkspaceListener
             // posting to them) answers there too, its password reset included, and so do the
             // pages' styles and scripts: in development AssetMapper serves them through the
             // application, under /assets/ (in production the web server does, from public/).
-            if (!$console && !\in_array($path, ['/login', '/logout', ...self::ACCOUNT_PAGES], true) && !str_starts_with($path, '/password/') && !str_starts_with($path, '/_') && !str_starts_with($path, '/assets/')) {
+            if (!$console && !\in_array($path, [...self::SIGN_IN_PAGES, ...self::ACCOUNT_PAGES], true) && !str_starts_with($path, '/password/') && !str_starts_with($path, '/_') && !str_starts_with($path, '/assets/')) {
                 throw new NotFoundHttpException(\sprintf('No page "%s" on the console.', $path));
             }
             $request->attributes->set(SystemConsole::REQUEST_ATTRIBUTE, true);

@@ -55,7 +55,8 @@ without it the page says it is not available.
   once: copy or download them, and keep them apart from the phone. Each signs in once instead of a
   code. Every other session of the account is signed out, with its "keep me signed in" cookie:
   only this one goes on.
-- **Signing in**: the password, then the page of the code (or **Use a backup code**). The sign-in
+- **Signing in**: the password, then the page of the code (or **Use a backup code**), on the
+  system console as in a workspace. The sign-in
   is complete, its [session](#sessions) registered and its "keep me signed in" cookie made, only
   once the code is right. Five codes every five minutes per account, then it waits; a code is used
   once, even within its 30 seconds. **Cancel** signs out.

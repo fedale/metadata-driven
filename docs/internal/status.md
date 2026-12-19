@@ -235,6 +235,11 @@ Things that are not obvious from a single file, and that are easy to break.
   `ErrorCatalogsTest` reads them from the sources to check `errors.<locale>.yaml`. No plurals
   ("record(s)"): the fallback is the bare English text, so phrase it without them. Pages call
   `MessageTranslator` (`|message` in Twig) on `text()`, the console keeps `getMessage()`.
+- **The console's host** serves only the paths `HostWorkspaceListener` lists (its own, the
+  sign-in steps, a few account pages, the password reset, the assets); anything else is a 404.
+  **A new step of signing in** (a route the firewall sends to before the sign-in is complete, as
+  `/2fa` and `/login/takeover`) **must be added to `SIGN_IN_PAGES`**, or a system admin cannot
+  sign in to the console (fixed 2026-12-19, branch `console_sign_in`: both were missing).
 - **Security forms**: the stateless CSRF token input needs `data-controller="csrf-protection"` to
   work in a real browser.
 - **"Keep me signed in"** (since 2026-11-28): persistent tokens, `core.rememberme_token`, the table of

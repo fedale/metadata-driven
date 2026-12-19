@@ -278,6 +278,55 @@ final class TwoFactorTest extends WebTestCase
         }
     }
 
+    /**
+     * The console has its own host, which serves only the paths it lists: the code's page and the
+     * confirmation of one session per account are among them.
+     */
+    public function testASystemAdminGivesTheCodeOnTheConsole(): void
+    {
+        self::getContainer()->get(UserManagerInterface::class)->setSystemAdmin($this->email, true);
+        $secret = $this->enable();
+        $this->client->setServerParameter('HTTP_HOST', 'console.localhost');
+
+        $this->signInWithPassword();
+        $this->client->request('GET', '/console');
+        self::assertResponseRedirects('/2fa', 302);
+        $this->client->request('GET', '/2fa');
+        self::assertResponseIsSuccessful();
+        $this->client->submitForm('Verify', ['_auth_code' => $this->code($secret)]);
+        $this->client->request('GET', '/console');
+        self::assertResponseIsSuccessful();
+    }
+
+    public function testWithOneSessionPerAccountTheConsoleConfirmsThenAsksForTheCode(): void
+    {
+        $_ENV['SECURITY_SINGLE_SESSION'] = $_SERVER['SECURITY_SINGLE_SESSION'] = '1';
+        try {
+            self::getContainer()->get(UserManagerInterface::class)->setSystemAdmin($this->email, true);
+            $secret = $this->enable($codes);
+            // Signed in to a workspace first.
+            $this->signInWithPassword();
+            $this->client->request('GET', '/2fa');
+            $this->client->submitForm('Verify', ['_auth_code' => $this->code($secret)]);
+
+            // Then on the console, in another browser: the dialog, then the code.
+            $this->client->getCookieJar()->clear();
+            $this->client->setServerParameter('HTTP_HOST', 'console.localhost');
+            $this->signInWithPassword();
+            self::assertResponseRedirects('/login', 302);
+            $this->client->followRedirect();
+            $this->client->submitForm('Sign in here');
+            $this->client->request('GET', '/console');
+            self::assertResponseRedirects('/2fa', 302);
+            $this->client->request('GET', '/2fa');
+            $this->client->submitForm('Verify', ['_auth_code' => $codes[0]]);
+            $this->client->request('GET', '/console');
+            self::assertResponseIsSuccessful();
+        } finally {
+            $_ENV['SECURITY_SINGLE_SESSION'] = $_SERVER['SECURITY_SINGLE_SESSION'] = '0';
+        }
+    }
+
     public function testWithoutTheKeyItIsUnavailableAndThePagesWork(): void
     {
         $_ENV['SECURITY_TOTP_KEY'] = $_SERVER['SECURITY_TOTP_KEY'] = '';
