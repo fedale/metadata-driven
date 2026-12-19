@@ -9,7 +9,7 @@ use App\Module\User\Infrastructure\Security\SecurityUser;
 use Scheb\TwoFactorBundle\Security\TwoFactor\Backup\BackupCodeManagerInterface;
 
 /**
- * The backup codes for scheb/2fa-bundle (scheb_2fa.yaml), in core.user_backup_code: a code is used
+ * The backup codes for scheb/2fa-bundle (scheb_2fa.yaml), in core.app_user_backup_code: a code is used
  * as it is checked, in one statement, so that two requests with the same code never both pass.
  * The bundle's invalidate step then has nothing left to do.
  */

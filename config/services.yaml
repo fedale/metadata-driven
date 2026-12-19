@@ -87,7 +87,7 @@ parameters:
     app.security.remember_me_lifetime: 1209600
     # The days a session's record is kept once revoked or past its lifetime (user:sessions:gc).
     app.session.keep_days: 30
-    # Where the sessions' registry is kept (docs/access.md, "Sessions"): postgres (core.user_session),
+    # Where the sessions' registry is kept (docs/access.md, "Sessions"): postgres (core.app_user_session),
     # or the DSN of a Redis server (redis://localhost:6379), its keys under the prefix.
     env(SECURITY_SESSION_REGISTRY): 'postgres'
     app.session.redis_prefix: 'md:'

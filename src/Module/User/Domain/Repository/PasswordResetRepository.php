@@ -7,7 +7,7 @@ namespace App\Module\User\Domain\Repository;
 use Symfony\Component\Uid\Uuid;
 
 /**
- * core.password_reset: accounts are global, so are their resets. Tokens are looked up by their
+ * core.app_user_password_reset: accounts are global, so are their resets. Tokens are looked up by their
  * SHA-256.
  */
 interface PasswordResetRepository

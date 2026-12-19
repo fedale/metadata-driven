@@ -22,8 +22,8 @@ A user is two records, one-to-one:
 | Table | Holds |
 |---|---|
 | `core.app_user` | The login identity: email (unique, stored lowercase), password hash, active flag, last login |
-| `core.user_backup_code` | The backup codes of [two-factor authentication](#two-factor-authentication), as SHA-256 hashes |
-| `core.user_session` | One row per browser signed in, in any workspace or on the console ([Sessions](#sessions)) |
+| `core.app_user_backup_code` | The backup codes of [two-factor authentication](#two-factor-authentication), as SHA-256 hashes |
+| `core.app_user_session` | One row per browser signed in, in any workspace or on the console ([Sessions](#sessions)) |
 | `core.rememberme_token` | One row per "keep me signed in" cookie ([below](#keep-me-signed-in)) |
 | `core.app_user_profile` | The person: first and last name (the name shown in the top bar), the language of the application (see [Languages](i18n.md#languages-of-the-users)), the theme (light, dark, or null for the system's), the version of the photo |
 
@@ -122,7 +122,7 @@ doesn't deactivate their own account from the console.
 
 ### Sessions
 
-Every browser signed in is a **session**, a row of `core.user_session`: the account, the workspace
+Every browser signed in is a **session**, a row of `core.app_user_session`: the account, the workspace
 (or the console), when it started, its last request, until when it may still be in use, its "keep
 me signed in" cookie if any, and where it came from: the IP **truncated** (an IPv4 address to its
 /24, an IPv6 one to its /48) and the browser's user agent.
@@ -137,7 +137,7 @@ me signed in" cookie if any, and where it came from: the IP **truncated** (an IP
 - Signing in again in the same browser (the account page saves the name) keeps its session; so does
   a "keep me signed in" cookie signing in once the PHP session has expired.
 - The sessions opened before the registry get a row at their next request.
-- **Where they're kept**: `SECURITY_SESSION_REGISTRY`, `postgres` by default (`core.user_session`),
+- **Where they're kept**: `SECURITY_SESSION_REGISTRY`, `postgres` by default (`core.app_user_session`),
   or the DSN of a Redis server (`redis://localhost:6379`, `rediss://…` with TLS; one server, not a
   cluster), its keys under `md:` (`app.session.redis_prefix`). In Redis a session also expires on
   its own 30 days after it ended. Switching from one to the other starts empty: every session
@@ -304,7 +304,7 @@ password goes to it, in the account's language. The page answers the same whethe
 the address or not.
 
 - The link works **once, for an hour**; asking again replaces it. Only its SHA-256 is stored
-  (`core.password_reset`).
+  (`core.app_user_password_reset`).
 - The new password twice, 12 characters at least. Saving it ends every session of the account and
   its "keep me signed in" cookies, everywhere; then you sign in with it.
 - Three requests a quarter of an hour per address, and per IP (`password_reset_request`): the page

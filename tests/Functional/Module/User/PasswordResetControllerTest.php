@@ -128,7 +128,7 @@ final class PasswordResetControllerTest extends WebTestCase
         $this->client->request('GET', $second);
         self::assertResponseIsSuccessful();
 
-        self::getContainer()->get(Connection::class)->executeStatement("UPDATE core.password_reset SET expires_at = now() - INTERVAL '1 minute'");
+        self::getContainer()->get(Connection::class)->executeStatement("UPDATE core.app_user_password_reset SET expires_at = now() - INTERVAL '1 minute'");
         $this->client->request('GET', $second);
         self::assertResponseStatusCodeSame(404);
     }

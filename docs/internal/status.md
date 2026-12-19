@@ -4,7 +4,7 @@ Internal notes for whoever (human or agent) picks the work up, on any machine. R
 starting a task; update it in the same branch whenever a decision is taken, a feature lands or the
 work queue changes. The user-facing documentation is in [../README.md](../README.md).
 
-Last updated: 2026-12-15.
+Last updated: 2026-12-19.
 
 ## Setting up on a new machine
 
@@ -243,7 +243,7 @@ Things that are not obvious from a single file, and that are easy to break.
   Its queries name it without a schema (the search_path). The signature properties are bound to
   the token (Symfony 8.1), and a cookie that fails is deleted.
 - **Sessions** (`User/Application/Session`, docs/access.md "Sessions"): every browser signed in is
-  a `SessionRecord` of `SessionRegistry` (`core.user_session`, `DbalSessionRegistry`); `SecurityUser`
+  a `SessionRecord` of `SessionRegistry` (`core.app_user_session`, `DbalSessionRegistry`); `SecurityUser`
   carries its id, which `UserProvider::refreshUser()` keeps only while the record is not revoked,
   so `isEqualTo()` signs a revoked session out. `RegisterSessionOnLogin` (-48 on
   `LoginSuccessEvent`, after the remember-me badge, before the cookie at -64) starts or takes back
@@ -546,6 +546,12 @@ Things that are not obvious from a single file, and that are easy to break.
 
 ### In progress
 
+- **The account tables' prefix** (asked 2026-12-19; branch `user_table_prefix`, waiting for
+  review): `core.user_session`, `core.user_backup_code` and `core.password_reset` renamed
+  `core.app_user_session`, `core.app_user_backup_code` and `core.app_user_password_reset` (migration `Version20261219100000`, keys and indexes too), in line
+  with `core.app_user` and `core.app_user_profile`. **A new table of an account takes the
+  `app_user_` prefix** (`core.rememberme_token` keeps the name Symfony's `DoctrineTokenProvider`
+  gives it). The finished plans keep the old names.
 - **A field's page among the object's** (asked 2026-12-18; merged 2026-12-18): the
   field's page extends `admin/object/_layout.html.twig` (the object's sidebar stays, Fields
   marked) and shows its parts as a row of buttons, one at a time (`?tab=`, chosen in

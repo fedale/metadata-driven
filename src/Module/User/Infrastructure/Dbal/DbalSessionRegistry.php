@@ -10,7 +10,7 @@ use Doctrine\DBAL\Connection;
 use Doctrine\DBAL\Types\Types;
 
 /**
- * The sessions' registry in PostgreSQL: core.user_session. Global like the accounts, and with no
+ * The sessions' registry in PostgreSQL: core.app_user_session. Global like the accounts, and with no
  * row-level security: an account's list holds its sessions of every workspace.
  */
 final class DbalSessionRegistry implements SessionRegistry
@@ -23,7 +23,7 @@ final class DbalSessionRegistry implements SessionRegistry
 
     public function start(SessionRecord $session): void
     {
-        $this->connection->insert('core.user_session', [
+        $this->connection->insert('core.app_user_session', [
             'id' => $session->id,
             'user_id' => $session->userId,
             'workspace_id' => $session->workspaceId,
@@ -44,14 +44,14 @@ final class DbalSessionRegistry implements SessionRegistry
 
     public function find(string $id): ?SessionRecord
     {
-        $row = $this->connection->fetchAssociative('SELECT '.self::COLUMNS.' FROM core.user_session WHERE id = ?', [$id]);
+        $row = $this->connection->fetchAssociative('SELECT '.self::COLUMNS.' FROM core.app_user_session WHERE id = ?', [$id]);
 
         return false === $row ? null : self::record($row);
     }
 
     public function findByRememberMeSeries(string $series): ?SessionRecord
     {
-        $row = $this->connection->fetchAssociative('SELECT '.self::COLUMNS.' FROM core.user_session WHERE remember_me_series = ?', [$series]);
+        $row = $this->connection->fetchAssociative('SELECT '.self::COLUMNS.' FROM core.app_user_session WHERE remember_me_series = ?', [$series]);
 
         return false === $row ? null : self::record($row);
     }
@@ -59,14 +59,14 @@ final class DbalSessionRegistry implements SessionRegistry
     public function attachRememberMe(string $id, string $series): void
     {
         // A series belongs to one session: a record of before keeping it lets it go.
-        $this->connection->executeStatement('UPDATE core.user_session SET remember_me_series = NULL WHERE remember_me_series = ? AND id <> ?', [$series, $id]);
-        $this->connection->executeStatement('UPDATE core.user_session SET remember_me_series = ? WHERE id = ?', [$series, $id]);
+        $this->connection->executeStatement('UPDATE core.app_user_session SET remember_me_series = NULL WHERE remember_me_series = ? AND id <> ?', [$series, $id]);
+        $this->connection->executeStatement('UPDATE core.app_user_session SET remember_me_series = ? WHERE id = ?', [$series, $id]);
     }
 
     public function touch(string $id, \DateTimeImmutable $seenAt, \DateTimeImmutable $activeUntil): void
     {
         $this->connection->executeStatement(
-            'UPDATE core.user_session SET last_seen_at = GREATEST(last_seen_at, :seen), active_until = GREATEST(active_until, :until) WHERE id = :id AND revoked_at IS NULL',
+            'UPDATE core.app_user_session SET last_seen_at = GREATEST(last_seen_at, :seen), active_until = GREATEST(active_until, :until) WHERE id = :id AND revoked_at IS NULL',
             ['id' => $id, 'seen' => $seenAt, 'until' => $activeUntil],
             ['seen' => Types::DATETIME_IMMUTABLE, 'until' => Types::DATETIME_IMMUTABLE],
         );
@@ -75,7 +75,7 @@ final class DbalSessionRegistry implements SessionRegistry
     public function activeFor(string $userId, \DateTimeImmutable $now): array
     {
         $rows = $this->connection->fetchAllAssociative(
-            'SELECT '.self::COLUMNS.' FROM core.user_session WHERE user_id = :user AND revoked_at IS NULL AND active_until > :now ORDER BY last_seen_at DESC, id',
+            'SELECT '.self::COLUMNS.' FROM core.app_user_session WHERE user_id = :user AND revoked_at IS NULL AND active_until > :now ORDER BY last_seen_at DESC, id',
             ['user' => $userId, 'now' => $now],
             ['now' => Types::DATETIME_IMMUTABLE],
         );
@@ -103,7 +103,7 @@ final class DbalSessionRegistry implements SessionRegistry
     public function purge(\DateTimeImmutable $before): int
     {
         return (int) $this->connection->executeStatement(
-            'DELETE FROM core.user_session WHERE revoked_at < :before OR active_until < :before',
+            'DELETE FROM core.app_user_session WHERE revoked_at < :before OR active_until < :before',
             ['before' => $before],
             ['before' => Types::DATETIME_IMMUTABLE],
         );
@@ -118,7 +118,7 @@ final class DbalSessionRegistry implements SessionRegistry
     {
         // One statement: what it returns is what it revoked, whatever runs at the same time.
         $series = $this->connection->fetchFirstColumn(
-            'UPDATE core.user_session SET revoked_at = :at WHERE '.$condition.' AND revoked_at IS NULL RETURNING remember_me_series',
+            'UPDATE core.app_user_session SET revoked_at = :at WHERE '.$condition.' AND revoked_at IS NULL RETURNING remember_me_series',
             [...$parameters, 'at' => $at],
             ['at' => Types::DATETIME_IMMUTABLE],
         );
