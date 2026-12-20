@@ -576,7 +576,7 @@ Things that are not obvious from a single file, and that are easy to break.
 
 - **FrankenPHP's worker mode** (asked 2026-12-20, the user chose the full mode with an audit over
   the kernel reset per request: measured on /login 85 req/s classic, 92 with
-  `FRANKENPHP_RESET_KERNEL`, 166 full). Branch `frankenphp_worker_mode`, waiting for review. The
+  `FRANKENPHP_RESET_KERNEL`, 166 full). Merged into `main` on 2026-12-20 (branch `frankenphp_worker_mode`). The
   audit of the services keeping state across requests found four: `DbalActivityGridSource`
   (what the reader may read: another user's on the next request), `AdminRoleController` (the
   workspace's permission descriptions), `GridRegistry` of gridview-bundle (one workspace's
