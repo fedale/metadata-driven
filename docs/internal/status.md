@@ -582,9 +582,7 @@ Things that are not obvious from a single file, and that are easy to break.
   workspace's permission descriptions), `GridRegistry` of gridview-bundle (one workspace's
   grids in the UI settings of the others) and `SettingsManager` of setting-bundle (a setting
   changed by another thread never seen: the MCP or assistant switch). The two bundles are fixed
-  on their branch `worker_reset` each, to release as gridview-bundle 1.13.1 and setting-bundle
-  1.2.1; then `composer update fedale/gridview-bundle fedale/setting-bundle` here, and
-  `WorkerModeTest`'s setting case passes. Worker mode on by default in `compose.prod.yaml`
+  and released (gridview-bundle 1.13.1, setting-bundle 1.2.1, 2026-12-20), required here. Worker mode on by default in `compose.prod.yaml`
   (`FRANKENPHP_CONFIG`).
   Seen on the way, not fixed: the settings' cache pool (`fedale_setting` `cache.pool`, default
   `cache.app`) is per container in the stack, so a setting changed in `php` stays stale in
