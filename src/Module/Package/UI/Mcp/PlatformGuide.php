@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 namespace App\Module\Package\UI\Mcp;
 
+use App\Module\Access\Contract\AccessCheckerInterface;
 use App\Module\Metadata\Contract\Dto\ObjectDefinitionDto;
 use App\Module\Metadata\Contract\MetadataRegistryInterface;
 use App\Module\Package\Domain\Model\PackageInstallation;
@@ -15,7 +16,8 @@ use Fedale\PackageFormat\FieldTypes\FieldTypeCatalog;
  * the resource metadata-driven://platform): how a model is written, as a package of the format;
  * the field types and their settings and the JSON Schema of each kind, read from the format
  * library itself so that they never drift; an example package, which PlatformGuideTest installs;
- * and what the workspace already holds, which a package may not take again.
+ * and, for whoever administers the model, what the workspace already holds, which a package may
+ * not take again (the names of objects and forms a caller may not read are not theirs to know).
  */
 final readonly class PlatformGuide
 {
@@ -183,6 +185,7 @@ final readonly class PlatformGuide
         private FieldTypeCatalog $fieldTypes,
         private MetadataRegistryInterface $metadata,
         private PackageInstallationRepository $installations,
+        private AccessCheckerInterface $access,
     ) {
     }
 
@@ -196,11 +199,17 @@ final readonly class PlatformGuide
             $types[$type] = ['holds' => self::FIELD_TYPES[$type] ?? null, 'settings' => $this->fieldTypes->settings($type)];
         }
 
-        return [
+        $guide = [
             'format' => self::FORMAT,
             'fieldTypes' => $types,
             'schemas' => self::schemas(),
             'example' => self::EXAMPLE,
+        ];
+        if (!$this->access->canAdminister()) {
+            return $guide;
+        }
+
+        return $guide + [
             'workspace' => [
                 'objects' => array_values(array_map(static fn (ObjectDefinitionDto $object): string => $object->name, $this->metadata->allObjects())),
                 'forms' => array_values(array_map(static fn ($form): string => $form->name, $this->metadata->allForms())),

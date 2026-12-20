@@ -281,7 +281,8 @@ installed model) are its second part, on a branch of their own.
 - **`describe_platform`** (`PlatformGuide`): the format in short, the field types (the format
   library's catalog, with a line each), the JSON Schemas of the kinds (read from the library), an
   example package (`PlatformGuide::EXAMPLE`, a small CRM, installed by `McpModelTest`), and the
-  names the workspace already uses. Also the resource `metadata-driven://platform`.
+  names the workspace already uses (for whoever holds `admin.metadata` only: fixed after the
+  security review). Also the resource `metadata-driven://platform`.
 - **`design_app`**, the first prompt: `Shared\Mcp\McpPrompt` (tagged `McpPrompt::TAG`),
   `prompts/list` and `prompts/get` in `McpServer`, the capability `prompts`.
 - **Who**: `admin.metadata` (`AccessCheckerInterface::canAdminister()`, as the packages page),

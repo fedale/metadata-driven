@@ -133,7 +133,7 @@ checks it, shows what the install would make, and installs it once the person sa
 
 | Tool | Arguments | Does |
 |---|---|---|
-| `describe_platform` | none | How to build: the [package format](packages.md#the-format) in short, every field type and its settings, the JSON Schema of each kind of document, a complete example package (a small CRM), and the names the workspace already uses (objects, forms, packages installed). Reads only |
+| `describe_platform` | none | How to build: the [package format](packages.md#the-format) in short, every field type and its settings, the JSON Schema of each kind of document, a complete example package (a small CRM), and, for whoever holds `admin.metadata`, the names the workspace already uses (objects, forms, packages installed). Reads only |
 | `list_drafts` | none | The caller's drafts: their name, files, size, last change. Reads only |
 | `get_draft` | `draft`, then optionally `paths` | A draft's files with their content. Reads only |
 | `write_draft` | `draft` (the package's name, `acme/crm`), `files` (path → content, or `null` to remove) | Writes files of the draft, made if new. The workspace is not touched |
