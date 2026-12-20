@@ -264,7 +264,7 @@ What changed from the plan, and what the next phases build on. The user's docume
 
 The phase is split: this part builds a model as a package (the "Create a CRM" path, decision 1);
 the granular tools (an object, a field, a form, a view, navigation, a role changed in an
-installed model) are its second part, on a branch of their own.
+installed model) are its second part (see below).
 
 - **Drafts in `core.package_draft`** (migration `Version20261221100000`, row-level security as
   every workspace table): a draft is its files as text, by path, its owner's (the member's email,
@@ -295,3 +295,33 @@ installed model) are its second part, on a branch of their own.
 - **Hints**: `write_draft` and `install_draft` are not destructive (a draft only; an install
   adds, never touches what it does not own), `delete_draft` is; `preview_draft` is read-only
   (rolled back).
+
+## Phase 3 as delivered (second part)
+
+The granular tools: a small change to an installed model, made as the admin pages make it, in
+`Admin\UI\Mcp` (the Admin module already depends on every contract they use).
+
+- **Sixteen tools** over `MetadataManagerInterface`, `WorkspaceNavigationInterface` and
+  `WorkspaceRolesInterface`: `create_object`, `update_object`, `archive_object`; `add_field`,
+  `update_field`, `archive_field`; `get_form`, `save_form`, `delete_form`; `list_views`,
+  `save_view`, `delete_view`; `get_navigation`, `change_navigation` (one action a call, as the
+  navigation page's); `list_roles`, `save_role`. The object and field tools give the object back
+  (`McpModel::summary()`), `change_navigation` the navigation.
+- **Who** (`McpModel`): `admin.metadata` (`canAdminister()`), `admin.roles` (`canManageRoles()`)
+  for the roles, and to change anything a caller that `changesModel()`, the same as for the
+  drafts: no new scope. The reading tools answer a read-only connection.
+- **Refusals**: a `MetadataException` becomes the tool's error, its text translated
+  (`MessageTranslator`), as the admin pages show it; the roles' `\InvalidArgumentException` as
+  is.
+- **Names, not ids** (`McpNavigation`): a section by name, an item by what it opens,
+  `object:<object>`, `form:<form>`, `view:<object>/<grid view>` (a target is in the navigation
+  once at most, so it names its item too).
+- **Roles** (`McpRoles`, `save_role`): the record permissions only, by object, the objects not
+  named and every other permission kept; a role changed only if `RoleEditability` allows it (so
+  never `ROLE_SUPER_ADMIN`), a permission given only if the caller holds it with no condition
+  (`RecordPoliciesInterface::holdsUnconditionally()`), as the roles page offers it. Its
+  conditions, the roles it includes and the assignments stay with the admin pages.
+- **Hints**: the create and add tools are not destructive; the update, save, archive, delete,
+  `change_navigation` and `save_role` tools are (what they replace or take is gone).
+- **Not done**: purging, renaming, translations, the search settings, unique sets, a field's
+  conditions; the roles' other permissions and hierarchy. The admin pages make them.

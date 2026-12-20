@@ -162,7 +162,7 @@ a browser could read its host otherwise than the workspace does.
 |---|---|
 | `records:read` | Read the records the member may read (the default) |
 | `records:write` | Create, change and delete the records the member may (implies `records:read`) |
-| `model:write` | Build the workspace's model through the [MCP server](mcp.md#building-the-model): draft, preview and install packages, if the member holds `admin.metadata` (implies `records:read`) |
+| `model:write` | Build the workspace's model through the [MCP server](mcp.md#building-the-model): draft, preview and install packages, and [change it in place](mcp.md#changing-the-model-in-place) (objects, fields, forms, views, navigation), if the member holds `admin.metadata`; the roles' record permissions, if they hold `admin.roles` (implies `records:read`) |
 
 Without `records:write`, any request but a `GET` is a 403 whose `WWW-Authenticate` names the
 missing scope (`error="insufficient_scope", scope="records:write"`).
