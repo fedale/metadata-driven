@@ -9,6 +9,7 @@ use App\Module\Access\Contract\Permissions;
 use App\Module\Access\Contract\RecordAction;
 use App\Module\Access\Contract\WorkspaceRolesInterface;
 use App\Module\Api\Application\OAuth\OAuthApps;
+use App\Module\Api\Domain\OAuth\OAuthStorage;
 use App\Module\Metadata\Contract\MetadataManagerInterface;
 use App\Module\Record\Contract\Dto\RecordInput;
 use App\Module\Record\Contract\RecordManagerInterface;
@@ -382,6 +383,16 @@ final class OAuthTest extends WebTestCase
         $tokens = $this->token(['grant_type' => 'authorization_code', 'code' => $this->redirect()['code'], 'redirect_uri' => self::REDIRECT, 'client_id' => $clientId, 'code_verifier' => $verifier]);
         self::assertResponseIsSuccessful();
         self::assertIsString($tokens['access_token']);
+
+        // Revoked, it stays revoked: collected, it would be known again by its document.
+        $apps = self::getContainer()->get(OAuthApps::class);
+        $id = $apps->clients()[0]->id;
+        self::assertTrue($apps->revoke($id));
+        $far = new \DateTimeImmutable('+1 year');
+        self::getContainer()->get(OAuthStorage::class)->collect($far, $far);
+        self::assertNotNull($apps->find($id));
+        $this->client->request('GET', '/oauth/authorize?'.http_build_query($this->authorization($clientId, $verifier)));
+        self::assertResponseStatusCodeSame(400);
 
         // A document naming another client_id is no document of this one.
         $other = 'https://assistant.example/oauth/other.json';

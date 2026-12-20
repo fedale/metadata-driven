@@ -24,6 +24,9 @@ final class RedirectUrisTest extends TestCase
         yield 'credentials' => ['https://user:pass@app.example/callback', false];
         yield 'a custom scheme' => ['myapp://callback', false];
         yield 'no scheme' => ['app.example/callback', false];
+        yield 'a backslash' => ['https://evil.example\\@app.example/callback', false];
+        yield 'white space' => ['https://app.example/call back', false];
+        yield 'loopback with user info' => ['http://evil.example@localhost/callback', false];
     }
 
     #[DataProvider('uris')]
@@ -42,6 +45,14 @@ final class RedirectUrisTest extends TestCase
         self::assertFalse(RedirectUris::matches($allowed, 'http://127.0.0.1:54321/callback'));
         self::assertFalse(RedirectUris::matches($allowed, 'https://app.example:8443/callback'));
         self::assertFalse(RedirectUris::matches($allowed, 'https://app.example/callback?x=1'));
+        // Read by a browser, these go to evil.example, whatever parse_url() says of their host.
+        self::assertFalse(RedirectUris::matches($allowed, 'http://evil.example\\@localhost:5/callback'));
+        self::assertFalse(RedirectUris::matches($allowed, 'http://evil.example@localhost:5/callback'));
+        self::assertFalse(RedirectUris::matches($allowed, 'http://localhost:5\\@evil.example/callback'));
+        self::assertFalse(RedirectUris::matches($allowed, 'http://localhost:5/callback/../\\evil.example'));
+        // The path is compared as it is.
+        self::assertFalse(RedirectUris::matches($allowed, 'http://localhost:5/Callback'));
+        self::assertTrue(RedirectUris::matches($allowed, 'http://LOCALHOST:5/callback'));
     }
 
     public function testParse(): void
