@@ -72,6 +72,9 @@ services:
     <<: *app
     environment:
       <<: *app-env
+      # FrankenPHP's worker mode: the application stays in memory between requests, its services
+      # reset in between (docs/deployment.md, "Worker mode"). Empty, each request boots it.
+      FRANKENPHP_CONFIG: ${FRANKENPHP_CONFIG-worker /app/public/index.php}
       SERVER_NAME: ${SERVER_NAME:-localhost, *.localhost}
       SERVER_TLS: ${SERVER_TLS:-}
     ports:

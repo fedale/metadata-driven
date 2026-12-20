@@ -79,6 +79,14 @@ Last updated: 2026-12-20.
 
 Things that are not obvious from a single file, and that are easy to break.
 
+- **Worker mode** (FrankenPHP, docs/deployment.md): a service that keeps anything for one request
+  (a memo of what the reader may read, the workspace's names, settings) implements
+  `ResetInterface`; autoconfiguration tags it `kernel.reset`, and the kernel resets it between two
+  requests. A memo without it serves the next request another user's or another workspace's data.
+  A value only swapped for a call and put back in a `finally` (FieldAccess::asRole()) needs
+  nothing. Bundle services are tagged in the bundle. `WorkerModeTest` runs requests on one
+  kernel (`disableReboot()`), as a worker does: add a case there for a new memo.
+
 - **The Docker stack** (docs/deployment.md): the image takes the committed `.env` as its
   defaults (`composer dump-env prod`), so build it from a clean checkout. `compose.prod.yaml`
   needs `--env-file` (Compose would otherwise read Symfony's `.env` for its `${...}`) and
@@ -565,6 +573,20 @@ Things that are not obvious from a single file, and that are easy to break.
 ## Open
 
 ### In progress
+
+- **FrankenPHP's worker mode** (asked 2026-12-20, the user chose the full mode with an audit over
+  the kernel reset per request: measured on /login 85 req/s classic, 92 with
+  `FRANKENPHP_RESET_KERNEL`, 166 full). Merged into `main` on 2026-12-20 (branch `frankenphp_worker_mode`). The
+  audit of the services keeping state across requests found four: `DbalActivityGridSource`
+  (what the reader may read: another user's on the next request), `AdminRoleController` (the
+  workspace's permission descriptions), `GridRegistry` of gridview-bundle (one workspace's
+  grids in the UI settings of the others) and `SettingsManager` of setting-bundle (a setting
+  changed by another thread never seen: the MCP or assistant switch). The two bundles are fixed
+  and released (gridview-bundle 1.13.1, setting-bundle 1.2.1, 2026-12-20), required here. Worker mode on by default in `compose.prod.yaml`
+  (`FRANKENPHP_CONFIG`).
+  Seen on the way, not fixed: the settings' cache pool (`fedale_setting` `cache.pool`, default
+  `cache.app`) is per container in the stack, so a setting changed in `php` stays stale in
+  `worker` and `cron`, as `rbac.cache` was.
 
 - **The production stack in Docker** (asked 2026-12-20): FrankenPHP alone (no nginx in front,
   the user agreed it would be redundant), merged into `main` on 2026-12-20 (branch `docker_stack`). The

@@ -27,6 +27,7 @@ use Symfony\Component\Form\FormInterface;
 use Symfony\Component\HttpFoundation\Request;
 use Symfony\Component\HttpFoundation\Response;
 use Symfony\Component\Routing\Attribute\Route;
+use Symfony\Contracts\Service\ResetInterface;
 use Symfony\Contracts\Translation\TranslatorInterface;
 
 /**
@@ -43,9 +44,12 @@ use Symfony\Contracts\Translation\TranslatorInterface;
  * - a role includes only roles you could give (RoleInclusions), never one containing it; one it
  *   includes already that you couldn't give stays in it, shown;
  * - the super admin role is never edited here, nor included in another.
+ *
+ * The permissions' descriptions are read once per request: reset() forgets them before the next
+ * request of a worker (FrankenPHP's worker mode), maybe another workspace's.
  */
 #[Route('/admin/roles', name: 'admin_role_')]
-final class AdminRoleController extends AbstractController
+final class AdminRoleController extends AbstractController implements ResetInterface
 {
     private const string ROLE = 'ROLE_[A-Z0-9_]{1,59}';
 
@@ -367,8 +371,13 @@ final class AdminRoleController extends AbstractController
         return $this->policies->holdsUnconditionally($object, RecordAction::from(substr($permission, \strlen('record.'.$object.'.'))));
     }
 
-    /** @var array<string, string|null>|null the permissions' descriptions, read once */
+    /** @var array<string, string|null>|null the permissions' descriptions, read once per request */
     private ?array $descriptions = null;
+
+    public function reset(): void
+    {
+        $this->descriptions = null;
+    }
 
     private function permissionGroup(string $permission): string
     {

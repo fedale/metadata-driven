@@ -28,14 +28,19 @@ use Fedale\GridviewBundle\DataSource\FilterCriterion;
 use Fedale\GridviewBundle\DataSource\FilterOperator;
 use Fedale\GridviewBundle\DataSource\GridQuery;
 use Symfony\Component\DependencyInjection\Attribute\Target;
+use Symfony\Contracts\Service\ResetInterface;
 
 /**
  * Reads core.record_activity with DBAL. What the reader may not read is left out in the query
  * itself, so that the counts and the pages hold: the objects they may not read, the records out
  * of their read scope (deleted ones too, judged on their last values), and the updates whose
  * fields are all ones they may not read (or gone since).
+ *
+ * What the reader may read is worked out once per request: reset() forgets it before the next
+ * request of a worker (FrankenPHP's worker mode), which is another reader's, maybe in another
+ * workspace.
  */
-final class DbalActivityGridSource implements ActivityGridSource
+final class DbalActivityGridSource implements ActivityGridSource, ResetInterface
 {
     /** The grid's attributes and their columns: the only names that reach the SQL. */
     private const array COLUMNS = [
@@ -188,6 +193,11 @@ final class DbalActivityGridSource implements ActivityGridSource
         }
 
         return $qb;
+    }
+
+    public function reset(): void
+    {
+        $this->readable = null;
     }
 
     /**

@@ -5,6 +5,7 @@
 
 	{$CADDY_GLOBAL_OPTIONS}
 
+	# FRANKENPHP_CONFIG: the worker mode's directive, from compose.prod.yaml.
 	frankenphp {
 		{$FRANKENPHP_CONFIG}
 	}
