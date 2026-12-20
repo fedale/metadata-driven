@@ -3,7 +3,8 @@
 {#
   The applications members may allow to act for them (OAuthAppAdminController): the switch of the
   workspace, the list, registering one by hand. A new application's client_id and secret are in
-  this answer only (a flash message). form, enabled, toggle, apps ({client, revoke}).
+  this answer only (a flash message). The switch of the MCP server (docs/mcp.md). form, enabled,
+  toggle, mcp_enabled, mcp_toggle, apps ({client, revoke}).
 #}
 
 {% block title %}{{ 'admin.api_app.title'|trans }}{% endblock %}
@@ -88,4 +89,16 @@
         {{ form_rest(form) }}
         <button type="submit" class="gv-btn gv-btn-primary">{{ 'admin.api_app.make'|trans }}</button>
     {{ form_end(form) }}
+
+    <h2 class="md-anchor" id="mcp">{{ 'admin.api_app.mcp_title'|trans }}</h2>
+    <section id="mcp-switch">
+        <p class="gv-muted">{{ 'admin.api_app.mcp_intro'|trans }}</p>
+        <p>
+            {{ (mcp_enabled ? 'admin.api_app.mcp_on' : 'admin.api_app.mcp_off')|trans }}
+            {% if mcp_enabled %}<br><span class="gv-muted">{{ 'admin.api_app.mcp_connect'|trans({'%url%': url('mcp')}) }}</span>{% endif %}
+        </p>
+        {{ form_start(mcp_toggle, {attr: {class: 'md-inline-form'}}) }}
+            <button type="submit" class="gv-btn {{ mcp_enabled ? 'gv-btn-danger' : 'gv-btn-primary' }}">{{ (mcp_enabled ? 'admin.api_app.mcp_turn_off' : 'admin.api_app.mcp_turn_on')|trans }}</button>
+        {{ form_end(mcp_toggle) }}
+    </section>
 {% endblock %}

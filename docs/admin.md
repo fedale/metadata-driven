@@ -257,7 +257,9 @@ are listed there too, with their owner and access, and can be revoked. See
 **Applications** (`/admin/api-apps`, linked from the keys page) turns on the applications members
 may allow to act for them through OAuth 2, such as claude.ai, lists them with how they came,
 registers one by hand and revokes one. See
-[Applications (OAuth 2)](api.md#applications-oauth-2--adminapi-apps).
+[Applications (OAuth 2)](api.md#applications-oauth-2--adminapi-apps). At the bottom of that page,
+**MCP server** turns on `/mcp`, where assistants list the objects and read the records: see
+[The MCP server](mcp.md).
 
 ## Members — `/admin/members`
 

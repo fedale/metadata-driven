@@ -385,7 +385,7 @@ The application checks these RBAC items:
 | `admin.settings` | permission | The settings page, `/admin/settings`: the theme, the language, the formats and the branding of the workspace (see [Settings](settings.md)) |
 | `admin.workflows` | permission | The workflows page, `/admin/workflows`: the workflows of the workspace, their versions and their runs (see [Workflows](workflows.md#permissions)) |
 | `admin.history` | permission | The history page, `/admin/history`: every write of the workspace's records, as far as the other permissions let read them (see [A record's history](history.md#the-workspaces-history)); not needed for a record's own History panel |
-| `admin.api` | permission | The API keys page, `/admin/api-keys`: making keys for the REST API, each acting as a role you may give, and revoking them, the members' personal tokens too (see [The REST API](api.md#api-keys--adminapi-keys)); the applications page, `/admin/api-apps`: turning OAuth applications on, registering and revoking them (see [Applications](api.md#applications-oauth-2--adminapi-apps)) |
+| `admin.api` | permission | The API keys page, `/admin/api-keys`: making keys for the REST API, each acting as a role you may give, and revoking them, the members' personal tokens too (see [The REST API](api.md#api-keys--adminapi-keys)); the applications page, `/admin/api-apps`: turning OAuth applications on, registering and revoking them (see [Applications](api.md#applications-oauth-2--adminapi-apps)), and turning the [MCP server](mcp.md) on |
 | `api.tokens` | permission | Your own personal tokens for the REST API, `/account/api-tokens`, each acting as you (see [Personal tokens](api.md#personal-tokens--accountapi-tokens)); allowing applications such as claude.ai to act for you (see [Applications](api.md#applications-oauth-2--adminapi-apps)) |
 | `field.<object>.<field>.read` | permission | Reading a field restricted for reading, on top of `record.<object>.read`; made when the field is restricted, removed when its restriction is lifted (see [Restricting a field](#restricting-a-field)) |
 | `field.<object>.<field>.write` | permission | Writing a restricted field, on top of `record.<object>.create` or `update` (and its `read`, when it is restricted for reading) |
@@ -685,6 +685,7 @@ A member holding `api.tokens` may also make **personal tokens**, acting as thems
 read and write, always expiring. See [Personal tokens](api.md#personal-tokens--accountapi-tokens).
 With the same permission they may allow **applications**, such as an assistant, to act for them
 (OAuth 2), within the same limits. See [Applications](api.md#applications-oauth-2--adminapi-apps).
+The [MCP server](mcp.md) takes the same three bearers, with the same rights.
 
 ## Not yet available
 

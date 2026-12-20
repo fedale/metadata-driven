@@ -26,6 +26,9 @@ final readonly class ApiProblems
 {
     public const string PATH_PREFIX = '/api/';
 
+    /** The MCP server's address: the API's callers, its own errors (JSON-RPC). */
+    public const string MCP_PATH = '/mcp';
+
     public function __construct(
         #[Autowire('%kernel.debug%')]
         private bool $debug,
@@ -34,7 +37,9 @@ final readonly class ApiProblems
 
     public function __invoke(ExceptionEvent $event): void
     {
-        if (!str_starts_with($event->getRequest()->getPathInfo(), self::PATH_PREFIX)) {
+        $path = $event->getRequest()->getPathInfo();
+        // The MCP server's refusals outside JSON-RPC (turned off, a method not taken) too.
+        if (!str_starts_with($path, self::PATH_PREFIX) && self::MCP_PATH !== $path) {
             return;
         }
         $exception = $event->getThrowable();

@@ -633,6 +633,15 @@ admin:
         turn_off: 'Turn applications off'
         turned_on: 'Applications are on.'
         turned_off: 'Applications are off.'
+        mcp_title: MCP server
+        mcp_intro: 'The MCP server lets an assistant (claude.ai, Claude Code, another MCP client) list the objects and search, read and follow the history of the records, with the rights of the member who allowed it, or of the API key or personal token it carries.'
+        mcp_on: 'The MCP server is on.'
+        mcp_off: 'The MCP server is off: /mcp answers 404.'
+        mcp_connect: 'The address to give an assistant, as a custom connector: %url%'
+        mcp_turn_on: Turn the MCP server on
+        mcp_turn_off: Turn the MCP server off
+        mcp_turned_on: 'The MCP server is on.'
+        mcp_turned_off: 'The MCP server is off.'
         empty: 'No application yet.'
         new: 'Register an application'
         new_intro: 'For an application of your own, or one whose maker gave you its redirect URIs.'

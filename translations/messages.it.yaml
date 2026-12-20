@@ -629,6 +629,15 @@ admin:
         turn_off: 'Disattiva le applicazioni'
         turned_on: 'Le applicazioni sono attive.'
         turned_off: 'Le applicazioni sono disattivate.'
+        mcp_title: Server MCP
+        mcp_intro: 'Il server MCP permette a un assistente (claude.ai, Claude Code, un altro client MCP) di elencare gli oggetti e di cercare, leggere e seguire la cronologia dei record, con i diritti del membro che lo ha autorizzato, o della chiave API o del token personale che porta.'
+        mcp_on: 'Il server MCP è attivo.'
+        mcp_off: 'Il server MCP è disattivato: /mcp risponde 404.'
+        mcp_connect: 'L''indirizzo da dare a un assistente, come connettore personalizzato: %url%'
+        mcp_turn_on: Attiva il server MCP
+        mcp_turn_off: Disattiva il server MCP
+        mcp_turned_on: 'Il server MCP è attivo.'
+        mcp_turned_off: 'Il server MCP è disattivato.'
         empty: 'Ancora nessuna applicazione.'
         new: 'Registra un''applicazione'
         new_intro: 'Per un''applicazione vostra, o di cui chi la fa vi ha dato i redirect URI.'

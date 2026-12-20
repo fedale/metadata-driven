@@ -14,8 +14,8 @@ use Symfony\Component\HttpFoundation\Request;
  */
 final readonly class OAuthChallenge
 {
-    /** The protected resources of a workspace: the REST API. */
-    public const array RESOURCES = ['api'];
+    /** The protected resources of a workspace: the REST API, the MCP server. */
+    public const array RESOURCES = ['api', 'mcp'];
 
     public function __construct(
         private OAuthApps $apps,
@@ -33,7 +33,7 @@ final readonly class OAuthChallenge
             $parameters[] = \sprintf('error="%s"', $error);
         }
         if ($this->apps->enabled()) {
-            $parameters[] = \sprintf('resource_metadata="%s"', self::metadataUrl($request, 'api'));
+            $parameters[] = \sprintf('resource_metadata="%s"', self::metadataUrl($request, '/mcp' === $request->getPathInfo() ? 'mcp' : 'api'));
             $parameters[] = \sprintf('scope="%s"', $scopes ?? implode(' ', OAuthScope::values()));
         }
 
