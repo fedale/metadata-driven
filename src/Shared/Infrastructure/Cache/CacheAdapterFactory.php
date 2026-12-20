@@ -11,7 +11,8 @@ use Symfony\Component\Cache\Marshaller\MarshallerInterface;
 
 /**
  * A cache pool whose store is chosen by a DSN, read at runtime (the abstract service
- * app.cache.adapter.dsn, services.yaml; the pool rbac.cache, cache.yaml, with RBAC_CACHE_DSN):
+ * app.cache.adapter.shared, services.yaml; the pools rbac.cache and settings.cache, cache.yaml, with
+ * SHARED_CACHE_DSN):
  *
  * - empty (the default): files in the directory given, as the "app" pool;
  * - `redis://host:6379` (or `rediss://`, `valkey://`, `valkeys://`, Symfony's Redis DSN with its

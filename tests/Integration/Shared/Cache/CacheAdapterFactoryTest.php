@@ -12,9 +12,10 @@ use Symfony\Component\Cache\Adapter\RedisAdapter;
 use Symfony\Component\Filesystem\Filesystem;
 
 /**
- * The store of the rbac.cache pool, chosen by RBAC_CACHE_DSN: files by default, or a Redis server
- * that two processes naming it share (the web server and the worker of the Docker stack). The
- * tests' own pool is in memory (cache.yaml), so the adapters are made here.
+ * The store of the shared caches (rbac.cache, settings.cache), chosen by SHARED_CACHE_DSN: files by
+ * default, or a Redis server that two processes naming it share (the web server and the worker of
+ * the Docker stack). The tests' own pools are in memory (cache.yaml, fedale_setting.yaml), so the
+ * adapters are made here.
  */
 final class CacheAdapterFactoryTest extends TestCase
 {
