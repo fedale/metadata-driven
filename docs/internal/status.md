@@ -567,7 +567,7 @@ Things that are not obvious from a single file, and that are easy to break.
 ### In progress
 
 - **The production stack in Docker** (asked 2026-12-20): FrankenPHP alone (no nginx in front,
-  the user agreed it would be redundant), on branch `docker_stack`, waiting for review. The
+  the user agreed it would be redundant), merged into `main` on 2026-12-20 (branch `docker_stack`). The
   user chose to keep the app at the repository's root (no `app/` subdirectory, no separate
   stack repository). `Dockerfile` (target `prod`), `compose.prod.yaml` on top of `compose.yaml`
   (a Compose project of its own, `metadata-driven-stack`), `docker/` (Caddyfile, PHP ini,
