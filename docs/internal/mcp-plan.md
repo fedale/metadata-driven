@@ -353,7 +353,8 @@ The assistant in the application, a module of its own (`Assistant`), documented 
 - **The page**: a button in the top bar and a panel (`data-turbo-permanent`), a Stimulus
   controller reading server-sent events (`EventStreamResponse`) from `POST`s with the CSRF token
   `assistant` in a header: `conversation`, `text` (the streamed text), `reply` (the reply as
-  HTML: CommonMark with HTML escaped and unsafe links dropped), `tool`, `confirm`, `notice`,
+  HTML: CommonMark with HTML escaped, unsafe links dropped, and images shown as their alternative
+  text, never loaded, so that an injected image address cannot carry data away), `tool`, `confirm`, `notice`,
   `done`. One answer at a time per conversation (`symfony/lock`, `LOCK_DSN`; 409 otherwise).
 - **Who**: off per workspace (setting `assistant.enabled`, `/admin/settings/assistant`, for
   `admin.settings`; refused without a key), the permission `assistant.use`, a member signed in

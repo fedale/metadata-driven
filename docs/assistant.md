@@ -70,6 +70,10 @@ call of that reply: what it does, its arguments, and **replaces or deletes** for
 **Allow** runs them all. **Decline** runs none, and the assistant is told so. Writing a new message
 instead declines them as well.
 
+Replies are formatted (bold, lists, tables, links). An image in a reply is shown as its
+description and never loaded: text the assistant read in a record could otherwise make it write
+one whose address sends data to another site.
+
 What a tool may do is what the member may do. An object they may not read is not listed. A field
 restricted to them is not in the answers. A write they may not make fails, and the assistant reads
 why. The tools that change the model (an object, a field, a form, a view, the navigation, a role,
