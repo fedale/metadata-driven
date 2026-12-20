@@ -4,24 +4,46 @@ declare(strict_types=1);
 
 namespace App\Module\Assistant\UI;
 
-use League\CommonMark\GithubFlavoredMarkdownConverter;
+use League\CommonMark\Environment\Environment;
+use League\CommonMark\Extension\CommonMark\CommonMarkCoreExtension;
+use League\CommonMark\Extension\CommonMark\Node\Inline\Image;
+use League\CommonMark\Extension\GithubFlavoredMarkdownExtension;
+use League\CommonMark\MarkdownConverter;
+use League\CommonMark\Node\Node;
+use League\CommonMark\Renderer\ChildNodeRendererInterface;
+use League\CommonMark\Renderer\NodeRendererInterface;
 
 /**
  * The assistant's replies, from Markdown to HTML: GitHub's flavour (its tables), raw HTML
  * escaped, links to javascript: and the like refused. The model writes them, so they are
  * treated as anyone's text.
+ *
+ * An image is shown as its alternative text, never loaded: text the model read (a record, a
+ * tool's result) could steer it to write one whose address carries the conversation's data to
+ * another host, which the browser would fetch with no click.
  */
 final class AssistantMarkdown
 {
-    private ?GithubFlavoredMarkdownConverter $converter = null;
+    private ?MarkdownConverter $converter = null;
 
     public function toHtml(string $markdown): string
     {
-        $this->converter ??= new GithubFlavoredMarkdownConverter([
-            'html_input' => 'escape',
-            'allow_unsafe_links' => false,
-            'max_nesting_level' => 10,
-        ]);
+        if (null === $this->converter) {
+            $environment = new Environment([
+                'html_input' => 'escape',
+                'allow_unsafe_links' => false,
+                'max_nesting_level' => 10,
+            ]);
+            $environment->addExtension(new CommonMarkCoreExtension());
+            $environment->addExtension(new GithubFlavoredMarkdownExtension());
+            $environment->addRenderer(Image::class, new class implements NodeRendererInterface {
+                public function render(Node $node, ChildNodeRendererInterface $childRenderer): string
+                {
+                    return $childRenderer->renderNodes($node->children());
+                }
+            }, 10);
+            $this->converter = new MarkdownConverter($environment);
+        }
 
         return (string) $this->converter->convert($markdown);
     }
