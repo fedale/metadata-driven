@@ -291,7 +291,8 @@ steps:
 - **Where**: on a record's page, the **Run** menu lists the manual workflows of its object the
   user may run. One without a form runs at once; one with a form opens it first. The result is a
   message on the record's page, the error of a failed run in it. From the console:
-  [`workflow:run`](console.md#workflowrun).
+  [`workflow:run`](console.md#workflowrun). From an assistant: `run_workflow` of the
+  [MCP server](mcp.md#workflows).
 - **Who**: activating a manual version creates the permission `workflow.<workflow id>.run`, in the
   *Workflows* group of the roles page (*Run "name"*, the workflow's name when it was first
   activated). Only whoever holds it sees the button and may run it, on a record they may read;

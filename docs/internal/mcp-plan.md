@@ -1,8 +1,9 @@
 # Plan: MCP, OAuth 2 and an assistant in the app
 
 Status: **approved** on 2026-12-20, every decision on its recommended option (the first one).
-Phase 0 merged into `main` on 2026-12-20 (see "Phase 0 as delivered"). Phase 1 done on branch
-`mcp_server` (see "Phase 1 as delivered"), waiting for review.
+Phase 0 merged into `main` on 2026-12-20 (see "Phase 0 as delivered"). Phase 1 merged
+into `main` on 2026-12-20 (see "Phase 1 as delivered"). Phase 2 done on branch `mcp_write` (see
+"Phase 2 as delivered"), waiting for review.
 
 Asked on 2026-12-20. The user chose:
 
@@ -144,7 +145,7 @@ assistant's own judgement does the rest. Rebuilding is cheap: a workspace can be
   the three bearers, the rate limit; tools `list_objects`, `describe_object`, `search_records`,
   `get_record`, `record_history`; the objects as resources. Tests over HTTP as a client would,
   field restrictions included.
-- **Phase 2, writing records**: `create_record`, `update_record`, `delete_record` (marked
+- **Phase 2, writing records** (done, see "Phase 2 as delivered"): `create_record`, `update_record`, `delete_record` (marked
   destructive), `transition`, `run_workflow`; the history's path `mcp`.
 - **Phase 3, the model**: `describe_platform`, the drafts and their tools (decision 1), the
   granular tools (an object, a field, a form, a view, navigation, a role), the `design_app`
@@ -233,3 +234,27 @@ What changed from the plan, and what the next phases build on. The user's docume
   write tools check the caller's `writes()` themselves (`McpObjects::writes()`).
 - Not done: `prompts/get` (no prompt before phase 3's `design_app`), resource subscriptions, a
   tool's output schema.
+
+## Phase 2 as delivered
+
+- **The tools**: `create_record`, `update_record`, `transition_record` (named for what it acts
+  on, as the others, rather than the plan's `transition`), `delete_record`, in `Record\UI\Mcp`;
+  `list_workflows` (not in the plan: an assistant needs the ids and forms `run_workflow` takes;
+  `describe_object`, in the Record module, may not read the Workflow module) and `run_workflow`,
+  in `Workflow\UI\Mcp`, over `ManualRuns` (one record, or a selection for a workflow with
+  `selection`).
+- **The same checks as the REST API**: `Record\UI\Api\ApiWriteAccess` (the action on the
+  object, delete on what a delete cascades to, the junction's permissions for many-to-many rows)
+  is taken out of `RecordWriteApiController` and used by both. `McpRecordWrites` refuses a caller
+  whose `ApiCaller::writes()` is false (`ApiTokenScope` blocks by HTTP method on `/api/` only), and
+  turns the pipeline's refusals into the tool's `isError` text (validation by field, restrict,
+  transitions). `run_workflow` checks `writes()` too.
+- **The hints**: `destructiveHint` true for update, transition, delete and run_workflow (they
+  overwrite or remove, or may), false for create (additive), as the specification defines it;
+  `idempotentHint` stays the server's (true for reading tools only).
+- **The history's path `mcp`** (`RecordActivityPath::Mcp`), its ref and label the key's, token's
+  or application's: the bearer's kind is not kept, the member as actor tells a token or an
+  application from a key. A workflow's writes keep their own path, `workflow`.
+- **Values** as the REST API takes them in JSON; no files (no multipart over MCP): a file field
+  takes the ids of files the record holds.
+- Not done: undoing a write, a dry run of a write.
