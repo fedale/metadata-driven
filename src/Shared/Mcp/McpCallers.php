@@ -17,7 +17,8 @@ interface McpCallers
 
     /**
      * Runs $run with the tools acting for the signed-in member, through the in-application
-     * assistant: a member may write and change the model as far as their permissions go.
+     * assistant: a member may write and change the model as far as their permissions go. The
+     * history names the assistant by $label (the model answering) and $conversation.
      *
      * @template T
      *
@@ -25,5 +26,5 @@ interface McpCallers
      *
      * @return T
      */
-    public function asAssistant(string $conversation, callable $run): mixed;
+    public function asAssistant(string $conversation, string $label, callable $run): mixed;
 }

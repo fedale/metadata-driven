@@ -5,9 +5,9 @@ declare(strict_types=1);
 namespace App\Module\Assistant\Domain;
 
 /**
- * JSON of the Messages API read into PHP arrays, keeping it as it was: an empty object stays an
- * object (a tool call without arguments, an empty schema), so that it is sent back exactly as
- * the API gave it.
+ * JSON read into PHP arrays, keeping it as it was: an empty object stays an object (a tool call
+ * without arguments, an empty schema), so that a conversation is sent back exactly as a model's
+ * API gave it.
  */
 final class ApiJson
 {

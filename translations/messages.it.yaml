@@ -1833,11 +1833,12 @@ assistant:
         waiting: 'in attesa'
     admin:
         title: 'Assistente'
-        intro: "Un assistente nell'applicazione, a lato di ogni pagina, per i membri con assistant.use: legge e modifica i record, avvia i workflow e costruisce il modello come loro possono, mostrando loro ogni modifica prima. Usa la Claude API dell'installazione, entro i token che il piano dà al mese."
+        intro: "Un assistente nell'applicazione, a lato di ogni pagina, per i membri con assistant.use: legge e modifica i record, avvia i workflow e costruisce il modello come loro possono, mostrando loro ogni modifica prima. Usa il modello dell'installazione (ASSISTANT_DSN), entro i token che il piano dà al mese."
         on: "L'assistente è attivo"
         off: "L'assistente è spento"
         who: 'Lo vedono i membri con assistant.use; assegnalo ai loro ruoli.'
-        no_key: "L'installazione non ha una chiave della Claude API (ANTHROPIC_API_KEY): l'assistente non si può attivare."
+        no_model: "L'assistente non si può attivare: %reason%"
+        model: 'Risponde con %model%.'
         turn_on: 'Attiva'
         turn_off: 'Spegni'
         turned_on: "L'assistente è attivo."

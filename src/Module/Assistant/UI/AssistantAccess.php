@@ -7,19 +7,19 @@ namespace App\Module\Assistant\UI;
 use App\Module\Access\Contract\AccessCheckerInterface;
 use App\Module\Access\Contract\Permissions;
 use App\Module\Assistant\Application\AssistantSwitch;
-use App\Module\Assistant\Application\ClaudeModel;
+use App\Module\Assistant\Application\ChatModel;
 use App\Shared\Api\ApiCaller;
 use Symfony\Bundle\SecurityBundle\Security;
 
 /**
  * Who may talk to the assistant: a member signed in to the pages, holding assistant.use, in a
- * workspace whose admin turned it on, on an installation with a key to the Claude API.
+ * workspace whose admin turned it on, on an installation with a model (ASSISTANT_DSN).
  */
 final readonly class AssistantAccess
 {
     public function __construct(
         private AssistantSwitch $switch,
-        private ClaudeModel $model,
+        private ChatModel $model,
         private AccessCheckerInterface $access,
         private Security $security,
     ) {

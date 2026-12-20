@@ -2,8 +2,9 @@
 
 A chat panel at the side of every page of a workspace. A member writes to it ("which deals close
 this month?", "create the project Apollo", "add a due date to tasks"). It answers with the
-workspace's own data and makes the changes asked for. It runs on Claude, through the installation's
-key to the Claude API, and uses the same tools as the [MCP server](mcp.md). Those tools are called
+workspace's own data and makes the changes asked for. It runs on the model the installation
+chooses (Claude, or any model served through OpenAI's protocol), and uses the same tools as the
+[MCP server](mcp.md). Those tools are called
 inside the application, **as the member who is writing**: it sees what they may see and changes
 what they may change, nothing else.
 
@@ -13,25 +14,50 @@ changes the model, the panel shows what the assistant wants to do and waits for 
 
 ## Setting it up
 
-### The key — on the installation
+### The model — `ASSISTANT_DSN`, on the installation
 
-The assistant calls the Claude API with one key for the whole installation, kept in the secrets
-vault:
+One variable names the provider, its key and the model, for the whole installation, kept in the
+secrets vault:
 
 ```bash
-symfony console secrets:set ANTHROPIC_API_KEY            # the dev vault
-APP_RUNTIME_ENV=prod symfony console secrets:set ANTHROPIC_API_KEY   # production
+symfony console secrets:set ASSISTANT_DSN            # the dev vault
+APP_RUNTIME_ENV=prod symfony console secrets:set ASSISTANT_DSN   # production
 ```
 
-`.env.local` works too (`ANTHROPIC_API_KEY=...`). Without a key the assistant cannot be turned on
-anywhere, and the settings page says why. The requests, and the token budgets below, are charged
-to the Claude API account that owns the key.
+`.env.local` works too (`ASSISTANT_DSN=...`). Its form is
+`<provider>://<key>@<host>[:port][/path]?model=<model>`:
 
-The model and its limits are parameters in `config/services.yaml`:
+| `ASSISTANT_DSN` | What answers |
+|---|---|
+| `anthropic://KEY@default?model=claude-opus-5-5` | Claude, through the Claude API (the model may be left out: that one) |
+| `openai://KEY@default?model=<model>` | A model of OpenAI |
+| `openai://KEY@api.mistral.ai/v1?model=<model>` | Any other server speaking OpenAI's protocol (Chat Completions): Mistral, Groq, OpenRouter, vLLM, a gateway… |
+| `openai://@localhost:11434/v1?model=<model>&tls=0` | A server of one's own, such as Ollama: no key, plain http (`tls=0`) |
+
+`default` is the provider's own host; any other is reached over https, unless `tls=0`. A key with
+characters a URL escapes (`/`, `+`, `@`) is written escaped (`%2F`, `%2B`, `%40`).
+
+Without `ASSISTANT_DSN`, or with one that is not understood, the assistant cannot be turned on
+anywhere, and the settings page says why; once set, it names the model answering. The requests,
+and the token budgets below, are charged to the account that owns the key.
+
+What each provider brings:
+
+- **anthropic**: the Messages API, streamed. The model's thinking is adaptive (its default) and
+  kept with the conversation; a refusal goes to the API's server-side fallback model
+  (`fallbacks: "default"`); the prompt is cached between the steps of a message.
+- **openai**: the Chat Completions protocol, streamed (`max_completion_tokens` on OpenAI's own
+  host, `max_tokens` on the others). How well the assistant works depends on how well the model
+  calls tools: a small local model often calls them badly. The confirmations stay the same.
+
+The conversations are kept in a format of the application's own, so the model can change: a
+conversation goes on with the new one. What only one provider reads (Claude's thinking) is
+sent back to it alone.
+
+The limits are parameters in `config/services.yaml`:
 
 | Parameter | Default | What it sets |
 |---|---|---|
-| `app.assistant.model` | `claude-opus-5-5` | The Claude model. Its thinking is adaptive (the model's default) and a refusal goes to the API's server-side fallback model (`fallbacks: "default"`) |
 | `app.assistant.max_tokens` | `16000` | The longest reply to one request |
 | `app.assistant.max_steps` | `25` | Requests to the model for one message of the member: a long chain of tool calls stops there and says so |
 | `app.assistant.conversations_per_member` | `50` | Conversations kept per member and workspace, the oldest deleted beyond that |
@@ -85,8 +111,8 @@ a draft package) need `admin.metadata` (`admin.roles` for roles), as on the admi
 ### In a record's history
 
 A record the assistant writes is the member's change, made through the assistant. Its
-[history](history.md) says "by the assistant `Claude`, in the application" (path `assistant`, its
-reference the conversation), with the member as author.
+[history](history.md) says "by the assistant `claude-opus-5-5`, in the application" (path
+`assistant`, the model that answered, its reference the conversation), with the member as author.
 
 ## The month's budget — `config/packages/plans.yaml`
 
@@ -114,22 +140,24 @@ request already sent finishes, so the count can go a little past the budget.
 
 A conversation belongs to the member who started it, in that workspace. No one else can list,
 read or delete it, admins included. It is kept in `core.assistant_conversation`: the messages
-as sent to the Claude API, with the tools' results, which can hold record data. Deleting an
+as sent to the model, with the tools' results, which can hold record data. Deleting an
 account deletes its conversations in every workspace. A [workspace reset](workspaces.md) keeps
 the conversations and the month's usage (`core.assistant_usage`).
 
-What a member writes, and what the tools read for them, is sent to Anthropic's Claude API under
-the installation's API agreement. Turn the assistant on only where that suits the workspace's
-data.
+What a member writes, and what the tools read for them, is sent to the provider of
+`ASSISTANT_DSN` under the installation's agreement with it (nowhere, with a server of one's own).
+Turn the assistant on only where that suits the workspace's data.
 
 ## When something goes wrong
 
 The panel shows a notice instead of a reply in these cases:
 
-- **the Claude API is busy** (rate limit, overloaded): try again in a moment;
+- **the model is busy** (rate limit, overloaded): try again in a moment;
 - **the key is refused**: the installation's key is wrong or revoked;
-- **the assistant declined to answer**: the model refused, and its server-side fallback did not
-  answer either. Nothing of that reply is kept;
+- **the model was not found**: `ASSISTANT_DSN`'s address or model is wrong;
+- **the model could not be reached**: the network, or a server of one's own that is down;
+- **the assistant declined to answer**: the model's safeguards refused (with Claude, its
+  server-side fallback did not answer either). Nothing of that reply is kept;
 - **the reply was cut off** (`max_tokens`): the tool calls it held did not run;
 - **too many steps for one message**: tell it how to go on;
 - **the month's budget is used up**.

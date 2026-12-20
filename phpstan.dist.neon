@@ -11,6 +11,9 @@ parameters:
         - tests
     excludePaths:
         - tests/bootstrap.php
+    # The migrations are not analysed, but known: a test may call a migration's conversion.
+    scanDirectories:
+        - migrations
     symfony:
         containerXmlPath: var/cache/test/App_KernelTestDebugContainer.xml
     doctrine:
