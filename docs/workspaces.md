@@ -383,11 +383,12 @@ domains. The notes below apply to any installation.
   [Console commands](console.md#system-loggc)).
 - **The storages of files** (`RECORD_FILES_DIR`, `ACCOUNT_PHOTOS_DIR`, `BRANDING_DIR`) live outside
   the releases and are backed up with the database (see [Architecture](architecture.md)).
-- **Several web servers** must share the cache of roles and permissions (the `rbac.cache` pool,
-  `config/packages/cache.yaml`): a role changed on one server deletes its workspace's key there
-  only, and a pool of each server's own would keep the old roles on the others. Set
-  `RBAC_CACHE_DSN` to a Redis server they share (`redis://redis.internal:6379`); empty, the
-  default, it is kept in files on each server. The same holds for a worker on another machine,
+- **Several web servers** must share the caches of roles and permissions and of the settings
+  (the `rbac.cache` and `settings.cache` pools, `config/packages/cache.yaml`): a role or a setting
+  changed on one server deletes its key there only, and a pool of each server's own would keep
+  the old roles or settings on the others (an MCP server turned off, still on elsewhere). Set
+  `SHARED_CACHE_DSN` to a Redis server they share (`redis://redis.internal:6379`); empty, the
+  default, they are kept in files on each server. The same holds for a worker on another machine,
   since a workflow can change roles too.
 
 ## Upgrading an installation from before workspaces

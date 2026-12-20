@@ -20,10 +20,15 @@ framework:
             metadata.cache:
                 tags: true
             # fedale/rbac-bundle's roles and permissions, per workspace (fedale_rbac.yaml): files, or
-            # the Redis of RBAC_CACHE_DSN, shared by every server and container (services.yaml).
+            # the Redis of SHARED_CACHE_DSN, shared by every server and container (services.yaml).
             # The roles change in one place and are read in all.
             rbac.cache:
-                adapter: app.cache.adapter.dsn
+                adapter: app.cache.adapter.shared
+            # fedale/setting-bundle's stored settings, kept with no expiry (fedale_setting.yaml): the
+            # same, so that turning the MCP server off on the web server turns it off for the
+            # worker and cron too.
+            settings.cache:
+                adapter: app.cache.adapter.shared
 
 when@test:
     framework:

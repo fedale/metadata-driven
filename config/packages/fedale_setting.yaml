@@ -4,6 +4,9 @@
 # `app.preferences`, scope `global`, the workspace's tenant or 0; docs/settings.md).
 fedale_setting:
     provider: doctrine
+    # Shared by every server and container: SHARED_CACHE_DSN (cache.yaml).
+    cache:
+        pool: settings.cache
     scoped:
         store: doctrine
 
