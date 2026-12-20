@@ -1026,7 +1026,8 @@ Delete the expired authorization codes, access and refresh tokens of the
 [applications](api.md#applications-oauth-2--adminapi-apps), and the applications that came by
 themselves (registered themselves, or known by the address of their metadata) unused for
 `app.oauth.unused_client_days` (30 by default) and holding no token. The applications an admin
-registered stay until revoked. For the command's workspace.
+registered stay until revoked, and the revoked ones stay for good (deleted, one known by its
+metadata would be known again). For the command's workspace.
 
 ```
 oauth:gc

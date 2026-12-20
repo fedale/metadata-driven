@@ -253,11 +253,12 @@ final readonly class DbalOAuthStorage implements OAuthStorage
         foreach (['oauth_access_token', 'oauth_refresh_token', 'oauth_auth_code'] as $table) {
             $tokens += (int) $this->connection->executeStatement(\sprintf('DELETE FROM core.%s WHERE workspace_id = %s AND expires_at < ?', $table, WorkspaceScope::CURRENT), [$at]);
         }
-        // Those an admin registered stay until revoked by hand.
+        // Those an admin registered stay until revoked by hand; the revoked ones stay too, so that
+        // one known by its metadata document is not known again at its next authorization.
         $clients = (int) $this->connection->executeStatement(
             \sprintf(<<<'SQL'
                 DELETE FROM core.oauth_client c
-                 WHERE c.workspace_id = %1$s AND c.kind <> 'registered' AND COALESCE(c.last_used_at, c.created_at) < ?
+                 WHERE c.workspace_id = %1$s AND c.kind <> 'registered' AND c.revoked_at IS NULL AND COALESCE(c.last_used_at, c.created_at) < ?
                    AND NOT EXISTS (SELECT 1 FROM core.oauth_access_token t WHERE t.workspace_id = %1$s AND t.client = c.id)
                    AND NOT EXISTS (SELECT 1 FROM core.oauth_refresh_token r WHERE r.workspace_id = %1$s AND r.client = c.id)
                 SQL, WorkspaceScope::CURRENT),

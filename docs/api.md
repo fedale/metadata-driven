@@ -137,6 +137,8 @@ To allow an application, a member needs the `api.tokens` permission, as for a pe
 
 A redirect URI is an `https` address, or an `http` one on `localhost`, `127.0.0.1` or `[::1]`
 (an application on the member's own computer, such as Claude Code), whose port is not compared.
+None may hold a fragment, user info (`user@`), a backslash, white space or a control character:
+a browser could read its host otherwise than the workspace does.
 
 ### What the workspace checks
 
@@ -168,7 +170,9 @@ missing scope (`error="insufficient_scope", scope="records:write"`).
   acting for them, with what they may do. **Revoke** stops one at once; it must ask again.
 - The application itself: `POST /oauth/revoke` (RFC 7009) with the token, an access or a refresh
   token.
-- An admin: **Revoke** on the applications page stops the application for every member.
+- An admin: **Revoke** on the applications page stops the application for every member. A
+  revoked application stays revoked, even one known by the address of its metadata: `oauth:gc`
+  never deletes it, so it is never known again.
 - Deleting an account deletes what it allowed, in every workspace.
 
 The expired codes and tokens, and the applications that came by themselves and went unused for 30

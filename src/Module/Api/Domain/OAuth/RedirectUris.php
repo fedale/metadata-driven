@@ -11,13 +11,20 @@ namespace App\Module\Api\Domain\OAuth;
  */
 final class RedirectUris
 {
-    private const array LOOPBACK_HOSTS = ['localhost', '127.0.0.1', '[::1]'];
+    /**
+     * A loopback address, read strictly: http, one of the three hosts, a port or none, then the
+     * path. No user info, no backslash: a browser and PHP's parse_url() would not agree on the
+     * host of "http://evil.example\\@localhost/".
+     */
+    private const string LOOPBACK = '~^http://(localhost|127\.0\.0\.1|\[::1\])(?::\d{1,5})?(/[^\s\\\\@#]*)?$~i';
 
     public const int MAX = 10;
 
     public static function isAcceptable(string $uri): bool
     {
-        if (\strlen($uri) > 2000 || 1 !== preg_match('~^[a-z][a-z0-9+.-]*://~i', $uri) || str_contains($uri, '#')) {
+        // No fragment, no backslash, no white space nor control character: nothing a browser
+        // reads otherwise than parse_url() does.
+        if (\strlen($uri) > 2000 || 1 !== preg_match('~^[a-z][a-z0-9+.-]*://[^\s\x00-\x1f\x7f\\\\#]+$~i', $uri)) {
             return false;
         }
         $parts = parse_url($uri);
@@ -30,9 +37,7 @@ final class RedirectUris
 
     public static function isLoopback(string $uri): bool
     {
-        $parts = parse_url($uri);
-
-        return false !== $parts && 'http' === strtolower($parts['scheme'] ?? '') && \in_array(strtolower($parts['host'] ?? ''), self::LOOPBACK_HOSTS, true);
+        return 1 === preg_match(self::LOOPBACK, $uri);
     }
 
     /**
@@ -43,7 +48,7 @@ final class RedirectUris
         if (\in_array($uri, $allowed, true)) {
             return true;
         }
-        if (!self::isLoopback($uri)) {
+        if (!self::isAcceptable($uri) || !self::isLoopback($uri)) {
             return false;
         }
         $given = self::withoutPort($uri);
@@ -76,13 +81,10 @@ final class RedirectUris
         return array_values(array_unique($uris));
     }
 
+    /** A loopback address without its port: what is compared of it. */
     private static function withoutPort(string $uri): string
     {
-        $parts = parse_url($uri);
-        if (false === $parts) {
-            return $uri;
-        }
-
-        return strtolower(($parts['scheme'] ?? '').'://'.($parts['host'] ?? '')).($parts['path'] ?? '').(isset($parts['query']) ? '?'.$parts['query'] : '');
+        // The scheme and the host lowercased, the path as it is.
+        return (string) preg_replace_callback('~^(http://(?:localhost|127\.0\.0\.1|\[::1\]))(?::\d{1,5})?~i', static fn (array $m): string => strtolower($m[1]), $uri);
     }
 }
