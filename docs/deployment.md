@@ -73,6 +73,7 @@ ASSISTANT_DSN=
 | `MESSENGER_TRANSPORT_DSN`, `LOCK_DSN`, `SESSION_DSN`, `RBAC_CACHE_DSN` | the stack's Redis | The queue, the locks, the sessions and the cache of roles and permissions, shared by the containers: a role changed in one (by a workflow in the worker, say) is seen at once by the others |
 | `HTTP_PORT`, `HTTPS_PORT` | `80`, `443` | The ports published on the host |
 | `CERTS_DIR` | `./docker/certs` | The host directory mounted at `/etc/caddy/certs` |
+| `FRANKENPHP_CONFIG`, `FRANKENPHP_LOOP_MAX` | worker mode on | See [Worker mode](#worker-mode) |
 | `STACK_NAME` | `metadata-driven-stack` | The Compose project's name |
 | `IMAGE_NAME`, `IMAGE_TAG` | `metadata-driven`, `latest` | The image built |
 
@@ -139,6 +140,25 @@ The image is built again, then `php`, `worker` and `cron` are recreated on it. `
 migrations before it serves. The worker finishes its message on `SIGTERM`, within 60 seconds.
 While `php` restarts, requests are refused for a few seconds.
 
+## Worker mode
+
+The web server runs FrankenPHP's worker mode: each of its PHP threads boots the application
+once and keeps it in memory, serving request after request, instead of booting it for every
+request as PHP-FPM does. On the sign-in page it serves about twice as many requests a second.
+
+Between two requests, Symfony resets every service that keeps something for one request (the
+current workspace and its database session, the user's permissions, the metadata, the settings),
+so that nothing one request worked out for its user or its workspace reaches the next.
+`tests/Functional/Shared/WorkerModeTest.php` runs requests the way a worker does.
+
+| Variable | Default | Meaning |
+|---|---|---|
+| `FRANKENPHP_CONFIG` | `worker /app/public/index.php` | The worker's directive. Empty, each request boots the application |
+| `FRANKENPHP_LOOP_MAX` | `500` | The requests a thread serves before it starts again, freeing what PHP kept |
+
+Each thread holds its own copy of the application: a setting or a role changed by one request is
+seen by the other threads on their next request, through the database and the shared cache.
+
 ## The data
 
 | Volume | What it holds |
@@ -168,8 +188,5 @@ role's password there, use `ALTER ROLE` as `postgres`.
 
 ## Not yet
 
-- **FrankenPHP's worker mode**, which keeps the application in memory between requests, is off.
-  It needs every service that keeps state across a request (the current workspace, the user)
-  checked or reset first. Until then, each request boots the application, as with PHP-FPM.
 - **One server only**: the volumes are local. Several servers need shared storage for the files
   and a database outside the stack.
