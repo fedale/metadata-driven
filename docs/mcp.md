@@ -10,8 +10,10 @@ is not listed, a restricted field is not in its answers, and a write they may no
 
 It can also **build the application itself** with the person: objects, fields, relations,
 statuses, seeds, roles and navigation, written as a draft [package](packages.md), checked, tried
-and installed once the person agrees (see [Building the model](#building-the-model)). Small
-changes to an installed model, a field added or a form changed, come later.
+and installed once the person agrees (see [Building the model](#building-the-model)). It can
+make small changes to an installed model in place, as the admin pages do: an object or a field
+added, a form or a view changed, the navigation arranged, a role's record permissions set (see
+[Changing the model in place](#changing-the-model-in-place)).
 
 ## Turning it on — `/admin/api-apps`
 
@@ -156,6 +158,50 @@ checks it, shows what the install would make, and installs it once the person sa
   `seeds/companies.csv`); a document is read only if a pattern of the manifest's `resources`
   matches it, and the manifest's `id` is the draft's name. Files other than YAML and CSV (a seed's
   photos) cannot be sent.
+
+## Changing the model in place
+
+A small change to the installed model needs no package: say to the assistant "Add a due date to
+the tasks" or "Put the deals first on the home page". Each tool makes one change, at once, as the
+[admin pages](admin.md) make it, and refuses in words what they refuse (a name taken, settings
+the field type rejects, a field a view still uses). To build a whole application, a draft package
+is still the way: the person sees it before anything changes.
+
+| Tool | Arguments | Does |
+|---|---|---|
+| `create_object` | `name`, `label`, `plural`, optional `icon`, `key` (`uuid` or `integer`) | Adds an object with its table, form and list. Gives the object back, as every object and field tool does: labels, label field, fields with their settings and restriction, archived fields |
+| `update_object` | `object`, optional `label`, `plural`, `label_field` (empty for the default) | Changes its labels, or the field naming its records. Marked destructive |
+| `archive_object` | `object`, optional `archived` (`false` restores) | Archives the object or restores it; its records stay. Marked destructive |
+| `add_field` | `object`, `name`, `type`, `label`, optional `required`, `unique`, `settings` | Adds a field of a [type](field-types.md) of `describe_platform`, its column made at once |
+| `update_field` | `object`, `field`, optional `label`, `settings`, `restricted` (`none`, `write`, `read`) | Changes its label, some settings (the others keep their value) or its [restriction](access.md#restricting-a-field). Marked destructive |
+| `archive_field` | `object`, `field`, optional `archived` | Archives the field or restores it; its values stay. Marked destructive |
+| `get_form` | optional `form` | Without one, the forms (name, label); with one, its YAML definition. Reads only |
+| `save_form` | `form`, `definition` | Makes the [form](forms.md) or replaces its definition. Marked destructive |
+| `delete_form` | `form` | Deletes the form; the records it made stay. Marked destructive |
+| `list_views` | `object` | The object's views: kind (`form` or `grid`), name, default, source. Reads only |
+| `save_view` | `object`, `kind`, `name`, `source`, optional `default` | Makes the [view](views.md) or replaces its source. Marked destructive |
+| `delete_view` | `object`, `kind`, `name` | Deletes the view. Marked destructive |
+| `get_navigation` | none | The home page's sections in order, each with what its items open, the hidden objects, and those in no section. Reads only |
+| `change_navigation` | `action`, then `section`, `name`, `label`, `target`, `position` as the action needs | One change of the [navigation](admin.md#navigation--adminnavigation): `add_section`, `relabel_section`, `move_section`, `delete_section`, `add_item`, `move_item`, `remove_item`, `hide_object`, `show_object`. Gives the navigation back. Marked destructive |
+| `list_roles` | none | Each role: its record permissions by object, those with conditions, its other permissions, the roles it includes, whether the caller may change it. Reads only |
+| `save_role` | `role`, optional `description`, `records` (object → actions) | Makes the role, or sets the record actions it gives on the objects named, exactly those listed. Marked destructive |
+
+- **Who**: the model's administrators, holding `admin.metadata`, as the admin pages ask; for the
+  roles, whoever manages them, holding `admin.roles`. Changing anything also needs a connection
+  allowed to change the model, as for the drafts: a key, a personal token of the write scope, or
+  an application allowed `model:write`. A read-only connection reads (`get_form`, `list_views`,
+  `get_navigation`, `list_roles`).
+- **Names, not ids**: an object, a field, a form, a section by its name; what an item of the
+  navigation opens as `object:<object>`, `form:<form>` or `view:<object>/<grid view>`. Positions
+  count from 0.
+- **A role** changes as on the [roles page](access.md#the-roles-page--adminroles): only one giving
+  nothing more than the caller holds, nor held by someone who does (`ROLE_SUPER_ADMIN` never), and
+  only with record actions the caller holds with no condition. Its other permissions, the roles it
+  includes and its conditions stay: those, and assigning roles to people, are done on the admin
+  pages.
+- **Not here**: purging an archived object or field, renaming one, the translations, the search
+  settings, the fields unique together, the conditions of a field. Those cannot be undone or
+  need a look at the page: the admin pages make them.
 
 ## The prompts
 

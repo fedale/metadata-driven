@@ -379,9 +379,9 @@ The application checks these RBAC items:
 | `record.<object>.update` | permission | Saving changes to records |
 | `record.<object>.delete` | permission | Deleting records |
 | `record.<object>.share` | permission | Sharing records with others. Only the permission so far: you can give it, and no feature checks it yet |
-| `admin.metadata` | permission | The admin UI (objects, fields, search, tables) — not the records; building the model through the [MCP server](mcp.md#building-the-model) |
+| `admin.metadata` | permission | The admin UI (objects, fields, search, tables) — not the records; building and changing the model through the [MCP server](mcp.md#building-the-model) |
 | `admin.members` | permission | The members page, `/admin/members`: who may sign in to the workspace, with which roles |
-| `admin.roles` | permission | The roles page, `/admin/roles`: which permissions each role gives |
+| `admin.roles` | permission | The roles page, `/admin/roles`: which permissions each role gives; a role's record permissions through the [MCP server](mcp.md#changing-the-model-in-place) |
 | `admin.settings` | permission | The settings page, `/admin/settings`: the theme, the language, the formats and the branding of the workspace (see [Settings](settings.md)) |
 | `admin.workflows` | permission | The workflows page, `/admin/workflows`: the workflows of the workspace, their versions and their runs (see [Workflows](workflows.md#permissions)) |
 | `admin.history` | permission | The history page, `/admin/history`: every write of the workspace's records, as far as the other permissions let read them (see [A record's history](history.md#the-workspaces-history)); not needed for a record's own History panel |
