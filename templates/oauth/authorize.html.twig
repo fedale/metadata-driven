@@ -1,0 +1,41 @@
+{% extends 'base.html.twig' %}
+
+{#
+  Allowing an application to act for the signed-in member (OAuthAuthorizeController): its name,
+  where it sends them back, whether an admin registered it, what it asks. The answer posts to the
+  same address, the request in its query, outside Turbo: the redirect leaves the application.
+  client, scopes, redirect_host, csrf.
+#}
+
+{% block title %}{{ 'oauth.authorize.title'|trans({'%name%': client.name}) }}{% endblock %}
+
+{% block header %}{{ include('theme/_toggle.html.twig', {floating: true}) }}{% endblock %}
+
+{% block body %}
+    <div class="md-login">
+        <div class="md-login__card">
+            <h1>{{ 'oauth.authorize.title'|trans({'%name%': client.name}) }}</h1>
+            <p>{{ 'oauth.authorize.intro'|trans({'%name%': client.name, '%email%': app.user.userIdentifier}) }}</p>
+            {% if client.kind.value != 'registered' %}
+                <p class="md-flash md-flash--warning" role="note">{{ ('oauth.authorize.unverified.' ~ client.kind.value)|trans({'%client_id%': client.clientId}) }}</p>
+            {% endif %}
+            <p class="gv-muted">{{ 'oauth.authorize.redirect'|trans({'%host%': redirect_host}) }}</p>
+
+            <h2>{{ 'oauth.authorize.scopes'|trans }}</h2>
+            <ul>
+                {% for scope in scopes %}
+                    <li>{{ ('oauth.scopes.' ~ scope)|trans }}</li>
+                {% endfor %}
+            </ul>
+            <p class="gv-muted">{{ 'oauth.authorize.limits'|trans }}</p>
+
+            <form method="post" action="{{ app.request.requestUri }}" class="md-form" data-turbo="false">
+                <input type="hidden" name="_token" value="{{ csrf_token(csrf) }}">
+                <div class="md-login__actions">
+                    <button type="submit" name="decision" value="allow" class="gv-btn gv-btn-primary">{{ 'oauth.authorize.allow'|trans }}</button>
+                    <button type="submit" name="decision" value="deny" class="gv-btn">{{ 'oauth.authorize.deny'|trans }}</button>
+                </div>
+            </form>
+        </div>
+    </div>
+{% endblock %}

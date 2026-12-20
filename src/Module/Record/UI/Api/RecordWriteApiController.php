@@ -126,11 +126,15 @@ final class RecordWriteApiController extends AbstractController
     {
         $caller = $this->getUser();
         if (!$caller instanceof ApiCaller) {
-            throw new AccessDeniedHttpException('An API key or a personal token writes here.');
+            throw new AccessDeniedHttpException('An API key, a personal token or an application writes here.');
         }
         try {
-            // A key writes as no one; a personal token as its member, the signed-in user's identifier.
-            $path = $caller->personal() ? RecordActivityPath::ApiToken : RecordActivityPath::Api;
+            // A key writes as no one; a personal token or an application as its member, the signed-in user's identifier.
+            $path = match (true) {
+                $caller->app() => RecordActivityPath::ApiApp,
+                $caller->personal() => RecordActivityPath::ApiToken,
+                default => RecordActivityPath::Api,
+            };
 
             return $this->activity->within(new RecordActivitySource($path, $caller->apiKeyId(), $caller->apiKeyName()), $write);
         } catch (RecordValidationFailed $e) {

@@ -304,6 +304,13 @@ account:
         revoke: Revoke
         revoke_confirm: 'Revoke the token "%name%"? Whatever uses it stops working at once.'
         revoked: 'The token "%name%" was revoked.'
+        apps: 'Applications you allowed'
+        apps_intro: 'Assistants and other applications you let act for you in this workspace (OAuth), such as claude.ai: they read, and write if you allowed it, what you may, no more. Take the permission back here; the application must then ask you again.'
+        apps_empty: 'No application acts for you.'
+        apps_since: Since
+        apps_until: 'Allowed until'
+        app_revoke_confirm: 'Stop "%name%" from acting for you? It must ask you again.'
+        app_revoked: '"%name%" no longer acts for you.'
     sessions:
         title: Your sessions
         intro: 'Where your account is signed in now, in every workspace and on the console. Sign out any of them but this one; this one signs out with Sign out.'
@@ -443,6 +450,7 @@ record:
             cascade_hidden: 'because a record you may not see was deleted'
             api: 'by the API, key %label%'
             api_token: 'by the API, token %label%'
+            api_app: 'by the application %label%'
         value:
             yes: 'Yes'
             no: 'No'
@@ -459,6 +467,7 @@ record:
             cascade: 'Delete elsewhere'
             api: 'API'
             api_token: 'API, personal token'
+            api_app: 'API, application'
         admin:
             title: 'History of the records'
             intro: 'Every write of the records you may read, newest first: open a record for its whole history.'
@@ -613,6 +622,42 @@ admin:
         role: Add role
         workflow: Add workflow
         api_key: Add key
+    api_app:
+        title: Applications
+        link: 'Applications (OAuth): let members connect assistants such as claude.ai'
+        intro: 'Applications a member may allow to act for them (OAuth 2), such as claude.ai, Claude Code or another MCP client: each reads, and writes if allowed, only what that member may. Registering one here is optional: an application may register itself, or be known by the address of its metadata; the members then see it marked as unverified.'
+        on: 'Applications are on: members may allow them to act for them.'
+        off: 'Applications are off: no member may allow one, and the tokens already given stop working.'
+        connect: 'The address to give an application: %url%'
+        turn_on: 'Turn applications on'
+        turn_off: 'Turn applications off'
+        turned_on: 'Applications are on.'
+        turned_off: 'Applications are off.'
+        empty: 'No application yet.'
+        new: 'Register an application'
+        new_intro: 'For an application of your own, or one whose maker gave you its redirect URIs.'
+        make: Register
+        made: 'The application "%name%" was registered.'
+        credentials_once: 'Give these to the application. Copy the secret now: it will not be shown again.'
+        name: Name
+        name_help: 'As the members will see it when asked to allow it.'
+        redirect_uris: 'Redirect URIs'
+        redirect_uris_help: 'One per line: https, or http on localhost or 127.0.0.1 (any port).'
+        confidential: 'With a secret'
+        confidential_help: 'For an application running on a server, which can keep one. Without, it must use PKCE (all do).'
+        kind: Origin
+        kinds:
+            registered: 'Registered by an admin'
+            dynamic: 'Registered itself (unverified)'
+            metadata: 'Known by its address (unverified)'
+        with_secret: 'with a secret'
+        redirects: 'Sends members back to'
+        created: Registered
+        last_used: 'Last used'
+        status: Status
+        revoke: Revoke
+        revoke_confirm: 'Revoke "%name%"? It stops acting for every member at once.'
+        revoked: 'The application "%name%" was revoked.'
     api_key:
         title: 'API keys'
         intro: 'Keys for systems outside the workspace (a shop, a script, a BI tool) to call its REST API. Each key acts as one role: it reads and writes what the role gives, no more. You may give only a role you could grant, and the key stops working once whoever made it no longer can.'
@@ -1523,6 +1568,28 @@ admin:
         take: Take the new version
         upgrade_button: 'Upgrade to %version%'
         upgrade_done: '%name% upgraded from %from% to %to%.'
+oauth:
+    scopes:
+        'records:read': 'Read the records you may read'
+        'records:write': 'Create, change and delete the records you may'
+    authorize:
+        title: 'Allow %name%?'
+        intro: '%name% asks to act for you (%email%) in this workspace.'
+        unverified:
+            dynamic: 'This application registered itself: nobody in the workspace vouched for it. Allow it only if you started connecting it yourself.'
+            metadata: 'This application is known by its address, %client_id%: nobody in the workspace registered it. Allow it only if you started connecting it yourself.'
+        redirect: 'You will then go back to %host%.'
+        scopes: 'It will be able to'
+        limits: 'Never more than you may yourself, and only while you hold the permission to use the API. Take the permission back at any time from your account, API tokens.'
+        allow: Allow
+        deny: 'Don''t allow'
+        error:
+            title: 'This application cannot connect'
+            unknown_client: 'This workspace does not know the application, or it was revoked.'
+            invalid_request: 'The application''s request is not valid.'
+            not_allowed: 'You may not allow applications in this workspace: you need the permission to use the API.'
+            expired: 'The page expired: start connecting the application again.'
+            home: 'Back to the workspace'
 workflow:
     run:
         intro: 'Runs on this %object%: its answers first.'

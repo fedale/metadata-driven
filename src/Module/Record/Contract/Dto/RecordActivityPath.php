@@ -25,4 +25,6 @@ enum RecordActivityPath: string
     case Api = 'api';
     /** A personal token's request: the member is the actor; path_ref the token's id, path_label its name. */
     case ApiToken = 'api_token';
+    /** An application a member allowed (OAuth 2): the member is the actor; path_ref the application's id, path_label its name. */
+    case ApiApp = 'api_app';
 }

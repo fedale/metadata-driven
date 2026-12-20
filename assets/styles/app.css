@@ -661,6 +661,8 @@ a:hover { color: var(--gv-color-link-hover); }
 .md-flash { padding: .5rem .75rem; border-radius: var(--gv-radius); }
 .md-flash--success { background: var(--gv-success-flash-bg); color: var(--gv-success-color); }
 .md-flash--error { background: var(--gv-error-bg); color: var(--gv-error-color); border: 1px solid var(--gv-error-border); }
+/* A caution, such as an application nobody in the workspace vouched for (the OAuth consent page). */
+.md-flash--warning { background: var(--gv-badge-warning-bg); color: var(--gv-badge-warning-color); }
 
 .md-visually-hidden { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); white-space: nowrap; }
 

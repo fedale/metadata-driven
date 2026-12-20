@@ -60,6 +60,42 @@
         </div>
     {% endif %}
 
+    <h2 id="apps">{{ 'account.api_tokens.apps'|trans }}</h2>
+    <p class="gv-muted">{{ 'account.api_tokens.apps_intro'|trans }}</p>
+    {% if apps is empty %}
+        <p class="gv-muted">{{ 'account.api_tokens.apps_empty'|trans }}</p>
+    {% else %}
+        <div class="md-table-scroll">
+            <table class="md-table">
+                <thead>
+                    <tr>
+                        <th scope="col">{{ 'account.api_tokens.name'|trans }}</th>
+                        <th scope="col">{{ 'account.api_tokens.scope'|trans }}</th>
+                        <th scope="col">{{ 'account.api_tokens.apps_since'|trans }}</th>
+                        <th scope="col">{{ 'account.api_tokens.apps_until'|trans }}</th>
+                        <th scope="col"></th>
+                    </tr>
+                </thead>
+                <tbody>
+                    {% for row in apps %}
+                        {% set client = row.allowed.client %}
+                        <tr data-allowed-app="{{ client.id }}">
+                            <td>{{ client.name }} <span class="gv-muted">· {{ client.redirectHost }}</span></td>
+                            <td>{{ row.allowed.scopes|map(scope => ('oauth.scopes.' ~ scope)|trans)|join(', ') }}</td>
+                            <td>{{ row.allowed.since|date('Y-m-d H:i') }}</td>
+                            <td>{{ row.allowed.until|date('Y-m-d H:i') }}</td>
+                            <td>
+                                {{ form_start(row.revoke, {attr: {class: 'md-inline-form', 'data-turbo-confirm': 'account.api_tokens.app_revoke_confirm'|trans({'%name%': client.name})}}) }}
+                                    <button type="submit" class="gv-btn gv-btn-sm gv-btn-danger">{{ 'account.api_tokens.revoke'|trans }}</button>
+                                {{ form_end(row.revoke) }}
+                            </td>
+                        </tr>
+                    {% endfor %}
+                </tbody>
+            </table>
+        </div>
+    {% endif %}
+
     <h2>{{ 'account.api_tokens.new'|trans }}</h2>
     {{ form_start(form, {attr: {class: 'md-form', novalidate: 'novalidate', autocomplete: 'off'}}) }}
         {{ form_errors(form) }}

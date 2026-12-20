@@ -43,7 +43,7 @@ final class ApiRateLimit
         if (!$user instanceof ApiUser) {
             return;
         }
-        $limit = $this->limiter->create($user->apiKey()->id)->consume();
+        $limit = $this->limiter->create($user->rateLimitKey())->consume();
         $event->getRequest()->attributes->set(self::ATTRIBUTE, $limit);
         if (!$limit->isAccepted()) {
             $event->setResponse(ApiProblem::response(

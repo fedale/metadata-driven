@@ -7,8 +7,10 @@ namespace App\Module\Api\UI\Controller;
 use App\Module\Access\Contract\AccessCheckerInterface;
 use App\Module\Access\Contract\Permissions;
 use App\Module\Api\Application\ApiKeyManager;
+use App\Module\Api\Application\OAuth\OAuthApps;
 use App\Module\Api\Domain\ApiKey;
 use App\Module\Api\Domain\ApiKeyScope;
+use App\Module\Api\Domain\OAuth\AllowedApp;
 use Psr\Clock\ClockInterface;
 use Symfony\Bundle\FrameworkBundle\Controller\AbstractController;
 use Symfony\Component\Form\Extension\Core\Type\ChoiceType;
@@ -27,7 +29,8 @@ use Symfony\Contracts\Translation\TranslatorInterface;
 /**
  * A member's personal API tokens (api.tokens; phase 4 of docs/internal/rest-api-plan.md,
  * docs/api.md "Personal tokens"): made with a name, a scope and an expiry, the token shown once
- * (a flash message, read once); revoked; listed with their last use. Their own only.
+ * (a flash message, read once); revoked; listed with their last use. Their own only. Below them,
+ * the applications they allowed to act for them (OAuth 2), each one's permission taken back here.
  */
 #[Route('/account/api-tokens', name: 'app_account_api_token')]
 final class ApiTokenController extends AbstractController
@@ -43,6 +46,7 @@ final class ApiTokenController extends AbstractController
         private readonly FormFactoryInterface $forms,
         private readonly TranslatorInterface $translator,
         private readonly ClockInterface $clock,
+        private readonly OAuthApps $apps,
     ) {
     }
 
@@ -77,6 +81,10 @@ final class ApiTokenController extends AbstractController
                 'status' => $key->status($now)->value,
                 'revoke' => $key->isRevoked() ? null : $this->revokeForm($key->id)->createView(),
             ], $this->keys->ownedBy($email)),
+            'apps' => array_map(fn (AllowedApp $allowed): array => [
+                'allowed' => $allowed,
+                'revoke' => $this->appRevokeForm($allowed->client->id)->createView(),
+            ], $this->apps->allowedBy($email)),
         ], new Response(null, $form->isSubmitted() ? Response::HTTP_UNPROCESSABLE_ENTITY : Response::HTTP_OK));
     }
 
@@ -92,6 +100,20 @@ final class ApiTokenController extends AbstractController
         $form = $this->revokeForm($id)->handleRequest($request);
         if ($form->isSubmitted() && $form->isValid() && $this->keys->revokeOwn($id, $email)) {
             $this->addFlash('success', $this->translator->trans('account.api_tokens.revoked', ['%name%' => $key->name]));
+        }
+
+        return $this->redirectToRoute('app_account_api_tokens', [], Response::HTTP_SEE_OTHER);
+    }
+
+    /** Takes back the permission given to an application: its tokens for the member revoked. */
+    #[Route('/apps/{id}/revoke', name: '_app_revoke', requirements: ['id' => '[0-9a-f-]{36}'], methods: ['POST'])]
+    public function revokeApp(string $id, Request $request): Response
+    {
+        $email = $this->member();
+        $client = $this->apps->find($id) ?? throw $this->createNotFoundException('No such application.');
+        $form = $this->appRevokeForm($id)->handleRequest($request);
+        if ($form->isSubmitted() && $form->isValid() && $this->apps->revokeFor($email, $id)) {
+            $this->addFlash('success', $this->translator->trans('account.api_tokens.app_revoked', ['%name%' => $client->name]));
         }
 
         return $this->redirectToRoute('app_account_api_tokens', [], Response::HTTP_SEE_OTHER);
@@ -117,6 +139,16 @@ final class ApiTokenController extends AbstractController
     {
         return $this->forms->createNamedBuilder('revoke_api_token_'.str_replace('-', '', $id), FormType::class, null, [
             'action' => $this->generateUrl('app_account_api_token_revoke', ['id' => $id]),
+        ])->getForm();
+    }
+
+    /**
+     * @return FormInterface<mixed>
+     */
+    private function appRevokeForm(string $id): FormInterface
+    {
+        return $this->forms->createNamedBuilder('revoke_api_app_'.str_replace('-', '', $id), FormType::class, null, [
+            'action' => $this->generateUrl('app_account_api_token_app_revoke', ['id' => $id]),
         ])->getForm();
     }
 

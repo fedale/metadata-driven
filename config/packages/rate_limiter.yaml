@@ -41,3 +41,15 @@ framework:
             policy: sliding_window
             limit: '%app.api.rate_limit%'
             interval: '1 minute'
+        # The applications that register themselves (RFC 7591), per IP (OAuthEndpointsController):
+        # no way to fill a workspace's list of applications.
+        oauth_registration:
+            policy: sliding_window
+            limit: 10
+            interval: '1 hour'
+        # The token endpoint's requests, per IP (OAuthEndpointsController): codes and refresh
+        # tokens are not guessed.
+        oauth_token:
+            policy: sliding_window
+            limit: 60
+            interval: '1 minute'

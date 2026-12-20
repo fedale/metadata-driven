@@ -76,8 +76,9 @@ final class WorkspaceProvisioner implements WorkspaceAdministration
      * keys cascade anyway). Not core.workspace_membership, core.workspace_domain,
      * core.package_source, core.workflow_usage, core.setting*, core.app_user_session,
      * core.system_admin_log, nor core.workspace_invitation and core.api_key, handled on their
-     * own: see docs/internal/workspace-reset-plan.md. A new table holding a workspace's
-     * definitions or data belongs here.
+     * own: see docs/internal/workspace-reset-plan.md. Nor core.oauth_*: the applications, and
+     * what members allowed them, are the members' as their personal tokens are. A new table
+     * holding a workspace's definitions or data belongs here.
      */
     private const array RESET_TABLES = [
         'metadata_navigation_hidden',

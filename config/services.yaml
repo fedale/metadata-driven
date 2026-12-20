@@ -44,6 +44,15 @@ parameters:
     # secret is written nor read.
     app.workflow.secrets_key: '%env(default::WORKFLOW_SECRETS_KEY)%'
     app.workflow.runs_keep_days: 30
+    # OAuth 2 (docs/api.md, "Applications"): how long an access token and a refresh token last,
+    # and after how many days an application that registered itself, or was known by its
+    # metadata document, is deleted unused (oauth:gc).
+    app.oauth.access_token_minutes: 60
+    app.oauth.refresh_token_days: 30
+    app.oauth.unused_client_days: 30
+    # Never in production: an application's metadata document (its client_id, a URL) read from the
+    # server's own network.
+    app.oauth.allow_private_networks: false
     # How long the notifications are kept, read or not (notifications:gc).
     app.notification.keep_days: 90
     # How long the system admins' log is kept (system-log:gc).
@@ -170,6 +179,7 @@ when@test:
         # would block them. PackageSourcesTest checks the guard itself.
         app.package.allow_private_networks: true
         app.workflow.allow_private_networks: true
+        app.oauth.allow_private_networks: true
         # The tests' own key: never one of an installation's.
         app.workflow.secrets_key: 'dGVzdC10ZXN0LXRlc3QtdGVzdC10ZXN0LXRlc3QtMzI='
         app.workflow.http_retry_delay_ms: 0
