@@ -149,7 +149,11 @@ final class McpModelTest extends WebTestCase
         $this->token = self::getContainer()->get(ApiKeyManager::class)->create('Clerk', 'ROLE_CLERK', null, null)->token;
         self::assertStringContainsString('admin.metadata', $this->toolError('list_drafts', []));
         self::assertStringContainsString('admin.metadata', $this->toolError('write_draft', ['draft' => 'acme/crm', 'files' => []]));
-        $this->tool('describe_platform');
+        // The platform, not the workspace's names.
+        $platform = $this->tool('describe_platform');
+        self::assertArrayHasKey('fieldTypes', $platform);
+        self::assertArrayNotHasKey('workspace', $platform);
+        self::assertStringNotContainsString('project', (string) self::scalar(self::list($this->rpc('resources/read', ['uri' => 'metadata-driven://platform'])['contents'])[0]['text']));
 
         // A member's token reading only: their drafts read, none written.
         self::createUser(self::MEMBER);
