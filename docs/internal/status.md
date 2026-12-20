@@ -355,7 +355,7 @@ Things that are not obvious from a single file, and that are easy to break.
   no top bar (the base layout's `header` block, emptied by `security/login.html.twig`), the form
   in a card centred in the viewport (`.md-page:has(> .md-login)`), "Forgot your password?" to
   the right of the "Sign in" button (`.md-login__actions`).
-- **Page layouts** (asked 2026-12-12; branch `page_layout`, waiting for review): two layouts,
+- **Page layouts** (asked 2026-12-12; merged into `main` on 2026-12-12, branch `page_layout`): two layouts,
   `base.html.twig` (header, content, footer) and `base_sidebar.html.twig` (header, sidebar next to
   the content, footer; the account page's section menu is its sidebar, the scroll-spy controller
   now on the `<nav>`). Max width 80rem (1280px, the value proposed to the user, who asked for one),
@@ -584,9 +584,9 @@ Things that are not obvious from a single file, and that are easy to break.
   changed by another thread never seen: the MCP or assistant switch). The two bundles are fixed
   and released (gridview-bundle 1.13.1, setting-bundle 1.2.1, 2026-12-20), required here. Worker mode on by default in `compose.prod.yaml`
   (`FRANKENPHP_CONFIG`).
-  Seen on the way, not fixed: the settings' cache pool (`fedale_setting` `cache.pool`, default
-  `cache.app`) is per container in the stack, so a setting changed in `php` stays stale in
-  `worker` and `cron`, as `rbac.cache` was.
+  Seen on the way: the settings' cache pool was per container in the stack, so a setting changed
+  in `php` stayed stale in `worker` and `cron`; fixed afterwards by `SHARED_CACHE_DSN` (see the
+  stack's entry below).
 
 - **The production stack in Docker** (asked 2026-12-20): FrankenPHP alone (no nginx in front,
   the user agreed it would be redundant), merged into `main` on 2026-12-20 (branch `docker_stack`). The
@@ -596,9 +596,8 @@ Things that are not obvious from a single file, and that are easy to break.
   entrypoint, crontab, the postgres init script of the `app` role), `.dockerignore`,
   `make stack-*`; [docs/deployment.md](../deployment.md). Development is unchanged (Symfony CLI
   on the host). Tried on this machine: build, migrations as the non-superuser role, HTTPS on
-  `localhost`, sessions in Redis, the worker draining the queue, a command from `cron`. Left
-  open (deployment.md, "Not yet"): FrankenPHP's worker mode, a DNS module for the wildcard
-  certificate. `rbac.cache` per container fixed afterwards on branch `rbac_cache_redis`
+  `localhost`, sessions in Redis, the worker draining the queue, a command from `cron`. The
+  worker mode was done afterwards (see its entry above). `rbac.cache` per container fixed afterwards on branch `rbac_cache_redis`
   (asked 2026-12-20), merged into `main` on 2026-12-20: the pool's store is chosen at runtime by
   `RBAC_CACHE_DSN` (`CacheAdapterFactory`, the abstract `app.cache.adapter.dsn` of
   services.yaml): empty, files as before; a Redis DSN in the stack. Tried in the stack: a role
@@ -607,6 +606,13 @@ Things that are not obvious from a single file, and that are easy to break.
   adapter `app.cache.adapter.shared`, and fedale_setting's pool `settings.cache` (the free-form
   and the scoped settings, kept with no expiry) uses it: a setting changed on the web server was
   stale for good in `worker` and `cron`. `RBAC_CACHE_DSN` was never deployed: renamed outright.
+  Still open (reviewed with the user on 2026-12-20): the stack never ran on a real server with a
+  real domain (only on `localhost` here); the wildcard certificate of the workspaces' and the
+  console's subdomains needs a FrankenPHP image with the DNS provider's Caddy module
+  (deployment.md, "TLS"; depends on the provider, not chosen); one server only (deployment.md,
+  "Not yet"); the public test of `/mcp` from claude.ai waits for that deployment
+  (`SYMFONY_TRUSTED_PROXIES` is documented in deployment.md for a proxy in front). The remote
+  branch `origin/workflow_plan` is probably stale.
 
 - **The console's workspace page, reorganized** (asked 2026-12-20): laid out like the account's
   pages (`base_sidebar.html.twig`, the `md-account__*` nav, sections and cards of `md-setting`
@@ -623,7 +629,7 @@ Things that are not obvious from a single file, and that are easy to break.
   part (building the model as draft packages) merged into `main` on 2026-12-20, with the fix of
   the security review (`describe_platform` names the workspace's objects to administrators only);
   its second part (the granular tools) merged into `main` on 2026-12-20. Phase 4 (the assistant
-  in the application) done on branch `mcp_assistant`, waiting for the user's review (see below). The user chose too: the app as an MCP server only, assistants on the web (so OAuth 2, the REST
+  in the application) merged into `main` on 2026-12-20 (branch `mcp_assistant`, see below); the plan is complete. The user chose too: the app as an MCP server only, assistants on the web (so OAuth 2, the REST
   API's phase 5, first), writing and changing the model from the start, stable dependencies
   only (no stable MCP package exists: the layer would be ours).
   Phase 0 (see mcp-plan.md, "Phase 0 as delivered"): `league/oauth2-server` 9.5 used directly (not its bundle, whose persistence is
@@ -968,7 +974,7 @@ The translations are done (see "Other open items"). What is left, from the items
   as a `$ref`). Also the `act_as` gap: `WorkflowEngine::activatorMay()` refuses an activator who
   is no active member of the workspace, for every check of the activator's rights. Phase 4
   (personal tokens) approved on 2026-12-05 with every recommended option, on branch
-  `api_tokens`, waiting for review: migration `Version20261205153142` (`core.api_key` gains
+  `api_tokens`, merged into `main` on 2026-12-05: migration `Version20261205153142` (`core.api_key` gains
   `owner` and `scope`, `role` nullable, a CHECK of one or the other: run `make db` and `make
   db-test`); `api.tokens` (run `access:sync`); tokens `mdp_<prefix>_<secret>` (the mark must be
   the key's kind); `ApiTokenUser`, whose identifier is the member's email, so the RBAC checks,
