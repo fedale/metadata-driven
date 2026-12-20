@@ -8,7 +8,7 @@ The application runs in production as a stack of containers, all started from th
 | `worker` | `messenger:consume async scheduler_workflows`: the workflows' runs, the background imports, the emails, the schedules |
 | `cron` | The periodic commands of `docker/crontab` (the `*:gc` commands, `workspace:domain:check`), run by [supercronic](https://github.com/aptible/supercronic) |
 | `database` | PostgreSQL 17 |
-| `redis` | The queue, the sessions and the locks |
+| `redis` | The queue, the sessions, the locks and the cache of roles and permissions |
 
 `php`, `worker` and `cron` run the same image, built from the `Dockerfile`. There is no nginx in
 front of it: Caddy already handles TLS, HTTP/2 and HTTP/3, compression and static files.
@@ -70,7 +70,7 @@ ASSISTANT_DSN=
 | `SERVER_TLS` | empty | A Caddy `tls` directive for those names (see [TLS](#tls)) |
 | `DEFAULT_URI` | `https://localhost` | The address in the links of the emails |
 | `WORKSPACE_BASE_HOST` | `localhost` | The base host: the workspaces are its subdomains |
-| `MESSENGER_TRANSPORT_DSN`, `LOCK_DSN`, `SESSION_DSN` | the stack's Redis | The queue, the locks and the sessions, shared by the containers |
+| `MESSENGER_TRANSPORT_DSN`, `LOCK_DSN`, `SESSION_DSN`, `RBAC_CACHE_DSN` | the stack's Redis | The queue, the locks, the sessions and the cache of roles and permissions, shared by the containers: a role changed in one (by a workflow in the worker, say) is seen at once by the others |
 | `HTTP_PORT`, `HTTPS_PORT` | `80`, `443` | The ports published on the host |
 | `CERTS_DIR` | `./docker/certs` | The host directory mounted at `/etc/caddy/certs` |
 | `STACK_NAME` | `metadata-driven-stack` | The Compose project's name |
@@ -147,7 +147,7 @@ While `php` restarts, requests are refused for a few seconds.
 | `storage` | `var/storage`: the records' files, the accounts' photos, the branding |
 | `imports` | `var/imports`: the CSV files waiting between the import wizard's steps, and for the worker |
 | `logs` | `var/log`: the system admins' log, `system_admin-YYYY-MM-DD.log`. The rest of the log goes to the containers' output (`make stack-logs`) |
-| `redis_data` | The queue and the sessions |
+| `redis_data` | The queue, the sessions, the cache of roles and permissions |
 | `caddy_data`, `caddy_config` | The certificates, Caddy's state |
 
 Back up the database and `storage` together:
@@ -171,11 +171,5 @@ role's password there, use `ALTER ROLE` as `postgres`.
 - **FrankenPHP's worker mode**, which keeps the application in memory between requests, is off.
   It needs every service that keeps state across a request (the current workspace, the user)
   checked or reset first. Until then, each request boots the application, as with PHP-FPM.
-- **The cache of roles and permissions** (`rbac.cache`) is kept in each container's own
-  filesystem. A role changed in another container (by a workflow in the worker, by a command
-  in `cron`) isn't cleared from `php`'s copy, which can keep the old roles. Changes made on the
-  pages, or with `make stack-console` (it runs in `php`), are seen at once. Put that pool on
-  Redis to share it (see
-  [Workspaces](workspaces.md#running-in-production), "Several web servers").
 - **One server only**: the volumes are local. Several servers need shared storage for the files
   and a database outside the stack.

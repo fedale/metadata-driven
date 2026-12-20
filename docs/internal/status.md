@@ -575,8 +575,12 @@ Things that are not obvious from a single file, and that are easy to break.
   `make stack-*`; [docs/deployment.md](../deployment.md). Development is unchanged (Symfony CLI
   on the host). Tried on this machine: build, migrations as the non-superuser role, HTTPS on
   `localhost`, sessions in Redis, the worker draining the queue, a command from `cron`. Left
-  open (deployment.md, "Not yet"): FrankenPHP's worker mode, `rbac.cache` per container, a
-  DNS module for the wildcard certificate.
+  open (deployment.md, "Not yet"): FrankenPHP's worker mode, a DNS module for the wildcard
+  certificate. `rbac.cache` per container fixed afterwards on branch `rbac_cache_redis`
+  (asked 2026-12-20), waiting for review: the pool's store is chosen at runtime by
+  `RBAC_CACHE_DSN` (`CacheAdapterFactory`, the abstract `app.cache.adapter.dsn` of
+  services.yaml): empty, files as before; a Redis DSN in the stack. Tried in the stack: a role
+  created in `cron` clears the key `php` reads.
 
 - **The console's workspace page, reorganized** (asked 2026-12-20): laid out like the account's
   pages (`base_sidebar.html.twig`, the `md-account__*` nav, sections and cards of `md-setting`
