@@ -114,7 +114,14 @@ final class RuleJson
             $value = Reference::variable($name);
         }
 
-        return new Comparison(\is_string($field) ? Reference::field($field) : Reference::variable((string) $variable), $operator, $value);
+        // Exactly one of the two is a string, checked above.
+        $subject = match (true) {
+            \is_string($field) => Reference::field($field),
+            \is_string($variable) => Reference::variable($variable),
+            default => throw self::malformed($path),
+        };
+
+        return new Comparison($subject, $operator, $value);
     }
 
     private static function malformed(string $path): InvalidRule
