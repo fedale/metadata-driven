@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 namespace App\Module\Api\Application\Mcp;
 
+use App\Shared\Mcp\McpPrompt;
 use App\Shared\Mcp\McpResources;
 use App\Shared\Mcp\McpTool;
 use App\Shared\Mcp\McpToolFailed;
@@ -27,7 +28,8 @@ use Symfony\Component\HttpFoundation\Response;
  *   given (each request stands alone, the server keeps nothing); MCP-Protocol-Version on the
  *   requests after initialize, 2025-03-26 assumed without it.
  *
- * Tools and resources are the modules' (McpTool, McpResources), run as the caller.
+ * Tools, resources and prompts are the modules' (McpTool, McpResources, McpPrompt), run as the
+ * caller.
  */
 final readonly class McpServer
 {
@@ -46,9 +48,13 @@ final readonly class McpServer
     /** @var array<string, McpTool> by name */
     private array $tools;
 
+    /** @var array<string, McpPrompt> by name */
+    private array $prompts;
+
     /**
      * @param iterable<McpTool>      $tools
      * @param iterable<McpResources> $resources
+     * @param iterable<McpPrompt>    $prompts
      */
     public function __construct(
         #[AutowireIterator(McpTool::TAG)]
@@ -58,6 +64,8 @@ final readonly class McpServer
         private CurrentWorkspace $workspace,
         private Workspaces $workspaces,
         private LoggerInterface $logger,
+        #[AutowireIterator(McpPrompt::TAG)]
+        iterable $prompts = [],
     ) {
         $byName = [];
         foreach ($tools as $tool) {
@@ -65,6 +73,12 @@ final readonly class McpServer
         }
         ksort($byName);
         $this->tools = $byName;
+        $byName = [];
+        foreach ($prompts as $prompt) {
+            $byName[$prompt->name()] = $prompt;
+        }
+        ksort($byName);
+        $this->prompts = $byName;
     }
 
     public function handle(Request $request): Response
@@ -171,7 +185,8 @@ final readonly class McpServer
             'resources/list' => ['resources' => $this->listResources()] + self::cache($modern, 60000, 'private'),
             'resources/templates/list' => ['resourceTemplates' => $this->resourceTemplates()] + self::cache($modern, 300000, 'public'),
             'resources/read' => $this->readResource($params) + self::cache($modern, 60000, 'private'),
-            'prompts/list' => ['prompts' => []] + self::cache($modern, 600000, 'public'),
+            'prompts/list' => ['prompts' => array_values(array_map(self::describePrompt(...), $this->prompts))] + self::cache($modern, 600000, 'public'),
+            'prompts/get' => $this->getPrompt($params),
             default => throw self::unknownMethod($method, $modern),
         };
     }
@@ -295,6 +310,47 @@ final readonly class McpServer
     }
 
     /**
+     * @param array<mixed> $params
+     *
+     * @return array<string, mixed>
+     *
+     * @throws McpError
+     */
+    private function getPrompt(array $params): array
+    {
+        $name = $params['name'] ?? null;
+        $prompt = \is_string($name) ? ($this->prompts[$name] ?? null) : null;
+        if (null === $prompt) {
+            throw new McpError(McpError::INVALID_PARAMS, \sprintf('Unknown prompt: %s', \is_string($name) ? $name : '(none)'));
+        }
+        $given = \is_array($params['arguments'] ?? null) ? $params['arguments'] : [];
+        $arguments = [];
+        foreach ($prompt->arguments() as $argument) {
+            $value = $given[$argument['name']] ?? null;
+            if (!\is_string($value) || '' === trim($value)) {
+                if ($argument['required']) {
+                    throw new McpError(McpError::INVALID_PARAMS, \sprintf('The prompt %s needs the argument %s.', $prompt->name(), $argument['name']));
+                }
+                continue;
+            }
+            $arguments[$argument['name']] = $value;
+        }
+
+        return [
+            'description' => $prompt->description(),
+            'messages' => array_map(static fn (array $message): array => ['role' => $message['role'], 'content' => ['type' => 'text', 'text' => $message['text']]], $prompt->messages($arguments)),
+        ];
+    }
+
+    /**
+     * @return array<string, mixed>
+     */
+    private static function describePrompt(McpPrompt $prompt): array
+    {
+        return ['name' => $prompt->name(), 'title' => $prompt->title(), 'description' => $prompt->description(), 'arguments' => $prompt->arguments()];
+    }
+
+    /**
      * @return array<string, mixed>
      */
     private static function describeTool(McpTool $tool): array
@@ -320,7 +376,7 @@ final readonly class McpServer
      */
     private static function capabilities(): array
     {
-        return ['tools' => (object) [], 'resources' => (object) []];
+        return ['tools' => (object) [], 'resources' => (object) [], 'prompts' => (object) []];
     }
 
     /**
@@ -338,7 +394,8 @@ final readonly class McpServer
             .'Every call acts as the person (or the API key) connected, with their rights: an object or a field they may not read is not there. '
             .'Start with list_objects, then describe_object for the fields of an object, before search_records, get_record and record_history. '
             .'Records are written with create_record, update_record, transition_record and delete_record, and the manual workflows of an object (list_workflows) run with run_workflow; '
-            .'every write is kept in the record\'s history. Confirm a delete, or a workflow\'s run, with the person first.',
+            .'every write is kept in the record\'s history. Confirm a delete, or a workflow\'s run, with the person first. '
+            .'To build or extend the application itself (objects, fields, statuses, roles), read describe_platform and follow the design_app prompt: the model is written as a draft package (write_draft, validate_draft, preview_draft) and installed with install_draft once the person agrees.',
             $this->workspaceName(),
         );
     }

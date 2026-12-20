@@ -10,7 +10,9 @@ indexes or from the [package catalog](#the-package-catalog). From the admin, a p
 exported as an archive to download, and installed from an archive uploaded (see [Admin
 UI](admin.md#packages--adminpackages)). A package can require other
 packages: exported, installed, upgraded and published with them (see [Packages requiring
-packages](#packages-requiring-packages)).
+packages](#packages-requiring-packages)). An assistant connected through the
+[MCP server](mcp.md#building-the-model) writes a package as a draft, validates it, tries it and
+installs it, with the same checks; such an install is recorded with the source `draft <name>`.
 
 ## Exporting a model
 

@@ -1,0 +1,209 @@
+<?php
+
+declare(strict_types=1);
+
+namespace App\Module\Package\Application\Draft;
+
+use App\Module\Package\Application\InstallReport;
+use App\Module\Package\Application\PackageInstaller;
+use App\Module\Package\Application\RequiredPackages;
+use App\Module\Package\Domain\Draft\PackageDraft;
+use App\Module\Package\Domain\Draft\PackageDraftStorage;
+use App\Module\Package\Domain\Exception\InstallRefused;
+use Fedale\PackageFormat\DocumentCodec;
+use Fedale\PackageFormat\DocumentKind;
+use Fedale\PackageFormat\Format;
+use Fedale\PackageFormat\InvalidPackage;
+use Fedale\PackageFormat\Package;
+use Fedale\PackageFormat\PackageChecker;
+use Fedale\PackageFormat\Problem;
+use Fedale\PackageFormat\StringFile;
+use Fedale\PackageFormat\Text;
+use Symfony\Component\Uid\Uuid;
+
+/**
+ * The drafts of packages an assistant writes through the MCP server (phase 3 of
+ * docs/internal/mcp-plan.md): files written one or several at a time, the package read from them
+ * in memory, checked as metadata:package:validate checks a directory, tried as
+ * metadata:package:install --dry-run, installed. Each its owner's: a member, or an API key.
+ */
+final readonly class PackageDrafts
+{
+    public const int MAX_FILES = 200;
+    public const int MAX_FILE_BYTES = 262144;
+    public const int MAX_DRAFT_BYTES = 2097152;
+    public const int MAX_DRAFTS = 20;
+
+    private const string NAME = '~^[a-z][a-z0-9-]*/[a-z][a-z0-9-]*$~';
+
+    /** A document in a directory, or a seed's CSV file: no deeper path, no "..". */
+    private const string PATH = '~^[a-z0-9_-]+/[a-z0-9_-][a-z0-9_.-]*\.(yaml|csv)$~';
+
+    public function __construct(
+        private PackageDraftStorage $storage,
+        private DocumentCodec $codec,
+        private PackageChecker $checker,
+        private RequiredPackages $required,
+        private PackageInstaller $installer,
+    ) {
+    }
+
+    /**
+     * @return list<PackageDraft>
+     */
+    public function owned(string $owner): array
+    {
+        return $this->storage->owned($owner);
+    }
+
+    public function find(string $owner, string $name): ?PackageDraft
+    {
+        return $this->storage->find($owner, $name);
+    }
+
+    /**
+     * Writes files of the draft, made if it does not exist: each path given its content, or
+     * removed when its content is null.
+     *
+     * @param array<string, string|null> $changes
+     *
+     * @throws DraftRefused
+     */
+    public function write(string $owner, string $name, array $changes): PackageDraft
+    {
+        if (1 !== preg_match(self::NAME, $name)) {
+            throw new DraftRefused(\sprintf('"%s" is no package name: vendor/name, lowercase letters, digits and hyphens (acme/crm).', $name));
+        }
+        $now = new \DateTimeImmutable();
+        $draft = $this->storage->find($owner, $name);
+        if (null === $draft) {
+            if (\count($this->storage->owned($owner)) >= self::MAX_DRAFTS) {
+                throw new DraftRefused(\sprintf('At most %d drafts: delete one first.', self::MAX_DRAFTS));
+            }
+            $draft = new PackageDraft(Uuid::v7()->toRfc4122(), $owner, $name, [], $now, $now);
+        }
+        $files = $draft->files;
+        foreach ($changes as $path => $content) {
+            if (Format::MANIFEST !== $path && 1 !== preg_match(self::PATH, $path)) {
+                throw new DraftRefused(\sprintf('"%s" is no path of a package\'s file: package.yaml, or a directory and a file, as objects/deal.yaml or seeds/companies.csv.', $path));
+            }
+            if (null === $content) {
+                unset($files[$path]);
+                continue;
+            }
+            if (\strlen($content) > self::MAX_FILE_BYTES) {
+                throw new DraftRefused(\sprintf('"%s" is over %d KB.', $path, self::MAX_FILE_BYTES / 1024));
+            }
+            $files[$path] = $content;
+        }
+        if (\count($files) > self::MAX_FILES) {
+            throw new DraftRefused(\sprintf('A draft holds %d files at most.', self::MAX_FILES));
+        }
+        $draft = $draft->with($files, $now);
+        if ($draft->size() > self::MAX_DRAFT_BYTES) {
+            throw new DraftRefused(\sprintf('A draft holds %d MB at most.', self::MAX_DRAFT_BYTES / 1048576));
+        }
+        $this->storage->save($draft);
+
+        return $draft;
+    }
+
+    public function delete(string $owner, string $name): bool
+    {
+        return $this->storage->delete($owner, $name);
+    }
+
+    public function forget(string $owner): void
+    {
+        $this->storage->forget($owner);
+    }
+
+    /**
+     * What keeps the draft from being a package that follows the format, each problem naming its
+     * file and where in it; none: it may be tried (preview()).
+     *
+     * @return list<string>
+     */
+    public function problems(PackageDraft $draft): array
+    {
+        try {
+            $package = $this->package($draft);
+        } catch (InvalidPackage $e) {
+            return array_map(strval(...), $e->problems);
+        }
+
+        return array_map(strval(...), $this->checker->check($package, $this->required->installed($package)));
+    }
+
+    /**
+     * The install, rolled back: what it would create.
+     *
+     * @throws InvalidPackage
+     * @throws InstallRefused
+     */
+    public function preview(PackageDraft $draft): InstallReport
+    {
+        return $this->installer->install($this->package($draft), self::source($draft), true);
+    }
+
+    /**
+     * @throws InvalidPackage
+     * @throws InstallRefused
+     */
+    public function install(PackageDraft $draft): InstallReport
+    {
+        return $this->installer->install($this->package($draft), self::source($draft));
+    }
+
+    /**
+     * The package the draft's files make, read as from a directory: the manifest, then each
+     * document its resources match; the CSV files as data files the seeds read.
+     *
+     * @throws InvalidPackage
+     */
+    public function package(PackageDraft $draft): Package
+    {
+        $manifestContent = $draft->files[Format::MANIFEST] ?? null;
+        if (null === $manifestContent) {
+            throw new InvalidPackage([new Problem(Format::MANIFEST, '', new Text('no_manifest', 'No manifest: write package.yaml first.'))]);
+        }
+        $manifest = $this->codec->decode($manifestContent, Format::MANIFEST);
+        if (DocumentKind::Package !== $manifest->kind) {
+            throw new InvalidPackage([new Problem(Format::MANIFEST, 'kind', new Text('manifest_kind', 'The manifest is of kind Package.'))]);
+        }
+        $problems = [];
+        if ($manifest->id !== $draft->name) {
+            $problems[] = new Problem(Format::MANIFEST, 'id', \sprintf('The manifest\'s id is the draft\'s name, "%s".', $draft->name));
+        }
+        $resources = \is_array($manifest->spec['resources'] ?? null) ? array_values(array_filter($manifest->spec['resources'], is_string(...))) : [];
+        $documents = $files = [];
+        foreach ($draft->files as $path => $content) {
+            if (Format::MANIFEST === $path) {
+                continue;
+            }
+            if (str_ends_with($path, '.csv')) {
+                $files[$path] = new StringFile($content);
+                continue;
+            }
+            if ([] === array_filter($resources, static fn (string $pattern): bool => fnmatch($pattern, $path, \FNM_PATHNAME))) {
+                $problems[] = new Problem($path, '', 'No pattern of the manifest\'s spec.resources matches this file: add its directory (as "objects/*.yaml"), or it is not read.');
+                continue;
+            }
+            try {
+                $documents[] = $this->codec->decode($content, $path);
+            } catch (InvalidPackage $e) {
+                $problems = [...$problems, ...$e->problems];
+            }
+        }
+        if ([] !== $problems) {
+            throw new InvalidPackage($problems);
+        }
+
+        return new Package($manifest, $documents, null, $files);
+    }
+
+    private static function source(PackageDraft $draft): string
+    {
+        return 'draft '.$draft->name;
+    }
+}

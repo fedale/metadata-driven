@@ -60,6 +60,7 @@ final class WorkspaceScope
         'oauth_auth_code',
         'oauth_access_token',
         'oauth_refresh_token',
+        'package_draft',
     ];
 
     /**

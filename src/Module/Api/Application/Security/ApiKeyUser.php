@@ -59,6 +59,11 @@ final readonly class ApiKeyUser implements ApiUser
         return true;
     }
 
+    public function changesModel(): bool
+    {
+        return true;
+    }
+
     public function apiKey(): ApiKey
     {
         return $this->key;

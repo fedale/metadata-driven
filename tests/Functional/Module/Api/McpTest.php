@@ -133,7 +133,7 @@ final class McpTest extends WebTestCase
         $this->enable();
         $result = $this->rpc('initialize', self::initialize('2025-06-18'));
         self::assertSame('2025-06-18', $result['protocolVersion']);
-        self::assertSame(['tools', 'resources'], array_keys(self::map($result['capabilities'])));
+        self::assertSame(['tools', 'resources', 'prompts'], array_keys(self::map($result['capabilities'])));
         self::assertSame('metadata-driven', self::map($result['serverInfo'])['name']);
         self::assertIsString($result['instructions']);
         self::assertStringContainsString('list_objects', $result['instructions']);
@@ -155,8 +155,8 @@ final class McpTest extends WebTestCase
         $this->enable();
         $tools = self::list($this->rpc('tools/list', [])['tools']);
         $byName = array_column($tools, null, 'name');
-        self::assertSame(['create_record', 'delete_record', 'describe_object', 'get_record', 'list_objects', 'list_workflows', 'record_history', 'run_workflow', 'search_records', 'transition_record', 'update_record'], array_keys($byName));
-        foreach (['describe_object', 'get_record', 'list_objects', 'list_workflows', 'record_history', 'search_records'] as $name) {
+        self::assertSame(['create_record', 'delete_draft', 'delete_record', 'describe_object', 'describe_platform', 'get_draft', 'get_record', 'install_draft', 'list_drafts', 'list_objects', 'list_workflows', 'preview_draft', 'record_history', 'run_workflow', 'search_records', 'transition_record', 'update_record', 'validate_draft', 'write_draft'], array_keys($byName));
+        foreach (['describe_object', 'describe_platform', 'get_draft', 'get_record', 'list_drafts', 'list_objects', 'list_workflows', 'preview_draft', 'record_history', 'search_records', 'validate_draft'] as $name) {
             $annotations = self::map($byName[$name]['annotations']);
             self::assertTrue($annotations['readOnlyHint']);
             self::assertFalse($annotations['destructiveHint']);
@@ -279,7 +279,9 @@ final class McpTest extends WebTestCase
         $this->enable();
         $ada = $this->employee('Ada', 'senior', 100);
         $resources = self::list($this->rpc('resources/list', [])['resources']);
-        self::assertSame(['metadata-driven://objects/employee'], array_column($resources, 'uri'));
+        $uris = array_column($resources, 'uri');
+        sort($uris);
+        self::assertSame(['metadata-driven://objects/employee', 'metadata-driven://platform'], $uris);
         $templates = self::list($this->rpc('resources/templates/list', [])['resourceTemplates']);
         self::assertSame(['metadata-driven://objects/{object}', 'metadata-driven://objects/{object}/records/{id}'], array_column($templates, 'uriTemplate'));
 

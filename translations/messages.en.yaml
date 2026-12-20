@@ -1583,6 +1583,7 @@ oauth:
     scopes:
         'records:read': 'Read the records you may read'
         'records:write': 'Create, change and delete the records you may'
+        'model:write': 'Change the workspace''s model (objects, fields, forms, roles), if you may'
     authorize:
         title: 'Allow %name%?'
         intro: '%name% asks to act for you (%email%) in this workspace.'

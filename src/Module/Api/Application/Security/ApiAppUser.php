@@ -67,6 +67,11 @@ final readonly class ApiAppUser implements ApiUser
         return OAuthScope::writes($this->access->scopes);
     }
 
+    public function changesModel(): bool
+    {
+        return OAuthScope::changesModel($this->access->scopes);
+    }
+
     /** An application's member: one claude.ai's requests are not another member's. */
     public function rateLimitKey(): string
     {

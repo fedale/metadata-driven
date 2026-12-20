@@ -2,8 +2,9 @@
 
 Status: **approved** on 2026-12-20, every decision on its recommended option (the first one).
 Phase 0 merged into `main` on 2026-12-20 (see "Phase 0 as delivered"). Phase 1 merged
-into `main` on 2026-12-20 (see "Phase 1 as delivered"). Phase 2 done on branch `mcp_write` (see
-"Phase 2 as delivered"), waiting for review.
+into `main` on 2026-12-20 (see "Phase 1 as delivered"). Phase 2 merged into `main` on 2026-12-20 (see
+"Phase 2 as delivered"). Phase 3, first part, done on branch `mcp_model` (see "Phase 3 as
+delivered (first part)"), waiting for review.
 
 Asked on 2026-12-20. The user chose:
 
@@ -147,7 +148,7 @@ assistant's own judgement does the rest. Rebuilding is cheap: a workspace can be
   field restrictions included.
 - **Phase 2, writing records** (done, see "Phase 2 as delivered"): `create_record`, `update_record`, `delete_record` (marked
   destructive), `transition`, `run_workflow`; the history's path `mcp`.
-- **Phase 3, the model**: `describe_platform`, the drafts and their tools (decision 1), the
+- **Phase 3, the model** (first part done, see "Phase 3 as delivered (first part)"): `describe_platform`, the drafts and their tools (decision 1), the
   granular tools (an object, a field, a form, a view, navigation, a role), the `design_app`
   prompt; the scopes `model:*` and the admin permissions.
 - **Phase 4, the assistant in the application** (decision 6): the panel, the loop, the
@@ -258,3 +259,38 @@ What changed from the plan, and what the next phases build on. The user's docume
 - **Values** as the REST API takes them in JSON; no files (no multipart over MCP): a file field
   takes the ids of files the record holds.
 - Not done: undoing a write, a dry run of a write.
+
+## Phase 3 as delivered (first part)
+
+The phase is split: this part builds a model as a package (the "Create a CRM" path, decision 1);
+the granular tools (an object, a field, a form, a view, navigation, a role changed in an
+installed model) are its second part, on a branch of their own.
+
+- **Drafts in `core.package_draft`** (migration `Version20261221100000`, row-level security as
+  every workspace table): a draft is its files as text, by path, its owner's (the member's email,
+  whatever token or application connects them, or `key:<id>`), named as its package. Kept until
+  deleted, an install included; not emptied by a workspace reset (the members' work, as their
+  tokens; installed again after a reset), gone with the member's account
+  (`ForgetDeletedAccountDrafts`, the Package module now allowed `UserContract`). Limits: 20
+  drafts, 200 files, 2 MB, 256 KB a file; YAML and CSV only (no binary files).
+- **The package read in memory** (`PackageDrafts::package()`): the format library's `Package`
+  built from the draft's documents (decoded by `DocumentCodec`, those the manifest's resources
+  match, as `PackageDirectory` reads a directory) and its CSV files as `StringFile`s; then
+  `PackageChecker` (validate) and `PackageInstaller::install()` (preview as a dry run, install),
+  the source recorded as `draft <name>`. No temporary directory.
+- **`describe_platform`** (`PlatformGuide`): the format in short, the field types (the format
+  library's catalog, with a line each), the JSON Schemas of the kinds (read from the library), an
+  example package (`PlatformGuide::EXAMPLE`, a small CRM, installed by `McpModelTest`), and the
+  names the workspace already uses. Also the resource `metadata-driven://platform`.
+- **`design_app`**, the first prompt: `Shared\Mcp\McpPrompt` (tagged `McpPrompt::TAG`),
+  `prompts/list` and `prompts/get` in `McpServer`, the capability `prompts`.
+- **Who**: `admin.metadata` (`AccessCheckerInterface::canAdminister()`, as the packages page),
+  and to write, preview or install a caller that `changesModel()`: a key, a personal token of
+  the write scope, an application allowed **`model:write`**. Only that scope is added, not
+  `model:read`: reading the model is already `records:read` (`describe_object` gives the fields
+  the member may read), and `describe_platform` describes the platform, not the workspace's data.
+  Every scope now implies `records:read`; the 401's `scope` lists `model:write`, so claude.ai
+  asks for it, and the consent page says it.
+- **Hints**: `write_draft` and `install_draft` are not destructive (a draft only; an install
+  adds, never touches what it does not own), `delete_draft` is; `preview_draft` is read-only
+  (rolled back).

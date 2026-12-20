@@ -70,6 +70,11 @@ final readonly class ApiTokenUser implements ApiUser
         return ApiKeyScope::Write === $this->key->scope;
     }
 
+    public function changesModel(): bool
+    {
+        return $this->writes();
+    }
+
     public function apiKey(): ApiKey
     {
         return $this->key;

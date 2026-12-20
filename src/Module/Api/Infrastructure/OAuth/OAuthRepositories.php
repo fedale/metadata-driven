@@ -159,7 +159,7 @@ final readonly class OAuthRepositories implements ClientRepositoryInterface, Acc
     }
 
     /**
-     * Writing implies reading. A refresh is refused once the member may allow applications no
+     * Every scope implies reading the records. A refresh is refused once the member may allow applications no
      * more (they left, were deactivated, lost api.tokens): it would issue a token they can't use.
      */
     public function finalizeScopes(array $scopes, string $grantType, ClientEntityInterface $clientEntity, ?string $userIdentifier = null, ?string $authCodeId = null): array
@@ -168,7 +168,7 @@ final readonly class OAuthRepositories implements ClientRepositoryInterface, Acc
             throw OAuthServerException::invalidGrant('The member may no longer allow applications in this workspace.');
         }
         $identifiers = array_values(array_map(static fn (ScopeEntityInterface $scope): string => $scope->getIdentifier(), $scopes));
-        if (OAuthScope::writes($identifiers) && !\in_array(OAuthScope::RecordsRead->value, $identifiers, true)) {
+        if (!\in_array(OAuthScope::RecordsRead->value, $identifiers, true)) {
             $scopes[] = new ScopeEntity(OAuthScope::RecordsRead->value);
         }
 

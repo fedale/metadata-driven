@@ -28,4 +28,10 @@ interface ApiCaller
 
     /** Whether it may write at all: false for a personal token of the read scope. */
     public function writes(): bool;
+
+    /**
+     * Whether it may change the model at all, its permissions permitting (the MCP server's model
+     * tools): a key, a personal token of the write scope, an application allowed model:write.
+     */
+    public function changesModel(): bool;
 }

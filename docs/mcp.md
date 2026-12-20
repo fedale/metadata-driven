@@ -8,8 +8,10 @@ acts **as whoever connected it**: a member who allowed it, a member's personal t
 key and its role. It sees and does what they may, and nothing else: an object they may not read
 is not listed, a restricted field is not in its answers, and a write they may not make is refused.
 
-Changing the model (objects, fields, forms) comes later (phase 3 of
-[the plan](internal/mcp-plan.md)).
+It can also **build the application itself** with the person: objects, fields, relations,
+statuses, seeds, roles and navigation, written as a draft [package](packages.md), checked, tried
+and installed once the person agrees (see [Building the model](#building-the-model)). Small
+changes to an installed model, a field added or a form changed, come later.
 
 ## Turning it on — `/admin/api-apps`
 
@@ -122,6 +124,45 @@ The caller must hold the workflow's permission (`workflow.<id>.run`, given to th
 member) and read the records, as on the page. A token or an application allowed to read only runs
 none.
 
+## Building the model
+
+Say to the assistant "Create a CRM with metadata-driven", or pick the **design_app** prompt. The
+assistant asks what the application manages, how the records relate, what moves along a status,
+who uses it, then sums the model up for the person to confirm. It writes it as a draft package,
+checks it, shows what the install would make, and installs it once the person says yes.
+
+| Tool | Arguments | Does |
+|---|---|---|
+| `describe_platform` | none | How to build: the [package format](packages.md#the-format) in short, every field type and its settings, the JSON Schema of each kind of document, a complete example package (a small CRM), and the names the workspace already uses (objects, forms, packages installed). Reads only |
+| `list_drafts` | none | The caller's drafts: their name, files, size, last change. Reads only |
+| `get_draft` | `draft`, then optionally `paths` | A draft's files with their content. Reads only |
+| `write_draft` | `draft` (the package's name, `acme/crm`), `files` (path → content, or `null` to remove) | Writes files of the draft, made if new. The workspace is not touched |
+| `validate_draft` | `draft` | `valid` and the `problems`, each naming its file and where in it, as [`metadata:package:validate`](packages.md#validating-a-package). Reads only |
+| `preview_draft` | `draft` | The whole install, rolled back, as `metadata:package:install --dry-run`: `installable`, what it `would_make` (objects, fields, views, forms, records, roles, sections) or the `problems` the workspace finds (a name it already has). Reads only |
+| `install_draft` | `draft` | Installs it, all or nothing, as any package: listed on the packages page, its roles assigned to no one, its workflows as drafts an admin activates |
+| `delete_draft` | `draft` | Deletes the draft; what it installed stays. Marked destructive |
+
+- **Who**: the model's administrators, holding `admin.metadata` (the packages page asks the
+  same): an API key whose role holds it, or a member holding it. Writing, previewing and
+  installing also need a connection allowed to change the model: a key, a personal token of the
+  write scope, or an application allowed `model:write` (see
+  [Scopes](api.md#scopes)). Without them, `describe_platform` still answers.
+- **A draft is its owner's**: the member's, whatever token or application connects them, or the
+  key's. At most 20 drafts each, 200 files and 2 MB a draft, 256 KB a file. A draft lives in the
+  workspace's database until it is deleted, an install included: after a
+  [reset](workspaces.md#resetting-a-workspace) it can be installed again. It goes with its
+  member's account.
+- **Files**: `package.yaml`, then a directory and a file (`objects/deal.yaml`,
+  `seeds/companies.csv`); a document is read only if a pattern of the manifest's `resources`
+  matches it, and the manifest's `id` is the draft's name. Files other than YAML and CSV (a seed's
+  photos) cannot be sent.
+
+## The prompts
+
+| Prompt | Arguments | Gives |
+|---|---|---|
+| `design_app` | `about`, optional: what the application is for | The steps to build an application with the person: read `describe_platform`, ask the questions (records, relations, statuses, roles, home page, records to start with), sum up, draft and validate, preview, and install only once the person agrees |
+
 ## The resources
 
 An assistant may attach these to a conversation:
@@ -130,6 +171,7 @@ An assistant may attach these to a conversation:
 |---|---|
 | `metadata-driven://objects/<object>` | The object and its fields, as `describe_object` (`resources/list` gives one for each object the caller may read) |
 | `metadata-driven://objects/<object>/records/<id>` | A record, as `get_record` (a template: `resources/templates/list`) |
+| `metadata-driven://platform` | `describe_platform`'s answer |
 
 An address the caller may not read, or one that doesn't exist, gets the error `-32602` with the
 address in `data.uri`.
@@ -160,11 +202,11 @@ so. Any other request belongs to the earlier revisions.
 
 | Method | Answer |
 |---|---|
-| `initialize` | Before 2026-07-28 only: the revision, the capabilities (`tools`, `resources`), `serverInfo` (its `title` is the workspace's name) and `instructions` |
+| `initialize` | Before 2026-07-28 only: the revision, the capabilities (`tools`, `resources`, `prompts`), `serverInfo` (its `title` is the workspace's name) and `instructions` |
 | `server/discover` | 2026-07-28 only: the supported revisions, the capabilities, the instructions |
 | `tools/list`, `tools/call` | The tools above |
 | `resources/list`, `resources/templates/list`, `resources/read` | The resources above |
-| `prompts/list` | An empty list (phase 3 adds `design_app`) |
+| `prompts/list`, `prompts/get` | The prompts above; an unknown one, or a required argument missing, gets `-32602` |
 | `ping` | Before 2026-07-28 only: `{}` |
 
 An unknown method gets `-32601`, with status 404 under 2026-07-28. An unknown tool gets `-32602`.

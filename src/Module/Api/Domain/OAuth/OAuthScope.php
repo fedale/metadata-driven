@@ -12,6 +12,8 @@ enum OAuthScope: string
 {
     case RecordsRead = 'records:read';
     case RecordsWrite = 'records:write';
+    /** Change the model (objects, fields, forms, views, navigation, roles) through the MCP server: phase 3 of docs/internal/mcp-plan.md. */
+    case ModelWrite = 'model:write';
 
     /**
      * @param list<string> $scopes
@@ -19,6 +21,14 @@ enum OAuthScope: string
     public static function writes(array $scopes): bool
     {
         return \in_array(self::RecordsWrite->value, $scopes, true);
+    }
+
+    /**
+     * @param list<string> $scopes
+     */
+    public static function changesModel(array $scopes): bool
+    {
+        return \in_array(self::ModelWrite->value, $scopes, true);
     }
 
     /**
