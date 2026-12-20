@@ -17,6 +17,7 @@ final readonly class ServerSentEvents implements AssistantEvents
     public function __construct(
         private EventStreamResponse $response,
         private AssistantMarkdown $markdown,
+        private string $host,
     ) {
     }
 
@@ -27,7 +28,7 @@ final readonly class ServerSentEvents implements AssistantEvents
 
     public function reply(string $text): void
     {
-        $this->send('reply', ['html' => $this->markdown->toHtml($text)]);
+        $this->send('reply', ['html' => $this->markdown->toHtml($text, $this->host)]);
     }
 
     public function tool(string $id, string $name, string $title, string $status): void

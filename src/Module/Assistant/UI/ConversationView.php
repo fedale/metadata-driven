@@ -23,7 +23,7 @@ final readonly class ConversationView
     /**
      * @return array{id: string, title: string, items: list<array<string, mixed>>, pending: list<array<string, mixed>>}
      */
-    public function of(Conversation $conversation): array
+    public function of(Conversation $conversation, string $host): array
     {
         $items = [];
         $calls = [];
@@ -51,7 +51,7 @@ final readonly class ConversationView
                     continue;
                 }
                 if ('text' === ($block['type'] ?? null) && \is_string($block['text'] ?? null) && '' !== trim($block['text'])) {
-                    $items[] = ['kind' => 'assistant', 'html' => $this->markdown->toHtml($block['text'])];
+                    $items[] = ['kind' => 'assistant', 'html' => $this->markdown->toHtml($block['text'], $host)];
                 } elseif ('tool_use' === ($block['type'] ?? null)) {
                     $name = \is_string($block['name'] ?? null) ? $block['name'] : '';
                     $calls[\is_string($block['id'] ?? null) ? $block['id'] : ''] = \count($items);
