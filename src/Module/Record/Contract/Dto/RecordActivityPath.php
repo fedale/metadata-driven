@@ -27,4 +27,10 @@ enum RecordActivityPath: string
     case ApiToken = 'api_token';
     /** An application a member allowed (OAuth 2): the member is the actor; path_ref the application's id, path_label its name. */
     case ApiApp = 'api_app';
+    /**
+     * An assistant through the MCP server (docs/mcp.md), with an API key, a personal token or an
+     * application: the member is the actor for the last two; path_ref the key's, token's or
+     * application's id, path_label its name.
+     */
+    case Mcp = 'mcp';
 }

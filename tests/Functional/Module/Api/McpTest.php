@@ -155,11 +155,13 @@ final class McpTest extends WebTestCase
         $this->enable();
         $tools = self::list($this->rpc('tools/list', [])['tools']);
         $byName = array_column($tools, null, 'name');
-        self::assertSame(['describe_object', 'get_record', 'list_objects', 'record_history', 'search_records'], array_keys($byName));
-        foreach ($byName as $tool) {
-            $annotations = self::map($tool['annotations']);
+        self::assertSame(['create_record', 'delete_record', 'describe_object', 'get_record', 'list_objects', 'list_workflows', 'record_history', 'run_workflow', 'search_records', 'transition_record', 'update_record'], array_keys($byName));
+        foreach (['describe_object', 'get_record', 'list_objects', 'list_workflows', 'record_history', 'search_records'] as $name) {
+            $annotations = self::map($byName[$name]['annotations']);
             self::assertTrue($annotations['readOnlyHint']);
             self::assertFalse($annotations['destructiveHint']);
+        }
+        foreach ($byName as $tool) {
             self::assertSame('object', self::map($tool['inputSchema'])['type']);
         }
         self::assertArrayNotHasKey('ttlMs', $this->rpc('tools/list', []));

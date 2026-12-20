@@ -2,12 +2,13 @@
 
 An assistant such as claude.ai, Claude Desktop, Claude Code or another client of the
 [Model Context Protocol](https://modelcontextprotocol.io) can connect to a workspace. It can then
-list the objects, describe their fields, search and read the records, and follow a record's
-history. It acts **as whoever connected it**: a member who allowed it, a member's personal token,
-or an API key and its role. It sees what they may see, and nothing else: an object they may not
-read is not listed, and a restricted field is not in its answers.
+list the objects, describe their fields, search and read the records, follow a record's history,
+create, change and delete records, move them along their status, and run the manual workflows. It
+acts **as whoever connected it**: a member who allowed it, a member's personal token, or an API
+key and its role. It sees and does what they may, and nothing else: an object they may not read
+is not listed, a restricted field is not in its answers, and a write they may not make is refused.
 
-This version reads only. Writing records and changing the model come later (phases 2 and 3 of
+Changing the model (objects, fields, forms) comes later (phase 3 of
 [the plan](internal/mcp-plan.md)).
 
 ## Turning it on — `/admin/api-apps`
@@ -52,11 +53,18 @@ without `--header`, it goes through the consent page as claude.ai does.
 
 ## The tools
 
-Every tool reads only. Each is marked `readOnlyHint: true` and `destructiveHint: false`, so an
-assistant may call it without asking. Every answer is JSON, both as text and as
-`structuredContent`. A refusal is a tool result with `isError: true` and a sentence the assistant
-can act on: no such object, an object or a record the caller may not read, an argument that
-isn't valid, a bad cursor.
+Every answer is JSON, both as text and as `structuredContent`. A refusal is a tool result with
+`isError: true` and a sentence the assistant can act on: no such object, an object or a record
+the caller may not read or write, an argument that isn't valid, a bad cursor, a value the record's
+validation refuses (by field).
+
+The server checks the arguments against each tool's `inputSchema` before running it: their types,
+the required ones, no unknown ones, the limits and the operators.
+
+### Reading
+
+These tools are marked `readOnlyHint: true` and `destructiveHint: false`, so an assistant may call
+them without asking.
 
 | Tool | Arguments | Gives |
 |---|---|---|
@@ -79,8 +87,40 @@ A field the caller may not read cannot be filtered or sorted on. `sort` is a fie
 `-` in front for descending order (`-created_at`). A cursor works only with the object, filters
 and sort it came from.
 
-The server checks the arguments against each tool's `inputSchema` before running it: their types,
-the required ones, no unknown ones, the limits and the operators.
+### Writing records
+
+These tools are marked `readOnlyHint: false`. Each but `create_record` is marked
+`destructiveHint: true`, because it overwrites or removes what was there: a client such as
+claude.ai may ask the person before such a call.
+
+| Tool | Arguments | Does |
+|---|---|---|
+| `create_record` | `object`, `values` | Creates a record and gives it back with its id, as [`POST …/records`](api.md#post-apiv1objectsobjectrecords) |
+| `update_record` | `object`, `id`, `values` | Changes the values given, and only those (`null` empties a field), and gives the record back, as [`PATCH …/records/<id>`](api.md#patch-apiv1objectsobjectrecordsid) |
+| `transition_record` | `object`, `id`, `field`, `transition` | Takes a transition of a status field, as its button on the page, and gives the record back, as [the API's](api.md#post-apiv1objectsobjectrecordsidtransitionsfieldname) |
+| `delete_record` | `object`, `id` | Deletes the record, as [`DELETE …/records/<id>`](api.md#delete-apiv1objectsobjectrecordsid): what a relation set to cascade takes along needs the caller's delete permission too, and a record held by a relation set to restrict is refused |
+
+The values are written as a record reads them, as the [REST API](api.md#writing-records) takes
+them: a select's option value, a date `2026-03-01`, a relation the id of its record, a
+many-to-many the list of ids. Files cannot be sent: a file field takes only the ids of files the
+record already holds.
+
+A write goes through the same pipeline as a page: validation, restricted fields, conditional
+permissions, [workflows](workflows.md), [notifications](notifications.md). A personal token or an
+application allowed to read only (`records:read`) writes nothing: the tool says so. The record's
+[history](history.md) names the path, "by the assistant `Claude` (MCP)", with the member as author
+for a token or an application, and no one for a key.
+
+### Workflows
+
+| Tool | Arguments | Gives |
+|---|---|---|
+| `list_workflows` | `object` | The [manual workflows](workflows.md#manual-workflows) of the object the caller may run: `id`, `name`, `label` (its button), `selection` (`each`, `all` or `null`) and the `inputs` of its form. Reads only |
+| `run_workflow` | `workflow`, then `record` (a workflow without selection) or `records` (one with), and `answers` (input name → answer) | Runs it, as its button: `runs`, each with its `id`, `record`, `status` (`completed`, `waiting`, `failed`, `refused`) and `error`. Marked destructive: its steps may write anything |
+
+The caller must hold the workflow's permission (`workflow.<id>.run`, given to the key's role or the
+member) and read the records, as on the page. A token or an application allowed to read only runs
+none.
 
 ## The resources
 

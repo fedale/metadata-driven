@@ -451,6 +451,7 @@ record:
             api: 'by the API, key %label%'
             api_token: 'by the API, token %label%'
             api_app: 'by the application %label%'
+            mcp: 'by the assistant %label% (MCP)'
         value:
             yes: 'Yes'
             no: 'No'
@@ -468,6 +469,7 @@ record:
             api: 'API'
             api_token: 'API, personal token'
             api_app: 'API, application'
+            mcp: 'Assistant (MCP)'
         admin:
             title: 'History of the records'
             intro: 'Every write of the records you may read, newest first: open a record for its whole history.'
@@ -634,7 +636,7 @@ admin:
         turned_on: 'Applications are on.'
         turned_off: 'Applications are off.'
         mcp_title: MCP server
-        mcp_intro: 'The MCP server lets an assistant (claude.ai, Claude Code, another MCP client) list the objects and search, read and follow the history of the records, with the rights of the member who allowed it, or of the API key or personal token it carries.'
+        mcp_intro: 'The MCP server lets an assistant (claude.ai, Claude Code, another MCP client) list the objects, search, read and write the records and run the manual workflows, with the rights of the member who allowed it, or of the API key or personal token it carries.'
         mcp_on: 'The MCP server is on.'
         mcp_off: 'The MCP server is off: /mcp answers 404.'
         mcp_connect: 'The address to give an assistant, as a custom connector: %url%'

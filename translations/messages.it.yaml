@@ -450,6 +450,7 @@ record:
             api: "dall'API, chiave %label%"
             api_token: "dall'API, token %label%"
             api_app: "dall'applicazione %label%"
+            mcp: "dall'assistente %label% (MCP)"
         value:
             yes: 'Sì'
             no: 'No'
@@ -467,6 +468,7 @@ record:
             api: 'API'
             api_token: 'API, token personale'
             api_app: 'API, applicazione'
+            mcp: 'Assistente (MCP)'
         admin:
             title: 'Cronologia dei record'
             intro: 'Ogni scrittura dei record che puoi leggere, dalla più recente: apri un record per la sua cronologia completa.'
@@ -630,7 +632,7 @@ admin:
         turned_on: 'Le applicazioni sono attive.'
         turned_off: 'Le applicazioni sono disattivate.'
         mcp_title: Server MCP
-        mcp_intro: 'Il server MCP permette a un assistente (claude.ai, Claude Code, un altro client MCP) di elencare gli oggetti e di cercare, leggere e seguire la cronologia dei record, con i diritti del membro che lo ha autorizzato, o della chiave API o del token personale che porta.'
+        mcp_intro: 'Il server MCP permette a un assistente (claude.ai, Claude Code, un altro client MCP) di elencare gli oggetti, cercare, leggere e scrivere i record ed eseguire i workflow manuali, con i diritti del membro che lo ha autorizzato, o della chiave API o del token personale che porta.'
         mcp_on: 'Il server MCP è attivo.'
         mcp_off: 'Il server MCP è disattivato: /mcp risponde 404.'
         mcp_connect: 'L''indirizzo da dare a un assistente, come connettore personalizzato: %url%'

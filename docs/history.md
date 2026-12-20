@@ -38,6 +38,7 @@ what:
 | The [REST API](api.md) | by the API, key `Shop sync` (no person: the key wrote it) |
 | A [personal token](api.md#personal-tokens--accountapi-tokens) | by the API, token `Monthly report` (its member the author) |
 | An [application](api.md#applications-oauth-2--adminapi-apps) a member allowed | by the application `Claude` (its member the author) |
+| An assistant through the [MCP server](mcp.md) | by the assistant `Claude` (MCP): the key's, token's or application's name (its member the author, for a token or an application) |
 | A delete elsewhere | because `Acme` was deleted |
 | Nothing of the above, no one signed in | by the system |
 
