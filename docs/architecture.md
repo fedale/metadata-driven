@@ -85,7 +85,8 @@ guide says how to use and deploy them. Under the hood (see also
   to it (see [Users and workspaces](access.md#users-and-workspaces)).
 - `fedale/rbac-bundle` (1.2) is told the current workspace by `RbacWorkspaceContext`
   (`tenancy.context` in `fedale_rbac.yaml`): its cache keeps each workspace's roles and permissions
-  under a key of their own (`fedale_rbac.items.<workspace id>`, in the `rbac.cache` pool), and so
+  under a key of their own (`fedale_rbac.items.<workspace id>`, in the `rbac.cache` pool: files, or
+  the Redis of `RBAC_CACHE_DSN`, `CacheAdapterFactory`), and so
   do its graphs in memory. It needs nothing else, since each workspace has its own tables: every
   assignment stays in the bundle's `global` tenant (`auth_assignment.tenant_id`, its default),
   and `scoped_assignments`, for tables shared by every workspace, stays off. A session with no

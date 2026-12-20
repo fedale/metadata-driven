@@ -31,6 +31,9 @@ x-app: &app
     # session outlives the web server's container.
     LOCK_DSN: ${LOCK_DSN:-redis://redis:6379}
     SESSION_DSN: ${SESSION_DSN:-redis://redis:6379}
+    # The cache of roles and permissions: a role a workflow changes in the worker is seen at once
+    # by the web server.
+    RBAC_CACHE_DSN: ${RBAC_CACHE_DSN:-redis://redis:6379}
   volumes:
     # The uploaded files, the photos and the branding: back them up with the database.
     - storage:/app/var/storage

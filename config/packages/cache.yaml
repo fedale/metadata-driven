@@ -19,8 +19,11 @@ framework:
             # Compiled metadata snapshot, autowired as TagAwareCacheInterface $metadataCache
             metadata.cache:
                 tags: true
-            # fedale/rbac-bundle's roles and permissions, per workspace (fedale_rbac.yaml)
-            rbac.cache: ~
+            # fedale/rbac-bundle's roles and permissions, per workspace (fedale_rbac.yaml): files, or
+            # the Redis of RBAC_CACHE_DSN, shared by every server and container (services.yaml).
+            # The roles change in one place and are read in all.
+            rbac.cache:
+                adapter: app.cache.adapter.dsn
 
 when@test:
     framework:

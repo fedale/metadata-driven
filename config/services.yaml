@@ -75,6 +75,9 @@ parameters:
     # The locks (config/packages/lock.yaml): files on this server; with more servers, a store they
     # share (a Redis DSN, or postgresql+advisory://...).
     env(LOCK_DSN): 'flock'
+    # The cache of fedale/rbac-bundle's roles and permissions (cache.yaml, rbac.cache): empty, files on
+    # this server; with more servers or containers, a Redis DSN they share (redis://localhost:6379).
+    env(RBAC_CACHE_DSN): ''
     # Where the production log goes (config/packages/monolog.yaml): stderr, for a container's log
     # collector; a file path elsewhere.
     env(LOG_TARGET): 'php://stderr'
@@ -180,6 +183,22 @@ services:
     App\Module\User\Application\Session\SessionRegistry:
         factory: ['@App\Module\User\Infrastructure\SessionRegistryFactory', 'create']
         arguments: ['%env(SECURITY_SESSION_REGISTRY)%']
+
+    # A cache pool's adapter whose store a DSN chooses at runtime (CacheAdapterFactory): files, or
+    # Redis. A template, like Symfony's cache.adapter.*: a pool names it as its adapter (cache.yaml),
+    # and the cache.pool tag gives it its namespace and default lifetime.
+    app.cache.adapter.dsn:
+        abstract: true
+        class: Symfony\Component\Cache\Adapter\AdapterInterface
+        factory: ['App\Shared\Infrastructure\Cache\CacheAdapterFactory', 'create']
+        arguments:
+            - '' # namespace
+            - 0 # default lifetime
+            - '%env(RBAC_CACHE_DSN)%'
+            - '%kernel.share_dir%/pools/app'
+            - '@?cache.default_marshaller'
+        tags:
+            - { name: cache.pool, clearer: cache.default_clearer, reset: reset }
 
     # The workspaces' own domains are proved by a TXT record, looked up in the DNS.
     App\Shared\Infrastructure\Workspace\Domain\DomainVerifier: '@App\Shared\Infrastructure\Workspace\Domain\DnsDomainVerifier'
