@@ -1,0 +1,181 @@
+# Deploying with Docker
+
+The application runs in production as a stack of containers, all started from this repository:
+
+| Service | What it runs |
+|---|---|
+| `php` | [FrankenPHP](https://frankenphp.dev): the Caddy web server with PHP inside. It serves HTTPS on the base host, its subdomains and the workspaces' own domains, and runs the migrations before it starts |
+| `worker` | `messenger:consume async scheduler_workflows`: the workflows' runs, the background imports, the emails, the schedules |
+| `cron` | The periodic commands of `docker/crontab` (the `*:gc` commands, `workspace:domain:check`), run by [supercronic](https://github.com/aptible/supercronic) |
+| `database` | PostgreSQL 17 |
+| `redis` | The queue, the sessions and the locks |
+
+`php`, `worker` and `cron` run the same image, built from the `Dockerfile`. There is no nginx in
+front of it: Caddy already handles TLS, HTTP/2 and HTTP/3, compression and static files.
+
+Development doesn't change: the Symfony CLI on the host, with the database, Redis and Mailpit in
+Docker (see [Getting started](getting-started.md)). The stack is a separate Compose project
+(`metadata-driven-stack`), so it never touches development's database volume.
+
+## The files
+
+| File | What it holds |
+|---|---|
+| `Dockerfile` | The image: FrankenPHP and PHP 8.4 with its extensions, the dependencies, the compiled styles and assets. Runs as `www-data` |
+| `compose.prod.yaml` | The stack, on top of `compose.yaml` (`compose.override.yaml`, development's, is not loaded) |
+| `docker/frankenphp/Caddyfile` | The web server's configuration |
+| `docker/php/conf.d/` | The PHP settings |
+| `docker/docker-entrypoint.sh` | Waits for the database; before the web server starts, creates the `core` schema and runs the migrations |
+| `docker/crontab` | The periodic commands |
+| `docker/postgres/10-app-role.sh` | Creates the application's database role, once, when the database volume is new |
+| `.dockerignore` | What the image never takes from the working copy: `.env.local`, `.env.*.local`, `var/`, `vendor/`, the tests |
+
+Build from a clean checkout. The image takes the committed `.env` as its defaults
+(`composer dump-env prod`): uncommitted changes to it would end up in the image. The
+container's environment overrides every value.
+
+## The settings
+
+The stack reads its settings from one env file, `.env.docker.local` by default. It is ignored
+by git, like every `.env.*.local` file. The same file fills the `${...}` of `compose.prod.yaml`
+and the containers' environment.
+
+```dotenv
+# Required
+APP_SECRET=<32 random hex characters>
+POSTGRES_PASSWORD=<the database superuser's password>
+APP_DB_PASSWORD=<the application role's password, URL-safe: it goes into DATABASE_URL>
+
+# The address
+SERVER_NAME=example.com, *.example.com
+SERVER_TLS=tls /etc/caddy/certs/fullchain.pem /etc/caddy/certs/privkey.pem
+DEFAULT_URI=https://example.com
+WORKSPACE_BASE_HOST=example.com
+WORKSPACE_DEFAULT=default
+
+# What the application needs besides (see getting-started.md and workspaces.md)
+MAILER_DSN=smtp://user:password@smtp.example.com:587
+MAILER_FROM=
+WORKFLOW_SECRETS_KEY=<workflow:secrets:key>
+SECURITY_TOTP_KEY=<user:2fa:key>
+ASSISTANT_DSN=
+```
+
+| Variable | Default | Meaning |
+|---|---|---|
+| `APP_SECRET` | none, required | Symfony's secret |
+| `POSTGRES_PASSWORD` | none, required | The password of the database superuser, `POSTGRES_USER` (`postgres`) |
+| `APP_DB_USER`, `APP_DB_PASSWORD`, `APP_DB_NAME` | `app`, required, `app` | The role the application connects as, and its database. `DATABASE_URL` is built from them |
+| `SERVER_NAME` | `localhost, *.localhost` | The names the web server answers on with the certificate of `SERVER_TLS` |
+| `SERVER_TLS` | empty | A Caddy `tls` directive for those names (see [TLS](#tls)) |
+| `DEFAULT_URI` | `https://localhost` | The address in the links of the emails |
+| `WORKSPACE_BASE_HOST` | `localhost` | The base host: the workspaces are its subdomains |
+| `MESSENGER_TRANSPORT_DSN`, `LOCK_DSN`, `SESSION_DSN` | the stack's Redis | The queue, the locks and the sessions, shared by the containers |
+| `HTTP_PORT`, `HTTPS_PORT` | `80`, `443` | The ports published on the host |
+| `CERTS_DIR` | `./docker/certs` | The host directory mounted at `/etc/caddy/certs` |
+| `STACK_NAME` | `metadata-driven-stack` | The Compose project's name |
+| `IMAGE_NAME`, `IMAGE_TAG` | `metadata-driven`, `latest` | The image built |
+
+Any other variable in the file reaches the application as it is: `MAILER_DSN`,
+`ASSISTANT_DSN`, `SECURITY_SINGLE_SESSION` and so on. Every variable in the file reaches the
+containers of the application, `POSTGRES_PASSWORD` included. To keep that one out, set it in
+the shell that runs `make stack-up` instead.
+
+## Starting it
+
+```bash
+make stack-up                       # build the image, start the stack, wait for it to be healthy
+make stack-console CMD="access:sync"
+make stack-console CMD="user:create you@example.com --first-name=Ada --last-name=Lovelace"   # asks the password
+make stack-console CMD="rbac:assign you@example.com ROLE_SUPER_ADMIN"
+make stack-logs
+make stack-down                     # stops it; the volumes are kept
+```
+
+`STACK_ENV=/path/to/file make stack-up` reads another env file. The same commands without
+make:
+
+```bash
+APP_ENV_FILE=.env.docker.local docker compose --env-file .env.docker.local \
+    -f compose.yaml -f compose.prod.yaml up -d --build --wait
+```
+
+To try the stack on a workstation, leave the address settings at their defaults. Caddy's own
+authority then signs `localhost` and `*.localhost`, and the browser warns once about the
+certificate. If the host's ports 80 and 443 are taken, set `HTTP_PORT` and `HTTPS_PORT`. The
+redirect from `http://` to `https://` then points at port 443, so open the `https://` address
+with its port directly.
+
+## TLS
+
+- **The base host and its subdomains** (the workspaces, the console) need a wildcard certificate.
+  Let's Encrypt issues wildcards only through a DNS challenge, which needs the module of your DNS
+  provider in Caddy. This image doesn't include one. Either:
+  - put the certificate and its key in `docker/certs/` (ignored by git; readable by
+    `www-data`, uid 33, inside the container) and set
+    `SERVER_TLS=tls /etc/caddy/certs/fullchain.pem /etc/caddy/certs/privkey.pem`. Renew them
+    there and restart `php`;
+  - or build an image with the provider's module (`xcaddy build --with
+    github.com/caddy-dns/<provider>`, see [FrankenPHP's docs](https://frankenphp.dev/docs/docker/#adding-extra-caddy-modules))
+    and set `SERVER_TLS=tls { dns <provider> {env.<TOKEN>} }`.
+- **A workspace's own domain** (see [Workspaces](workspaces.md#a-domain-of-its-own)) gets its
+  certificate on demand from Let's Encrypt, the first time it is asked for. Before issuing one,
+  Caddy asks the application whether the domain is a workspace's (`/_domain-allowed`, on a port
+  inside the container only). Ports 80 and 443 must be reachable from the Internet.
+- The certificates are kept in the `caddy_data` volume.
+
+No proxy sits in front of the web server, so `SYMFONY_TRUSTED_PROXIES` stays empty. If you put
+one in front (several applications on one server), set it to the proxy's address, and pass the
+`Host` header through.
+
+## Updating
+
+```bash
+git pull
+make stack-up
+```
+
+The image is built again, then `php`, `worker` and `cron` are recreated on it. `php` runs the
+migrations before it serves. The worker finishes its message on `SIGTERM`, within 60 seconds.
+While `php` restarts, requests are refused for a few seconds.
+
+## The data
+
+| Volume | What it holds |
+|---|---|
+| `database_data` | The database |
+| `storage` | `var/storage`: the records' files, the accounts' photos, the branding |
+| `imports` | `var/imports`: the CSV files waiting between the import wizard's steps, and for the worker |
+| `logs` | `var/log`: the system admins' log, `system_admin-YYYY-MM-DD.log`. The rest of the log goes to the containers' output (`make stack-logs`) |
+| `redis_data` | The queue and the sessions |
+| `caddy_data`, `caddy_config` | The certificates, Caddy's state |
+
+Back up the database and `storage` together:
+
+```bash
+docker compose -p metadata-driven-stack exec -T database pg_dump -U postgres app > app.sql
+docker run --rm -v metadata-driven-stack_storage:/storage -v "$PWD":/backup alpine \
+    tar czf /backup/storage.tgz -C /storage .
+```
+
+## The database role
+
+The application connects as `app`, an ordinary role that owns its database: not a superuser,
+not `BYPASSRLS`, so row-level security applies (see
+[Workspaces](workspaces.md#running-in-production)). `docker/postgres/10-app-role.sh` creates it
+when the database volume is created. It doesn't run again on an existing volume: to change the
+role's password there, use `ALTER ROLE` as `postgres`.
+
+## Not yet
+
+- **FrankenPHP's worker mode**, which keeps the application in memory between requests, is off.
+  It needs every service that keeps state across a request (the current workspace, the user)
+  checked or reset first. Until then, each request boots the application, as with PHP-FPM.
+- **The cache of roles and permissions** (`rbac.cache`) is kept in each container's own
+  filesystem. A role changed in another container (by a workflow in the worker, by a command
+  in `cron`) isn't cleared from `php`'s copy, which can keep the old roles. Changes made on the
+  pages, or with `make stack-console` (it runs in `php`), are seen at once. Put that pool on
+  Redis to share it (see
+  [Workspaces](workspaces.md#running-in-production), "Several web servers").
+- **One server only**: the volumes are local. Several servers need shared storage for the files
+  and a database outside the stack.

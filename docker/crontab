@@ -1,0 +1,11 @@
+# The periodic commands (docs/console.md), run by supercronic in the cron container
+# (compose.prod.yaml), in /app, with the container's environment. Times are UTC.
+# session:gc is left out: the stack keeps the sessions in Redis, which forgets them by itself.
+30 3 * * * php bin/console workspace:run --all -- metadata:files:gc --no-interaction
+45 3 * * * php bin/console workspace:run --all -- workflow:runs:gc --no-interaction
+50 3 * * * php bin/console workspace:run --all -- notifications:gc --no-interaction
+52 3 * * * php bin/console workspace:run --all -- record-activity:gc --no-interaction
+55 3 * * * php bin/console workspace:run --all -- oauth:gc --no-interaction
+55 3 * * * php bin/console system-log:gc --no-interaction
+55 3 * * * php bin/console user:sessions:gc --no-interaction
+30 4 * * * php bin/console workspace:domain:check --quiet

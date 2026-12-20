@@ -1,0 +1,3 @@
+# A wildcard certificate and its key, for SERVER_TLS (docs/deployment.md): never in git.
+*
+!.gitignore

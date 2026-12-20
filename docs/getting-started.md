@@ -26,6 +26,9 @@ symfony run -d --watch=config,src symfony console messenger:consume async schedu
 prints one, to put there too.
 Without the worker, the workflows that run after a write wait in the queue.
 
+This is the development setup. To run the application in production, see
+[Deploying with Docker](deployment.md).
+
 ### Email
 
 The application sends its emails through the worker too: without it, they wait in the queue.

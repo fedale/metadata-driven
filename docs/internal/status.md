@@ -79,6 +79,14 @@ Last updated: 2026-12-20.
 
 Things that are not obvious from a single file, and that are easy to break.
 
+- **The Docker stack** (docs/deployment.md): the image takes the committed `.env` as its
+  defaults (`composer dump-env prod`), so build it from a clean checkout. `compose.prod.yaml`
+  needs `--env-file` (Compose would otherwise read Symfony's `.env` for its `${...}`) and
+  `APP_ENV_FILE` for the containers' `env_file`: `make stack-*` passes both. The entrypoint
+  runs the migrations in `php` only; `worker` and `cron` wait for `php` to be healthy. Locks
+  and sessions are on Redis there: `flock` and `file://` are not shared between containers.
+  The postgres init script runs only on a new volume.
+
 - **Golden record forms** (`GoldenRecordFormsTest`, copies in `tests/Fixtures/golden-forms`):
   the HTML comes from libxml's `saveHTML()`, whose quoting changed in libxml 2.14 (an attribute
   value holding `"` between single quotes before, between double quotes with `&quot;` after).
@@ -557,6 +565,18 @@ Things that are not obvious from a single file, and that are easy to break.
 ## Open
 
 ### In progress
+
+- **The production stack in Docker** (asked 2026-12-20): FrankenPHP alone (no nginx in front,
+  the user agreed it would be redundant), on branch `docker_stack`, waiting for review. The
+  user chose to keep the app at the repository's root (no `app/` subdirectory, no separate
+  stack repository). `Dockerfile` (target `prod`), `compose.prod.yaml` on top of `compose.yaml`
+  (a Compose project of its own, `metadata-driven-stack`), `docker/` (Caddyfile, PHP ini,
+  entrypoint, crontab, the postgres init script of the `app` role), `.dockerignore`,
+  `make stack-*`; [docs/deployment.md](../deployment.md). Development is unchanged (Symfony CLI
+  on the host). Tried on this machine: build, migrations as the non-superuser role, HTTPS on
+  `localhost`, sessions in Redis, the worker draining the queue, a command from `cron`. Left
+  open (deployment.md, "Not yet"): FrankenPHP's worker mode, `rbac.cache` per container, a
+  DNS module for the wildcard certificate.
 
 - **The console's workspace page, reorganized** (asked 2026-12-20): laid out like the account's
   pages (`base_sidebar.html.twig`, the `md-account__*` nav, sections and cards of `md-setting`

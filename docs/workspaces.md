@@ -341,6 +341,10 @@ never share a stored file. `workspace:delete` deletes the workspace's directory,
 
 ## Running in production
 
+The Docker stack of [Deploying with Docker](deployment.md) does most of what follows: the
+application role, the worker, the periodic commands, the certificates of the workspaces' own
+domains. The notes below apply to any installation.
+
 - **DNS and TLS.** Point a wildcard record, `*.example.com`, at the server, and serve a wildcard
   certificate: it covers the console's host, `console.example.com`, too. Pass the `Host` header through any proxy. If you set Symfony's
   `framework.trusted_hosts`, allow the subdomains: `'^(.+\.)?example\.com$'`, and the

@@ -1,0 +1,36 @@
+# What the image never takes from the working copy (Dockerfile, COPY . ./).
+**/*.log
+**/*.php~
+**/._*
+**/.DS_Store
+**/Thumbs.db
+.claude/
+.deptrac.cache
+.editorconfig
+.git/
+.gitignore
+.php-cs-fixer.cache
+.php-cs-fixer.dist.php
+.phpunit.cache/
+.playwright-mcp/
+*.code-workspace
+compose*.yaml
+Dockerfile
+Makefile
+deptrac.*.yaml
+docs/
+phpstan.dist.neon
+phpunit.dist.xml
+phpunit.xml
+tests/
+# Local settings and secrets: the containers get theirs from the environment.
+.env.local
+.env.local.php
+.env.*.local
+config/secrets/prod/prod.decrypt.private.php
+# Built in the image.
+assets/vendor/
+public/assets/
+public/bundles/
+var/
+vendor/
