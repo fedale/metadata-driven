@@ -51,6 +51,7 @@ symfony console <command> --help        # the same reference, from the command i
 | [`schema:sync`](#schemasync) | Align the record tables with the metadata |
 | [`mail:test`](#mailtest) | Send a test email, to check `MAILER_DSN` and `MAILER_FROM` |
 | [`notifications:gc`](#notificationsgc) | Delete the notifications older than the days they are kept |
+| [`oauth:gc`](#oauthgc) | Delete the applications' expired OAuth codes and tokens, and the unused applications that came by themselves |
 | [`record-activity:gc`](#record-activitygc) | Delete the lines of the records' activity older than the days they are kept |
 | [`system-log:gc`](#system-loggc) | Delete the lines of the system admins' log older than the days they are kept |
 | [`workspace:create`](#workspacecreate), [`workspace:list`](#workspacelist), [`workspace:rename`](#workspacerename), [`workspace:suspend`, `workspace:resume`](#workspacesuspend-workspaceresume), [`workspace:reset`](#workspacereset), [`workspace:delete`](#workspacedelete), [`workspace:plan`](#workspaceplan), [`workspace:domain:*`](#workspacedomainset-verify-remove-check), [`workspace:run`](#workspacerun) | Create, list, rename, suspend, resume, reset and delete workspaces, put one on a plan, give one a domain of its own; run a command for several of them |
@@ -1017,6 +1018,24 @@ Run it on a schedule, for every workspace:
 
 ```
 50 3 * * * cd /srv/app && php bin/console workspace:run --all -- notifications:gc --no-interaction
+```
+
+## `oauth:gc`
+
+Delete the expired authorization codes, access and refresh tokens of the
+[applications](api.md#applications-oauth-2--adminapi-apps), and the applications that came by
+themselves (registered themselves, or known by the address of their metadata) unused for
+`app.oauth.unused_client_days` (30 by default) and holding no token. The applications an admin
+registered stay until revoked. For the command's workspace.
+
+```
+oauth:gc
+```
+
+Run it on a schedule, for every workspace:
+
+```
+55 3 * * * cd /srv/app && php bin/console workspace:run --all -- oauth:gc --no-interaction
 ```
 
 ## `record-activity:gc`

@@ -4,6 +4,9 @@ declare(strict_types=1);
 
 namespace App\Module\Api\UI\Controller;
 
+use App\Module\Api\Application\Security\ApiAppUser;
+use App\Module\Api\Application\Security\ApiKeyUser;
+use App\Module\Api\Application\Security\ApiTokenUser;
 use App\Module\Api\Application\Security\ApiUser;
 use App\Shared\Workspace\CurrentWorkspace;
 use App\Shared\Workspace\Workspaces;
@@ -14,7 +17,8 @@ use Symfony\Component\Security\Http\Attribute\CurrentUser;
 
 /**
  * Who the caller is: its key, the role it acts as (or, for a personal token, the member and the
- * scope), the workspace. What a client asks first, to check its key.
+ * scope; for an application, the application, the member and the scopes), the workspace. What a
+ * client asks first, to check its key.
  */
 final class MeController extends AbstractController
 {
@@ -27,8 +31,26 @@ final class MeController extends AbstractController
     #[Route('/api/v1/me', name: 'api_me', methods: ['GET'])]
     public function __invoke(#[CurrentUser] ApiUser $user): JsonResponse
     {
-        $key = $user->apiKey();
         $workspace = $this->workspaces->byId($this->current->id());
+        $workspace = null === $workspace ? null : ['slug' => $workspace->slug, 'name' => $workspace->name];
+        if ($user instanceof ApiAppUser) {
+            $client = $user->access->client;
+
+            return $this->json([
+                'app' => [
+                    'id' => $client->id,
+                    'clientId' => $client->clientId,
+                    'name' => $client->name,
+                    'scopes' => $user->access->scopes,
+                    'expiresAt' => $user->access->expiresAt->format(\DATE_ATOM),
+                ],
+                'role' => null,
+                'member' => $user->access->member,
+                'workspace' => $workspace,
+            ]);
+        }
+        \assert($user instanceof ApiKeyUser || $user instanceof ApiTokenUser);
+        $key = $user->key;
 
         return $this->json([
             'key' => [
@@ -43,7 +65,7 @@ final class MeController extends AbstractController
             ],
             'role' => $key->role,
             'member' => $key->owner,
-            'workspace' => null === $workspace ? null : ['slug' => $workspace->slug, 'name' => $workspace->name],
+            'workspace' => $workspace,
         ]);
     }
 }

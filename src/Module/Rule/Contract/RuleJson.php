@@ -115,11 +115,7 @@ final class RuleJson
         }
 
         // Exactly one of the two is a string, checked above.
-        $subject = match (true) {
-            \is_string($field) => Reference::field($field),
-            \is_string($variable) => Reference::variable($variable),
-            default => throw self::malformed($path),
-        };
+        $subject = \is_string($field) ? Reference::field($field) : Reference::variable($variable);
 
         return new Comparison($subject, $operator, $value);
     }

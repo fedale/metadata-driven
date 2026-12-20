@@ -23,7 +23,7 @@
     : admin_route starts with 'admin_role_' ? 'roles'
     : admin_route starts with 'admin_workflow_' ? 'workflows'
     : admin_route == 'admin_history' ? 'history'
-    : admin_route starts with 'admin_api_key_' ? 'api'
+    : admin_route starts with 'admin_api_key_' or admin_route starts with 'admin_api_app_' ? 'api'
     : admin_route starts with 'admin_settings' ? 'settings'
     : 'objects' %}
 

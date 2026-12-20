@@ -123,7 +123,7 @@ back the database up first.
 | Its records, objects, fields, object groups, forms, views, navigation and translations; the tables loaded into its schema | The workspace: its slug, name, plan and status |
 | Its roles, permissions, assignments and record policies (its permissions are then made again, as for a new workspace) | Its members and their sessions: the super admins with their role, the others with none |
 | Its installed packages, its workflows with their versions, runs, secrets and webhooks | Its domain, settings, branding and package indexes |
-| Its API keys, the records' activity, imports and notifications | Its members' personal tokens, its workflow steps counted this month |
+| Its API keys, the records' activity, imports and notifications | Its members' personal tokens and the applications they allowed (OAuth), its workflow steps counted this month |
 | Its files, with their bytes | The system admins' log, where the reset is written with what it emptied |
 
 Its pending invitations stay for the super admins only (an invited admin can still accept); the

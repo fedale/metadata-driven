@@ -3,7 +3,8 @@
 Status: **approved** on 2026-12-05, every decision on its recommended option (the first one);
 phases 0 to 3 merged (with the fix of `act_as` for an activator deactivated or removed). Phase
 4 approved on 2026-12-05 with every recommended option, on branch `api_tokens` waiting for review.
-Phase 5 is planned below, with its own decisions to take before it starts.
+Phase 5 is planned below; on 2026-12-20 it became phase 0 of [mcp-plan.md](mcp-plan.md), which
+adds what assistants on the web expect (decision 5 there).
 
 ## Goal
 

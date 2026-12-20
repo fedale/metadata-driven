@@ -8,6 +8,7 @@
         <a class="gv-btn gv-btn-primary" href="#add-key">{{ 'admin.add.api_key'|trans }}</a>
     </div>
     <p class="gv-muted">{{ 'admin.api_key.intro'|trans }}</p>
+    <p><a href="{{ path('admin_api_app_index') }}">{{ 'admin.api_app.link'|trans }}</a></p>
 
     {# A new key's token: in this answer only, never again. #}
     {% for token in app.flashes('api_key_token') %}

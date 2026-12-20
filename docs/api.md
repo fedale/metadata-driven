@@ -9,12 +9,14 @@ The API lives under `/api/v1/`, on the workspace's own host (`https://acme.examp
 A key opens its own workspace only.
 
 A member may also call it with a **personal token**, acting as themselves: see
-[Personal tokens](#personal-tokens--accountapi-tokens).
+[Personal tokens](#personal-tokens--accountapi-tokens). Or they may allow an **application**, such
+as an assistant like claude.ai, to call it for them through OAuth 2: see
+[Applications (OAuth 2)](#applications-oauth-2--adminapi-apps).
 
-> **What is there today.** The keys and the personal tokens; the model; the records, read (list,
-> filter, search, page, one record, its history, its files) and written (create, change, delete, a
-> status's transition, files sent along); the API described as OpenAPI 3.1. OAuth is planned, see
-> [the plan](internal/rest-api-plan.md).
+> **What is there today.** The keys, the personal tokens and the applications (OAuth 2); the
+> model; the records, read (list, filter, search, page, one record, its history, its files) and
+> written (create, change, delete, a status's transition, files sent along); the API described as
+> OpenAPI 3.1. An MCP server for the assistants is planned, see [the plan](internal/mcp-plan.md).
 
 ## API keys — `/admin/api-keys`
 
@@ -89,6 +91,100 @@ person, though it still depends on its maker's rights ([A key follows its maker'
 rights](#a-key-follows-its-makers-rights)). For a system that must outlive whoever set it up, make
 the key on the command line.
 
+## Applications (OAuth 2) — `/admin/api-apps`
+
+A member may allow an **application** to act for them: an assistant such as claude.ai or Claude
+Code, or any client of OAuth 2. The application never sees the member's password. The member signs
+in to the workspace, sees what the application asks, and allows it or not. The application then
+calls the API **as the member**, as a personal token does: their roles, their restricted fields,
+their name in the [history](history.md) ("by the application Claude", with the member as author).
+
+**Applications are off** until an admin turns them on, per workspace: **Applications**, from the
+keys page (`/admin/api-apps`, permission `admin.api`). Turned off, no member may allow one, the
+endpoints below answer 404, and every token already given stops working (they work again once the
+applications are back on, until they expire).
+
+### Connecting an assistant
+
+Give the assistant the API's address, `https://acme.example.com/api`. The assistant does the rest:
+
+1. It calls the API without a token. The 401 answer names the metadata of the resource
+   (`WWW-Authenticate: Bearer resource_metadata="https://acme.example.com/.well-known/oauth-protected-resource/api", scope="records:read records:write"`).
+2. It reads them, then the authorization server's
+   (`/.well-known/oauth-authorization-server`): the workspace is its own authorization server, its
+   origin the issuer.
+3. It makes itself known (below), then sends the member to `/oauth/authorize`.
+4. The member signs in if they aren't, and sees the application's name, where they'll be sent back,
+   and what it asks. A warning says so when no admin registered it. **Allow** sends them back to
+   the application with a code; **Don't allow** with an `access_denied` error.
+5. The application exchanges the code for an access token (`mdo_…`, an hour) and a refresh token
+   (30 days), at `/oauth/token`.
+
+To allow an application, a member needs the `api.tokens` permission, as for a personal token.
+
+### How an application makes itself known
+
+- **By the address of its metadata** (Client ID Metadata Documents, what the MCP specification
+  recommends): its `client_id` is an `https` address serving a JSON document with its name and its
+  redirect URIs. The workspace reads it when a member opens the authorization page (5 seconds, 64 KB
+  at most, never an address of a private network), and again after a day.
+- **By registering itself** (RFC 7591): `POST /oauth/register` with its `redirect_uris`, `client_name`
+  and `token_endpoint_auth_method` (`none` for a public client, the usual case). Ten registrations an
+  hour per address.
+- **Registered by an admin**: **Register an application** on the applications page, with its name,
+  its redirect URIs (one per line) and, for an application running on a server, **With a secret**.
+  The `client_id` and the secret appear once. The members see no warning for it.
+
+A redirect URI is an `https` address, or an `http` one on `localhost`, `127.0.0.1` or `[::1]`
+(an application on the member's own computer, such as Claude Code), whose port is not compared.
+
+### What the workspace checks
+
+- **PKCE with S256** on every authorization, whatever the application; `plain` is refused.
+- The redirect URI must be one of the application's, exactly (but the port of a loopback one).
+  Otherwise the page shows the error and sends no one anywhere.
+- An application's `resource`, when it sends one (RFC 8707), must be the workspace's origin or
+  `/api` on it: a token is good for this workspace only.
+- The authorization response carries `iss`, the issuer (RFC 9207).
+- A code works once, for five minutes. A refresh token works once: each refresh gives a new one
+  and revokes the old one, with its access token.
+- On every request, as for a personal token: the member is still an active member holding
+  `api.tokens`, the application not revoked, the token neither expired nor revoked. A refresh is
+  refused too when the member may no longer allow applications.
+
+### Scopes
+
+| Scope | What the application may do |
+|---|---|
+| `records:read` | Read the records the member may read (the default) |
+| `records:write` | Create, change and delete the records the member may (implies `records:read`) |
+
+Without `records:write`, any request but a `GET` is a 403 whose `WWW-Authenticate` names the
+missing scope (`error="insufficient_scope", scope="records:write"`).
+
+### Taking the permission back
+
+- The member: **Applications you allowed**, on their **API tokens** page, lists the applications
+  acting for them, with what they may do. **Revoke** stops one at once; it must ask again.
+- The application itself: `POST /oauth/revoke` (RFC 7009) with the token, an access or a refresh
+  token.
+- An admin: **Revoke** on the applications page stops the application for every member.
+- Deleting an account deletes what it allowed, in every workspace.
+
+The expired codes and tokens, and the applications that came by themselves and went unused for 30
+days (`app.oauth.unused_client_days`), are deleted by [`oauth:gc`](console.md#oauthgc).
+
+### The endpoints
+
+| Address | What |
+|---|---|
+| `GET /.well-known/oauth-protected-resource/api` | The API's metadata (RFC 9728) |
+| `GET /.well-known/oauth-authorization-server` | The authorization server's metadata (RFC 8414) |
+| `GET /oauth/authorize` | The member's authorization page (signed in) |
+| `POST /oauth/token` | A code or a refresh token for an access token, `application/x-www-form-urlencoded`; 60 requests a minute per address |
+| `POST /oauth/register` | An application registering itself (JSON) |
+| `POST /oauth/revoke` | Token revocation |
+
 ## Calling the API
 
 Send the key in the `Authorization` header, as a bearer token, on every request:
@@ -105,7 +201,8 @@ to the API.
 
 Who you are: the key, the role it acts as and the workspace. Call it to check a key. For a
 personal token, `role` is null, `member` is your email, and `key.personal` and `key.scope` say
-what it is.
+what it is. For an application, `app` replaces `key`, with its `id`, `clientId`, `name`, the
+`scopes` it was given and when its token expires.
 
 ```json
 {
@@ -376,8 +473,8 @@ Every error comes back as `application/problem+json` ([RFC 9457](https://www.rfc
 | Status | When |
 |---|---|
 | 400 | A request the API can't run: a body that isn't JSON or has no `values` object, a file part for no file field; a filter or a sort on a field the key may not read or that doesn't exist, a wrong operator or value, a cursor of another sort, a `limit` out of bounds. A parameter refused by its rules is listed in `errors`, by name (`{"errors": {"limit": ["This value should be between 1 and 200."]}}`) |
-| 401 | No key, a key that is not valid (or another workspace's), a revoked or expired key, a key whose maker can no longer give its role, or a personal token whose member may no longer use one. The `detail` says which, and `WWW-Authenticate` names the bearer scheme. |
-| 403 | The key's role (or the token's member) does not give what the request asks for: reading or writing an object's records, deleting what a deletion takes along, the rows of a junction object; or a read-only personal token asked to write |
+| 401 | No key, a key that is not valid (or another workspace's), a revoked or expired key, a key whose maker can no longer give its role, a personal token whose member may no longer use one, or an application's token unknown, expired, revoked or whose member may no longer allow it. The `detail` says which, and `WWW-Authenticate` names the bearer scheme (and, while applications are on, where the resource's metadata are). |
+| 403 | The key's role (or the token's member) does not give what the request asks for: reading or writing an object's records, deleting what a deletion takes along, the rows of a junction object; or a read-only personal token, or an application without `records:write`, asked to write |
 | 404 | No such address, object or record |
 | 405 | A method the address doesn't take |
 | 409 | A conflict: a record another one holds on to, a transition not taken from the record's state or not the key's |
@@ -388,15 +485,17 @@ Every error comes back as `application/problem+json` ([RFC 9457](https://www.rfc
 
 ## Limits
 
-- **Requests**: each key, and each personal token, makes `app.api.rate_limit` requests a minute, 600 by default
+- **Requests**: each key, each personal token, and each application for each member, makes `app.api.rate_limit` requests a minute, 600 by default
   (`config/services.yaml`). Beyond that, the answer is a 429 whose `Retry-After` header gives the
   seconds to wait. Every answer carries `RateLimit-Limit` and `RateLimit-Remaining`.
 - **HTTPS**: in production, serve the API over HTTPS only, as the pages. A key sent in clear is a
   key anyone on the way may copy.
-- **No browser**: the API sends no CORS headers. It is made for servers. A key in a web page is a
-  key every visitor may copy.
+- **No browser**: the API sends no CORS headers (only the OAuth metadata do). It is made for
+  servers. A key in a web page is a key every visitor may copy.
 
 ## From the command line
 
 `api:key:create`, `api:key:list` and `api:key:revoke` make, list and revoke the keys of the
 command's workspace. See [Console commands](console.md#apikeycreate-apikeylist-apikeyrevoke).
+`oauth:gc` deletes the applications' expired codes and tokens, and the unused applications that
+came by themselves ([`oauth:gc`](console.md#oauthgc)).

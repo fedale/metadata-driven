@@ -1,0 +1,91 @@
+{% extends 'admin/_layout.html.twig' %}
+
+{#
+  The applications members may allow to act for them (OAuthAppAdminController): the switch of the
+  workspace, the list, registering one by hand. A new application's client_id and secret are in
+  this answer only (a flash message). form, enabled, toggle, apps ({client, revoke}).
+#}
+
+{% block title %}{{ 'admin.api_app.title'|trans }}{% endblock %}
+
+{% block body %}
+    <div class="md-page__header">
+        <h1>{{ 'admin.api_app.title'|trans }}</h1>
+        <a class="gv-btn" href="{{ path('admin_api_key_index') }}">{{ 'admin.api_key.title'|trans }}</a>
+    </div>
+    <p class="gv-muted">{{ 'admin.api_app.intro'|trans }}</p>
+
+    <section id="apps-switch">
+        <p>
+            {{ (enabled ? 'admin.api_app.on' : 'admin.api_app.off')|trans }}
+            {% if enabled %}<br><span class="gv-muted">{{ 'admin.api_app.connect'|trans({'%url%': app.request.schemeAndHttpHost ~ '/api'}) }}</span>{% endif %}
+        </p>
+        {{ form_start(toggle, {attr: {class: 'md-inline-form'}}) }}
+            <button type="submit" class="gv-btn {{ enabled ? 'gv-btn-danger' : 'gv-btn-primary' }}">{{ (enabled ? 'admin.api_app.turn_off' : 'admin.api_app.turn_on')|trans }}</button>
+        {{ form_end(toggle) }}
+    </section>
+
+    {% for credentials in app.flashes('api_app_credentials') %}
+        <div class="md-flash md-flash--success md-api-token" role="status">
+            <p>{{ 'admin.api_app.credentials_once'|trans }}</p>
+            <p class="md-api-token__key">client_id: <code data-api-app-client-id>{{ credentials.client_id }}</code></p>
+            {% if credentials.secret %}
+                <p class="md-api-token__key" data-controller="clipboard" data-clipboard-text-value="{{ credentials.secret }}">
+                    client_secret: <code data-api-app-secret>{{ credentials.secret }}</code>
+                    <button type="button" class="gv-btn gv-btn-sm" data-action="clipboard#copy" data-clipboard-target="button"
+                            data-copied-label="{{ 'admin.api_key.copied'|trans }}">{{ 'admin.api_key.copy'|trans }}</button>
+                </p>
+            {% endif %}
+        </div>
+    {% endfor %}
+
+    {% if apps is empty %}
+        <p class="gv-muted">{{ 'admin.api_app.empty'|trans }}</p>
+    {% else %}
+        <div class="md-table-scroll">
+            <table class="md-table">
+                <thead>
+                    <tr>
+                        <th scope="col">{{ 'admin.api_app.name'|trans }}</th>
+                        <th scope="col">{{ 'admin.api_app.kind'|trans }}</th>
+                        <th scope="col">client_id</th>
+                        <th scope="col">{{ 'admin.api_app.redirects'|trans }}</th>
+                        <th scope="col">{{ 'admin.api_app.created'|trans }}</th>
+                        <th scope="col">{{ 'admin.api_app.last_used'|trans }}</th>
+                        <th scope="col">{{ 'admin.api_app.status'|trans }}</th>
+                        <th scope="col"></th>
+                    </tr>
+                </thead>
+                <tbody>
+                    {% for row in apps %}
+                        {% set client = row.client %}
+                        <tr data-api-app="{{ client.id }}">
+                            <td>{{ client.name }}</td>
+                            <td>{{ ('admin.api_app.kinds.' ~ client.kind.value)|trans }}{% if client.confidential %} · {{ 'admin.api_app.with_secret'|trans }}{% endif %}</td>
+                            <td><code>{{ client.clientId }}</code></td>
+                            <td>{{ client.redirectHost }}</td>
+                            <td>{{ client.createdAt|date('Y-m-d H:i') }}{% if client.createdBy %} · {{ client.createdBy }}{% endif %}</td>
+                            <td>{{ client.lastUsedAt ? client.lastUsedAt|date('Y-m-d H:i') : '—' }}</td>
+                            <td>{{ (client.revoked ? 'admin.api_key.statuses.revoked' : 'admin.api_key.statuses.active')|trans }}</td>
+                            <td>
+                                {% if row.revoke %}
+                                    {{ form_start(row.revoke, {attr: {class: 'md-inline-form', 'data-turbo-confirm': 'admin.api_app.revoke_confirm'|trans({'%name%': client.name})}}) }}
+                                        <button type="submit" class="gv-btn gv-btn-sm gv-btn-danger">{{ 'admin.api_app.revoke'|trans }}</button>
+                                    {{ form_end(row.revoke) }}
+                                {% endif %}
+                            </td>
+                        </tr>
+                    {% endfor %}
+                </tbody>
+            </table>
+        </div>
+    {% endif %}
+
+    <h2 class="md-anchor" id="add-app">{{ 'admin.api_app.new'|trans }}</h2>
+    <p class="gv-muted">{{ 'admin.api_app.new_intro'|trans }}</p>
+    {{ form_start(form, {attr: {class: 'md-form', novalidate: 'novalidate', autocomplete: 'off'}}) }}
+        {{ form_errors(form) }}
+        {{ form_rest(form) }}
+        <button type="submit" class="gv-btn gv-btn-primary">{{ 'admin.api_app.make'|trans }}</button>
+    {{ form_end(form) }}
+{% endblock %}

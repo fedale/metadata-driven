@@ -1,0 +1,133 @@
+<?php
+
+declare(strict_types=1);
+
+namespace App\Module\Api\UI\Controller;
+
+use App\Module\Access\Contract\AccessCheckerInterface;
+use App\Module\Access\Contract\Permissions;
+use App\Module\Api\Application\OAuth\OAuthApps;
+use Symfony\Bundle\FrameworkBundle\Controller\AbstractController;
+use Symfony\Component\Form\Extension\Core\Type\CheckboxType;
+use Symfony\Component\Form\Extension\Core\Type\FormType;
+use Symfony\Component\Form\Extension\Core\Type\TextareaType;
+use Symfony\Component\Form\Extension\Core\Type\TextType;
+use Symfony\Component\Form\FormError;
+use Symfony\Component\Form\FormFactoryInterface;
+use Symfony\Component\Form\FormInterface;
+use Symfony\Component\HttpFoundation\Request;
+use Symfony\Component\HttpFoundation\Response;
+use Symfony\Component\Routing\Attribute\Route;
+use Symfony\Component\Validator\Constraints\Length;
+use Symfony\Component\Validator\Constraints\NotBlank;
+use Symfony\Contracts\Translation\TranslatorInterface;
+
+/**
+ * The applications members may allow to act for them (admin.api, OAuth 2, docs/api.md): turned
+ * on or off for the workspace, registered by hand (a secret shown once, for a confidential
+ * one), listed with how they came and their last use, revoked.
+ */
+#[Route('/admin/api-apps', name: 'admin_api_app_')]
+final class OAuthAppAdminController extends AbstractController
+{
+    /** The flash message holding a new application's client_id and secret. */
+    public const string CREDENTIALS_FLASH = 'api_app_credentials';
+
+    public function __construct(
+        private readonly OAuthApps $apps,
+        private readonly AccessCheckerInterface $access,
+        private readonly FormFactoryInterface $forms,
+        private readonly TranslatorInterface $translator,
+    ) {
+    }
+
+    #[Route('', name: 'index', methods: ['GET', 'POST'])]
+    public function index(Request $request): Response
+    {
+        $this->denyUnlessAllowed();
+        $form = $this->forms->createNamedBuilder('api_app', FormType::class)
+            ->add('name', TextType::class, ['label' => 'admin.api_app.name', 'help' => 'admin.api_app.name_help', 'constraints' => [new NotBlank(), new Length(max: OAuthApps::NAME_MAX_LENGTH)]])
+            ->add('redirect_uris', TextareaType::class, ['label' => 'admin.api_app.redirect_uris', 'help' => 'admin.api_app.redirect_uris_help', 'constraints' => [new NotBlank()]])
+            ->add('confidential', CheckboxType::class, ['label' => 'admin.api_app.confidential', 'help' => 'admin.api_app.confidential_help', 'required' => false])
+            ->getForm()
+            ->handleRequest($request);
+        if ($form->isSubmitted() && $form->isValid()) {
+            $uris = $form->get('redirect_uris')->getData();
+            $uris = array_values(array_filter(array_map(trim(...), preg_split('/\R/', \is_string($uris) ? $uris : '') ?: []), static fn (string $uri): bool => '' !== $uri));
+            $name = $form->get('name')->getData();
+            try {
+                $registered = $this->apps->register(\is_string($name) ? $name : '', $uris, true === $form->get('confidential')->getData(), (string) $this->getUser()?->getUserIdentifier());
+                $this->addFlash('success', $this->translator->trans('admin.api_app.made', ['%name%' => $registered->client->name]));
+                $this->addFlash(self::CREDENTIALS_FLASH, ['client_id' => $registered->client->clientId, 'secret' => $registered->secret]);
+
+                return $this->redirectToRoute('admin_api_app_index', [], Response::HTTP_SEE_OTHER);
+            } catch (\InvalidArgumentException $e) {
+                $form->addError(new FormError($e->getMessage()));
+            }
+        }
+
+        return $this->render('admin/api_apps.html.twig', [
+            'form' => $form,
+            'enabled' => $this->apps->enabled(),
+            'toggle' => $this->toggleForm()->createView(),
+            'apps' => array_map(fn ($client): array => [
+                'client' => $client,
+                'revoke' => $client->isRevoked() ? null : $this->revokeForm($client->id)->createView(),
+            ], $this->apps->clients()),
+        ], new Response(null, $form->isSubmitted() ? Response::HTTP_UNPROCESSABLE_ENTITY : Response::HTTP_OK));
+    }
+
+    #[Route('/toggle', name: 'toggle', methods: ['POST'])]
+    public function toggle(Request $request): Response
+    {
+        $this->denyUnlessAllowed();
+        $form = $this->toggleForm()->handleRequest($request);
+        if ($form->isSubmitted() && $form->isValid()) {
+            $enabled = !$this->apps->enabled();
+            $this->apps->enable($enabled);
+            $this->addFlash('success', $this->translator->trans($enabled ? 'admin.api_app.turned_on' : 'admin.api_app.turned_off'));
+        }
+
+        return $this->redirectToRoute('admin_api_app_index', [], Response::HTTP_SEE_OTHER);
+    }
+
+    #[Route('/{id}/revoke', name: 'revoke', requirements: ['id' => '[0-9a-f-]{36}'], methods: ['POST'])]
+    public function revoke(string $id, Request $request): Response
+    {
+        $this->denyUnlessAllowed();
+        $client = $this->apps->find($id) ?? throw $this->createNotFoundException('No such application.');
+        $form = $this->revokeForm($id)->handleRequest($request);
+        if ($form->isSubmitted() && $form->isValid() && $this->apps->revoke($id)) {
+            $this->addFlash('success', $this->translator->trans('admin.api_app.revoked', ['%name%' => $client->name]));
+        }
+
+        return $this->redirectToRoute('admin_api_app_index', [], Response::HTTP_SEE_OTHER);
+    }
+
+    private function denyUnlessAllowed(): void
+    {
+        if (!$this->access->holds(Permissions::API)) {
+            throw $this->createAccessDeniedException('No permission to manage the applications.');
+        }
+    }
+
+    /**
+     * @return FormInterface<mixed>
+     */
+    private function toggleForm(): FormInterface
+    {
+        return $this->forms->createNamedBuilder('toggle_api_apps', FormType::class, null, [
+            'action' => $this->generateUrl('admin_api_app_toggle'),
+        ])->getForm();
+    }
+
+    /**
+     * @return FormInterface<mixed>
+     */
+    private function revokeForm(string $id): FormInterface
+    {
+        return $this->forms->createNamedBuilder('revoke_api_app_'.str_replace('-', '', $id), FormType::class, null, [
+            'action' => $this->generateUrl('admin_api_app_revoke', ['id' => $id]),
+        ])->getForm();
+    }
+}

@@ -254,6 +254,11 @@ shown once. Keys can expire and can be revoked. The members' [personal tokens](a
 are listed there too, with their owner and access, and can be revoked. See
 [API keys](api.md#api-keys--adminapi-keys).
 
+**Applications** (`/admin/api-apps`, linked from the keys page) turns on the applications members
+may allow to act for them through OAuth 2, such as claude.ai, lists them with how they came,
+registers one by hand and revokes one. See
+[Applications (OAuth 2)](api.md#applications-oauth-2--adminapi-apps).
+
 ## Members — `/admin/members`
 
 Who may sign in to this workspace, and with which of its roles: invite someone (a link they accept),

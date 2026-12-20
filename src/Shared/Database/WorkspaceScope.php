@@ -56,6 +56,10 @@ final class WorkspaceScope
         'notification',
         'record_activity',
         'api_key',
+        'oauth_client',
+        'oauth_auth_code',
+        'oauth_access_token',
+        'oauth_refresh_token',
     ];
 
     /**

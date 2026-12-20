@@ -48,6 +48,11 @@ final readonly class ApiKeyUser implements ApiUser
         return false;
     }
 
+    public function app(): bool
+    {
+        return false;
+    }
+
     /** Its role says what it writes. */
     public function writes(): bool
     {
@@ -57,5 +62,10 @@ final readonly class ApiKeyUser implements ApiUser
     public function apiKey(): ApiKey
     {
         return $this->key;
+    }
+
+    public function rateLimitKey(): string
+    {
+        return $this->key->id;
     }
 }

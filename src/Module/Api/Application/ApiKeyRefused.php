@@ -6,7 +6,7 @@ namespace App\Module\Api\Application;
 
 /**
  * A token that opens no door: no key's, a key revoked or expired, or one whose role its maker can
- * no longer give. The message is safe to send back to the client.
+ * no longer give; an application's access token unknown, expired or revoked. The message is safe to send back to the client.
  */
 final class ApiKeyRefused extends \RuntimeException
 {
@@ -33,5 +33,10 @@ final class ApiKeyRefused extends \RuntimeException
     public static function ownerNoLongerAllowed(): self
     {
         return new self('The personal token\'s member may no longer use one: they lost the permission api.tokens, left the workspace, or their account was deactivated.');
+    }
+
+    public static function appToken(string $reason): self
+    {
+        return new self(\sprintf('The access token is not valid: %s.', $reason));
     }
 }

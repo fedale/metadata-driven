@@ -1,0 +1,22 @@
+{% extends 'base.html.twig' %}
+
+{#
+  An authorization request this workspace won't answer (OAuthAuthorizeController): an unknown
+  application, a wrong request, a member who may not allow applications. Never sent back to the
+  application. message (a translation key), detail (OAuth's own hint, in English, or null).
+#}
+
+{% block title %}{{ 'oauth.authorize.error.title'|trans }}{% endblock %}
+
+{% block header %}{{ include('theme/_toggle.html.twig', {floating: true}) }}{% endblock %}
+
+{% block body %}
+    <div class="md-login">
+        <div class="md-login__card">
+            <h1>{{ 'oauth.authorize.error.title'|trans }}</h1>
+            <p class="md-flash md-flash--error" role="alert">{{ message|trans }}</p>
+            {% if detail %}<p class="gv-muted"><code>{{ detail }}</code></p>{% endif %}
+            <p><a href="{{ path('app_home') }}">{{ 'oauth.authorize.error.home'|trans }}</a></p>
+        </div>
+    </div>
+{% endblock %}

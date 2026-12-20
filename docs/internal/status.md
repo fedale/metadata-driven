@@ -558,6 +558,20 @@ Things that are not obvious from a single file, and that are easy to break.
 
 ### In progress
 
+- **MCP, OAuth 2 and an assistant in the app** (asked 2026-12-20): proposed in
+  [mcp-plan.md](mcp-plan.md), approved on 2026-12-20 with every recommended option; phase 0
+  (OAuth 2) on branch `oauth_server`. The user chose too: the app as an MCP server only, assistants on the web (so OAuth 2, the REST
+  API's phase 5, first), writing and changing the model from the start, stable dependencies
+  only (no stable MCP package exists: the layer would be ours).
+  Phase 0 done on `oauth_server`, waiting for the user's review (see mcp-plan.md, "Phase 0 as
+  delivered"): `league/oauth2-server` 9.5 used directly (not its bundle, whose persistence is
+  the ORM), `nyholm/psr7` and `symfony/psr-http-message-bridge`; migration
+  `Version20261220100000` (`core.oauth_client`, `oauth_auth_code`, `oauth_access_token`,
+  `oauth_refresh_token`, row-level security); applications off per workspace until an admin
+  turns them on (setting `api.apps_enabled`); `/oauth/authorize|token|register|revoke`, the
+  two `.well-known` metadata, the API's 401 naming them; `/admin/api-apps`; the account's
+  **Applications you allowed**; history path `api_app`; `oauth:gc`. **A new protected resource
+  (phase 1's `/mcp`) goes in `OAuthChallenge::RESOURCES`.**
 - **Resetting a workspace** (asked 2026-12-20, approved the same day with the recommended options):
   plan in [workspace-reset-plan.md](workspace-reset-plan.md), one phase on branch
   `workspace_reset`, no migration; merged into `main` on 2026-12-20. `workspace:reset` (Admin module,

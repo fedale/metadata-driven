@@ -303,6 +303,13 @@ account:
         revoke: Revoca
         revoke_confirm: 'Revocare il token "%name%"? Ciò che lo usa smette subito di funzionare.'
         revoked: 'Il token "%name%" è stato revocato.'
+        apps: 'Applicazioni che hai autorizzato'
+        apps_intro: 'Assistenti e altre applicazioni a cui hai permesso di agire per te in questo workspace (OAuth), come claude.ai: leggono, e scrivono se lo hai permesso, ciò che puoi tu, non di più. Revoca qui il permesso; l''applicazione dovrà chiedertelo di nuovo.'
+        apps_empty: 'Nessuna applicazione agisce per te.'
+        apps_since: Dal
+        apps_until: 'Autorizzata fino al'
+        app_revoke_confirm: 'Impedire a "%name%" di agire per te? Dovrà chiedertelo di nuovo.'
+        app_revoked: '"%name%" non agisce più per te.'
     sessions:
         title: Le tue sessioni
         intro: "Dove il tuo account è connesso ora, in ogni workspace e nella console. Puoi disconnettere tutte tranne questa, che si chiude con Esci."
@@ -442,6 +449,7 @@ record:
             cascade_hidden: 'perché è stato eliminato un record che non puoi vedere'
             api: "dall'API, chiave %label%"
             api_token: "dall'API, token %label%"
+            api_app: "dall'applicazione %label%"
         value:
             yes: 'Sì'
             no: 'No'
@@ -458,6 +466,7 @@ record:
             cascade: 'Eliminazione collegata'
             api: 'API'
             api_token: 'API, token personale'
+            api_app: 'API, applicazione'
         admin:
             title: 'Cronologia dei record'
             intro: 'Ogni scrittura dei record che puoi leggere, dalla più recente: apri un record per la sua cronologia completa.'
@@ -609,6 +618,42 @@ admin:
         role: Aggiungi ruolo
         workflow: Aggiungi workflow
         api_key: Aggiungi chiave
+    api_app:
+        title: Applicazioni
+        link: 'Applicazioni (OAuth): permetti ai membri di collegare assistenti come claude.ai'
+        intro: 'Applicazioni che un membro può autorizzare ad agire per sé (OAuth 2), come claude.ai, Claude Code o un altro client MCP: ognuna legge, e scrive se autorizzata, solo ciò che può quel membro. Registrarle qui è facoltativo: un''applicazione può registrarsi da sé, o essere riconosciuta dall''indirizzo dei suoi metadati; i membri la vedono allora segnata come non verificata.'
+        on: 'Le applicazioni sono attive: i membri possono autorizzarle ad agire per sé.'
+        off: 'Le applicazioni sono disattivate: nessun membro può autorizzarne una, e i token già concessi smettono di funzionare.'
+        connect: 'L''indirizzo da dare a un''applicazione: %url%'
+        turn_on: 'Attiva le applicazioni'
+        turn_off: 'Disattiva le applicazioni'
+        turned_on: 'Le applicazioni sono attive.'
+        turned_off: 'Le applicazioni sono disattivate.'
+        empty: 'Ancora nessuna applicazione.'
+        new: 'Registra un''applicazione'
+        new_intro: 'Per un''applicazione vostra, o di cui chi la fa vi ha dato i redirect URI.'
+        make: Registra
+        made: 'L''applicazione "%name%" è stata registrata.'
+        credentials_once: 'Dai questi dati all''applicazione. Copia subito il secret: non sarà più mostrato.'
+        name: Nome
+        name_help: 'Come la vedranno i membri quando sarà chiesto loro di autorizzarla.'
+        redirect_uris: 'Redirect URI'
+        redirect_uris_help: 'Uno per riga: https, oppure http su localhost o 127.0.0.1 (qualsiasi porta).'
+        confidential: 'Con un secret'
+        confidential_help: 'Per un''applicazione che gira su un server, e può custodirlo. Senza, deve usare PKCE (lo usano tutte).'
+        kind: Origine
+        kinds:
+            registered: 'Registrata da un admin'
+            dynamic: 'Registrata da sé (non verificata)'
+            metadata: 'Riconosciuta dal suo indirizzo (non verificata)'
+        with_secret: 'con secret'
+        redirects: 'Rimanda i membri a'
+        created: Registrata
+        last_used: 'Ultimo uso'
+        status: Stato
+        revoke: Revoca
+        revoke_confirm: 'Revocare "%name%"? Smette subito di agire per ogni membro.'
+        revoked: 'L''applicazione "%name%" è stata revocata.'
     api_key:
         title: 'Chiavi API'
         intro: "Chiavi per i sistemi esterni al workspace (un e-commerce, uno script, uno strumento di BI) che ne chiamano la REST API. Ogni chiave agisce come un ruolo: legge e scrive ciò che il ruolo concede, niente di più. Puoi dare solo un ruolo che potresti assegnare, e la chiave smette di funzionare quando chi l'ha creata non può più farlo."
@@ -1519,6 +1564,28 @@ admin:
         take: Prendi la nuova versione
         upgrade_button: 'Aggiorna alla %version%'
         upgrade_done: '%name% aggiornato dalla %from% alla %to%.'
+oauth:
+    scopes:
+        'records:read': 'Leggere i record che puoi leggere'
+        'records:write': 'Creare, modificare ed eliminare i record che puoi'
+    authorize:
+        title: 'Autorizzare %name%?'
+        intro: '%name% chiede di agire per te (%email%) in questo workspace.'
+        unverified:
+            dynamic: 'Questa applicazione si è registrata da sé: nessuno nel workspace l''ha verificata. Autorizzala solo se sei tu ad averne avviato il collegamento.'
+            metadata: 'Questa applicazione è riconosciuta dal suo indirizzo, %client_id%: nessuno nel workspace l''ha registrata. Autorizzala solo se sei tu ad averne avviato il collegamento.'
+        redirect: 'Tornerai poi su %host%.'
+        scopes: 'Potrà'
+        limits: 'Mai più di quanto puoi tu, e solo finché hai il permesso di usare l''API. Revoca il permesso quando vuoi dal tuo account, Token API.'
+        allow: Autorizza
+        deny: 'Non autorizzare'
+        error:
+            title: 'Questa applicazione non può collegarsi'
+            unknown_client: 'Questo workspace non conosce l''applicazione, oppure è stata revocata.'
+            invalid_request: 'La richiesta dell''applicazione non è valida.'
+            not_allowed: 'Non puoi autorizzare applicazioni in questo workspace: ti serve il permesso di usare l''API.'
+            expired: 'La pagina è scaduta: ricomincia il collegamento dell''applicazione.'
+            home: 'Torna al workspace'
 workflow:
     run:
         intro: 'Viene eseguito su questo record (%object%): prima le risposte.'

@@ -21,6 +21,14 @@ security:
             pattern: ^/hooks/
             stateless: true
             security: false
+        # The authorization server's endpoints that an application calls itself (OAuth 2, docs/api.md):
+        # its metadata, the token endpoint, registration, revocation. The client authenticates in
+        # the request (OAuthEndpointsController); no session, no one signed in. Its authorization
+        # page is the main firewall's: a member signs in to allow an application.
+        oauth:
+            pattern: ^/(oauth/(token|register|revoke)$|\.well-known/oauth-)
+            stateless: true
+            security: false
         # The REST API (docs/api.md): a workspace's API key in "Authorization: Bearer md_…", on
         # every request; no session, no cookie. The key acts as its role (ApiKeyUser).
         api:
