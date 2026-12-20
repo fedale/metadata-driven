@@ -621,6 +621,14 @@ Things that are not obvious from a single file, and that are easy to break.
   (branch `assistant_markdown_images`, from the security review) images in replies are shown as
   their text, never loaded (`AssistantMarkdown`); then (branch `assistant_markdown_links`) links
   only to the workspace's own pages, any other shown as text (`WorkspaceLinkRenderer`).
+  Then (asked 2026-12-20, plan [assistant-providers-plan.md](assistant-providers-plan.md), branch
+  `assistant_providers`): any LLM. `ASSISTANT_DSN` (`anthropic://` or `openai://`, the latter for
+  every server speaking Chat Completions) replaces `ANTHROPIC_API_KEY` and `app.assistant.model`;
+  the port is `ChatModel` (`ConfiguredChatModel` picks `AnthropicChat` or `OpenAiChat`); the
+  conversations in a format of our own (`Domain\Block`: text, tool_call, tool_result, provider),
+  converted by migration `Version20261223100000` (run `make db`); the history names the model
+  answering (`McpCallers::asAssistant($conversation, $label, …)`). Symfony AI to be looked at
+  again once stable (1.0.0-BETA1 on 2026-12-20).
 - **Resetting a workspace** (asked 2026-12-20, approved the same day with the recommended options):
   plan in [workspace-reset-plan.md](workspace-reset-plan.md), one phase on branch
   `workspace_reset`, no migration; merged into `main` on 2026-12-20. `workspace:reset` (Admin module,

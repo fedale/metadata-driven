@@ -5,6 +5,7 @@ declare(strict_types=1);
 namespace App\Module\Assistant\UI;
 
 use App\Module\Assistant\Application\AssistantTools;
+use App\Module\Assistant\Domain\Block;
 use App\Module\Assistant\Domain\Conversation;
 
 /**
@@ -35,12 +36,12 @@ final readonly class ConversationView
                     continue;
                 }
                 foreach (\is_array($content) ? $content : [] as $block) {
-                    $answered = \is_array($block) && \is_string($block['tool_use_id'] ?? null) ? ($calls[$block['tool_use_id']] ?? null) : null;
-                    if (\is_array($block) && 'tool_result' === ($block['type'] ?? null) && null !== $answered) {
+                    $answered = \is_array($block) && \is_string($block['call_id'] ?? null) ? ($calls[$block['call_id']] ?? null) : null;
+                    if (\is_array($block) && Block::TOOL_RESULT === ($block['type'] ?? null) && null !== $answered) {
                         $items[$answered]['status'] = AssistantTools::DECLINED === ($block['content'] ?? null)
                             ? 'declined'
                             : (true === ($block['is_error'] ?? false) ? 'error' : 'done');
-                    } elseif (\is_array($block) && 'text' === ($block['type'] ?? null) && \is_string($block['text'] ?? null)) {
+                    } elseif (\is_array($block) && Block::TEXT === ($block['type'] ?? null) && \is_string($block['text'] ?? null)) {
                         $items[] = ['kind' => 'user', 'text' => $block['text']];
                     }
                 }
@@ -50,9 +51,9 @@ final readonly class ConversationView
                 if (!\is_array($block)) {
                     continue;
                 }
-                if ('text' === ($block['type'] ?? null) && \is_string($block['text'] ?? null) && '' !== trim($block['text'])) {
+                if (Block::TEXT === ($block['type'] ?? null) && \is_string($block['text'] ?? null) && '' !== trim($block['text'])) {
                     $items[] = ['kind' => 'assistant', 'html' => $this->markdown->toHtml($block['text'], $host)];
-                } elseif ('tool_use' === ($block['type'] ?? null)) {
+                } elseif (Block::TOOL_CALL === ($block['type'] ?? null)) {
                     $name = \is_string($block['name'] ?? null) ? $block['name'] : '';
                     $calls[\is_string($block['id'] ?? null) ? $block['id'] : ''] = \count($items);
                     $items[] = ['kind' => 'tool', 'id' => $block['id'] ?? '', 'name' => $name, 'title' => $this->tools->title($name), 'status' => 'waiting'];

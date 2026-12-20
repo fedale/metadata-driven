@@ -2,8 +2,8 @@
 
 {#
   The assistant in the application, under Settings in the admin's sidebar (docs/assistant.md):
-  on or off, the tokens of the month against the plan's. configured, enabled, month ({plan, used,
-  limit}), toggle.
+  on or off, the model answering, the tokens of the month against the plan's. configured, model
+  (what answers, or why nothing can), enabled, month ({plan, used, limit}), toggle.
 #}
 
 {% block title %}{{ 'assistant.admin.title'|trans }} · {{ 'preference.title.workspace'|trans }} · {{ 'admin.title'|trans }}{% endblock %}
@@ -19,7 +19,7 @@
                 <div class="md-setting__label">
                     <p class="md-setting__title">{{ (enabled ? 'assistant.admin.on' : 'assistant.admin.off')|trans }}</p>
                     <p class="md-setting__description">
-                        {% if configured %}{{ 'assistant.admin.who'|trans }}{% else %}{{ 'assistant.admin.no_key'|trans }}{% endif %}
+                        {% if configured %}{{ 'assistant.admin.who'|trans }} {{ 'assistant.admin.model'|trans({'%model%': model}) }}{% else %}{{ 'assistant.admin.no_model'|trans({'%reason%': model}) }}{% endif %}
                     </p>
                 </div>
                 <div class="md-setting__controls">

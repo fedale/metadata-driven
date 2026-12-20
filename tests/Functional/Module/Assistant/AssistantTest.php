@@ -16,7 +16,7 @@ use App\Module\Record\Contract\RecordFinderInterface;
 use App\Module\User\Application\Deletion\AccountDeletion;
 use App\Module\User\Infrastructure\Security\UserProvider;
 use App\Shared\Workspace\CurrentWorkspace;
-use App\Tests\Support\ScriptedClaude;
+use App\Tests\Support\ScriptedModel;
 use App\Tests\Support\SignsIn;
 use Doctrine\DBAL\Connection;
 use Symfony\Bundle\FrameworkBundle\KernelBrowser;
@@ -39,7 +39,7 @@ final class AssistantTest extends WebTestCase
 
     private KernelBrowser $client;
 
-    private ScriptedClaude $model;
+    private ScriptedModel $model;
 
     private string $token = '';
 
@@ -58,7 +58,7 @@ final class AssistantTest extends WebTestCase
             Permissions::record('project', RecordAction::Create),
             Permissions::ASSISTANT,
         ]);
-        $this->model = $container->get(ScriptedClaude::class);
+        $this->model = $container->get(ScriptedModel::class);
         $container->get(AssistantSwitch::class)->enable(true);
         self::signIn($this->client, self::MEMBER, ['ROLE_USER_ASSISTED']);
     }
@@ -89,12 +89,12 @@ final class AssistantTest extends WebTestCase
         self::assertSelectorExists('#assistant-panel');
         self::assertSelectorExists('.md-assistant-toggle');
 
-        // Without a key to the Claude API, it cannot be turned on.
+        // Without a model (ASSISTANT_DSN), it cannot be turned on.
         $this->model->configured = false;
         self::getContainer()->get(AssistantSwitch::class)->enable(false);
         $this->signInAgain('admin@example.com');
         $this->client->request('GET', '/admin/settings/assistant');
-        self::assertSelectorTextContains('#assistant-switch', 'no key to the Claude API');
+        self::assertSelectorTextContains('#assistant-switch', 'no ASSISTANT_DSN');
     }
 
     public function testAReadingToolRunsAlone(): void
@@ -112,7 +112,7 @@ final class AssistantTest extends WebTestCase
         // The tool's result went back to the model, with the thinking block as it came.
         $second = $this->model->requests[1]['messages'];
         self::assertCount(3, $second);
-        self::assertSame(['type' => 'thinking', 'thinking' => '', 'signature' => 'sig'], self::map(self::list($second[1]['content'])[0]));
+        self::assertSame(['type' => 'provider', 'provider' => 'scripted', 'data' => ['type' => 'thinking', 'thinking' => '', 'signature' => 'sig']], self::map(self::list($second[1]['content'])[0]));
         $result = self::map(self::list($second[2]['content'])[0]);
         self::assertSame('tool_result', $result['type']);
         self::assertFalse($result['is_error']);
@@ -153,7 +153,7 @@ final class AssistantTest extends WebTestCase
 
         // The history names the assistant, the member the actor.
         $activity = self::getContainer()->get(Connection::class)->fetchAssociative("SELECT actor, path, path_ref, path_label FROM core.record_activity WHERE object_name = 'project'");
-        self::assertSame(['actor' => self::MEMBER, 'path' => 'assistant', 'path_ref' => $id, 'path_label' => 'Claude'], $activity);
+        self::assertSame(['actor' => self::MEMBER, 'path' => 'assistant', 'path_ref' => $id, 'path_label' => 'scripted-1'], $activity);
 
         // Nothing waits any more.
         $this->client->request('POST', '/assistant/conversations/'.$id.'/decision', server: $this->headers(), content: '{"allowed": true}');

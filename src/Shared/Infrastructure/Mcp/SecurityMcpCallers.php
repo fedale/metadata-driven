@@ -17,11 +17,10 @@ use Symfony\Component\DependencyInjection\Attribute\AsAlias;
 #[AsAlias(McpCallers::class)]
 final class SecurityMcpCallers implements McpCallers
 {
-    /** The label the history gives the in-application assistant. */
-    public const string ASSISTANT = 'Claude';
-
-    /** The conversation the assistant runs the tools for, null outside asAssistant(). */
+    /** The conversation the assistant runs the tools for and its model, null outside asAssistant(). */
     private ?string $conversation = null;
+
+    private string $label = '';
 
     public function __construct(
         private readonly Security $security,
@@ -43,20 +42,20 @@ final class SecurityMcpCallers implements McpCallers
             );
         }
         if (null !== $this->conversation && null !== $user) {
-            return new McpCaller(true, true, $user->getUserIdentifier(), true, $this->conversation, self::ASSISTANT);
+            return new McpCaller(true, true, $user->getUserIdentifier(), true, $this->conversation, $this->label);
         }
 
         return null;
     }
 
-    public function asAssistant(string $conversation, callable $run): mixed
+    public function asAssistant(string $conversation, string $label, callable $run): mixed
     {
-        $previous = $this->conversation;
-        $this->conversation = $conversation;
+        [$previous, $previousLabel] = [$this->conversation, $this->label];
+        [$this->conversation, $this->label] = [$conversation, $label];
         try {
             return $run();
         } finally {
-            $this->conversation = $previous;
+            [$this->conversation, $this->label] = [$previous, $previousLabel];
         }
     }
 }

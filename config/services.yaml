@@ -61,14 +61,14 @@ parameters:
     app.record_activity.keep_days: 365
     # The REST API (docs/api.md): the requests one key may make a minute.
     app.api.rate_limit: 600
-    # The assistant in the application (docs/assistant.md): the installation's key to the Claude
-    # API, set in the secrets vault (bin/console secrets:set ANTHROPIC_API_KEY); empty, no
-    # workspace can turn the assistant on. The model, the most tokens one reply writes, the model's
+    # The assistant in the application (docs/assistant.md): the installation's model, its provider,
+    # key and name as a DSN set in the secrets vault (bin/console secrets:set ASSISTANT_DSN), such
+    # as anthropic://KEY@default?model=claude-opus-5-5 or openai://KEY@default?model=...; empty,
+    # no workspace can turn the assistant on. The most tokens one reply writes, the model's
     # requests one message of a member may take (its tool calls), and the conversations kept per
     # member (the oldest go).
-    env(ANTHROPIC_API_KEY): ''
-    app.assistant.api_key: '%env(ANTHROPIC_API_KEY)%'
-    app.assistant.model: 'claude-opus-5-5'
+    env(ASSISTANT_DSN): ''
+    app.assistant.dsn: '%env(ASSISTANT_DSN)%'
     app.assistant.max_tokens: 16000
     app.assistant.max_steps: 25
     app.assistant.conversations_per_member: 50
@@ -222,9 +222,9 @@ when@test:
             public: true
         App\Shared\Infrastructure\Workspace\Domain\DomainVerifier: '@App\Tests\Support\FakeDomainVerifier'
         # The assistant talks to a scripted model: the tests give it its replies.
-        App\Tests\Support\ScriptedClaude:
+        App\Tests\Support\ScriptedModel:
             public: true
-        App\Module\Assistant\Application\ClaudeModel: '@App\Tests\Support\ScriptedClaude'
+        App\Module\Assistant\Application\ChatModel: '@App\Tests\Support\ScriptedModel'
         App\Shared\Workspace\WorkspaceDomains:
             alias: App\Shared\Infrastructure\Workspace\Domain\DbalWorkspaceDomains
             public: true

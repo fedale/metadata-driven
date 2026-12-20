@@ -47,9 +47,10 @@ put in its `Host` header. Set it in `.env.local` to the address the application 
 
 ### The assistant
 
-The [assistant in the application](assistant.md) needs a key to the Claude API:
-`symfony console secrets:set ANTHROPIC_API_KEY` (or `ANTHROPIC_API_KEY=...` in `.env.local`).
-Without it the assistant stays off. With several web servers, point `LOCK_DSN` at a store they
+The [assistant in the application](assistant.md) needs a model:
+`symfony console secrets:set ASSISTANT_DSN` with, for instance,
+`anthropic://KEY@default?model=claude-opus-5-5` or `openai://KEY@default?model=<model>` (or
+`ASSISTANT_DSN=...` in `.env.local`). Without it the assistant stays off. With several web servers, point `LOCK_DSN` at a store they
 share (the default, `flock`, locks files on one server only).
 
 ### Sessions

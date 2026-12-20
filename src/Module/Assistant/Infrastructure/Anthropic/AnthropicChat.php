@@ -14,13 +14,14 @@ use Anthropic\Client;
 use Anthropic\Core\Exceptions\APIException;
 use Anthropic\Core\Exceptions\APIStatusException;
 use Anthropic\Lib\Streaming\MessageAccumulator;
-use App\Module\Assistant\Application\ClaudeModel;
+use App\Module\Assistant\Application\ChatModel;
 use App\Module\Assistant\Application\ModelFailed;
 use App\Module\Assistant\Application\ModelReply;
 use App\Module\Assistant\Domain\ApiJson;
+use App\Module\Assistant\Domain\Block;
+use App\Module\Assistant\Infrastructure\Model\AssistantDsn;
 use Psr\Log\LoggerInterface;
-use Symfony\Component\DependencyInjection\Attribute\AsAlias;
-use Symfony\Component\DependencyInjection\Attribute\Autowire;
+use Symfony\Component\DependencyInjection\Attribute\Exclude;
 use Symfony\Component\HttpClient\Psr18Client;
 use Symfony\Contracts\HttpClient\HttpClientInterface;
 
@@ -28,23 +29,18 @@ use Symfony\Contracts\HttpClient\HttpClientInterface;
  * The Claude API through Anthropic's PHP SDK (anthropic-ai/sdk): the Messages API, streamed,
  * with the server-side fallback should the model's safeguards refuse (the default routing, a
  * beta), the system prompt and the tools cached between the steps of a turn. Thinking is the
- * model's own (adaptive, always on for Claude Opus 5.5); its blocks come back with the content
- * and are sent back unchanged.
+ * model's own (adaptive, always on for Claude Opus 5.5); its blocks are kept as the provider's
+ * (Block::provider()) and sent back unchanged.
  */
-#[AsAlias(ClaudeModel::class)]
-final class AnthropicClaude implements ClaudeModel
+#[Exclude]
+final class AnthropicChat implements ChatModel
 {
     private const string FALLBACK_BETA = 'server-side-fallback-2026-07-01';
 
     private ?Client $client = null;
 
     public function __construct(
-        #[Autowire('%app.assistant.api_key%')]
-        #[\SensitiveParameter]
-        private readonly string $apiKey,
-        #[Autowire('%app.assistant.model%')]
-        private readonly string $model,
-        #[Autowire('%app.assistant.max_tokens%')]
+        private readonly AssistantDsn $dsn,
         private readonly int $maxTokens,
         private readonly HttpClientInterface $http,
         private readonly LoggerInterface $logger,
@@ -53,23 +49,29 @@ final class AnthropicClaude implements ClaudeModel
 
     public function configured(): bool
     {
-        return '' !== trim($this->apiKey);
+        return true;
+    }
+
+    public function describe(): string
+    {
+        return $this->dsn->describe();
+    }
+
+    public function name(): string
+    {
+        return $this->dsn->model;
     }
 
     public function reply(string $system, array $tools, array $messages, callable $onText): ModelReply
     {
-        if (!$this->configured()) {
-            throw new ModelFailed('The assistant has no key to the Claude API: the installation sets ANTHROPIC_API_KEY.');
-        }
         try {
             $stream = $this->client()->beta->messages->createStream(
                 maxTokens: $this->maxTokens,
-                // The SDK's own objects, read from the API's JSON as it reads its answers: sent
-                // back as they came.
-                messages: array_map(static fn (array $message): BetaUserMessageParam|BetaAssistantMessageParam => 'assistant' === ($message['role'] ?? null)
+                // The SDK's own objects, read from the API's JSON as it reads its answers.
+                messages: array_map(static fn (array $message): BetaUserMessageParam|BetaAssistantMessageParam => 'assistant' === $message['role']
                     ? BetaAssistantMessageParam::fromArray($message)
-                    : BetaUserMessageParam::fromArray($message), $messages),
-                model: $this->model,
+                    : BetaUserMessageParam::fromArray($message), self::messages($messages)),
+                model: $this->dsn->model,
                 // The last cacheable block: the tools and the system prompt, then the history, are
                 // read again from the cache at each step.
                 cacheControl: ['type' => 'ephemeral'],
@@ -106,10 +108,67 @@ final class AnthropicClaude implements ClaudeModel
         $usage = $message->usage;
 
         return new ModelReply(
-            ApiJson::objects(ApiJson::decode(ApiJson::encode($message->content))),
-            (string) ($message->stopReason ?? 'end_turn'),
+            self::content(ApiJson::objects(ApiJson::decode(ApiJson::encode($message->content)))),
+            self::stopReason((string) ($message->stopReason ?? 'end_turn')),
             $usage->inputTokens + ($usage->cacheCreationInputTokens ?? 0) + ($usage->cacheReadInputTokens ?? 0) + $usage->outputTokens,
         );
+    }
+
+    /**
+     * The conversation as the Messages API takes it: the assistant's blocks turned into the API's,
+     * Claude's own sent back as they came, other providers' left out.
+     *
+     * @param list<array<string, mixed>> $messages
+     *
+     * @return list<array{role: string, content: string|list<array<string, mixed>>}>
+     */
+    public static function messages(array $messages): array
+    {
+        $wire = [];
+        foreach (Block::forProvider($messages, AssistantDsn::ANTHROPIC) as $message) {
+            $content = $message['content'];
+            if (\is_array($content)) {
+                $content = ApiJson::objects(array_map(static fn (array $block): array => match ($block['type'] ?? null) {
+                    Block::TOOL_CALL => ['type' => 'tool_use', 'id' => Block::string($block, 'id'), 'name' => Block::string($block, 'name'), 'input' => $block['input'] ?? new \stdClass()],
+                    Block::TOOL_RESULT => ['type' => 'tool_result', 'tool_use_id' => Block::string($block, 'call_id'), 'content' => Block::string($block, 'content'), 'is_error' => true === ($block['is_error'] ?? false)],
+                    Block::PROVIDER => \is_array($block['data'] ?? null) ? $block['data'] : [],
+                    default => ['type' => 'text', 'text' => Block::string($block, 'text')],
+                }, $content));
+            }
+            $wire[] = ['role' => $message['role'], 'content' => $content];
+        }
+
+        return $wire;
+    }
+
+    /**
+     * The API's blocks in the assistant's format: its text and tool calls, anything else (its
+     * thinking) kept as Claude's own.
+     *
+     * @param list<array<string, mixed>> $blocks
+     *
+     * @return list<array<string, mixed>>
+     */
+    public static function content(array $blocks): array
+    {
+        return array_map(static fn (array $block): array => match ($block['type'] ?? null) {
+            'text' => Block::text(Block::string($block, 'text')),
+            'tool_use' => Block::toolCall(Block::string($block, 'id'), Block::string($block, 'name'), Block::input($block['input'] ?? null)),
+            default => Block::provider(AssistantDsn::ANTHROPIC, $block),
+        }, $blocks);
+    }
+
+    /**
+     * @return ModelReply::*
+     */
+    private static function stopReason(string $reason): string
+    {
+        return match ($reason) {
+            'tool_use' => ModelReply::TOOL_CALLS,
+            'max_tokens', 'model_context_window_exceeded' => ModelReply::MAX_TOKENS,
+            'refusal' => ModelReply::REFUSAL,
+            default => ModelReply::END,
+        };
     }
 
     private function client(): Client
@@ -118,7 +177,8 @@ final class AnthropicClaude implements ClaudeModel
             // Idle at most two minutes between two pieces of the stream; ten minutes in all.
             $transport = new Psr18Client($this->http->withOptions(['timeout' => 120, 'max_duration' => 600]));
             $this->client = new Client(
-                apiKey: $this->apiKey,
+                apiKey: $this->dsn->key,
+                baseUrl: $this->dsn->baseUrl,
                 requestOptions: ['transporter' => $transport, 'streamingTransporter' => $transport],
                 openTelemetry: false,
             );

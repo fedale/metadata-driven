@@ -8,7 +8,7 @@ use Fedale\SettingBundle\Contract\SettingsManagerInterface;
 
 /**
  * Whether the workspace's admin turned the assistant on (/admin/settings/assistant): off by
- * default, as it spends the installation's Claude API tokens.
+ * default, as it spends the tokens of the installation's model.
  */
 final readonly class AssistantSwitch
 {

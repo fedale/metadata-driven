@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 namespace App\Module\Assistant\Application;
 
+use App\Module\Assistant\Domain\Block;
 use App\Shared\Mcp\McpArguments;
 use App\Shared\Mcp\McpCallers;
 use App\Shared\Mcp\McpTool;
@@ -34,12 +35,13 @@ final class AssistantTools
         #[AutowireIterator(McpTool::TAG)]
         private readonly iterable $all,
         private readonly McpCallers $callers,
+        private readonly ChatModel $model,
         private readonly LoggerInterface $logger,
     ) {
     }
 
     /**
-     * The tools as the Messages API takes them, by name (a stable order, for the prompt's cache).
+     * The tools as the models take them, by name (a stable order, for the prompt's cache).
      *
      * @return list<array<string, mixed>>
      */
@@ -72,11 +74,11 @@ final class AssistantTools
     }
 
     /**
-     * Runs a tool_use block: its tool_result, an error the model can act on when it failed.
+     * Runs a tool_call block: its tool_result, an error the model can act on when it failed.
      *
      * @param array<string, mixed> $call
      *
-     * @return array{type: 'tool_result', tool_use_id: string, content: string, is_error: bool}
+     * @return array{type: 'tool_result', call_id: string, content: string, is_error: bool}
      */
     public function run(array $call, string $conversation): array
     {
@@ -92,7 +94,7 @@ final class AssistantTools
             return self::result($id, 'The arguments are not valid: '.implode(' ', $problems), true);
         }
         try {
-            $result = $this->callers->asAssistant($conversation, static fn (): array => $tool->call($arguments));
+            $result = $this->callers->asAssistant($conversation, $this->model->name(), static fn (): array => $tool->call($arguments));
         } catch (McpToolFailed $e) {
             return self::result($id, $e->getMessage(), true);
         } catch (\Throwable $e) {
@@ -113,7 +115,7 @@ final class AssistantTools
      *
      * @param array<string, mixed> $call
      *
-     * @return array{type: 'tool_result', tool_use_id: string, content: string, is_error: bool}
+     * @return array{type: 'tool_result', call_id: string, content: string, is_error: bool}
      */
     public static function declined(array $call): array
     {
@@ -121,11 +123,11 @@ final class AssistantTools
     }
 
     /**
-     * @return array{type: 'tool_result', tool_use_id: string, content: string, is_error: bool}
+     * @return array{type: 'tool_result', call_id: string, content: string, is_error: bool}
      */
     public static function result(string $id, string $content, bool $error): array
     {
-        return ['type' => 'tool_result', 'tool_use_id' => $id, 'content' => $content, 'is_error' => $error];
+        return Block::toolResult($id, $content, $error);
     }
 
     /**

@@ -6,15 +6,15 @@ namespace App\Module\Assistant\Domain;
 
 /**
  * A member's conversation with the assistant in the application (docs/assistant.md): its
- * messages as the Claude API takes them back, never edited, only added to (the thinking blocks
- * and their signatures among them); and the tool calls of its last reply waiting for the
- * member's yes or no, if any.
+ * messages in the assistant's own format (Block), never edited, only added to (a provider's own
+ * blocks among them, Claude's thinking with its signature); and the tool calls of its last reply
+ * waiting for the member's yes or no, if any.
  */
 final class Conversation
 {
     /**
-     * @param list<array<string, mixed>>      $messages {role, content}, as the Messages API has them
-     * @param list<array<string, mixed>>|null $pending  the tool_use blocks waiting for a decision
+     * @param list<array<string, mixed>>      $messages {role: user|assistant, content: a string or Block's blocks}
+     * @param list<array<string, mixed>>|null $pending  the tool_call blocks waiting for a decision
      */
     public function __construct(
         public readonly string $id,
@@ -37,7 +37,7 @@ final class Conversation
     }
 
     /**
-     * The tool_use blocks of the last message, if it is the assistant's: calls still owed their results.
+     * The tool_call blocks of the last message, if it is the assistant's: calls still owed their results.
      *
      * @return list<array<string, mixed>>
      */
@@ -48,6 +48,6 @@ final class Conversation
             return [];
         }
 
-        return ApiJson::objects(array_filter($last['content'], static fn (mixed $block): bool => \is_array($block) && 'tool_use' === ($block['type'] ?? null)));
+        return ApiJson::objects(array_filter($last['content'], static fn (mixed $block): bool => \is_array($block) && Block::TOOL_CALL === ($block['type'] ?? null)));
     }
 }

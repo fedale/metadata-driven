@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 namespace App\Module\Assistant\Application;
 
+use App\Module\Assistant\Domain\Block;
 use App\Module\Assistant\Domain\Conversation;
 use App\Module\Assistant\Domain\ConversationStore;
 use App\Shared\Workspace\CurrentWorkspace;
@@ -15,13 +16,13 @@ use Symfony\Component\Intl\Languages;
  * The assistant's loop (docs/assistant.md): the member's message to the model, the tools it calls
  * run in the process, their results back to it, until it answers. A tool that only reads runs at
  * once; a reply calling any other waits, all its calls with it, for the member's yes or no
- * (decide()). The conversation is only ever added to, saved after each step: the thinking blocks
- * go back to the model as they came.
+ * (decide()). The conversation is only ever added to, saved after each step: a provider's own
+ * blocks (Claude's thinking) go back to it as they came.
  */
 final readonly class AssistantLoop
 {
     public function __construct(
-        private ClaudeModel $model,
+        private ChatModel $model,
         private AssistantTools $tools,
         private AssistantBudget $budget,
         private ConversationStore $conversations,
@@ -82,7 +83,7 @@ final readonly class AssistantLoop
                 return;
             }
             $this->budget->count($reply->tokens);
-            if ('refusal' === $reply->stopReason) {
+            if (ModelReply::REFUSAL === $reply->stopReason) {
                 // Declined by the model's safeguards: nothing of it is kept.
                 $events->notice('The assistant declined to answer this.');
 
@@ -98,7 +99,7 @@ final readonly class AssistantLoop
             if ([] === $calls) {
                 return;
             }
-            if ('tool_use' !== $reply->stopReason) {
+            if (ModelReply::TOOL_CALLS !== $reply->stopReason) {
                 // Cut off (max_tokens) in the middle of a call: answered so, not run.
                 $this->answer($conversation, array_map(static fn (array $call): array => AssistantTools::result(\is_string($call['id'] ?? null) ? $call['id'] : '', 'The reply was cut off: this call did not run.', true), $calls));
                 $events->notice('The reply was too long and was cut off.');
@@ -127,7 +128,7 @@ final readonly class AssistantLoop
     /**
      * @param array<string, mixed> $call
      *
-     * @return array{type: 'tool_result', tool_use_id: string, content: string, is_error: bool}
+     * @return array{type: 'tool_result', call_id: string, content: string, is_error: bool}
      */
     private function run(Conversation $conversation, array $call, AssistantEvents $events): array
     {
@@ -143,7 +144,7 @@ final readonly class AssistantLoop
     /**
      * @param array<string, mixed> $call
      *
-     * @return array{type: 'tool_result', tool_use_id: string, content: string, is_error: bool}
+     * @return array{type: 'tool_result', call_id: string, content: string, is_error: bool}
      */
     private function decline(array $call, AssistantEvents $events): array
     {
@@ -217,7 +218,7 @@ final readonly class AssistantLoop
     {
         $texts = [];
         foreach ($content as $block) {
-            if ('text' === ($block['type'] ?? null) && \is_string($block['text'] ?? null)) {
+            if (Block::TEXT === ($block['type'] ?? null) && \is_string($block['text'] ?? null)) {
                 $texts[] = $block['text'];
             }
         }

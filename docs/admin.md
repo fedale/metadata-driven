@@ -267,7 +267,7 @@ workflows, and build or change the model as these pages do, for whoever administ
 For whoever holds `admin.settings`, under **Settings** in the sidebar: turns on the
 [assistant in the application](assistant.md), a chat panel on every page for the members holding
 `assistant.use`, and shows the tokens it used this month against the plan's. It cannot be turned
-on while the installation has no key to the Claude API.
+on while the installation names no model (`ASSISTANT_DSN`); once it does, the page names it.
 
 ## Members — `/admin/members`
 
