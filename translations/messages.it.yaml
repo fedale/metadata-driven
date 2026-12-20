@@ -130,6 +130,17 @@ console:
     deleted: 'Spazio di lavoro %slug% eliminato.'
     rename: Rinomina
     rename_intro: 'Il nome mostrato nelle sue pagine e nelle sue email. Lo slug, %slug%, resta: è il suo indirizzo.'
+    sections: Sezioni dello spazio di lavoro
+    general: Generale
+    address: Indirizzo
+    address_help: 'Dove i suoi membri accedono, e lo schema del database che ne contiene i dati.'
+    url: URL
+    schema: Schema
+    status_help: 'Uno spazio di lavoro sospeso risponde 404 al suo indirizzo; i suoi dati restano.'
+    usage_title: Questo mese
+    usage_help: 'Quanto hanno usato i suoi workflow questo mese, rispetto ai limiti del piano.'
+    plan_help: 'I limiti entro cui lavora: passi di workflow ed email al mese.'
+    danger_zone: Zona pericolosa
     renamed: 'Lo spazio di lavoro %slug% ora si chiama %name%.'
     name_invalid: 'Un nome ha da 1 a 255 caratteri: non è stato cambiato nulla.'
     account: Account
@@ -158,6 +169,7 @@ console:
         last_checked: Ultima verifica
         never: mai
         record_intro: "Pubblica questo record TXT nel DNS del dominio, e punta il dominio a questo server:"
+        record: Record TXT
         record_name: Nome
         record_value: Valore
         verify: Verifica ora

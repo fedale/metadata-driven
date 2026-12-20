@@ -558,6 +558,13 @@ Things that are not obvious from a single file, and that are easy to break.
 
 ### In progress
 
+- **The console's workspace page, reorganized** (asked 2026-12-20): laid out like the account's
+  pages (`base_sidebar.html.twig`, the `md-account__*` nav, sections and cards of `md-setting`
+  rows): General (address, name, status), Plan, Domain of its own, Members (with the pending
+  invitations and the invite form), Danger zone (reset, delete). Template only, no route or
+  controller change; the anchors `#domain` and `#reset` kept. Merged into `main` on 2026-12-20
+  (branch `console_workspace_layout`).
+
 - **MCP, OAuth 2 and an assistant in the app** (asked 2026-12-20): proposed in
   [mcp-plan.md](mcp-plan.md), approved on 2026-12-20 with every recommended option; phase 0
   (OAuth 2) merged into `main` on 2026-12-20, with the security review's two fixes (branch
