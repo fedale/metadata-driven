@@ -1,0 +1,46 @@
+{#
+  The assistant's panel (docs/assistant.md), at the side of every page of a member who may use it:
+  their conversations, the current one, the calls waiting for their yes or no, the message box.
+  assistant_controller.js fills it from /assistant/conversations and the streams of its answers.
+#}
+<aside class="md-assistant" id="assistant-panel" hidden data-turbo-permanent aria-label="{{ 'assistant.title'|trans }}"
+       data-controller="assistant"
+       data-assistant-conversations-url-value="{{ path('assistant_conversations') }}"
+       data-assistant-start-url-value="{{ path('assistant_start') }}"
+       data-assistant-token-value="{{ csrf_token('assistant') }}"
+       data-assistant-texts-value="{{ {
+           allow: 'assistant.allow'|trans,
+           decline: 'assistant.decline'|trans,
+           destructive: 'assistant.destructive'|trans,
+           waiting: 'assistant.waiting'|trans,
+           running: 'assistant.tool.running'|trans,
+           done: 'assistant.tool.done'|trans,
+           error: 'assistant.tool.error'|trans,
+           declined: 'assistant.tool.declined'|trans,
+           failed: 'assistant.failed'|trans,
+           delete_confirm: 'assistant.delete_confirm'|trans,
+           new: 'assistant.new'|trans,
+       }|json_encode }}">
+    <header class="md-assistant__header">
+        <h2 class="md-assistant__title">{{ 'assistant.title'|trans }}</h2>
+        <select class="md-assistant__history" data-assistant-target="history" data-action="assistant#open" aria-label="{{ 'assistant.conversations'|trans }}">
+            <option value="">{{ 'assistant.new'|trans }}</option>
+        </select>
+        <button type="button" class="gv-btn md-btn-plain" data-action="assistant#remove" data-assistant-target="remove" hidden title="{{ 'assistant.delete'|trans }}" aria-label="{{ 'assistant.delete'|trans }}">
+            <svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 6h18M8 6V4h8v2M19 6l-1 14H6L5 6"/></svg>
+        </button>
+        <button type="button" class="gv-btn md-btn-plain" data-action="assistant#close" title="{{ 'assistant.close'|trans }}" aria-label="{{ 'assistant.close'|trans }}">
+            <svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><path d="M6 6l12 12M18 6L6 18"/></svg>
+        </button>
+    </header>
+    <div class="md-assistant__messages" data-assistant-target="messages" aria-live="polite">
+        <p class="md-assistant__intro gv-muted" data-assistant-target="intro">{{ 'assistant.intro'|trans }}</p>
+    </div>
+    <div class="md-assistant__confirm" data-assistant-target="confirm" hidden></div>
+    <form class="md-assistant__form" data-action="assistant#send">
+        <textarea class="md-assistant__input" data-assistant-target="input" rows="3" maxlength="20000" required
+                  placeholder="{{ 'assistant.placeholder'|trans }}" aria-label="{{ 'assistant.placeholder'|trans }}"
+                  data-action="keydown->assistant#keydown"></textarea>
+        <button type="submit" class="gv-btn gv-btn-primary" data-assistant-target="submit">{{ 'assistant.send'|trans }}</button>
+    </form>
+</aside>

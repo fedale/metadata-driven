@@ -9,23 +9,22 @@ use App\Module\Metadata\Contract\Dto\FieldDefinitionDto;
 use App\Module\Metadata\Contract\Dto\ObjectDefinitionDto;
 use App\Module\Metadata\Contract\Exception\MetadataException;
 use App\Module\Metadata\Contract\MetadataRegistryInterface;
-use App\Shared\Api\ApiCaller;
+use App\Shared\Mcp\McpCallers;
 use App\Shared\Mcp\McpToolFailed;
 use App\Shared\Message\MessageTranslator;
-use Symfony\Bundle\SecurityBundle\Security;
 
 /**
  * What the model tools of the MCP server share, the granular changes to an installed model as the
  * admin pages make them: who may use them (whoever administers the model, admin.metadata, as those
  * pages ask, or for the roles whoever manages them, admin.roles; and to change anything, a caller
- * allowed to: ApiCaller::changesModel()), an object found by name, a change's refusal in words.
+ * allowed to: McpCaller::$changesModel), an object found by name, a change's refusal in words.
  */
 final readonly class McpModel
 {
     public function __construct(
         private AccessCheckerInterface $access,
         private MetadataRegistryInterface $metadata,
-        private Security $security,
+        private McpCallers $callers,
         private MessageTranslator $messages,
     ) {
     }
@@ -151,11 +150,11 @@ final readonly class McpModel
      */
     private function caller(bool $changes): void
     {
-        $caller = $this->security->getUser();
-        if (!$caller instanceof ApiCaller) {
-            throw new McpToolFailed('An API key, a personal token or an application changes the model.');
+        $caller = $this->callers->current();
+        if (null === $caller) {
+            throw new McpToolFailed('An API key, a personal token, an application or the assistant of the application changes the model.');
         }
-        if ($changes && !$caller->changesModel()) {
+        if ($changes && !$caller->changesModel) {
             throw new McpToolFailed('This connection may not change the model: its token reads only, or its application was not allowed model:write. Connect again allowing it.');
         }
     }

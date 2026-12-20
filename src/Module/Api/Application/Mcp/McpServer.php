@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 namespace App\Module\Api\Application\Mcp;
 
+use App\Shared\Mcp\McpArguments;
 use App\Shared\Mcp\McpPrompt;
 use App\Shared\Mcp\McpResources;
 use App\Shared\Mcp\McpTool;

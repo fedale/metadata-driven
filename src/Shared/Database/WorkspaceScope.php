@@ -61,6 +61,8 @@ final class WorkspaceScope
         'oauth_access_token',
         'oauth_refresh_token',
         'package_draft',
+        'assistant_conversation',
+        'assistant_usage',
     ];
 
     /**

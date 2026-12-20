@@ -8,6 +8,9 @@ acts **as whoever connected it**: a member who allowed it, a member's personal t
 key and its role. It sees and does what they may, and nothing else: an object they may not read
 is not listed, a restricted field is not in its answers, and a write they may not make is refused.
 
+The same tools serve the [assistant in the application](assistant.md), a chat panel on the
+workspace's pages that needs no connection of its own.
+
 It can also **build the application itself** with the person: objects, fields, relations,
 statuses, seeds, roles and navigation, written as a draft [package](packages.md), checked, tried
 and installed once the person agrees (see [Building the model](#building-the-model)). It can

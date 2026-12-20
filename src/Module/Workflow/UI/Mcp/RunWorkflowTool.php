@@ -7,11 +7,10 @@ namespace App\Module\Workflow\UI\Mcp;
 use App\Module\Workflow\Application\Engine\RunLog;
 use App\Module\Workflow\Application\ManualRunRefused;
 use App\Module\Workflow\Application\ManualRuns;
-use App\Shared\Api\ApiCaller;
+use App\Shared\Mcp\McpCallers;
 use App\Shared\Mcp\McpTool;
 use App\Shared\Mcp\McpToolFailed;
 use App\Shared\Message\MessageTranslator;
-use Symfony\Bundle\SecurityBundle\Security;
 use Symfony\Component\DependencyInjection\Attribute\AutoconfigureTag;
 use Symfony\Component\Uid\Uuid;
 
@@ -25,7 +24,7 @@ final readonly class RunWorkflowTool implements McpTool
     public function __construct(
         private ManualRuns $runs,
         private MessageTranslator $messages,
-        private Security $security,
+        private McpCallers $callers,
     ) {
     }
 
@@ -71,8 +70,7 @@ final readonly class RunWorkflowTool implements McpTool
 
     public function call(array $arguments): array
     {
-        $caller = $this->security->getUser();
-        if (!$caller instanceof ApiCaller || !$caller->writes()) {
+        if (true !== $this->callers->current()?->writes) {
             throw new McpToolFailed('This connection may only read: its token or application was given reading only (records:read). Connect again allowing it to write.');
         }
         $id = \is_string($arguments['workflow'] ?? null) ? $arguments['workflow'] : '';

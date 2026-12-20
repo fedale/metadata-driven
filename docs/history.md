@@ -39,6 +39,7 @@ what:
 | A [personal token](api.md#personal-tokens--accountapi-tokens) | by the API, token `Monthly report` (its member the author) |
 | An [application](api.md#applications-oauth-2--adminapi-apps) a member allowed | by the application `Claude` (its member the author) |
 | An assistant through the [MCP server](mcp.md) | by the assistant `Claude` (MCP): the key's, token's or application's name (its member the author, for a token or an application) |
+| The [assistant in the application](assistant.md) | by the assistant `Claude`, in the application (its member the author; the reference is the conversation) |
 | A delete elsewhere | because `Acme` was deleted |
 | Nothing of the above, no one signed in | by the system |
 

@@ -14,10 +14,10 @@ use App\Module\Record\Contract\Exception\RecordValidationFailed;
 use App\Module\Record\Contract\Exception\TransitionRefused;
 use App\Module\Record\Contract\RecordActivityScopeInterface;
 use App\Module\Record\UI\Api\ApiWriteAccess;
-use App\Shared\Api\ApiCaller;
+use App\Shared\Mcp\McpCaller;
+use App\Shared\Mcp\McpCallers;
 use App\Shared\Mcp\McpToolFailed;
 use App\Shared\Message\MessageTranslator;
-use Symfony\Bundle\SecurityBundle\Security;
 use Symfony\Component\HttpKernel\Exception\HttpExceptionInterface;
 
 /**
@@ -31,7 +31,7 @@ final readonly class McpRecordWrites
         private ApiWriteAccess $access,
         private RecordActivityScopeInterface $activity,
         private MessageTranslator $messages,
-        private Security $security,
+        private McpCallers $callers,
     ) {
     }
 
@@ -93,7 +93,9 @@ final readonly class McpRecordWrites
     {
         $caller = $this->caller();
         try {
-            return $this->activity->within(new RecordActivitySource(RecordActivityPath::Mcp, $caller->apiKeyId(), $caller->apiKeyName()), $write);
+            $path = $caller->assistant ? RecordActivityPath::Assistant : RecordActivityPath::Mcp;
+
+            return $this->activity->within(new RecordActivitySource($path, $caller->ref, $caller->label), $write);
         } catch (RecordValidationFailed $e) {
             $lines = [];
             foreach ($e->errors as $field => $messages) {
@@ -112,13 +114,13 @@ final readonly class McpRecordWrites
     /**
      * @throws McpToolFailed a caller that may only read
      */
-    private function caller(): ApiCaller
+    private function caller(): McpCaller
     {
-        $caller = $this->security->getUser();
-        if (!$caller instanceof ApiCaller) {
-            throw new McpToolFailed('An API key, a personal token or an application writes here.');
+        $caller = $this->callers->current();
+        if (null === $caller) {
+            throw new McpToolFailed('An API key, a personal token, an application or the assistant of the application writes here.');
         }
-        if (!$caller->writes()) {
+        if (!$caller->writes) {
             throw new McpToolFailed('This connection may only read: its token or application was given reading only (records:read). Connect again allowing it to write.');
         }
 

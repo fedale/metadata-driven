@@ -91,7 +91,7 @@ final class PreferenceSettingsTest extends WebTestCase
         self::signIn($this->client, 'anna@example.com', ['admin.settings']);
         $crawler = $this->client->request('GET', '/admin/settings');
         self::assertSelectorTextSame('.md-side-nav__item--current', 'Settings');
-        self::assertSame(['General', 'Branding', 'Layout'], $crawler->filter('details.md-side-nav__group[open] .md-side-nav__child')->each(static fn ($link): string => trim($link->text())));
+        self::assertSame(['General', 'Branding', 'Layout', 'Assistant'], $crawler->filter('details.md-side-nav__group[open] .md-side-nav__child')->each(static fn ($link): string => trim($link->text())));
         foreach (['/admin/settings' => 'General', '/admin/settings/branding' => 'Branding', '/admin/settings/layout' => 'Layout'] as $url => $current) {
             $this->client->request('GET', $url);
             self::assertResponseIsSuccessful($url);

@@ -1610,3 +1610,47 @@ fieldset.md-role-includes-field { min-inline-size: 0; max-inline-size: 56rem; }
 .md-account-new__workspace { padding-block: .5rem; border-block-start: 1px solid var(--gv-color-border); }
 .md-account-new__workspace:first-of-type { border-block-start: 0; }
 .md-account-new__workspace > div:last-child > div { display: flex; flex-wrap: wrap; gap: .25rem 1rem; }
+
+/* The assistant's panel (docs/assistant.md): at the side of the page, over it, the full height
+   under the top bar; the member's messages to the right, the assistant's replies full width, its
+   tool calls as quiet lines, the calls waiting for a yes or no above the message box. */
+.md-assistant {
+    position: fixed;
+    inset-block: 0;
+    inset-inline-end: 0;
+    z-index: 40;
+    display: flex;
+    flex-direction: column;
+    width: min(28rem, 100vw);
+    background: var(--gv-color-bg);
+    border-inline-start: 1px solid var(--gv-color-border);
+    box-shadow: -6px 0 18px rgb(0 0 0 / .12);
+}
+.md-assistant[hidden] { display: none; }
+.md-assistant__header { display: flex; align-items: center; gap: .4rem; padding: .6rem .8rem; border-bottom: 1px solid var(--gv-color-border); }
+.md-assistant__title { margin: 0; font-size: 1rem; }
+.md-assistant__history { flex: 1; min-width: 0; margin-inline-start: .4rem; }
+.md-assistant__messages { flex: 1; display: flex; flex-direction: column; gap: .6rem; overflow-y: auto; padding: .8rem; }
+.md-assistant__intro { margin: auto 0; text-align: center; }
+.md-assistant__item { max-width: 100%; overflow-wrap: anywhere; }
+.md-assistant__item--user { align-self: flex-end; max-width: 85%; padding: .45rem .7rem; border-radius: calc(var(--gv-radius) * 2); background: var(--md-accent-soft); white-space: pre-wrap; }
+.md-assistant__item--assistant { white-space: pre-wrap; }
+.md-assistant__item--assistant:has(> :is(p, ul, ol, table, pre, h1, h2, h3)) { white-space: normal; }
+.md-assistant__item--assistant > :first-child { margin-top: 0; }
+.md-assistant__item--assistant > :last-child { margin-bottom: 0; }
+.md-assistant__item--assistant table { border-collapse: collapse; font-size: .85rem; }
+.md-assistant__item--assistant :is(th, td) { padding: .2rem .4rem; border: 1px solid var(--gv-color-border); }
+.md-assistant__item--assistant pre { overflow-x: auto; padding: .5rem; background: var(--gv-color-bg-subtle); border-radius: var(--gv-radius); }
+.md-assistant__item--tool { font-size: .8rem; color: var(--gv-color-text-muted); }
+.md-assistant__item--tool::before { content: "⚙ "; }
+.md-assistant__item--tool[data-status="error"], .md-assistant__item--tool[data-status="declined"] { color: var(--gv-color-danger, #b42318); }
+.md-assistant__item--notice { font-size: .85rem; padding: .4rem .6rem; border-inline-start: 3px solid var(--md-custom-color); background: var(--gv-color-bg-subtle); }
+.md-assistant__confirm { padding: .6rem .8rem; border-top: 1px solid var(--gv-color-border); background: var(--gv-color-bg-subtle); max-height: 40vh; overflow-y: auto; }
+.md-assistant__confirm-title { margin: 0 0 .4rem; font-weight: 600; }
+.md-assistant__call summary { cursor: pointer; }
+.md-assistant__call pre { margin: .3rem 0; padding: .4rem; max-height: 12rem; overflow: auto; background: var(--gv-color-bg); border: 1px solid var(--gv-color-border); border-radius: var(--gv-radius); font-size: .75rem; }
+.md-assistant__confirm-actions { display: flex; gap: .5rem; margin-top: .5rem; }
+.md-assistant__form { display: flex; flex-direction: column; gap: .4rem; padding: .6rem .8rem; border-top: 1px solid var(--gv-color-border); }
+.md-assistant__input { width: 100%; resize: vertical; }
+.md-assistant__form .gv-btn { align-self: flex-end; }
+.md-assistant--busy .md-assistant__messages::after { content: "…"; color: var(--gv-color-text-muted); }

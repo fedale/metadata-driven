@@ -33,6 +33,9 @@ final class Permissions
     /** A member's own personal API tokens, acting as them (/account/api-tokens). */
     public const string API_TOKENS = 'api.tokens';
 
+    /** Talking to the assistant in the application, as oneself (docs/assistant.md). */
+    public const string ASSISTANT = 'assistant.use';
+
     /** Short-circuits every check (fedale_rbac.super_admin_role). */
     public const string SUPER_ADMIN_ROLE = 'ROLE_SUPER_ADMIN';
 

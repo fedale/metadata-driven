@@ -61,6 +61,20 @@ parameters:
     app.record_activity.keep_days: 365
     # The REST API (docs/api.md): the requests one key may make a minute.
     app.api.rate_limit: 600
+    # The assistant in the application (docs/assistant.md): the installation's key to the Claude
+    # API, set in the secrets vault (bin/console secrets:set ANTHROPIC_API_KEY); empty, no
+    # workspace can turn the assistant on. The model, the most tokens one reply writes, the model's
+    # requests one message of a member may take (its tool calls), and the conversations kept per
+    # member (the oldest go).
+    env(ANTHROPIC_API_KEY): ''
+    app.assistant.api_key: '%env(ANTHROPIC_API_KEY)%'
+    app.assistant.model: 'claude-opus-5-5'
+    app.assistant.max_tokens: 16000
+    app.assistant.max_steps: 25
+    app.assistant.conversations_per_member: 50
+    # The locks (config/packages/lock.yaml): files on this server; with more servers, a store they
+    # share (a Redis DSN, or postgresql+advisory://...).
+    env(LOCK_DSN): 'flock'
     # Where the production log goes (config/packages/monolog.yaml): stderr, for a container's log
     # collector; a file path elsewhere.
     env(LOG_TARGET): 'php://stderr'
@@ -207,6 +221,10 @@ when@test:
         App\Tests\Support\FakeDomainVerifier:
             public: true
         App\Shared\Infrastructure\Workspace\Domain\DomainVerifier: '@App\Tests\Support\FakeDomainVerifier'
+        # The assistant talks to a scripted model: the tests give it its replies.
+        App\Tests\Support\ScriptedClaude:
+            public: true
+        App\Module\Assistant\Application\ClaudeModel: '@App\Tests\Support\ScriptedClaude'
         App\Shared\Workspace\WorkspaceDomains:
             alias: App\Shared\Infrastructure\Workspace\Domain\DbalWorkspaceDomains
             public: true

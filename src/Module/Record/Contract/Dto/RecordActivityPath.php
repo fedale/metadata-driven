@@ -33,4 +33,9 @@ enum RecordActivityPath: string
      * application's id, path_label its name.
      */
     case Mcp = 'mcp';
+    /**
+     * The assistant in the application (docs/assistant.md), for the signed-in member, who is the
+     * actor: path_ref the conversation's id, path_label the assistant's name.
+     */
+    case Assistant = 'assistant';
 }

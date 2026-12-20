@@ -45,6 +45,13 @@ port of `DEFAULT_URI` (`https://app.example.com` in production, `http://localhos
 development server), whoever sends them: never the request's, whose port is what the browser
 put in its `Host` header. Set it in `.env.local` to the address the application is reached at.
 
+### The assistant
+
+The [assistant in the application](assistant.md) needs a key to the Claude API:
+`symfony console secrets:set ANTHROPIC_API_KEY` (or `ANTHROPIC_API_KEY=...` in `.env.local`).
+Without it the assistant stays off. With several web servers, point `LOCK_DSN` at a store they
+share (the default, `flock`, locks files on one server only).
+
 ### Sessions
 
 Two settings, in `.env.local`, say where the sessions are kept:
