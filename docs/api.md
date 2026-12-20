@@ -106,7 +106,9 @@ applications are back on, until they expire).
 
 ### Connecting an assistant
 
-Give the assistant the API's address, `https://acme.example.com/api`. The assistant does the rest:
+Give the assistant the API's address, `https://acme.example.com/api`, or the
+[MCP server's](mcp.md), `https://acme.example.com/mcp` (the metadata of that resource is
+`/.well-known/oauth-protected-resource/mcp`). The assistant does the rest:
 
 1. It calls the API without a token. The 401 answer names the metadata of the resource
    (`WWW-Authenticate: Bearer resource_metadata="https://acme.example.com/.well-known/oauth-protected-resource/api", scope="records:read records:write"`).
@@ -489,7 +491,7 @@ Every error comes back as `application/problem+json` ([RFC 9457](https://www.rfc
 
 ## Limits
 
-- **Requests**: each key, each personal token, and each application for each member, makes `app.api.rate_limit` requests a minute, 600 by default
+- **Requests**: each key, each personal token, and each application for each member, makes `app.api.rate_limit` requests a minute, 600 by default, the [MCP server's](mcp.md) included
   (`config/services.yaml`). Beyond that, the answer is a 429 whose `Retry-After` header gives the
   seconds to wait. Every answer carries `RateLimit-Limit` and `RateLimit-Remaining`.
 - **HTTPS**: in production, serve the API over HTTPS only, as the pages. A key sent in clear is a

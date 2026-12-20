@@ -1,7 +1,8 @@
 # Plan: MCP, OAuth 2 and an assistant in the app
 
 Status: **approved** on 2026-12-20, every decision on its recommended option (the first one).
-Phase 0 done on branch `oauth_server` (see "Phase 0 as delivered"), waiting for review.
+Phase 0 merged into `main` on 2026-12-20 (see "Phase 0 as delivered"). Phase 1 done on branch
+`mcp_server` (see "Phase 1 as delivered"), waiting for review.
 
 Asked on 2026-12-20. The user chose:
 
@@ -139,7 +140,7 @@ assistant's own judgement does the rest. Rebuilding is cheap: a workspace can be
   and on the account page, `RecordActivityPath` with the app's name. Tests: the code flow with
   PKCE, a refresh rotated, a scope's limit, a registered client, a member deactivated, an app
   revoked, a token for another workspace refused.
-- **Phase 1, the MCP server and reading**: `/mcp` (decision 2), on and off per workspace,
+- **Phase 1, the MCP server and reading** (done, see "Phase 1 as delivered"): `/mcp` (decision 2), on and off per workspace,
   the three bearers, the rate limit; tools `list_objects`, `describe_object`, `search_records`,
   `get_record`, `record_history`; the objects as resources. Tests over HTTP as a client would,
   field restrictions included.
@@ -194,3 +195,41 @@ What changed from the plan, and what the next phases build on.
 - Not done: consent remembered (each authorization asks again; the assistants ask once and then
   refresh), scopes chosen by the member on the consent page.
 
+## Phase 1 as delivered
+
+What changed from the plan, and what the next phases build on. The user's documentation is
+[docs/mcp.md](../mcp.md).
+
+- **Two eras of the protocol on one address.** The revision current at the start of the phase,
+  2026-07-28, removed `initialize`, the sessions and `ping`: each request names its revision and
+  the client's capabilities in `params._meta`, the headers `MCP-Protocol-Version`, `Mcp-Method`
+  and `Mcp-Name` repeat the body, `server/discover` replaces the handshake, and every result
+  carries `resultType` (and the lists `ttlMs`, `cacheScope`). Most clients still speak the
+  revisions with `initialize`, so the server serves both, as that revision's versioning page
+  allows: `_meta` (or `MCP-Protocol-Version: 2026-07-28`) selects the new one, anything else the
+  older ones (2025-11-25, 2025-06-18, 2025-03-26). No session id is ever given: each request stands
+  alone.
+- **No `#[MapRequestPayload]`, no `#[AsMcpTool]`.** A JSON-RPC body is a request, a
+  notification or garbage, each with its own answer (202, a JSON-RPC error with its status), not a
+  DTO the Validator refuses with a 422; `McpServer::handle()` reads it. Tools implement
+  `Shared\Mcp\McpTool` and are tagged `#[AutoconfigureTag(McpTool::TAG)]` (the interface is in
+  Shared, which may not use Symfony's attributes, as the other contracts' `TAG`s); resources
+  implement `Shared\Mcp\McpResources`. `McpArguments` checks a tool's arguments against its
+  `inputSchema` (the subset the tools use) before `call()`; a tool refuses with `McpToolFailed`,
+  answered as `isError: true`.
+- **The record tools are in `Record\UI\Mcp`**, next to the REST controllers, over the same
+  pieces: `ReadableApiObject`, `RecordJson`, `ApiCursor`, and `ObjectJson` and `HistoryJson`, taken
+  out of `ObjectApiController` and `RecordApiController`. A tool answers what the API answers
+  for the same read.
+- **The switch** is the setting `api.mcp_enabled` (`McpSwitch`), on `/admin/api-apps`: off,
+  `/mcp` answers 404 (after the firewall: without a bearer, still 401). claude.ai needs
+  **Applications** on too (OAuth); a key or a personal token doesn't.
+- **Security**: the `api` firewall's pattern takes `/mcp`, `access_control` asks `ROLE_API` there;
+  `ApiProblems` answers its errors as JSON, `ApiRateLimit` counts it; `OAuthChallenge::RESOURCES`
+  holds `mcp`, so the 401 names `/.well-known/oauth-protected-resource/mcp` and a token may be
+  asked for `resource=https://<host>/mcp`. An `Origin` other than the workspace's is refused (403).
+- **Every tool reads**: `readOnlyHint: true`, `destructiveHint: false`, as claude.ai's directory
+  asks of every tool. `ApiTokenScope` still blocks writes by HTTP method on `/api/` only: phase 2's
+  write tools check the caller's `writes()` themselves (`McpObjects::writes()`).
+- Not done: `prompts/get` (no prompt before phase 3's `design_app`), resource subscriptions, a
+  tool's output schema.

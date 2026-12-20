@@ -36,7 +36,8 @@ final class ApiRateLimit
     public function onRequest(RequestEvent $event): void
     {
         // The other paths' firewall is lazy: asking for its user would load it on every page.
-        if (!$event->isMainRequest() || !str_starts_with($event->getRequest()->getPathInfo(), ApiProblems::PATH_PREFIX)) {
+        $path = $event->getRequest()->getPathInfo();
+        if (!$event->isMainRequest() || (!str_starts_with($path, ApiProblems::PATH_PREFIX) && ApiProblems::MCP_PATH !== $path)) {
             return;
         }
         $user = $this->security->getUser();

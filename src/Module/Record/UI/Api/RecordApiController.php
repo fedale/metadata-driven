@@ -6,9 +6,6 @@ namespace App\Module\Record\UI\Api;
 
 use App\Module\Metadata\Contract\Dto\KeyType;
 use App\Module\Metadata\Contract\Dto\ObjectDefinitionDto;
-use App\Module\Record\Application\Activity\HistoryChange;
-use App\Module\Record\Application\Activity\HistoryEntry;
-use App\Module\Record\Application\Activity\HistoryValue;
 use App\Module\Record\Application\Activity\RecordHistory;
 use App\Module\Record\Contract\Dto\RecordFilter;
 use App\Module\Record\Contract\Dto\RecordOutput;
@@ -87,7 +84,7 @@ final class RecordApiController extends AbstractController
         $page = $this->history->page($definition, $record->id, $query->offset, $query->limit);
 
         return $this->json([
-            'data' => array_map(self::entry(...), $page->entries),
+            'data' => array_map(HistoryJson::entry(...), $page->entries),
             'meta' => ['next' => $page->next],
         ]);
     }
@@ -123,40 +120,5 @@ final class RecordApiController extends AbstractController
         }
 
         return $filters;
-    }
-
-    /**
-     * @return array<string, mixed>
-     */
-    private static function entry(HistoryEntry $entry): array
-    {
-        $activity = $entry->activity;
-
-        return [
-            'id' => $activity->id,
-            'action' => $activity->action->value,
-            'at' => $activity->changedAt->format(\DATE_ATOM),
-            'actor' => $activity->actor,
-            'path' => $activity->path->value,
-            'pathLabel' => $entry->pathLabel,
-            'changes' => array_map(static fn (HistoryChange $change): array => array_filter([
-                'field' => $change->field,
-                'label' => $change->label,
-                'kind' => $change->kind,
-                'old' => null === $change->old ? null : self::historyValue($change->old),
-                'new' => null === $change->new ? null : self::historyValue($change->new),
-                'added' => HistoryChange::LINKS === $change->kind ? array_map(self::historyValue(...), $change->added) : null,
-                'removed' => HistoryChange::LINKS === $change->kind ? array_map(self::historyValue(...), $change->removed) : null,
-                'transition' => $change->transition,
-            ], static fn (mixed $value): bool => null !== $value), $entry->changes),
-        ];
-    }
-
-    /**
-     * @return array{kind: string, value: string|bool|null}
-     */
-    private static function historyValue(HistoryValue $value): array
-    {
-        return ['kind' => $value->kind, 'value' => $value->value];
     }
 }

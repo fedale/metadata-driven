@@ -560,18 +560,27 @@ Things that are not obvious from a single file, and that are easy to break.
 
 - **MCP, OAuth 2 and an assistant in the app** (asked 2026-12-20): proposed in
   [mcp-plan.md](mcp-plan.md), approved on 2026-12-20 with every recommended option; phase 0
-  (OAuth 2) on branch `oauth_server`. The user chose too: the app as an MCP server only, assistants on the web (so OAuth 2, the REST
+  (OAuth 2) merged into `main` on 2026-12-20, with the security review's two fixes (branch
+  `oauth_security_fixes`). Phase 1 (the MCP server, reading) done on branch `mcp_server`,
+  waiting for the user's review (see below). The user chose too: the app as an MCP server only, assistants on the web (so OAuth 2, the REST
   API's phase 5, first), writing and changing the model from the start, stable dependencies
   only (no stable MCP package exists: the layer would be ours).
-  Phase 0 done on `oauth_server`, waiting for the user's review (see mcp-plan.md, "Phase 0 as
-  delivered"): `league/oauth2-server` 9.5 used directly (not its bundle, whose persistence is
+  Phase 0 (see mcp-plan.md, "Phase 0 as delivered"): `league/oauth2-server` 9.5 used directly (not its bundle, whose persistence is
   the ORM), `nyholm/psr7` and `symfony/psr-http-message-bridge`; migration
   `Version20261220100000` (`core.oauth_client`, `oauth_auth_code`, `oauth_access_token`,
   `oauth_refresh_token`, row-level security); applications off per workspace until an admin
   turns them on (setting `api.apps_enabled`); `/oauth/authorize|token|register|revoke`, the
   two `.well-known` metadata, the API's 401 naming them; `/admin/api-apps`; the account's
   **Applications you allowed**; history path `api_app`; `oauth:gc`. **A new protected resource
-  (phase 1's `/mcp`) goes in `OAuthChallenge::RESOURCES`.**
+  goes in `OAuthChallenge::RESOURCES`.**
+  Phase 1 (see mcp-plan.md, "Phase 1 as delivered", and [docs/mcp.md](../mcp.md)): `POST /mcp`
+  (`Api\UI\Controller\McpController`, `Api\Application\Mcp\McpServer`), off per workspace
+  until an admin turns it on (setting `api.mcp_enabled`, **MCP server** on `/admin/api-apps`),
+  behind the `api` firewall and its rate limit; both eras of the protocol (2026-07-28 without
+  handshake, and 2025-11-25/06-18/03-26 with `initialize`). Tools are `Shared\Mcp\McpTool`
+  services tagged `McpTool::TAG`, resources `Shared\Mcp\McpResources`: the five reading tools
+  and the objects as resources are in `Record\UI\Mcp`, over `ObjectJson` and `HistoryJson`
+  (taken out of the REST controllers). No migration.
 - **Resetting a workspace** (asked 2026-12-20, approved the same day with the recommended options):
   plan in [workspace-reset-plan.md](workspace-reset-plan.md), one phase on branch
   `workspace_reset`, no migration; merged into `main` on 2026-12-20. `workspace:reset` (Admin module,

@@ -6,6 +6,7 @@ namespace App\Module\Api\UI\Controller;
 
 use App\Module\Access\Contract\AccessCheckerInterface;
 use App\Module\Access\Contract\Permissions;
+use App\Module\Api\Application\Mcp\McpSwitch;
 use App\Module\Api\Application\OAuth\OAuthApps;
 use Symfony\Bundle\FrameworkBundle\Controller\AbstractController;
 use Symfony\Component\Form\Extension\Core\Type\CheckboxType;
@@ -25,7 +26,8 @@ use Symfony\Contracts\Translation\TranslatorInterface;
 /**
  * The applications members may allow to act for them (admin.api, OAuth 2, docs/api.md): turned
  * on or off for the workspace, registered by hand (a secret shown once, for a confidential
- * one), listed with how they came and their last use, revoked.
+ * one), listed with how they came and their last use, revoked. And the MCP server (docs/mcp.md),
+ * turned on or off.
  */
 #[Route('/admin/api-apps', name: 'admin_api_app_')]
 final class OAuthAppAdminController extends AbstractController
@@ -35,6 +37,7 @@ final class OAuthAppAdminController extends AbstractController
 
     public function __construct(
         private readonly OAuthApps $apps,
+        private readonly McpSwitch $mcp,
         private readonly AccessCheckerInterface $access,
         private readonly FormFactoryInterface $forms,
         private readonly TranslatorInterface $translator,
@@ -70,6 +73,8 @@ final class OAuthAppAdminController extends AbstractController
             'form' => $form,
             'enabled' => $this->apps->enabled(),
             'toggle' => $this->toggleForm()->createView(),
+            'mcp_enabled' => $this->mcp->enabled(),
+            'mcp_toggle' => $this->mcpToggleForm()->createView(),
             'apps' => array_map(fn ($client): array => [
                 'client' => $client,
                 'revoke' => $client->isRevoked() ? null : $this->revokeForm($client->id)->createView(),
@@ -89,6 +94,20 @@ final class OAuthAppAdminController extends AbstractController
         }
 
         return $this->redirectToRoute('admin_api_app_index', [], Response::HTTP_SEE_OTHER);
+    }
+
+    #[Route('/mcp', name: 'mcp', methods: ['POST'])]
+    public function mcp(Request $request): Response
+    {
+        $this->denyUnlessAllowed();
+        $form = $this->mcpToggleForm()->handleRequest($request);
+        if ($form->isSubmitted() && $form->isValid()) {
+            $enabled = !$this->mcp->enabled();
+            $this->mcp->enable($enabled);
+            $this->addFlash('success', $this->translator->trans($enabled ? 'admin.api_app.mcp_turned_on' : 'admin.api_app.mcp_turned_off'));
+        }
+
+        return $this->redirectToRoute('admin_api_app_index', ['_fragment' => 'mcp'], Response::HTTP_SEE_OTHER);
     }
 
     #[Route('/{id}/revoke', name: 'revoke', requirements: ['id' => '[0-9a-f-]{36}'], methods: ['POST'])]
@@ -118,6 +137,16 @@ final class OAuthAppAdminController extends AbstractController
     {
         return $this->forms->createNamedBuilder('toggle_api_apps', FormType::class, null, [
             'action' => $this->generateUrl('admin_api_app_toggle'),
+        ])->getForm();
+    }
+
+    /**
+     * @return FormInterface<mixed>
+     */
+    private function mcpToggleForm(): FormInterface
+    {
+        return $this->forms->createNamedBuilder('toggle_mcp', FormType::class, null, [
+            'action' => $this->generateUrl('admin_api_app_mcp'),
         ])->getForm();
     }
 

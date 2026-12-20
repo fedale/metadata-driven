@@ -39,7 +39,7 @@ final class OAuthEndpointsController extends AbstractController
     }
 
     /** The resource's metadata: the path inserted after the well-known one, or none (the origin). */
-    #[Route('/.well-known/oauth-protected-resource/{resource}', name: 'oauth_protected_resource', requirements: ['resource' => 'api'], methods: ['GET'])]
+    #[Route('/.well-known/oauth-protected-resource/{resource}', name: 'oauth_protected_resource', requirements: ['resource' => 'api|mcp'], methods: ['GET'])]
     #[Route('/.well-known/oauth-protected-resource', name: 'oauth_protected_resource_root', methods: ['GET'])]
     public function protectedResource(Request $request, ?string $resource = null): JsonResponse
     {
