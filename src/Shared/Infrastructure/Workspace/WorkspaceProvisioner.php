@@ -4,15 +4,22 @@ declare(strict_types=1);
 
 namespace App\Shared\Infrastructure\Workspace;
 
+use App\Shared\Transaction\TransactionRunner;
 use App\Shared\Workspace\Plans;
 use App\Shared\Workspace\SystemConsole;
 use App\Shared\Workspace\Workspace;
 use App\Shared\Workspace\WorkspaceAdministration;
+use App\Shared\Workspace\WorkspaceContents;
 use Doctrine\DBAL\Connection;
+use Fedale\RbacBundle\Cache\CacheKeys;
+use Fedale\RbacBundle\FedaleRbacBundle;
 use League\Flysystem\FilesystemOperator;
+use Psr\Cache\CacheItemPoolInterface;
 use Symfony\Component\DependencyInjection\Attribute\Autowire;
+use Symfony\Component\DependencyInjection\Attribute\AutowireIterator;
 use Symfony\Component\DependencyInjection\Attribute\Target;
 use Symfony\Component\Uid\Uuid;
+use Symfony\Contracts\Service\ResetInterface;
 
 /**
  * Creates, suspends, resumes and deletes workspaces, in the system session only
@@ -64,6 +71,40 @@ final class WorkspaceProvisioner implements WorkspaceAdministration
         'CREATE INDEX idx_auth_record_policy_object ON %1$s.auth_record_policy (object, action)',
     ];
 
+    /**
+     * The core tables a reset empties of the workspace's rows, children first (their foreign
+     * keys cascade anyway). Not core.workspace_membership, core.workspace_domain,
+     * core.package_source, core.workflow_usage, core.setting*, core.app_user_session,
+     * core.system_admin_log, nor core.workspace_invitation and core.api_key, handled on their
+     * own: see docs/internal/workspace-reset-plan.md. A new table holding a workspace's
+     * definitions or data belongs here.
+     */
+    private const array RESET_TABLES = [
+        'metadata_navigation_hidden',
+        'metadata_navigation_item',
+        'metadata_navigation_section',
+        'metadata_object_group_member',
+        'metadata_object_group',
+        'metadata_translation',
+        'metadata_view',
+        'metadata_form',
+        'metadata_field',
+        'metadata_object',
+        'schema_change_log',
+        'package_item',
+        'package_installation',
+        'workflow_run_step',
+        'workflow_run',
+        'workflow_webhook',
+        'workflow_secret',
+        'workflow_version',
+        'workflow',
+        'record_activity',
+        'record_import',
+        'notification',
+        'file',
+    ];
+
     public function __construct(
         private readonly Connection $connection,
         private readonly WorkspaceRegistry $registry,
@@ -75,6 +116,12 @@ final class WorkspaceProvisioner implements WorkspaceAdministration
         private readonly ?Plans $plans = null,
         #[Target('workspace_branding.storage')]
         private readonly ?FilesystemOperator $branding = null,
+        private readonly ?TransactionRunner $transactions = null,
+        #[Target('rbac.cache')]
+        private readonly ?CacheItemPoolInterface $rbacCache = null,
+        /** @var iterable<ResetInterface> fedale/rbac-bundle's graphs and assignments held in memory */
+        #[AutowireIterator(FedaleRbacBundle::MEMO_TAG)]
+        private readonly iterable $rbacMemos = [],
     ) {
     }
 
@@ -101,10 +148,7 @@ final class WorkspaceProvisioner implements WorkspaceAdministration
                 [$id, $slug, $name, $dataSchema],
             );
             $this->connection->executeStatement('INSERT INTO core.metadata_state (workspace_id) VALUES (?)', [$id]);
-            $this->connection->executeStatement(\sprintf('CREATE SCHEMA %s', $dataSchema));
-            foreach ([...self::RBAC_DDL, ...self::POLICY_DDL] as $statement) {
-                $this->connection->executeStatement(\sprintf($statement, $dataSchema));
-            }
+            $this->createDataSchema($dataSchema);
         });
 
         return $this->registry->byId($id) ?? throw new \LogicException(\sprintf('Workspace "%s" was not created.', $slug));
@@ -167,6 +211,73 @@ final class WorkspaceProvisioner implements WorkspaceAdministration
         }
     }
 
+    public function contents(Workspace $workspace): WorkspaceContents
+    {
+        $this->assertSystem();
+        $count = fn (string $sql): int => $this->countOf($sql, [$workspace->id]);
+        $schema = $this->connection->quoteSingleIdentifier($workspace->dataSchema);
+
+        $records = 0;
+        foreach ($this->connection->fetchFirstColumn('SELECT table_name FROM core.metadata_object WHERE workspace_id = ?', [$workspace->id]) as $table) {
+            // An object whose table is not there (never built, or dropped by hand) holds nothing.
+            if (\is_string($table) && null !== $this->connection->fetchOne('SELECT to_regclass(?)', [$workspace->dataSchema.'.'.$table])) {
+                $records += $this->countOf(\sprintf('SELECT count(*) FROM %s.%s', $schema, $this->connection->quoteSingleIdentifier($table)));
+            }
+        }
+
+        return new WorkspaceContents(
+            objects: $count('SELECT count(*) FROM core.metadata_object WHERE workspace_id = ?'),
+            records: $records,
+            forms: $count('SELECT count(*) FROM core.metadata_form WHERE workspace_id = ?'),
+            views: $count('SELECT count(*) FROM core.metadata_view WHERE workspace_id = ?'),
+            roles: $this->countOf(\sprintf("SELECT count(*) FROM %s.auth_item WHERE type = 'role'", $schema)),
+            workflows: $count('SELECT count(*) FROM core.workflow WHERE workspace_id = ?'),
+            packages: $count('SELECT count(*) FROM core.package_installation WHERE workspace_id = ?'),
+            files: $count('SELECT count(*) FROM core.file WHERE workspace_id = ?'),
+            apiKeys: $count('SELECT count(*) FROM core.api_key WHERE workspace_id = ? AND owner IS NULL AND revoked_at IS NULL'),
+        );
+    }
+
+    /**
+     * Drops the data schema and creates it again as create() does, then deletes the workspace's
+     * rows of RESET_TABLES, its API keys (not the personal tokens) and the roles its pending
+     * invitations carry, in one transaction (the caller's, if open) that holds the workspace's row
+     * locked: two resets wait for each other. Once it is committed, the directory of its files in
+     * the record_files storage and fedale/rbac-bundle's cache of its roles go. The metadata cache
+     * needs nothing: the triggers of the core.metadata_* tables bump core.metadata_state.
+     */
+    public function reset(Workspace $workspace): void
+    {
+        $this->assertSystem();
+        $rules = [];
+        $this->connection->transactional(function () use ($workspace, &$rules): void {
+            $this->connection->executeStatement('SELECT 1 FROM core.workspace WHERE id = ? FOR UPDATE', [$workspace->id]);
+            // Their cached rules go once committed: read before the schema is dropped.
+            $rules = $this->connection->fetchFirstColumn(\sprintf('SELECT name FROM %s.auth_rule', $workspace->dataSchema));
+            // The schema first: the record tables reference core.file, RESTRICT.
+            $this->connection->executeStatement(\sprintf('DROP SCHEMA IF EXISTS %s CASCADE', $workspace->dataSchema));
+            $this->createDataSchema($workspace->dataSchema);
+            foreach (self::RESET_TABLES as $table) {
+                $this->connection->executeStatement(\sprintf('DELETE FROM core.%s WHERE workspace_id = ?', $table), [$workspace->id]);
+            }
+            $this->connection->executeStatement('DELETE FROM core.api_key WHERE workspace_id = ? AND owner IS NULL', [$workspace->id]);
+            $this->connection->executeStatement("UPDATE core.workspace_invitation SET roles = '[]' WHERE workspace_id = ? AND accepted_at IS NULL", [$workspace->id]);
+        });
+        // Now, for the caller's access:sync in the same transaction to see the empty tables.
+        $this->forgetRoles($workspace, $rules);
+
+        $forget = function (bool $committed) use ($workspace, $rules): void {
+            if (!$committed) {
+                return;
+            }
+            $this->files->deleteDirectory(strtolower($workspace->id));
+            // Again: another process may have cached the old roles until the commit.
+            $this->forgetRoles($workspace, $rules);
+        };
+        // Inside a caller's transaction, the bytes stay until it commits, and stay if it rolls back.
+        null === $this->transactions ? $forget(true) : $this->transactions->whenDone($forget);
+    }
+
     public function overview(): array
     {
         /** @var array<string, int|string> $members */
@@ -180,6 +291,40 @@ final class WorkspaceProvisioner implements WorkspaceAdministration
             'members' => (int) ($members[$workspace->id] ?? 0),
             'objects' => (int) ($objects[$workspace->id] ?? 0),
         ], $this->registry->all());
+    }
+
+    /**
+     * @param list<mixed> $params
+     */
+    private function countOf(string $sql, array $params = []): int
+    {
+        $count = $this->connection->fetchOne($sql, $params);
+
+        return is_numeric($count) ? (int) $count : 0;
+    }
+
+    /**
+     * fedale/rbac-bundle's cache of the workspace's graph and rules, and what it holds in memory.
+     *
+     * @param list<mixed> $rules the names of its rules
+     */
+    private function forgetRoles(Workspace $workspace, array $rules): void
+    {
+        $this->rbacCache?->deleteItems([
+            CacheKeys::items($workspace->id),
+            ...array_map(static fn (mixed $rule): string => CacheKeys::rule(\is_scalar($rule) ? (string) $rule : '', $workspace->id), $rules),
+        ]);
+        foreach ($this->rbacMemos as $memo) {
+            $memo->reset();
+        }
+    }
+
+    private function createDataSchema(string $dataSchema): void
+    {
+        $this->connection->executeStatement(\sprintf('CREATE SCHEMA %s', $dataSchema));
+        foreach ([...self::RBAC_DDL, ...self::POLICY_DDL] as $statement) {
+            $this->connection->executeStatement(\sprintf($statement, $dataSchema));
+        }
     }
 
     private function setStatus(Workspace $workspace, string $status): void

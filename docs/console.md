@@ -53,7 +53,7 @@ symfony console <command> --help        # the same reference, from the command i
 | [`notifications:gc`](#notificationsgc) | Delete the notifications older than the days they are kept |
 | [`record-activity:gc`](#record-activitygc) | Delete the lines of the records' activity older than the days they are kept |
 | [`system-log:gc`](#system-loggc) | Delete the lines of the system admins' log older than the days they are kept |
-| [`workspace:create`](#workspacecreate), [`workspace:list`](#workspacelist), [`workspace:rename`](#workspacerename), [`workspace:suspend`, `workspace:resume`](#workspacesuspend-workspaceresume), [`workspace:delete`](#workspacedelete), [`workspace:plan`](#workspaceplan), [`workspace:domain:*`](#workspacedomainset-verify-remove-check), [`workspace:run`](#workspacerun) | Create, list, rename, suspend, resume and delete workspaces, put one on a plan, give one a domain of its own; run a command for several of them |
+| [`workspace:create`](#workspacecreate), [`workspace:list`](#workspacelist), [`workspace:rename`](#workspacerename), [`workspace:suspend`, `workspace:resume`](#workspacesuspend-workspaceresume), [`workspace:reset`](#workspacereset), [`workspace:delete`](#workspacedelete), [`workspace:plan`](#workspaceplan), [`workspace:domain:*`](#workspacedomainset-verify-remove-check), [`workspace:run`](#workspacerun) | Create, list, rename, suspend, resume, reset and delete workspaces, put one on a plan, give one a domain of its own; run a command for several of them |
 | [`workspace:files:move`](#workspacefilesmove) | Move the files stored before workspaces had directories into their workspace's directory, once |
 | [`preferences:show`, `preferences:set`](#preferencesshow-preferencesset) | Show or set the theme, the language and the formats of a workspace, or of the system with `--system` |
 | [`branding:set`, `branding:clear`](#brandingset-brandingclear) | Set or remove the style, the colour, the note, a file or the layout of a workspace's branding |
@@ -1322,6 +1322,22 @@ workspace:resume <slug>
 
 A suspended workspace answers 404 to every request, and its commands refuse to run. Its data stays
 as it is; `workspace:resume` brings it back.
+
+### `workspace:reset`
+
+```
+workspace:reset [--confirm=<slug>] [--reprovision] <slug>
+```
+
+Empties a workspace and keeps it: its records, metadata (objects, object groups, forms, views,
+navigation, translations), roles and permissions, packages, workflows, API keys, files and their
+history go; its members, domain, settings, branding and package indexes stay. It shows what the
+workspace holds, then asks for its slug again (or takes it from `--confirm`, without a terminal).
+It can't be undone: back the database up first. Its permissions are made again (`access:sync`)
+and its super admins get their role back; the other members stay, with no role; its pending
+invitations stay for the super admins only. `--reprovision` runs the system admin's workflows on
+`workspace_created` again once it is done. The default workspace may be reset. See
+[Resetting a workspace](workspaces.md#resetting-a-workspace).
 
 ### `workspace:delete`
 

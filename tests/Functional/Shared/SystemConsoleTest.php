@@ -144,6 +144,51 @@ final class SystemConsoleTest extends WebTestCase
         self::assertResponseStatusCodeSame(403);
     }
 
+    public function testResetsAWorkspaceOnceConfirmedAndKeepsItsInvitedAdmin(): void
+    {
+        $this->signedInSystemAdmin();
+        $this->client->request('GET', '/console/workspaces/new');
+        $this->client->submitForm('Create', ['new_workspace[slug]' => 'globex', 'new_workspace[name]' => 'Globex', 'new_workspace[admin_email]' => 'dora@example.com']);
+        $globex = $this->workspace('globex');
+        $connection = self::getContainer()->get(Connection::class);
+        $connection->executeStatement(\sprintf("INSERT INTO %s.auth_item (name, type, created_at, updated_at) VALUES ('ROLE_CLERK', 'role', now(), now())", $globex->dataSchema));
+        self::getContainer()->get(UserManagerInterface::class)->invite('carla@example.com', $globex->id, 'dora@example.com', false, roles: ['ROLE_CLERK']);
+
+        $crawler = $this->client->request('GET', '/console/workspaces/globex');
+        self::assertSelectorTextContains('main', 'Reset the workspace');
+        self::assertSelectorNotExists('#reset dl', 'Counted on request only.');
+        $crawler = $this->client->click($crawler->selectLink('Count what it holds')->link());
+        self::assertSelectorTextContains('#reset dl', 'Roles');
+        $roles = $connection->fetchOne(\sprintf("SELECT count(*) FROM %s.auth_item WHERE type = 'role'", $globex->dataSchema));
+        self::assertIsInt($roles);
+        self::assertSame((string) $roles, $crawler->filter('#reset dt:contains("Roles") + dd')->text(), 'Its roles, the clerk among them.');
+        self::assertCount(1, $crawler->filter('form[name="reset_workspace"]'));
+        $this->client->submitForm('Reset the workspace', ['reset_workspace[confirm]' => 'globe']);
+        $this->client->followRedirect();
+        self::assertSelectorTextContains('.md-flash--error', 'nothing was reset');
+        self::assertNotFalse($connection->fetchOne(\sprintf("SELECT 1 FROM %s.auth_item WHERE name = 'ROLE_CLERK'", $globex->dataSchema)));
+
+        $this->client->submitForm('Reset the workspace', ['reset_workspace[confirm]' => 'globex']);
+        self::assertResponseRedirects('/console/workspaces/globex', 303);
+        $line = self::systemAdminLine('workspace.reset');
+        self::assertSame('done', $line->context['outcome']);
+        $details = $line->context['details'];
+        self::assertIsArray($details);
+        self::assertSame(['dora@example.com'], $details['super_admins']);
+        self::assertSame(['carla@example.com'], $details['invitations_revoked']);
+        $this->client->followRedirect();
+        self::assertSelectorTextContains('.md-flash--success', 'Workspace globex reset.');
+
+        self::assertFalse($connection->fetchOne(\sprintf("SELECT 1 FROM %s.auth_item WHERE name = 'ROLE_CLERK'", $globex->dataSchema)));
+        self::assertSame(['ROLE_SUPER_ADMIN'], $connection->fetchFirstColumn(\sprintf("SELECT item_name FROM %s.auth_assignment WHERE user_id = 'dora@example.com'", $globex->dataSchema)));
+        $invitations = self::getContainer()->get(UserManagerInterface::class)->invitations($globex->id);
+        self::assertSame(['dora@example.com'], array_map(static fn ($invitation): string => $invitation->email, $invitations), 'The invited admin can still accept.');
+
+        // The default workspace is reset too, unlike deleted.
+        $crawler = $this->client->request('GET', '/console/workspaces/default');
+        self::assertCount(1, $crawler->filter('form[name="reset_workspace"]'));
+    }
+
     public function testPutsAWorkspaceOnAPlan(): void
     {
         $this->signedInSystemAdmin();

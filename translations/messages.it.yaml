@@ -105,6 +105,23 @@ console:
     no_members: 'Ancora nessun membro: invita un admin.'
     invite_admin: Invita un admin
     invite_admin_intro: 'Riceve il ruolo di super admin di questo spazio di lavoro quando accetta il link.'
+    reset: Azzera lo spazio di lavoro
+    reset_intro: 'Lo svuota e lo conserva: record, oggetti, gruppi di oggetti, form, viste, navigazione, ruoli, permessi, package, workflow, chiavi API, file e il loro storico vengono eliminati per sempre. Restano i membri (i super admin con il loro ruolo, gli altri senza ruoli), il dominio, le impostazioni, il branding e gli indici dei package.'
+    reset_reprovision: Preparalo come uno spazio di lavoro nuovo
+    reset_reprovision_help: 'Esegue di nuovo i workflow di sistema su "Spazio di lavoro creato" quando è vuoto, ad esempio per installare il package iniziale.'
+    reset_not_confirmed: 'Non confermato: non è stato azzerato nulla.'
+    reset_done: 'Spazio di lavoro %slug% azzerato.'
+    contents:
+        count: 'Conta cosa contiene'
+        objects: Oggetti
+        records: Record
+        forms: Form
+        views: Viste
+        roles: Ruoli
+        workflows: Workflow
+        packages: Package
+        files: File
+        api_keys: Chiavi API
     delete: Elimina lo spazio di lavoro
     delete_intro: 'Dati, ruoli, definizioni, membri e file vengono eliminati per sempre.'
     confirm: Di nuovo lo slug
