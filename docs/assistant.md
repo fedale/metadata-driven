@@ -70,9 +70,11 @@ call of that reply: what it does, its arguments, and **replaces or deletes** for
 **Allow** runs them all. **Decline** runs none, and the assistant is told so. Writing a new message
 instead declines them as well.
 
-Replies are formatted (bold, lists, tables, links). An image in a reply is shown as its
-description and never loaded: text the assistant read in a record could otherwise make it write
-one whose address sends data to another site.
+Replies are formatted (bold, lists, tables, links). Links lead to the workspace only: a page of
+its own (a record, a list) is a link, and an address anywhere else is shown as plain text, its
+address in a tooltip. An image is shown as its description and never loaded. Text the assistant
+read in a record could otherwise make it write an image or a link whose address sends data to
+another site: an image would send it on its own, a link at a click.
 
 What a tool may do is what the member may do. An object they may not read is not listed. A field
 restricted to them is not in the answers. A write they may not make fails, and the assistant reads

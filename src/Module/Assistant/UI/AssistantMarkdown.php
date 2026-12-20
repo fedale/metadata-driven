@@ -7,6 +7,7 @@ namespace App\Module\Assistant\UI;
 use League\CommonMark\Environment\Environment;
 use League\CommonMark\Extension\CommonMark\CommonMarkCoreExtension;
 use League\CommonMark\Extension\CommonMark\Node\Inline\Image;
+use League\CommonMark\Extension\CommonMark\Node\Inline\Link;
 use League\CommonMark\Extension\GithubFlavoredMarkdownExtension;
 use League\CommonMark\MarkdownConverter;
 use League\CommonMark\Node\Node;
@@ -20,15 +21,21 @@ use League\CommonMark\Renderer\NodeRendererInterface;
  *
  * An image is shown as its alternative text, never loaded: text the model read (a record, a
  * tool's result) could steer it to write one whose address carries the conversation's data to
- * another host, which the browser would fetch with no click.
+ * another host, which the browser would fetch with no click. A link leads to the workspace only
+ * (WorkspaceLinkRenderer): one elsewhere is shown as its text, for the same reason.
  */
 final class AssistantMarkdown
 {
-    private ?MarkdownConverter $converter = null;
+    /** @var array<string, MarkdownConverter> by the workspace's host */
+    private array $converters = [];
 
-    public function toHtml(string $markdown): string
+    /**
+     * @param string $host the workspace's host, the only one links may lead to
+     */
+    public function toHtml(string $markdown, string $host): string
     {
-        if (null === $this->converter) {
+        $host = strtolower($host);
+        if (!isset($this->converters[$host])) {
             $environment = new Environment([
                 'html_input' => 'escape',
                 'allow_unsafe_links' => false,
@@ -42,9 +49,10 @@ final class AssistantMarkdown
                     return $childRenderer->renderNodes($node->children());
                 }
             }, 10);
-            $this->converter = new MarkdownConverter($environment);
+            $environment->addRenderer(Link::class, new WorkspaceLinkRenderer($host), 10);
+            $this->converters[$host] = new MarkdownConverter($environment);
         }
 
-        return (string) $this->converter->convert($markdown);
+        return (string) $this->converters[$host]->convert($markdown);
     }
 }

@@ -57,11 +57,11 @@ final class AssistantController extends AbstractController
     }
 
     #[Route('/conversations/{id}', name: 'conversation', requirements: ['id' => self::ID], methods: ['GET'])]
-    public function show(string $id): JsonResponse
+    public function show(string $id, Request $request): JsonResponse
     {
         $this->denyUnlessAvailable();
 
-        return $this->json($this->view->of($this->conversation($id)));
+        return $this->json($this->view->of($this->conversation($id), $request->getHost()));
     }
 
     #[Route('/conversations', name: 'start', methods: ['POST'])]
@@ -124,9 +124,11 @@ final class AssistantController extends AbstractController
             $request->getSession()->save();
         }
 
-        return new EventStreamResponse(function (EventStreamResponse $response) use ($run, $lock, $conversation): void {
+        $host = $request->getHost();
+
+        return new EventStreamResponse(function (EventStreamResponse $response) use ($run, $lock, $conversation, $host): void {
             try {
-                $events = new ServerSentEvents($response, $this->markdown);
+                $events = new ServerSentEvents($response, $this->markdown, $host);
                 $run($events);
                 $events->send('done', ['id' => $conversation->id, 'title' => $conversation->title, 'waiting' => null !== $conversation->pending]);
             } finally {

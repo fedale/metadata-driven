@@ -619,7 +619,8 @@ Things that are not obvious from a single file, and that are easy to break.
   the conversations gone with their member's account): run `make db`, `make db-test`. Tests talk
   to `Tests\Support\ScriptedClaude`, never to the API. Merged into `main` on 2026-12-20; then
   (branch `assistant_markdown_images`, from the security review) images in replies are shown as
-  their text, never loaded (`AssistantMarkdown`).
+  their text, never loaded (`AssistantMarkdown`); then (branch `assistant_markdown_links`) links
+  only to the workspace's own pages, any other shown as text (`WorkspaceLinkRenderer`).
 - **Resetting a workspace** (asked 2026-12-20, approved the same day with the recommended options):
   plan in [workspace-reset-plan.md](workspace-reset-plan.md), one phase on branch
   `workspace_reset`, no migration; merged into `main` on 2026-12-20. `workspace:reset` (Admin module,

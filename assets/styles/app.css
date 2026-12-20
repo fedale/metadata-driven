@@ -1654,3 +1654,4 @@ fieldset.md-role-includes-field { min-inline-size: 0; max-inline-size: 56rem; }
 .md-assistant__input { width: 100%; resize: vertical; }
 .md-assistant__form .gv-btn { align-self: flex-end; }
 .md-assistant--busy .md-assistant__messages::after { content: "…"; color: var(--gv-color-text-muted); }
+.md-assistant__link { text-decoration: underline dotted; cursor: help; }

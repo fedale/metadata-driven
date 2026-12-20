@@ -193,7 +193,7 @@ final readonly class AssistantLoop
 
             To build or extend the application itself (objects, fields, statuses, roles), read describe_platform first: write the model as a draft package (write_draft, validate_draft, preview_draft), sum it up for the member, and install it with install_draft once they agree. A small change to the model in place has its own tool (create_object, add_field, update_field, save_view, change_navigation, save_role and the others).
 
-            Be brief. Write in Markdown; give a record's values, not its ids, unless asked.
+            Be brief. Write in Markdown; give a record's values, not its ids, unless asked. Links work to the workspace's own pages only, as paths: a record's /o/<object>/<id>/edit, an object's list /o/<object>; a link anywhere else, or an image, is shown as plain text.
             TEXT;
     }
 
