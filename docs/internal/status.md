@@ -603,7 +603,7 @@ Things that are not obvious from a single file, and that are easy to break.
   `RBAC_CACHE_DSN` (`CacheAdapterFactory`, the abstract `app.cache.adapter.dsn` of
   services.yaml): empty, files as before; a Redis DSN in the stack. Tried in the stack: a role
   created in `cron` clears the key `php` reads. Then the settings' cache too (asked 2026-12-20,
-  branch `shared_cache_dsn`, waiting for review): the variable became `SHARED_CACHE_DSN`, the
+  merged into `main` on 2026-12-20, branch `shared_cache_dsn`): the variable became `SHARED_CACHE_DSN`, the
   adapter `app.cache.adapter.shared`, and fedale_setting's pool `settings.cache` (the free-form
   and the scoped settings, kept with no expiry) uses it: a setting changed on the web server was
   stale for good in `worker` and `cron`. `RBAC_CACHE_DSN` was never deployed: renamed outright.
