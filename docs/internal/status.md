@@ -577,7 +577,7 @@ Things that are not obvious from a single file, and that are easy to break.
   `localhost`, sessions in Redis, the worker draining the queue, a command from `cron`. Left
   open (deployment.md, "Not yet"): FrankenPHP's worker mode, a DNS module for the wildcard
   certificate. `rbac.cache` per container fixed afterwards on branch `rbac_cache_redis`
-  (asked 2026-12-20), waiting for review: the pool's store is chosen at runtime by
+  (asked 2026-12-20), merged into `main` on 2026-12-20: the pool's store is chosen at runtime by
   `RBAC_CACHE_DSN` (`CacheAdapterFactory`, the abstract `app.cache.adapter.dsn` of
   services.yaml): empty, files as before; a Redis DSN in the stack. Tried in the stack: a role
   created in `cron` clears the key `php` reads.
