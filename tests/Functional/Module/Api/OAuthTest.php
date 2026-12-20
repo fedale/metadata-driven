@@ -90,7 +90,7 @@ final class OAuthTest extends WebTestCase
         $this->client->request('GET', '/api/v1/me');
         self::assertResponseStatusCodeSame(401);
         self::assertSame(
-            'Bearer resource_metadata="http://localhost/.well-known/oauth-protected-resource/api", scope="records:read records:write"',
+            'Bearer resource_metadata="http://localhost/.well-known/oauth-protected-resource/api", scope="records:read records:write model:write"',
             $this->client->getResponse()->headers->get('WWW-Authenticate'),
         );
 

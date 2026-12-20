@@ -13,7 +13,7 @@ below. One phase, branch `workspace_reset`.
 | Metadata: objects, fields, object groups, forms, views, navigation, translations, the schema change log | Its domain (`core.workspace_domain`) |
 | Packages installed (`core.package_installation`, `core.package_item`) | Its package indexes (`core.package_source`) |
 | Workflows, their versions, runs, secrets and webhooks | Members (`core.workspace_membership`) and their sessions |
-| The workspace's API keys (they act as a role) | Personal tokens and OAuth applications (they act as their member) |
+| The workspace's API keys (they act as a role) | Personal tokens and OAuth applications (they act as their member); the members' drafts of packages (`core.package_draft`, added with MCP's phase 3: a draft may be installed again after a reset) |
 | Records' activity, imports, notifications | Settings and branding (`core.setting*`, the branding storage) |
 | `core.file` rows and the workspace's directory in the record files' storage | Workflow usage (`core.workflow_usage`): a reset gives no quota back |
 | Pending invitations, except those of a super admin (option 3) | The system admins' log, where the reset is written |

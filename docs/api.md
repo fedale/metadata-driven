@@ -111,7 +111,7 @@ Give the assistant the API's address, `https://acme.example.com/api`, or the
 `/.well-known/oauth-protected-resource/mcp`). The assistant does the rest:
 
 1. It calls the API without a token. The 401 answer names the metadata of the resource
-   (`WWW-Authenticate: Bearer resource_metadata="https://acme.example.com/.well-known/oauth-protected-resource/api", scope="records:read records:write"`).
+   (`WWW-Authenticate: Bearer resource_metadata="https://acme.example.com/.well-known/oauth-protected-resource/api", scope="records:read records:write model:write"`).
 2. It reads them, then the authorization server's
    (`/.well-known/oauth-authorization-server`): the workspace is its own authorization server, its
    origin the issuer.
@@ -162,6 +162,7 @@ a browser could read its host otherwise than the workspace does.
 |---|---|
 | `records:read` | Read the records the member may read (the default) |
 | `records:write` | Create, change and delete the records the member may (implies `records:read`) |
+| `model:write` | Build the workspace's model through the [MCP server](mcp.md#building-the-model): draft, preview and install packages, if the member holds `admin.metadata` (implies `records:read`) |
 
 Without `records:write`, any request but a `GET` is a 403 whose `WWW-Authenticate` names the
 missing scope (`error="insufficient_scope", scope="records:write"`).

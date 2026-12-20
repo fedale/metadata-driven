@@ -562,8 +562,10 @@ Things that are not obvious from a single file, and that are easy to break.
   [mcp-plan.md](mcp-plan.md), approved on 2026-12-20 with every recommended option; phase 0
   (OAuth 2) merged into `main` on 2026-12-20, with the security review's two fixes (branch
   `oauth_security_fixes`). Phase 1 (the MCP server, reading) merged into `main` on 2026-12-20.
-  Phase 2 (writing records, manual workflows) done on branch `mcp_write`, waiting for the
-  user's review (see below). The user chose too: the app as an MCP server only, assistants on the web (so OAuth 2, the REST
+  Phase 2 (writing records, manual workflows) merged into `main` on 2026-12-20. Phase 3, first
+  part (building the model as draft packages) done on branch `mcp_model`, waiting for the user's
+  review (see below); the granular tools (a field added, a form changed) are its second part,
+  not started. The user chose too: the app as an MCP server only, assistants on the web (so OAuth 2, the REST
   API's phase 5, first), writing and changing the model from the start, stable dependencies
   only (no stable MCP package exists: the layer would be ours).
   Phase 0 (see mcp-plan.md, "Phase 0 as delivered"): `league/oauth2-server` 9.5 used directly (not its bundle, whose persistence is
@@ -587,6 +589,14 @@ Things that are not obvious from a single file, and that are easy to break.
   `Record\UI\Api\ApiWriteAccess`, taken out of `RecordWriteApiController`), `list_workflows`
   and `run_workflow` (`Workflow\UI\Mcp`, over `ManualRuns`); history path `mcp`
   (`RecordActivityPath::Mcp`). No migration.
+  Phase 3, first part (see mcp-plan.md, "Phase 3 as delivered (first part)"): `describe_platform`
+  (and `metadata-driven://platform`), `list_drafts`, `get_draft`, `write_draft`, `validate_draft`,
+  `preview_draft`, `install_draft`, `delete_draft` (`Package\UI\Mcp`, over
+  `Package\Application\Draft\PackageDrafts`), the prompt `design_app` (`Shared\Mcp\McpPrompt`),
+  the OAuth scope `model:write` (`ApiCaller::changesModel()`). Migration `Version20261221100000`
+  (`core.package_draft`, row-level security; kept by a reset, gone with its member's account):
+  run `make db`, `make db-test`. **Package may now depend on UserContract** (deptrac), for the
+  account deletion's listener.
 - **Resetting a workspace** (asked 2026-12-20, approved the same day with the recommended options):
   plan in [workspace-reset-plan.md](workspace-reset-plan.md), one phase on branch
   `workspace_reset`, no migration; merged into `main` on 2026-12-20. `workspace:reset` (Admin module,

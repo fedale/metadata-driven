@@ -1579,6 +1579,7 @@ oauth:
     scopes:
         'records:read': 'Leggere i record che puoi leggere'
         'records:write': 'Creare, modificare ed eliminare i record che puoi'
+        'model:write': 'Modificare il modello del workspace (oggetti, campi, form, ruoli), se puoi'
     authorize:
         title: 'Autorizzare %name%?'
         intro: '%name% chiede di agire per te (%email%) in questo workspace.'
