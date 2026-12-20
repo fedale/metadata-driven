@@ -616,7 +616,7 @@ steps:
 
 | Trigger | When | `$trigger` holds |
 |---|---|---|
-| `workspace_created` | a workspace made on the console's page or with `workspace:create`, once its permissions, its first admin and its package are there | `workspace` (`id`, `slug`, `name`) |
+| `workspace_created` | a workspace made on the console's page or with `workspace:create`, once its permissions, its first admin and its package are there; or reset with **Set it up as a new workspace** (`workspace:reset --reprovision`) | `workspace` (`id`, `slug`, `name`) |
 | `member_added` | someone becomes a member: an invitation accepted, `workspace:member:add`, `user:create --workspace` (not one who was a member already) | `workspace`, `member` (`email`) |
 | `user_created` | an account created: on the console, by a workspace's admin (**Create account**), with `user:create`, or by an invitation accepted with an address that had none. Once per account, in **no workspace** | `account` (`email`, `first_name`, `last_name`, `password`: `welcome_link`, `to_change` or `own`), `workspaces` (those it joined, each `id`, `slug`, `name`; maybe none) |
 

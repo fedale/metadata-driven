@@ -106,6 +106,23 @@ console:
     no_members: 'No member yet: invite an admin.'
     invite_admin: Invite an admin
     invite_admin_intro: 'They get the super admin role of this workspace once they accept the link.'
+    reset: Reset the workspace
+    reset_intro: 'Empties it and keeps it: its records, objects, object groups, forms, views, navigation, roles, permissions, packages, workflows, API keys, files and their history go, for good. Its members stay (the super admins with their role, the others with none), and so do its domain, settings, branding and package indexes.'
+    reset_reprovision: Set it up as a new workspace
+    reset_reprovision_help: 'Run the system workflows on "Workspace created" again once it is empty, e.g. to install its starter package.'
+    reset_not_confirmed: 'Not confirmed: nothing was reset.'
+    reset_done: 'Workspace %slug% reset.'
+    contents:
+        count: 'Count what it holds'
+        objects: Objects
+        records: Records
+        forms: Forms
+        views: Views
+        roles: Roles
+        workflows: Workflows
+        packages: Packages
+        files: Files
+        api_keys: API keys
     delete: Delete the workspace
     delete_intro: 'Its records, roles, definitions, members and files go, for good.'
     confirm: Its slug again

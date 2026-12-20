@@ -4,7 +4,7 @@ Internal notes for whoever (human or agent) picks the work up, on any machine. R
 starting a task; update it in the same branch whenever a decision is taken, a feature lands or the
 work queue changes. The user-facing documentation is in [../README.md](../README.md).
 
-Last updated: 2026-12-19.
+Last updated: 2026-12-20.
 
 ## Setting up on a new machine
 
@@ -558,6 +558,14 @@ Things that are not obvious from a single file, and that are easy to break.
 
 ### In progress
 
+- **Resetting a workspace** (asked 2026-12-20, approved the same day with the recommended options):
+  plan in [workspace-reset-plan.md](workspace-reset-plan.md), one phase on branch
+  `workspace_reset`, no migration; merged into `main` on 2026-12-20. `workspace:reset` (Admin module,
+  `UI/Console`) and **Reset the workspace** on a workspace's console page (its counts on request,
+  **Count what it holds**, `?contents=1`: asked at review), both through
+  `Admin\Application\WorkspaceReset`, over `WorkspaceAdministration::contents()` / `reset()`.
+  **A new core table holding a workspace's definitions or data belongs in
+  `WorkspaceProvisioner::RESET_TABLES`** (or in the plan's "Stays" column, said so).
 - **Creating accounts from the web** (asked 2026-12-19; merged 2026-12-19, phases 0 to 4): see
   [user-creation-plan.md](user-creation-plan.md) and its "as delivered" sections. The system
   admin from the console for any workspace (`/console/accounts`), a workspace admin for theirs

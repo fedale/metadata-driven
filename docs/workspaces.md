@@ -47,7 +47,8 @@ symfony console system:admin revoke olga@example.com  # their console session en
   admin, invited: the link goes to them by email, from the workspace, and is shown once too; they
   accept it on the workspace's host, with their account or a new one, and hold its super admin
   role), rename (its name; the slug stays, it is the workspace's address), suspend or resume,
-  delete (typing the slug back; never the default workspace).
+  reset (see [Resetting a workspace](#resetting-a-workspace)), delete (typing the slug back; never
+  the default workspace).
 - **Accounts**: every account of the installation (its workspaces, whether it is active or still
   has to choose its password, its last sign-in), searched by email or name. **Create account**
   makes one ready to use, a member of the workspaces you tick with its roles in each (none is
@@ -103,12 +104,37 @@ symfony console workspace:rename acme "Acme Inc."   # its name; the slug, so its
 symfony console workspace:plan acme business       # its plan (without one: shown)
 symfony console workspace:suspend acme             # 404 for its requests, its data kept
 symfony console workspace:resume acme
+symfony console workspace:reset acme               # empties it and keeps it; asks for the slug again
 symfony console workspace:delete acme              # asks for the slug again; can't be undone
 ```
 
 The slug is lower case letters, digits and dashes. It becomes the first label of the workspace's
 host, so choose it as you would a subdomain. The default workspace can't be deleted. See
 [Console commands](console.md#workspaces) for every option.
+
+### Resetting a workspace
+
+A reset empties a workspace and keeps it, to start it again from nothing: on its page of the
+console (**Reset the workspace**, at the bottom) or with `workspace:reset`. It can't be undone:
+back the database up first.
+
+| Goes, for good | Stays |
+|---|---|
+| Its records, objects, fields, object groups, forms, views, navigation and translations; the tables loaded into its schema | The workspace: its slug, name, plan and status |
+| Its roles, permissions, assignments and record policies (its permissions are then made again, as for a new workspace) | Its members and their sessions: the super admins with their role, the others with none |
+| Its installed packages, its workflows with their versions, runs, secrets and webhooks | Its domain, settings, branding and package indexes |
+| Its API keys, the records' activity, imports and notifications | Its members' personal tokens, its workflow steps counted this month |
+| Its files, with their bytes | The system admins' log, where the reset is written with what it emptied |
+
+Its pending invitations stay for the super admins only (an invited admin can still accept); the
+others are revoked, since the roles they would give are gone. The command first shows what the workspace
+holds (objects, records, forms, views, roles, workflows, packages, files, API keys), the page on
+request (**Count what it holds**: it counts every record table); both then ask for its slug
+again. The default workspace may be reset.
+
+**Set it up as a new workspace** (`--reprovision`) runs the system admin's workflows on
+*a workspace created* again once it is empty, e.g. to install its starter package again (see
+[Workflows](workflows.md#the-system-admins-workflows)).
 
 ## A domain of its own
 

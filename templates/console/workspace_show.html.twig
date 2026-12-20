@@ -150,6 +150,25 @@
         <a class="gv-btn" href="{{ path('console_account_new', {workspace: workspace.slug}) }}">{{ 'console.accounts.new'|trans }}</a>
     </section>
 
+    <section class="md-admin__section" id="reset">
+        <h2>{{ 'console.reset'|trans }}</h2>
+        <p class="gv-muted">{{ 'console.reset_intro'|trans }}</p>
+        {% if contents %}
+            <dl class="md-facts">
+                {% for what, count in contents.toArray %}
+                    <dt>{{ ('console.contents.' ~ what)|trans }}</dt>
+                    <dd>{{ count }}</dd>
+                {% endfor %}
+            </dl>
+        {% else %}
+            <p><a class="gv-btn" href="{{ path('console_workspace_show', {slug: workspace.slug, contents: 1}) }}#reset">{{ 'console.contents.count'|trans }}</a></p>
+        {% endif %}
+        {{ form_start(reset_form, {attr: {class: 'md-form', novalidate: 'novalidate'}}) }}
+            {{ form_rest(reset_form) }}
+            <button type="submit" class="gv-btn">{{ 'console.reset'|trans }}</button>
+        {{ form_end(reset_form) }}
+    </section>
+
     {% if not is_default %}
         <section class="md-admin__section">
             <h2>{{ 'console.delete'|trans }}</h2>

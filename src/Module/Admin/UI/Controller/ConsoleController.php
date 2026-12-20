@@ -7,6 +7,7 @@ namespace App\Module\Admin\UI\Controller;
 use App\Module\Access\Contract\AccessSetupInterface;
 use App\Module\Access\Contract\Permissions;
 use App\Module\Access\Contract\WorkspaceRolesInterface;
+use App\Module\Admin\Application\WorkspaceReset;
 use App\Module\Admin\UI\InvitationMail;
 use App\Module\User\Contract\Dto\Member;
 use App\Module\User\Contract\Exception\UserException;
@@ -28,6 +29,7 @@ use App\Shared\Workspace\WorkspaceUrls;
 use Psr\Clock\ClockInterface;
 use Symfony\Bundle\FrameworkBundle\Controller\AbstractController;
 use Symfony\Component\DependencyInjection\Attribute\Autowire;
+use Symfony\Component\Form\Extension\Core\Type\CheckboxType;
 use Symfony\Component\Form\Extension\Core\Type\ChoiceType;
 use Symfony\Component\Form\Extension\Core\Type\EmailType;
 use Symfony\Component\Form\Extension\Core\Type\FormType;
@@ -116,7 +118,7 @@ final class ConsoleController extends AbstractController
     }
 
     #[Route('/workspaces/{slug}', name: 'workspace_show', methods: ['GET'])]
-    public function show(string $slug): Response
+    public function show(string $slug, Request $request): Response
     {
         $workspace = $this->workspaceOr404($slug);
         $members = $this->users->members($workspace->id);
@@ -160,6 +162,10 @@ final class ConsoleController extends AbstractController
             'status_form' => $this->actionForm('status', 'console_workspace_status', $workspace)->createView(),
             'invite_form' => $this->inviteForm($workspace)->createView(),
             'delete_form' => $this->deleteForm($workspace)->createView(),
+            // What a reset empties, counted on request only (?contents=1): it counts every
+            // record table.
+            'contents' => $request->query->getBoolean('contents') ? $this->administration->contents($workspace) : null,
+            'reset_form' => $this->resetForm($workspace)->createView(),
             'plan' => $this->plans->of($workspace),
             'plan_form' => $this->planForm($workspace)->createView(),
             // Its workflow steps this month: read in its session, its rows.
@@ -241,6 +247,37 @@ final class ConsoleController extends AbstractController
         }
 
         return $this->redirectToRoute('console_index', [], Response::HTTP_SEE_OTHER);
+    }
+
+    /**
+     * Empties the workspace and keeps it (WorkspaceReset): irreversible, so confirmed by typing
+     * the slug back, as workspace:reset. The default workspace may be reset.
+     */
+    #[Route('/workspaces/{slug}/reset', name: 'workspace_reset', methods: ['POST'])]
+    public function reset(string $slug, Request $request, WorkspaceReset $reset): Response
+    {
+        $workspace = $this->workspaceOr404($slug);
+        $form = $this->resetForm($workspace)->handleRequest($request);
+        if ($form->isSubmitted() && $form->isValid()) {
+            if (self::text($form, 'confirm') !== $workspace->slug) {
+                $this->log->record('workspace.reset', $workspace, outcome: SystemAdminOutcome::Refused, details: ['reason' => 'not_confirmed']);
+                $this->addFlash('error', $this->translator->trans('console.reset_not_confirmed'));
+
+                return $this->redirectToRoute('console_workspace_show', ['slug' => $workspace->slug], Response::HTTP_SEE_OTHER);
+            }
+            $reprovision = true === $form->get('reprovision')->getData();
+            $contents = $this->administration->contents($workspace);
+            $result = $reset->reset($workspace, $reprovision);
+            $this->log->record('workspace.reset', $workspace, details: [
+                'emptied' => $contents->toArray(),
+                'super_admins' => $result['super_admins'],
+                'invitations_revoked' => $result['invitations_revoked'],
+                'reprovision' => $reprovision,
+            ]);
+            $this->addFlash('success', $this->translator->trans('console.reset_done', ['%slug%' => $workspace->slug]));
+        }
+
+        return $this->redirectToRoute('console_workspace_show', ['slug' => $workspace->slug], Response::HTTP_SEE_OTHER);
     }
 
     #[Route('/workspaces/{slug}/invite', name: 'workspace_invite', methods: ['POST'])]
@@ -451,6 +488,19 @@ final class ConsoleController extends AbstractController
         return $this->forms->createNamedBuilder('delete_workspace', FormType::class, null, [
             'action' => $this->generateUrl('console_workspace_delete', ['slug' => $workspace->slug]),
         ])->add('confirm', TextType::class, ['label' => 'console.confirm', 'help' => 'console.confirm_help'])->getForm();
+    }
+
+    /**
+     * @return FormInterface<mixed>
+     */
+    private function resetForm(Workspace $workspace): FormInterface
+    {
+        return $this->forms->createNamedBuilder('reset_workspace', FormType::class, null, [
+            'action' => $this->generateUrl('console_workspace_reset', ['slug' => $workspace->slug]),
+        ])
+            ->add('reprovision', CheckboxType::class, ['label' => 'console.reset_reprovision', 'help' => 'console.reset_reprovision_help', 'required' => false])
+            ->add('confirm', TextType::class, ['label' => 'console.confirm', 'help' => 'console.confirm_help'])
+            ->getForm();
     }
 
     private function workspaceOr404(string $slug): Workspace
