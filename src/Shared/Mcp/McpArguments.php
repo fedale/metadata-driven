@@ -2,7 +2,7 @@
 
 declare(strict_types=1);
 
-namespace App\Module\Api\Application\Mcp;
+namespace App\Shared\Mcp;
 
 /**
  * A tool's arguments checked against its input schema, the keywords the tools use only (type,

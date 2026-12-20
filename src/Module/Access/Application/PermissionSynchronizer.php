@@ -133,6 +133,7 @@ final class PermissionSynchronizer implements AccessSetupInterface
             $this->ensure(Permissions::HISTORY, AuthItemType::PERMISSION, 'See the history of every record of the workspace, as far as the other permissions let read them'),
             $this->ensure(Permissions::API, AuthItemType::PERMISSION, 'Make and revoke the API keys of the workspace, each acting as a role one may give'),
             $this->ensure(Permissions::API_TOKENS, AuthItemType::PERMISSION, 'Make personal API tokens, each acting as oneself'),
+            $this->ensure(Permissions::ASSISTANT, AuthItemType::PERMISSION, 'Talk to the assistant of the application, which acts as oneself'),
             $this->ensure(Permissions::SUPER_ADMIN_ROLE, AuthItemType::ROLE, 'Every permission, now and future'),
         ]));
     }

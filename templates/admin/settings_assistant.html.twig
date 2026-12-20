@@ -1,0 +1,46 @@
+{% extends 'admin/_layout.html.twig' %}
+
+{#
+  The assistant in the application, under Settings in the admin's sidebar (docs/assistant.md):
+  on or off, the tokens of the month against the plan's. configured, enabled, month ({plan, used,
+  limit}), toggle.
+#}
+
+{% block title %}{{ 'assistant.admin.title'|trans }} · {{ 'preference.title.workspace'|trans }} · {{ 'admin.title'|trans }}{% endblock %}
+
+{% block body %}
+    <div class="md-page__header">
+        <h1>{{ 'preference.title.workspace'|trans }} <span class="gv-muted">· {{ 'assistant.admin.title'|trans }}</span></h1>
+    </div>
+    <p class="gv-muted">{{ 'assistant.admin.intro'|trans }}</p>
+    <section class="md-account__section md-settings-page" id="assistant" aria-label="{{ 'assistant.admin.title'|trans }}">
+        <div class="md-account__card">
+            <div class="md-setting" id="assistant-switch">
+                <div class="md-setting__label">
+                    <p class="md-setting__title">{{ (enabled ? 'assistant.admin.on' : 'assistant.admin.off')|trans }}</p>
+                    <p class="md-setting__description">
+                        {% if configured %}{{ 'assistant.admin.who'|trans }}{% else %}{{ 'assistant.admin.no_key'|trans }}{% endif %}
+                    </p>
+                </div>
+                <div class="md-setting__controls">
+                    {{ form_start(toggle, {attr: {class: 'md-inline-form'}}) }}
+                        <button type="submit" class="gv-btn {{ enabled ? 'gv-btn-danger' : 'gv-btn-primary' }}"{% if not enabled and not configured %} disabled{% endif %}>{{ (enabled ? 'assistant.admin.turn_off' : 'assistant.admin.turn_on')|trans }}</button>
+                    {{ form_end(toggle) }}
+                </div>
+            </div>
+            <div class="md-setting" id="assistant-usage">
+                <div class="md-setting__label">
+                    <p class="md-setting__title">{{ 'assistant.admin.usage'|trans }}</p>
+                    <p class="md-setting__description">{{ 'assistant.admin.usage_help'|trans({'%plan%': month.plan}) }}</p>
+                </div>
+                <div class="md-setting__controls">
+                    {% if month.limit is null %}
+                        {{ 'assistant.admin.used_unlimited'|trans({'%used%': month.used|number_format(0, '', ' ')}) }}
+                    {% else %}
+                        {{ 'assistant.admin.used'|trans({'%used%': month.used|number_format(0, '', ' '), '%limit%': month.limit|number_format(0, '', ' ')}) }}
+                    {% endif %}
+                </div>
+            </div>
+        </div>
+    </section>
+{% endblock %}

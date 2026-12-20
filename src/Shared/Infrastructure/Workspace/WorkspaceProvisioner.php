@@ -78,7 +78,9 @@ final class WorkspaceProvisioner implements WorkspaceAdministration
      * core.system_admin_log, nor core.workspace_invitation and core.api_key, handled on their
      * own: see docs/internal/workspace-reset-plan.md. Nor core.oauth_*: the applications, and
      * what members allowed them, are the members' as their personal tokens are; nor
-     * core.package_draft, the members' drafts, which may be installed again after a reset. A new table
+     * core.package_draft, the members' drafts, which may be installed again after a reset; nor
+     * core.assistant_conversation, the members' conversations with the assistant, nor
+     * core.assistant_usage, counted for the month as core.workflow_usage. A new table
      * holding a workspace's definitions or data belongs here.
      */
     private const array RESET_TABLES = [

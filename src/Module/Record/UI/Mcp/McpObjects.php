@@ -8,9 +8,8 @@ use App\Module\Metadata\Contract\Dto\ObjectDefinitionDto;
 use App\Module\Record\Contract\Dto\RecordOutput;
 use App\Module\Record\Contract\RecordFinderInterface;
 use App\Module\Record\UI\Api\ReadableApiObject;
-use App\Shared\Api\ApiCaller;
+use App\Shared\Mcp\McpCallers;
 use App\Shared\Mcp\McpToolFailed;
-use Symfony\Bundle\SecurityBundle\Security;
 use Symfony\Component\HttpKernel\Exception\HttpExceptionInterface;
 
 /**
@@ -22,7 +21,7 @@ final readonly class McpObjects
     public function __construct(
         private ReadableApiObject $objects,
         private RecordFinderInterface $finder,
-        private Security $security,
+        private McpCallers $callers,
     ) {
     }
 
@@ -57,8 +56,8 @@ final readonly class McpObjects
     /** Whether the caller may write at all: a read-only token or application may not. */
     public function writes(): bool
     {
-        $caller = $this->security->getUser();
+        $caller = $this->callers->current();
 
-        return !$caller instanceof ApiCaller || $caller->writes();
+        return null === $caller || $caller->writes;
     }
 }

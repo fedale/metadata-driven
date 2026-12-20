@@ -11,11 +11,17 @@ parameters:
             # The emails its workflows may send in a calendar month, one per recipient (send_email,
             # and the emails of notify): past them, those steps fail, and notify reaches the bell only.
             emails_per_month: 1000
+            # The tokens the assistant in the application may use in a calendar month, for all the
+            # members, read and written (cached ones included): past them, it answers no more until
+            # the next month. Turned on per workspace by its admin (docs/assistant.md).
+            assistant_tokens_per_month: 2000000
         business:
             label: Business
             workflow_steps_per_month: 100000
             emails_per_month: 20000
+            assistant_tokens_per_month: 20000000
         unlimited:
             label: Unlimited
             workflow_steps_per_month: ~
             emails_per_month: ~
+            assistant_tokens_per_month: ~

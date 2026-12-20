@@ -151,7 +151,7 @@ assistant's own judgement does the rest. Rebuilding is cheap: a workspace can be
 - **Phase 3, the model** (first part done, see "Phase 3 as delivered (first part)"): `describe_platform`, the drafts and their tools (decision 1), the
   granular tools (an object, a field, a form, a view, navigation, a role), the `design_app`
   prompt; the scopes `model:*` and the admin permissions.
-- **Phase 4, the assistant in the application** (decision 6): the panel, the loop, the
+- **Phase 4, the assistant in the application** (decision 6; done, see "Phase 4 as delivered"): the panel, the loop, the
   confirmations, the budget, the conversations.
 
 Docs: a new `docs/mcp.md` (connecting claude.ai, Claude Desktop and Claude Code; the tools;
@@ -325,3 +325,47 @@ The granular tools: a small change to an installed model, made as the admin page
   `change_navigation` and `save_role` tools are (what they replace or take is gone).
 - **Not done**: purging, renaming, translations, the search settings, unique sets, a field's
   conditions; the roles' other permissions and hierarchy. The admin pages make them.
+
+## Phase 4 as delivered
+
+The assistant in the application, a module of its own (`Assistant`), documented in
+[docs/assistant.md](../assistant.md).
+
+- **The model**: `anthropic-ai/sdk` (stable), `claude-opus-5-5` (`app.assistant.model`) on the
+  beta Messages endpoint, streamed, thinking left to the model's default (adaptive; it cannot be
+  turned off), `fallbacks: "default"` with `server-side-fallback-2026-07-01` for refusals, the
+  prompt cached (`cache_control` on the request). The transport is Symfony's `Psr18Client`
+  (120 s idle, 600 s in all). `AnthropicClaude` behind `ClaudeModel`; the tests use
+  `Tests\Support\ScriptedClaude`.
+- **The tools**: every `McpTool`, called in-process (`AssistantTools`), their arguments checked
+  by `McpArguments` (moved to `Shared\Mcp`). Who calls is `Shared\Mcp\McpCallers::current()`, a
+  `McpCaller` {writes, changesModel, owner, assistant, ref, label}: an `ApiCaller`'s values over
+  `/mcp`, and inside `asAssistant()` the member signed in, who may write and change the model as
+  far as their permissions go. The tools that took `ApiCaller` or `Security` now ask it.
+- **The loop** (`AssistantLoop`, our own, not the SDK's runner): up to `app.assistant.max_steps`
+  (25) requests per message. A reply whose calls are all read-only runs them and goes on; any
+  other call stops the loop with every call of the reply waiting (`pending`), for one Allow or
+  Decline; a declined call is answered with an error result saying it did not run; a new
+  message declines what waits. The history is append-only, the assistant's content kept as the
+  API gave it (thinking blocks included): stored as JSON (not JSONB, which reorders keys), empty
+  objects kept (`ApiJson`). A refusal keeps nothing of the reply; `max_tokens` with calls
+  answers them as cut off.
+- **The page**: a button in the top bar and a panel (`data-turbo-permanent`), a Stimulus
+  controller reading server-sent events (`EventStreamResponse`) from `POST`s with the CSRF token
+  `assistant` in a header: `conversation`, `text` (the streamed text), `reply` (the reply as
+  HTML: CommonMark with HTML escaped and unsafe links dropped), `tool`, `confirm`, `notice`,
+  `done`. One answer at a time per conversation (`symfony/lock`, `LOCK_DSN`; 409 otherwise).
+- **Who**: off per workspace (setting `assistant.enabled`, `/admin/settings/assistant`, for
+  `admin.settings`; refused without a key), the permission `assistant.use`, a member signed in
+  (never an API bearer). Off: 404; without the permission: 403.
+- **The budget**: `assistant_tokens_per_month` per plan, every token counted (input, cache
+  reads and writes, output), per workspace and day in `core.assistant_usage`, summed for the
+  month; checked before each request.
+- **Conversations**: `core.assistant_conversation`, per workspace and member, 50 kept
+  (`app.assistant.conversations_per_member`), the title from the first message; gone with the
+  account (`ForgetDeletedAccountConversations`, in every workspace); kept by a reset, with the
+  usage. Migration `Version20261222100000`, row-level security on both tables.
+- **History**: path `assistant` (`RecordActivityPath::Assistant`), label `Claude`, reference the
+  conversation.
+- **Not done**: a conversation shared or shown to an admin; attachments; the panel on the
+  console's pages; a choice of model per workspace.

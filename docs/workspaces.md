@@ -123,7 +123,7 @@ back the database up first.
 | Its records, objects, fields, object groups, forms, views, navigation and translations; the tables loaded into its schema | The workspace: its slug, name, plan and status |
 | Its roles, permissions, assignments and record policies (its permissions are then made again, as for a new workspace) | Its members and their sessions: the super admins with their role, the others with none |
 | Its installed packages, its workflows with their versions, runs, secrets and webhooks | Its domain, settings, branding and package indexes |
-| Its API keys, the records' activity, imports and notifications | Its members' personal tokens and the applications they allowed (OAuth), their drafts of packages ([MCP](mcp.md#building-the-model)), its workflow steps counted this month |
+| Its API keys, the records' activity, imports and notifications | Its members' personal tokens and the applications they allowed (OAuth), their drafts of packages ([MCP](mcp.md#building-the-model)) and conversations with the [assistant](assistant.md), its workflow steps and assistant tokens counted this month |
 | Its files, with their bytes | The system admins' log, where the reset is written with what it emptied |
 
 Its pending invitations stay for the super admins only (an invited admin can still accept); the
@@ -239,8 +239,9 @@ parameters:
             label: Starter
             workflow_steps_per_month: 5000   # ~ for no limit
             emails_per_month: 1000
-        business: { label: Business, workflow_steps_per_month: 100000, emails_per_month: 20000 }
-        unlimited: { label: Unlimited, workflow_steps_per_month: ~, emails_per_month: ~ }
+            assistant_tokens_per_month: 2000000
+        business: { label: Business, workflow_steps_per_month: 100000, emails_per_month: 20000, assistant_tokens_per_month: 20000000 }
+        unlimited: { label: Unlimited, workflow_steps_per_month: ~, emails_per_month: ~, assistant_tokens_per_month: ~ }
 ```
 
 - **Workflow steps a month**: the steps its workflows run in a calendar month (the database's
@@ -251,6 +252,10 @@ parameters:
 - **Emails a month**: the emails its workflows send in a calendar month, one per recipient
   (`send_email`, and the emails of `notify`). Once spent, a `send_email` fails and a `notify`
   reaches the bells only. The console shows the month's emails next to the steps.
+- **Assistant tokens a month**: the tokens the [assistant in the application](assistant.md) may
+  use in a calendar month, for all the members, every token of its requests counted. Once spent,
+  it answers no more until the next month. Its admins see the month's tokens on
+  `/admin/settings/assistant`.
 - **Choosing one**: in the console, on the workspace's page; `workspace:create --plan=…`;
   `workspace:plan <slug> <plan>`. A workspace whose plan is no longer configured is on the
   default one.

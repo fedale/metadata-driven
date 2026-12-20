@@ -451,6 +451,7 @@ record:
             api_token: "dall'API, token %label%"
             api_app: "dall'applicazione %label%"
             mcp: "dall'assistente %label% (MCP)"
+            assistant: "dall'assistente %label%, nell'applicazione"
         value:
             yes: 'Sì'
             no: 'No'
@@ -469,6 +470,7 @@ record:
             api_token: 'API, token personale'
             api_app: 'API, applicazione'
             mcp: 'Assistente (MCP)'
+            assistant: "Assistente, nell'applicazione"
         admin:
             title: 'Cronologia dei record'
             intro: 'Ogni scrittura dei record che puoi leggere, dalla più recente: apri un record per la sua cronologia completa.'
@@ -825,6 +827,7 @@ admin:
             admin_api: 'Chiavi API'
             admin_settings: 'Impostazioni dello spazio di lavoro'
             api_tokens: 'Token API personali'
+            assistant_use: "L'assistente nell'applicazione"
     object_groups:
         nav: Gruppi
         list: Lista
@@ -1807,3 +1810,39 @@ rule:
         empty_group: 'Gruppo vuoto: aggiungi una condizione.'
         invalid_json: "L'editor non riesce a leggere questa regola: correggi il JSON a mano."
         json_help: 'La regola in JSON: un gruppo {"all": [...]} o {"any": [...]} di condizioni {"field": "status", "op": "eq", "value": "open"}; una variabile come valore si scrive {"var": "TODAY"}.'
+assistant:
+    title: 'Assistente'
+    intro: "Chiedi dei tuoi record, o falli modificare: l'assistente agisce come te, con i tuoi permessi, e chiede prima di ogni modifica."
+    placeholder: "Scrivi all'assistente…"
+    send: 'Invia'
+    new: 'Nuova conversazione'
+    conversations: 'Le tue conversazioni'
+    delete: 'Elimina questa conversazione'
+    delete_confirm: 'Eliminare questa conversazione?'
+    close: 'Chiudi'
+    waiting: "L'assistente vuole:"
+    allow: 'Consenti'
+    decline: 'Rifiuta'
+    destructive: 'sostituisce o elimina'
+    failed: "L'assistente non ha potuto rispondere: riprova."
+    tool:
+        running: 'in corso…'
+        done: 'fatto'
+        error: 'non riuscito'
+        declined: 'rifiutato'
+        waiting: 'in attesa'
+    admin:
+        title: 'Assistente'
+        intro: "Un assistente nell'applicazione, a lato di ogni pagina, per i membri con assistant.use: legge e modifica i record, avvia i workflow e costruisce il modello come loro possono, mostrando loro ogni modifica prima. Usa la Claude API dell'installazione, entro i token che il piano dà al mese."
+        on: "L'assistente è attivo"
+        off: "L'assistente è spento"
+        who: 'Lo vedono i membri con assistant.use; assegnalo ai loro ruoli.'
+        no_key: "L'installazione non ha una chiave della Claude API (ANTHROPIC_API_KEY): l'assistente non si può attivare."
+        turn_on: 'Attiva'
+        turn_off: 'Spegni'
+        turned_on: "L'assistente è attivo."
+        turned_off: "L'assistente è spento."
+        usage: 'Token di questo mese'
+        usage_help: 'Ogni token delle sue richieste, letto e scritto, per tutti i membri; il piano (%plan%) fissa quelli del mese.'
+        used: '%used% di %limit%'
+        used_unlimited: '%used% (nessun limite)'

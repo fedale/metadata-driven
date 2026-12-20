@@ -452,6 +452,7 @@ record:
             api_token: 'by the API, token %label%'
             api_app: 'by the application %label%'
             mcp: 'by the assistant %label% (MCP)'
+            assistant: 'by the assistant %label%, in the application'
         value:
             yes: 'Yes'
             no: 'No'
@@ -470,6 +471,7 @@ record:
             api_token: 'API, personal token'
             api_app: 'API, application'
             mcp: 'Assistant (MCP)'
+            assistant: 'Assistant, in the application'
         admin:
             title: 'History of the records'
             intro: 'Every write of the records you may read, newest first: open a record for its whole history.'
@@ -829,6 +831,7 @@ admin:
             admin_api: 'API keys'
             admin_settings: 'Workspace settings'
             api_tokens: 'Personal API tokens'
+            assistant_use: 'The assistant in the application'
     object_groups:
         nav: Groups
         list: List
@@ -1814,3 +1817,39 @@ rule:
         empty_group: 'An empty group: add a condition to it.'
         invalid_json: 'The editor cannot read this rule: fix its JSON by hand.'
         json_help: 'The rule as JSON: a group {"all": [...]} or {"any": [...]} of conditions {"field": "status", "op": "eq", "value": "open"}; a variable as the value is written {"var": "TODAY"}.'
+assistant:
+    title: 'Assistant'
+    intro: 'Ask about your records, or have them changed: the assistant acts as you, with your permissions, and asks before any change.'
+    placeholder: 'Write to the assistant…'
+    send: 'Send'
+    new: 'New conversation'
+    conversations: 'Your conversations'
+    delete: 'Delete this conversation'
+    delete_confirm: 'Delete this conversation?'
+    close: 'Close'
+    waiting: 'The assistant wants to:'
+    allow: 'Allow'
+    decline: 'Decline'
+    destructive: 'replaces or deletes'
+    failed: 'The assistant could not answer: try again.'
+    tool:
+        running: 'running…'
+        done: 'done'
+        error: 'failed'
+        declined: 'declined'
+        waiting: 'waiting'
+    admin:
+        title: 'Assistant'
+        intro: 'An assistant in the application, at the side of every page, for the members holding assistant.use: it reads and changes the records, runs the workflows and builds the model as they may, each change shown to them first. It uses the installation''s Claude API, within the tokens the plan gives a month.'
+        on: 'The assistant is on'
+        off: 'The assistant is off'
+        who: 'Members holding assistant.use see it; give it to their roles.'
+        no_key: 'The installation has no key to the Claude API (ANTHROPIC_API_KEY): the assistant cannot be turned on.'
+        turn_on: 'Turn on'
+        turn_off: 'Turn off'
+        turned_on: 'The assistant is on.'
+        turned_off: 'The assistant is off.'
+        usage: 'Tokens this month'
+        usage_help: 'Every token of its requests, read and written, for all the members; the plan (%plan%) sets the month''s.'
+        used: '%used% of %limit%'
+        used_unlimited: '%used% (no limit)'

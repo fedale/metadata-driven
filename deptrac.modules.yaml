@@ -165,6 +165,15 @@ deptrac:
       collectors:
         - { type: directory, value: src/Module/Api/Contract/.* }
 
+    - name: Assistant
+      collectors:
+        - type: bool
+          must: [{ type: directory, value: src/Module/Assistant/.* }]
+          must_not: [{ type: directory, value: src/Module/Assistant/Contract/.* }]
+    - name: AssistantContract
+      collectors:
+        - { type: directory, value: src/Module/Assistant/Contract/.* }
+
     - name: Rule
       collectors:
         - type: bool
@@ -229,6 +238,11 @@ deptrac:
 
     Api: [ApiContract, AccessContract, UserContract, Shared]
     ApiContract: [Shared]
+
+    # The assistant in the application (docs/assistant.md): the MCP tools through Shared\Mcp,
+    # whatever module defines them.
+    Assistant: [AssistantContract, AccessContract, UserContract, Shared]
+    AssistantContract: [Shared]
 
     # Rules on fields and variables, knowing nothing of records or permissions: any module may
     # use its Contract (docs/internal/conditional-permissions-plan.md).

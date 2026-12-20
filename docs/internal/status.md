@@ -565,8 +565,8 @@ Things that are not obvious from a single file, and that are easy to break.
   Phase 2 (writing records, manual workflows) merged into `main` on 2026-12-20. Phase 3, first
   part (building the model as draft packages) merged into `main` on 2026-12-20, with the fix of
   the security review (`describe_platform` names the workspace's objects to administrators only);
-  its second part (the granular tools) done on branch `mcp_model_tools`, waiting for the user's
-  review (see below). The user chose too: the app as an MCP server only, assistants on the web (so OAuth 2, the REST
+  its second part (the granular tools) merged into `main` on 2026-12-20. Phase 4 (the assistant
+  in the application) done on branch `mcp_assistant`, waiting for the user's review (see below). The user chose too: the app as an MCP server only, assistants on the web (so OAuth 2, the REST
   API's phase 5, first), writing and changing the model from the start, stable dependencies
   only (no stable MCP package exists: the layer would be ours).
   Phase 0 (see mcp-plan.md, "Phase 0 as delivered"): `league/oauth2-server` 9.5 used directly (not its bundle, whose persistence is
@@ -601,8 +601,23 @@ Things that are not obvious from a single file, and that are easy to break.
   Phase 3, second part (see mcp-plan.md, "Phase 3 as delivered (second part)"): sixteen tools
   changing the installed model in place, as the admin pages (`Admin\UI\Mcp`: objects, fields,
   forms, views, navigation, the roles' record permissions), for `admin.metadata` (the roles:
-  `admin.roles`) and a caller that `changesModel()`. No migration. Next: phase 4, the assistant
-  in the application.
+  `admin.roles`) and a caller that `changesModel()`. No migration.
+  Phase 4 (see mcp-plan.md, "Phase 4 as delivered", and [docs/assistant.md](../assistant.md)): the
+  module `Assistant` (deptrac: AssistantContract, AccessContract, UserContract, Shared), over
+  `anthropic-ai/sdk` (Symfony's `Psr18Client` as its transport) and `symfony/lock` (new: its
+  recipe added `LOCK_DSN` to `.env`, which `config/services.yaml` also defaults to `flock`).
+  The panel (`templates/assistant/_panel.html.twig`, Stimulus `assistant_controller.js`,
+  server-sent events), `/assistant/conversations…` (`AssistantController`), the loop
+  (`AssistantLoop`: read-only tools run alone, the others wait for one Allow/Decline per reply),
+  the tools called in-process through `Shared\Mcp\McpCallers` (**the MCP tools now ask
+  `McpCallers::current()` who calls, not `ApiCaller`**; `McpArguments` moved to `Shared\Mcp`),
+  history path `assistant`. Off per workspace (setting `assistant.enabled`,
+  `/admin/settings/assistant`), permission `assistant.use` (run `access:sync` on existing
+  workspaces), the installation's key `ANTHROPIC_API_KEY` (`secrets:set`), the month's tokens per
+  plan (`assistant_tokens_per_month`). Migration `Version20261222100000`
+  (`core.assistant_conversation`, `core.assistant_usage`, row-level security; kept by a reset,
+  the conversations gone with their member's account): run `make db`, `make db-test`. Tests talk
+  to `Tests\Support\ScriptedClaude`, never to the API.
 - **Resetting a workspace** (asked 2026-12-20, approved the same day with the recommended options):
   plan in [workspace-reset-plan.md](workspace-reset-plan.md), one phase on branch
   `workspace_reset`, no migration; merged into `main` on 2026-12-20. `workspace:reset` (Admin module,
