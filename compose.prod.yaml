@@ -1,0 +1,125 @@
+# The whole application in containers, for production (docs/deployment.md), on top of compose.yaml
+# (the database, Redis). compose.override.yaml, development's ports and Mailpit, is not loaded:
+#
+#   make stack-up            # or:
+#   APP_ENV_FILE=.env.docker.local docker compose --env-file .env.docker.local \
+#       -f compose.yaml -f compose.prod.yaml up -d --build --wait
+#
+# The env file (git-ignored) holds the settings and secrets: the same file fills the ${...} below
+# and the containers' environment.
+
+# A project of its own: never development's database volume.
+name: ${STACK_NAME:-metadata-driven-stack}
+
+x-app: &app
+  build:
+    context: .
+    target: prod
+  image: ${IMAGE_NAME:-metadata-driven}:${IMAGE_TAG:-latest}
+  restart: unless-stopped
+  env_file:
+    - path: ${APP_ENV_FILE:-.env.docker.local}
+      required: true
+  environment: &app-env
+    APP_ENV: prod
+    APP_SECRET: ${APP_SECRET:?set APP_SECRET in the env file}
+    DATABASE_URL: postgresql://${APP_DB_USER:-app}:${APP_DB_PASSWORD:?set APP_DB_PASSWORD in the env file}@database:5432/${APP_DB_NAME:-app}?serverVersion=17&charset=utf8
+    DEFAULT_URI: ${DEFAULT_URI:-https://localhost}
+    WORKSPACE_BASE_HOST: ${WORKSPACE_BASE_HOST:-localhost}
+    MESSENGER_TRANSPORT_DSN: ${MESSENGER_TRANSPORT_DSN:-redis://redis:6379/messages}
+    # Shared by the containers: a lock taken by the worker holds for the web server too, and a
+    # session outlives the web server's container.
+    LOCK_DSN: ${LOCK_DSN:-redis://redis:6379}
+    SESSION_DSN: ${SESSION_DSN:-redis://redis:6379}
+  volumes:
+    # The uploaded files, the photos and the branding: back them up with the database.
+    - storage:/app/var/storage
+    # The CSV imports waiting for the worker.
+    - imports:/app/var/imports
+    # The system admins' log, var/log/system_admin.log (the rest goes to stderr).
+    - logs:/app/var/log
+  depends_on:
+    database:
+      condition: service_healthy
+    redis:
+      condition: service_healthy
+
+services:
+  database:
+    restart: unless-stopped
+    environment:
+      # The superuser stays the administrator's; the application connects as APP_DB_USER.
+      POSTGRES_USER: ${POSTGRES_USER:-postgres}
+      POSTGRES_DB: ${POSTGRES_DB:-postgres}
+      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:?set POSTGRES_PASSWORD in the env file}
+      APP_DB_USER: ${APP_DB_USER:-app}
+      APP_DB_PASSWORD: ${APP_DB_PASSWORD:?set APP_DB_PASSWORD in the env file}
+      APP_DB_NAME: ${APP_DB_NAME:-app}
+    healthcheck:
+      test: ["CMD", "pg_isready", "-d", "${POSTGRES_DB:-postgres}", "-U", "${POSTGRES_USER:-postgres}"]
+    volumes:
+      - ./docker/postgres/10-app-role.sh:/docker-entrypoint-initdb.d/10-app-role.sh:ro
+
+  redis:
+    restart: unless-stopped
+
+  # The web server: HTTPS on the base host, its subdomains and the workspaces' own domains. It
+  # runs the migrations before it starts (docker/docker-entrypoint.sh).
+  php:
+    <<: *app
+    environment:
+      <<: *app-env
+      SERVER_NAME: ${SERVER_NAME:-localhost, *.localhost}
+      SERVER_TLS: ${SERVER_TLS:-}
+    ports:
+      - "${HTTP_PORT:-80}:80"
+      - "${HTTPS_PORT:-443}:443"
+      - "${HTTPS_PORT:-443}:443/udp"
+    volumes:
+      - storage:/app/var/storage
+      - imports:/app/var/imports
+      - logs:/app/var/log
+      # Caddy's certificates and state: kept, or Let's Encrypt is asked again at every start.
+      - caddy_data:/data
+      - caddy_config:/config
+      # A wildcard certificate given as files (SERVER_TLS=tls /etc/caddy/certs/... ...).
+      - ${CERTS_DIR:-./docker/certs}:/etc/caddy/certs:ro
+    healthcheck:
+      test: ["CMD", "curl", "-fsS", "http://localhost:2019/metrics"]
+      interval: 10s
+      timeout: 5s
+      retries: 3
+      start_period: 120s
+
+  # The Messenger worker: the workflows' runs, the background imports, the emails, and the
+  # schedules (scheduler_workflows: one worker only, or each scheduled workflow starts twice).
+  worker:
+    <<: *app
+    command: ["php", "bin/console", "messenger:consume", "async", "scheduler_workflows", "--time-limit=3600", "--memory-limit=256M"]
+    stop_grace_period: 60s
+    # Up while its command runs (PID 1): the image's own check asks the web server.
+    healthcheck:
+      test: ["CMD-SHELL", "kill -0 1"]
+      interval: 30s
+    depends_on:
+      php:
+        condition: service_healthy
+
+  # The periodic commands of docker/crontab.
+  cron:
+    <<: *app
+    command: ["supercronic", "/etc/crontab"]
+    # Up while its command runs (PID 1): the image's own check asks the web server.
+    healthcheck:
+      test: ["CMD-SHELL", "kill -0 1"]
+      interval: 30s
+    depends_on:
+      php:
+        condition: service_healthy
+
+volumes:
+  storage:
+  imports:
+  logs:
+  caddy_data:
+  caddy_config:

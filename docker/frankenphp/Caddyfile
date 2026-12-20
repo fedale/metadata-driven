@@ -1,0 +1,46 @@
+# The web server of the image (docs/deployment.md): Caddy, with PHP inside (FrankenPHP).
+# https://frankenphp.dev/docs/config - https://caddyserver.com/docs/caddyfile
+{
+	skip_install_trust
+
+	{$CADDY_GLOBAL_OPTIONS}
+
+	frankenphp {
+		{$FRANKENPHP_CONFIG}
+	}
+
+	# A workspace's own domain gets a certificate the first time it is asked for, once the
+	# application says it is a workspace's (docs/workspaces.md, "Its certificate"): no one else
+	# can point a name at the server and have it request certificates for it.
+	on_demand_tls {
+		ask http://localhost:8081/_domain-allowed
+	}
+}
+
+(app) {
+	root /app/public
+	encode zstd br gzip
+	php_server
+}
+
+# The base host and its subdomains (the workspaces, the console). SERVER_TLS says where their
+# certificate comes from: a wildcard needs files (tls <cert> <key>) or a DNS provider's module;
+# empty, Caddy's own local authority for *.localhost.
+{$SERVER_NAME:localhost, *.localhost} {
+	{$SERVER_TLS}
+	import app
+}
+
+# Any other name: a workspace's own domain, with its certificate on demand.
+https:// {
+	tls {
+		on_demand
+	}
+	import app
+}
+
+# The question of on_demand_tls, inside the container only (the port is not published).
+http://localhost:8081 {
+	bind 127.0.0.1
+	import app
+}

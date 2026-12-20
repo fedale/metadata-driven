@@ -4,10 +4,10 @@ CONSOLE := $(SYMFONY) console
 PHP     := $(SYMFONY) php
 
 .DEFAULT_GOAL := help
-.PHONY: help up down db db-test assets cs cs-fix phpstan deptrac test qa
+.PHONY: help up down db db-test assets cs cs-fix phpstan deptrac test qa stack-up stack-down stack-logs stack-console
 
 help: ## List available targets
-	@grep -E '^[a-zA-Z_-]+:.*?## ' $(MAKEFILE_LIST) | awk 'BEGIN {FS = ":.*?## "}; {printf "  %-10s %s\n", $$1, $$2}'
+	@grep -E '^[a-zA-Z_-]+:.*?## ' $(MAKEFILE_LIST) | awk 'BEGIN {FS = ":.*?## "}; {printf "  %-14s %s\n", $$1, $$2}'
 
 up: ## Start the database container
 	docker compose up -d --wait
@@ -48,3 +48,19 @@ test: up assets ## Run the test suite (starts the database and builds the styles
 	$(PHP) bin/phpunit
 
 qa: cs phpstan deptrac test ## Run every quality check
+
+# The production stack in containers (docs/deployment.md): its settings in STACK_ENV, git-ignored.
+STACK_ENV ?= .env.docker.local
+STACK     := APP_ENV_FILE=$(STACK_ENV) docker compose --env-file $(STACK_ENV) -f compose.yaml -f compose.prod.yaml
+
+stack-up: ## Build the image and start the production stack (settings in STACK_ENV)
+	$(STACK) up -d --build --wait
+
+stack-down: ## Stop the production stack (its volumes are kept)
+	$(STACK) down
+
+stack-logs: ## Follow the production stack's logs
+	$(STACK) logs -f
+
+stack-console: ## Run a console command in the production stack: make stack-console CMD="workspace:list"
+	$(STACK) exec php php bin/console $(CMD)
