@@ -382,7 +382,7 @@ final class SystemConsoleTest extends WebTestCase
         $this->client->submit($crawler->filter(\sprintf('form[name="activation_%s"]', $key))->form());
         $crawler = $this->client->followRedirect();
         self::assertFalse($this->isActive('bruno@example.com'));
-        self::assertSelectorTextContains('.md-badge', 'deactivated');
+        self::assertSelectorTextContains('#members td:first-child .md-badge', 'deactivated');
 
         // Signing in to the workspace fails as a wrong password does: on its host, whose cookies
         // are not the console's.

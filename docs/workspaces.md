@@ -58,6 +58,10 @@ symfony console system:admin revoke olga@example.com  # their console session en
   has an account already is said so: add it to the workspaces ticked instead. **Send the link
   again** for an account that hasn't chosen its password. A workspace's page has **Create
   account** too, with the workspace ticked.
+- **A workspace's page** is laid out like the account's pages: a menu of its sections on the
+  side (General, Plan, Domain of its own, Members, Danger zone), each section a card of settings
+  with a title and a line of help on the left and the controls on the right. General has its
+  address, its name and its status; the danger zone, last, has reset and delete.
 - **A workspace's members**: give or take the super admin role, remove, invite another admin.
 - **Its pending invitations**, whoever sent them: revoke one, and its link stops working. Revoking
   one takes back the super admin role an invitation gave to the email ahead of the acceptance,

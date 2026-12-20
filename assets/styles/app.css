@@ -871,8 +871,10 @@ a:hover { color: var(--gv-color-link-hover); }
 .md-account__header h1 { margin: 0; }
 .md-account__header p { margin: .15rem 0 0; }
 
-/* The account's pages (account/_layout.html.twig): the menu of its pages on the side, sticky, the
-   current one marked; above the content, scrolling sideways, on a narrow screen. */
+/* The account's pages (account/_layout.html.twig), and a workspace's page on the console
+   (console/workspace_show.html.twig), which shares their layout: the menu of its pages (or
+   sections) on the side, sticky, the current one marked; above the content, scrolling sideways,
+   on a narrow screen. */
 .md-account__nav { display: flex; flex-direction: column; gap: .15rem; }
 .md-account__nav-item { padding: .45rem .75rem; border-radius: var(--gv-radius); color: var(--gv-color-text-muted); text-decoration: none; white-space: nowrap; }
 .md-account__nav-item:hover { color: var(--gv-color-text); background: var(--gv-color-bg-hover); }
@@ -1218,10 +1220,18 @@ fieldset.md-role-includes-field { min-inline-size: 0; max-inline-size: 56rem; }
 .md-badge.md-badge--on { color: var(--gv-badge-success-color); background: var(--gv-badge-success-bg); font-weight: 600; }
 .md-badge.md-badge--warning { color: var(--gv-badge-warning-color); background: var(--gv-badge-warning-bg); font-weight: 600; }
 .md-badge.md-badge--off { color: var(--gv-badge-danger-color); background: var(--gv-badge-danger-bg); font-weight: 600; }
-/* A workspace's domain on the console (console/_workspace_domain.html.twig): the TXT record to copy. */
-.md-domain__record { display: grid; gap: .25rem; margin-block: .75rem; }
-.md-domain__actions { display: flex; flex-wrap: wrap; gap: .5rem; margin-block-end: 1rem; }
-.md-domain__actions form { margin: 0; }
+/* A workspace on the console (console/workspace_show.html.twig): the danger zone's card tinted
+   red; the members' buttons in one row at the end; facts, forms and the domain's TXT record to
+   copy sitting in a setting's controls. */
+.md-account__card--danger { border-color: color-mix(in srgb, var(--gv-danger-color) 45%, var(--gv-color-border)); }
+.md-account__card--danger .md-setting__title { color: var(--gv-danger-color); }
+.md-console-members__actions { text-align: right; }
+.md-console-members__invite { margin-top: 1.5rem; }
+.md-console-members__actions form { display: inline-block; margin: 0 0 0 .25rem; }
+.md-console-workspace .md-setting__controls.md-facts, .md-console-workspace .md-setting__controls .md-facts { gap: .35rem 1rem; margin: 0; }
+.md-console-workspace .md-setting__controls form, .md-console-workspace .md-setting__controls p { margin: 0; }
+.md-domain__intro { margin: -.5rem 0 1rem; }
+.md-domain__record { gap: .25rem; }
 .md-badge {
     display: inline-block;
     padding: .1rem .5rem;
