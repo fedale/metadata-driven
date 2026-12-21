@@ -1,0 +1,37 @@
+{# The head of a workflow's pages (editor, versions, runs): where it is, its versions as badges,
+   the page's actions (the "actions" block, embedded), and the tabs between those pages.
+   tab: editor, yaml, versions or runs. #}
+<header class="md-wf-head">
+    <nav class="md-wf-head__crumbs" aria-label="{{ 'admin.workflow.breadcrumb'|trans }}">
+        <a href="{{ path(wf ~ 'index') }}">{{ 'admin.workflows'|trans }}</a>
+        <span aria-hidden="true">/</span>
+        <span aria-current="page">{{ workflow.name }}</span>
+    </nav>
+    <div class="md-wf-head__row">
+        <div class="md-wf-head__title">
+            <h1>{{ workflow.name }}</h1>
+            {% if draft %}<span class="md-badge md-badge--warning">{{ 'admin.workflow.badge_draft'|trans({'%number%': draft.number}) }}</span>{% endif %}
+            {% if active %}
+                <span class="md-badge md-badge--on">{{ 'admin.workflow.badge_active'|trans({'%number%': active.number}) }}</span>
+            {% else %}
+                <span class="md-badge md-wf-head__inactive">{{ 'admin.workflow.badge_inactive'|trans }}</span>
+            {% endif %}
+        </div>
+        <div class="md-wf-head__actions">{% block actions %}{% endblock %}</div>
+    </div>
+    <p class="md-wf-head__status gv-muted">
+        {% if active %}
+            {{ 'admin.workflow.active_since'|trans({'%number%': active.number, '%by%': active.activatedBy, '%at%': active.activatedAt|md_datetime}) }}
+            {% if draft %}{{ 'admin.workflow.draft_while_active'|trans({'%number%': draft.number}) }}{% endif %}
+        {% else %}
+            {{ 'admin.workflow.not_running'|trans }}
+        {% endif %}
+    </p>
+    <nav class="md-tabs md-wf-head__tabs" aria-label="{{ 'admin.workflow.editors'|trans }}">
+        {% set id = workflow.id.toRfc4122 %}
+        <a href="{{ path(wf ~ 'edit', {id: id}) }}" {{ tab == 'editor' ? 'aria-current="page"' }}>{{ 'admin.workflow.tab_visual'|trans }}</a>
+        <a href="{{ path(wf ~ 'edit', {id: id, mode: 'yaml'}) }}" {{ tab == 'yaml' ? 'aria-current="page"' }}>{{ 'admin.workflow.tab_yaml'|trans }}</a>
+        <a href="{{ path(wf ~ 'versions', {id: id}) }}" {{ tab == 'versions' ? 'aria-current="page"' }}>{{ 'admin.workflow.versions'|trans }} <span class="md-tabs__count">{{ version_count }}</span></a>
+        <a href="{{ path(wf ~ 'runs', {id: id}) }}" {{ tab == 'runs' ? 'aria-current="page"' }}>{{ 'admin.workflow.runs'|trans }} <span class="md-tabs__count">{{ run_count }}</span></a>
+    </nav>
+</header>

@@ -1260,6 +1260,48 @@ admin:
         description: Descrizione
         definition: Definizione (YAML)
         trigger: Evento
+        breadcrumb: Percorso
+        general: Generale
+        badge_draft: 'Bozza · v%number%'
+        badge_active: 'Attivo · v%number%'
+        badge_inactive: Non attivo
+        more_actions: Altre azioni
+        description_placeholder: 'A cosa serve questo workflow?'
+        sentence_when_a: Quando un
+        sentence_is: viene
+        sentence_when: Quando
+        sentence_run: '— esegui'
+        event_transitioned: spostato in un altro stato
+        event_manual: avviato a mano
+        step_count: '{0}Nessun passo|{1}1 passo|]1,Inf[%count% passi'
+        step_key: Chiave del passo
+        duplicate: Duplica
+        collapse: Comprimi
+        expand: Espandi
+        recipients: Destinatari
+        add: Aggiungi
+        condition: Condizione
+        values_label: Valori
+        input_label_values: Input
+        palette_title: Aggiungi un passo
+        palette_search: 'Cerca…'
+        group_logic: Logica
+        group_record: Record
+        group_communication: Comunicazione
+        group_flow: Flusso
+        group_platform: Piattaforma
+        picker_title: Inserisci variabile
+        picker_field: 'nel campo %field%'
+        picker_no_field: nel campo su cui fai clic
+        picker_earlier: solo i passi precedenti
+        picker_yaml: dove si trova il cursore nella definizione
+        picker_search: 'Cerca variabile o campo…'
+        picker_tab_trigger: Evento
+        picker_tab_context: Esecuzione
+        picker_tab_record: 'Record %object%'
+        picker_tab_steps: Passi precedenti
+        test_section: Prova
+        test_record_placeholder: 'Scegli un record di %object%…'
         status: Stato
         last_run: Ultima esecuzione
         failed_day: 'Fallite, ultimo giorno'
@@ -1285,7 +1327,7 @@ admin:
         reused: 'La bozza ora ha la definizione della versione %number%.'
         invalid: '{1}Non si può attivare: un problema, qui sotto.|]1,Inf[Non si può attivare: %count% problemi, qui sotto.'
         editors: Editor
-        tab_visual: Visuale
+        tab_visual: Editor
         tab_yaml: YAML
         yaml_unreadable: 'Lo YAML non si riesce a leggere: correggilo qui prima di usare l''editor visuale.'
         visual_rewrites: 'Salvando lo YAML viene riscritto: i commenti scritti nella tab YAML vanno persi.'
@@ -1436,7 +1478,7 @@ admin:
         variables_trigger: L'evento
         variables_context: L'esecuzione
         variables_steps: I passi
-        test_record: 'Prova su'
+        test_record: Record di test
         test_help: 'Un record dell''oggetto dell''evento: la bozza gira davvero su di lui, poi tutto viene annullato. Una richiesta verso l''esterno viene mostrata come partirebbe, non inviata.'
         test: Prova su questo record
         test_choose: 'Scegli un record di "%object%" su cui provare la bozza.'

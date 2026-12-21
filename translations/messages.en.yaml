@@ -1264,6 +1264,48 @@ admin:
         description: Description
         definition: Definition (YAML)
         trigger: Trigger
+        breadcrumb: Breadcrumb
+        general: General
+        badge_draft: 'Draft · v%number%'
+        badge_active: 'Active · v%number%'
+        badge_inactive: Not active
+        more_actions: More actions
+        description_placeholder: 'What is this workflow for?'
+        sentence_when_a: When a
+        sentence_is: is
+        sentence_when: When
+        sentence_run: '— run'
+        event_transitioned: moved to another status
+        event_manual: started by hand
+        step_count: '{0}No step|{1}1 step|]1,Inf[%count% steps'
+        step_key: Step key
+        duplicate: Duplicate
+        collapse: Collapse
+        expand: Expand
+        recipients: Recipients
+        add: Add
+        condition: Condition
+        values_label: Values
+        input_label_values: Input
+        palette_title: Add a step
+        palette_search: 'Search…'
+        group_logic: Logic
+        group_record: Records
+        group_communication: Communication
+        group_flow: Flow
+        group_platform: Platform
+        picker_title: Insert a variable
+        picker_field: 'into the %field% field'
+        picker_no_field: into the field you click
+        picker_earlier: earlier steps only
+        picker_yaml: where the cursor is in the definition
+        picker_search: 'Search a variable or field…'
+        picker_tab_trigger: Event
+        picker_tab_context: Run
+        picker_tab_record: 'Record %object%'
+        picker_tab_steps: Earlier steps
+        test_section: Test
+        test_record_placeholder: 'Choose a %object% record…'
         status: Status
         last_run: Last run
         failed_day: 'Failed, last day'
@@ -1289,7 +1331,7 @@ admin:
         reused: 'The draft is now version %number%''s definition.'
         invalid: '{1}It cannot be activated: one problem, below.|]1,Inf[It cannot be activated: %count% problems, below.'
         editors: Editors
-        tab_visual: Visual
+        tab_visual: Editor
         tab_yaml: YAML
         yaml_unreadable: 'The YAML cannot be read: fix it here before using the visual editor.'
         visual_rewrites: 'Saving writes the YAML again: comments written in the YAML tab are lost.'
@@ -1440,7 +1482,7 @@ admin:
         variables_trigger: The trigger
         variables_context: The run
         variables_steps: The steps
-        test_record: 'Test on'
+        test_record: Test record
         test_help: 'A record of the trigger''s object: the draft runs for real on it, then everything is rolled back. A request to the outside is shown as it would go, not sent.'
         test: Test on this record
         test_choose: 'Choose a record of "%object%" to test the draft on.'

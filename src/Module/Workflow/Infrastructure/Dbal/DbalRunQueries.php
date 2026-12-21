@@ -47,6 +47,14 @@ final class DbalRunQueries implements RunQueries
         return array_map(self::row(...), $rows);
     }
 
+    public function countOf(string $workflowId): int
+    {
+        return self::int($this->connection->fetchOne(
+            \sprintf('SELECT COUNT(*) FROM core.workflow_run WHERE %s AND workflow_id = ?', WorkspaceScope::currentOrSystem('workspace_id')),
+            [$workflowId],
+        ));
+    }
+
     public function run(string $id): ?array
     {
         $row = $this->connection->fetchAssociative(
