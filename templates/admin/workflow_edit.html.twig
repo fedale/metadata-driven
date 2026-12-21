@@ -6,42 +6,70 @@
 {% block title %}{{ heading }} · {{ 'admin.workflows'|trans }}{% endblock %}
 
 {% block body %}
-    {% if wf_console %}<p><a href="{{ path(wf ~ 'index') }}">&larr; {{ 'admin.workflows'|trans }}</a></p>{% endif %}
-    <h1>{{ heading }}</h1>
-
+<div class="md-wf" data-controller="variable-picker workflow-actions">
     {% if workflow %}
-        <p>
-            {% if active %}
-                {{ 'admin.workflow.active_since'|trans({'%number%': active.number, '%by%': active.activatedBy, '%at%': active.activatedAt|md_datetime}) }}
-            {% else %}
-                <span class="gv-muted">{{ 'admin.workflow.not_running'|trans }}</span>
-            {% endif %}
-            · <a href="{{ path(wf ~ 'versions', {id: workflow.id.toRfc4122}) }}">{{ 'admin.workflow.versions'|trans }}</a>
-            · <a href="{{ path(wf ~ 'runs', {id: workflow.id.toRfc4122}) }}">{{ 'admin.workflow.runs'|trans }}</a>
-        </p>
-        {% if active and draft %}
-            <p class="gv-muted">{{ 'admin.workflow.draft_while_active'|trans({'%number%': draft.number}) }}</p>
-        {% endif %}
+        {% embed 'admin/_workflow_header.html.twig' with {tab: mode == 'yaml' ? 'yaml' : 'editor'} %}
+            {% block actions %}
+                {% if mode == 'visual' %}
+                    {# The visual editor's own actions: the buttons stand outside its live component,
+                       so workflow-actions calls them on it. #}
+                    <button type="button" class="gv-btn" data-action="workflow-actions#run" data-workflow-actions-name-param="save">{{ 'admin.workflow.save_draft'|trans }}</button>
+                    <button type="button" class="gv-btn gv-btn-primary" data-action="workflow-actions#run" data-workflow-actions-name-param="activate">{{ 'admin.workflow.save_activate'|trans }}</button>
+                {% else %}
+                    {# The YAML form's buttons, sent with it from up here through their form attribute. #}
+                    {{ form_widget(form.save, {attr: {class: 'gv-btn', form: 'md-workflow-form'}}) }}
+                    {{ form_widget(form.activate, {attr: {class: 'gv-btn gv-btn-primary', form: 'md-workflow-form'}}) }}
+                {% endif %}
+                <div class="md-user-menu md-wf-more" data-controller="user-menu"
+                     data-action="keydown.esc@window->user-menu#close click@window->user-menu#closeOutside turbo:before-cache@document->user-menu#close">
+                    <button type="button" class="gv-btn md-wf-more__toggle" title="{{ 'admin.workflow.more_actions'|trans }}"
+                            aria-expanded="false" aria-controls="md-wf-more-panel"
+                            data-user-menu-target="toggle" data-action="user-menu#toggle">
+                        <svg aria-hidden="true" width="16" height="16" viewBox="0 0 24 24" fill="currentColor"><circle cx="5" cy="12" r="2"/><circle cx="12" cy="12" r="2"/><circle cx="19" cy="12" r="2"/></svg>
+                        <span class="md-visually-hidden">{{ 'admin.workflow.more_actions'|trans }}</span>
+                    </button>
+                    <div class="md-user-menu__panel md-wf-more__panel" id="md-wf-more-panel" hidden data-user-menu-target="panel">
+                        {% if active %}
+                            {{ form_start(deactivate_form, {attr: {class: 'md-inline-form'}}) }}
+                                <button type="submit" class="md-user-menu__item md-wf-more__item">{{ 'admin.workflow.deactivate'|trans }}</button>
+                            {{ form_end(deactivate_form) }}
+                        {% endif %}
+                        {{ form_start(delete_form, {attr: {class: 'md-delete-form', 'data-turbo-confirm': 'admin.workflow.delete_confirm'|trans({'%name%': workflow.name})}}) }}
+                            <button type="submit" class="md-user-menu__item md-user-menu__item--danger md-wf-more__item">{{ 'admin.delete'|trans }}</button>
+                        {{ form_end(delete_form) }}
+                    </div>
+                </div>
+            {% endblock %}
+        {% endembed %}
+    {% else %}
+        <header class="md-wf-head">
+            <nav class="md-wf-head__crumbs" aria-label="{{ 'admin.workflow.breadcrumb'|trans }}">
+                <a href="{{ path(wf ~ 'index') }}">{{ 'admin.workflows'|trans }}</a>
+                <span aria-hidden="true">/</span>
+                <span aria-current="page">{{ heading }}</span>
+            </nav>
+            <h1>{{ heading }}</h1>
+        </header>
     {% endif %}
 
-    {% if workflow %}
-        <nav class="md-tabs" aria-label="{{ 'admin.workflow.editors'|trans }}">
-            <a href="{{ path(wf ~ 'edit', {id: workflow.id.toRfc4122}) }}" {{ mode != 'yaml' ? 'aria-current="page"' }}>{{ 'admin.workflow.tab_visual'|trans }}</a>
-            <a href="{{ path(wf ~ 'edit', {id: workflow.id.toRfc4122, mode: 'yaml'}) }}" {{ mode == 'yaml' ? 'aria-current="page"' }}>{{ 'admin.workflow.tab_yaml'|trans }}</a>
-        </nav>
-    {% endif %}
+    {% if workflow and mode == 'visual' %}
+        {{ component('WorkflowEditor', {workflowId: workflow.id.toRfc4122, console: wf_console}) }}
+    {% else %}
+        {% if workflow and mode == 'unreadable' %}<p class="md-problems">{{ 'admin.workflow.yaml_unreadable'|trans }}</p>{% endif %}
+        {{ form_start(form, {attr: {class: 'md-form md-wf-yaml', id: 'md-workflow-form', novalidate: 'novalidate'}}) }}
+            {{ form_errors(form) }}
+            <section class="md-wf-section">
+                <h2 class="md-wf-section__title">{{ 'admin.workflow.general'|trans }}</h2>
+                <div class="md-wf-fields">
+                    {{ form_row(form.name) }}
+                    {{ form_row(form.description) }}
+                </div>
+            </section>
 
-    <div class="md-admin__columns" data-controller="variable-picker">
-        <section class="md-admin__section">
-            {% if workflow and mode == 'visual' %}
-                {{ component('WorkflowEditor', {workflowId: workflow.id.toRfc4122, console: wf_console}) }}
-            {% else %}
-            {% if workflow and mode == 'unreadable' %}<p class="md-problems">{{ 'admin.workflow.yaml_unreadable'|trans }}</p>{% endif %}
-            {{ form_start(form, {attr: {class: 'md-form', novalidate: 'novalidate'}}) }}
-                {{ form_errors(form) }}
-                {{ form_row(form.name) }}
-                {{ form_row(form.description) }}
-                {{ form_row(form.definition, {attr: {'data-variable-picker-target': 'input'}}) }}
+            <section class="md-wf-section">
+                <h2 class="md-wf-section__title">{{ 'admin.workflow.definition'|trans }}</h2>
+                {{ form_widget(form.definition, {attr: form.definition.vars.attr|merge({'data-variable-picker-target': 'input', 'aria-label': 'admin.workflow.definition'|trans})}) }}
+                {{ form_errors(form.definition) }}
                 {% if problems is not empty %}
                     <ul class="md-problems">
                         {% for problem in problems %}
@@ -49,74 +77,69 @@
                         {% endfor %}
                     </ul>
                 {% endif %}
-                {% if workflow %}
-                    {{ form_widget(form.save) }}
-                    {{ form_widget(form.activate) }}
-                    {% if form.test is defined %}
+
+                {# Every variable at once: the YAML has no step to narrow them to. #}
+                <div class="md-wf-picker" data-controller="tile-filter">
+                    <div class="md-wf-picker__head">
+                        <strong>{{ 'admin.workflow.picker_title'|trans }}</strong>
+                        <span class="gv-muted">{{ 'admin.workflow.picker_yaml'|trans }}</span>
+                        <input type="search" class="md-wf-picker__search" placeholder="{{ 'admin.workflow.picker_search'|trans }}" aria-label="{{ 'admin.workflow.picker_search'|trans }}" data-tile-filter-target="input" data-action="tile-filter#filter keydown.esc->tile-filter#clear">
+                    </div>
+                    {% for group, list in {('admin.workflow.variables_trigger'): paths.trigger, ('admin.workflow.variables_context'): paths.context, ('admin.workflow.variables_steps'): paths.steps|reduce((all, step) => all|merge(step), [])} %}
+                        {% if list is not empty %}
+                            <div data-tile-filter-target="section">
+                                <h3 class="md-wf-picker__group">{{ group|trans }}</h3>
+                                <p class="md-variables">
+                                    {% for path in list %}<button type="button" class="gv-btn gv-btn-sm" data-tile-filter-target="tile" data-action="variable-picker#insert" data-variable-picker-path-param="{{ path }}">{{ path }}</button> {% endfor %}
+                                </p>
+                            </div>
+                        {% endif %}
+                    {% endfor %}
+                    {% if objects is not empty %}
+                        <details class="md-wf-picker__reference">
+                            <summary>{{ 'admin.workflow.reference'|trans }}</summary>
+                            <p class="gv-muted">{{ 'admin.workflow.reference_help'|trans|raw }}</p>
+                            <dl class="md-facts">
+                                {% for object in objects %}
+                                    <dt><code>{{ object.name }}</code></dt>
+                                    <dd>{{ object.fields|keys|join(', ') }}</dd>
+                                {% endfor %}
+                            </dl>
+                        </details>
+                    {% endif %}
+                </div>
+            </section>
+
+            {% if workflow %}
+                {% if form.test is defined %}
+                    <section class="md-wf-section">
+                        <h2 class="md-wf-section__title">{{ 'admin.workflow.test_section'|trans }}</h2>
                         <div class="md-workflow-test">
                             {{ form_row(form.test_record) }}
-                            {{ form_widget(form.test) }}
+                            {{ form_widget(form.test, {attr: {class: 'gv-btn'}}) }}
                         </div>
-                    {% endif %}
-                {% else %}
-                    <button type="submit" class="gv-btn gv-btn-primary">{{ 'admin.workflow.create'|trans }}</button>
+                    </section>
                 {% endif %}
-            {{ form_end(form) }}
+            {% else %}
+                <button type="submit" class="gv-btn gv-btn-primary">{{ 'admin.workflow.create'|trans }}</button>
+            {% endif %}
+        {{ form_end(form) }}
+    {% endif %}
 
-            {% endif %}
-            {% if webhook|default(null) %}
-                {# Its address: shown once, when made (a flash); here only whether there is one. #}
-                <div class="md-workflow-webhook">
-                    <h3>{{ 'admin.workflow.webhook'|trans }}</h3>
-                    <p class="gv-muted">
-                        {{ webhook.made
-                            ? 'admin.workflow.webhook_has'|trans({'%when%': webhook.made.made_at|slice(0, 16), '%who%': webhook.made.made_by ?? '—'})
-                            : 'admin.workflow.webhook_none'|trans }}
-                    </p>
-                    {{ form_start(webhook.form, {attr: {class: 'md-inline-form', 'data-turbo-confirm': webhook.made ? 'admin.workflow.webhook_confirm'|trans : false}}) }}
-                        <button type="submit" class="gv-btn">{{ (webhook.made ? 'admin.workflow.webhook_remake' : 'admin.workflow.webhook_make')|trans }}</button>
-                    {{ form_end(webhook.form) }}
-                </div>
-            {% endif %}
-            {% if workflow %}
-                {% if active %}
-                    {{ form_start(deactivate_form, {attr: {class: 'md-inline-form'}}) }}
-                        <button type="submit" class="gv-btn">{{ 'admin.workflow.deactivate'|trans }}</button>
-                    {{ form_end(deactivate_form) }}
-                {% endif %}
-                {{ form_start(delete_form, {attr: {class: 'md-delete-form', 'data-turbo-confirm': 'admin.workflow.delete_confirm'|trans({'%name%': workflow.name})}}) }}
-                    <button type="submit" class="gv-btn gv-btn-danger">{{ 'admin.delete'|trans }}</button>
-                {{ form_end(delete_form) }}
-            {% endif %}
+    {% if webhook|default(null) %}
+        {# Its address: shown once, when made (a flash); here only whether there is one. #}
+        <section class="md-wf-section md-workflow-webhook">
+            <h2 class="md-wf-section__title">{{ 'admin.workflow.webhook'|trans }}</h2>
+            <p class="gv-muted">
+                {{ webhook.made
+                    ? 'admin.workflow.webhook_has'|trans({'%when%': webhook.made.made_at|slice(0, 16), '%who%': webhook.made.made_by ?? '—'})
+                    : 'admin.workflow.webhook_none'|trans }}
+            </p>
+            {{ form_start(webhook.form, {attr: {class: 'md-inline-form', 'data-turbo-confirm': webhook.made ? 'admin.workflow.webhook_confirm'|trans : false}}) }}
+                <button type="submit" class="gv-btn">{{ (webhook.made ? 'admin.workflow.webhook_remake' : 'admin.workflow.webhook_make')|trans }}</button>
+            {{ form_end(webhook.form) }}
         </section>
-
-        <section class="md-admin__section">
-            <h2>{{ 'admin.workflow.variables'|trans }}</h2>
-            <p class="gv-muted">{{ 'admin.workflow.variables_help'|trans|raw }}</p>
-            {% for group, list in {('admin.workflow.variables_trigger'): paths.trigger, ('admin.workflow.variables_context'): paths.context} %}
-                <h3>{{ group|trans }}</h3>
-                <p class="md-variables">
-                    {% for path in list %}<button type="button" class="gv-btn gv-btn-sm" data-action="variable-picker#insert" data-variable-picker-path-param="{{ path }}">{{ path }}</button> {% endfor %}
-                </p>
-            {% endfor %}
-            {% if paths.steps is not empty %}
-                <h3>{{ 'admin.workflow.variables_steps'|trans }}</h3>
-                {% for key, list in paths.steps %}
-                    <p class="md-variables">
-                        {% for path in list %}<button type="button" class="gv-btn gv-btn-sm" data-action="variable-picker#insert" data-variable-picker-path-param="{{ path }}">{{ path }}</button> {% endfor %}
-                    </p>
-                {% endfor %}
-            {% endif %}
-
-            <h2>{{ 'admin.workflow.reference'|trans }}</h2>
-            <p class="gv-muted">{{ 'admin.workflow.reference_help'|trans|raw }}</p>
-            <dl class="md-facts">
-                {% for object in objects %}
-                    <dt><code>{{ object.name }}</code></dt>
-                    <dd>{{ object.fields|keys|join(', ') }}</dd>
-                {% endfor %}
-            </dl>
-        </section>
-    </div>
+    {% endif %}
     {% if test %}{{ include('admin/_workflow_test.html.twig', {test: test}) }}{% endif %}
+</div>
 {% endblock %}

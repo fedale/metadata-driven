@@ -8,6 +8,7 @@ use App\Module\Record\Contract\Dto\RecordInput;
 use App\Module\Record\Contract\RecordManagerInterface;
 use App\Module\Workflow\Application\WorkflowManager;
 use App\Module\Workflow\Domain\Repository\WorkflowRepository;
+use App\Module\Workflow\UI\Component\WorkflowEditor;
 use App\Tests\Support\CreatesRelatedObjects;
 use App\Tests\Support\SignsIn;
 use Symfony\Bundle\FrameworkBundle\KernelBrowser;
@@ -183,6 +184,64 @@ final class WorkflowEditorTest extends WebTestCase
 
         self::assertStringContainsString('Rolled back: nothing was kept, no request was sent.', $html);
         self::assertStringContainsString('Pet of Ada', $html);
+    }
+
+    public function testDuplicatesAStepWithFreeKeysInsideItToo(): void
+    {
+        self::signInAsSuperAdmin($this->client);
+        $editor = $this->editor()
+            ->call('addStep', ['at' => 'steps', 'type' => 'iterator'])
+            ->call('addStep', ['at' => 'steps.1.steps', 'type' => 'filter'])
+            ->call('duplicateStep', ['at' => 'steps.1']);
+
+        // The copy right after it, its key and its inner step's free again.
+        $html = (string) $editor->render();
+        self::assertStringContainsString('data-model="model.steps.1.key" value="iterator_1"', $html);
+        self::assertStringContainsString('data-model="model.steps.1.steps.0.key" value="filter_1"', $html);
+        self::assertStringContainsString('data-model="model.steps.2.key" value="iterator_2"', $html);
+        self::assertStringContainsString('data-model="model.steps.2.steps.0.key" value="filter_2"', $html);
+        self::assertStringContainsString('5 steps', $html);
+    }
+
+    public function testFoldsAStepToItsHead(): void
+    {
+        self::signInAsSuperAdmin($this->client);
+        $editor = $this->editor()->call('toggleStep', ['key' => 'pet']);
+        self::assertStringNotContainsString('data-model="model.steps.0.key"', (string) $editor->render());
+
+        $editor->call('toggleStep', ['key' => 'pet']);
+        self::assertStringContainsString('data-model="model.steps.0.key" value="pet"', (string) $editor->render());
+    }
+
+    public function testAStepsPickerOffersTheOutputsOfTheStepsBeforeItOnly(): void
+    {
+        self::signInAsSuperAdmin($this->client);
+        $editor = $this->editor()->call('addStep', ['at' => 'steps', 'type' => 'filter']);
+
+        // pet.id in the picker of the step after pet only: pet's own has no tab of earlier steps.
+        $html = (string) $editor->call('pickTab', ['tab' => 'steps'])->render();
+        self::assertSame(1, substr_count($html, 'data-variable-picker-path-param="pet.id"'));
+        self::assertStringNotContainsString('data-variable-picker-path-param="filter_1.passed"', $html);
+
+        // The record's fields on a tab of their own, its id with the event.
+        $html = (string) $editor->call('pickTab', ['tab' => 'record'])->render();
+        self::assertStringContainsString('data-variable-picker-path-param="$trigger.record.full_name"', $html);
+        self::assertStringNotContainsString('data-variable-picker-path-param="$trigger.record.id"', $html);
+        $html = (string) $editor->call('pickTab', ['tab' => 'trigger'])->render();
+        self::assertStringContainsString('data-variable-picker-path-param="$trigger.record.id"', $html);
+    }
+
+    public function testThePaletteGroupsTheStepTypes(): void
+    {
+        self::signInAsSuperAdmin($this->client);
+        /** @var WorkflowEditor $component */
+        $component = $this->editor()->component();
+        $palette = $component->getPalette();
+
+        self::assertSame(['logic', 'record', 'communication', 'flow'], array_keys($palette));
+        self::assertSame(['send_email', 'notify', 'http_request'], $palette['communication']);
+        // Every step type of a workspace offered, once.
+        self::assertCount(\count($component->getStepTypes()), array_merge(...array_values($palette)));
     }
 
     public function testOnlyWhoHoldsAdminWorkflowsUsesIt(): void

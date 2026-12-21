@@ -1,23 +1,69 @@
-{# The visual editor of a workflow's draft (WorkflowEditor, a live component): the trigger, then the
-   steps, each branch of an if indented under it. Paths name a place in the model, as in the
-   definition: "steps.0.branches.1.steps". #}
+{# The visual editor of a workflow's draft (WorkflowEditor, a live component): its name, the trigger
+   as a sentence, then the steps as cards, each branch of an if indented under it, the palette to
+   add one, and the test. Paths name a place in the model, as in the definition:
+   "steps.0.branches.1.steps". Its save buttons are in the page's head (workflow_edit.html.twig). #}
 {% import _self as editor %}
+
+{% macro icon(name) %}
+    <svg class="md-wf-icon" aria-hidden="true" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+        {%- if name == 'logic' -%}<path d="M6 3v12"/><circle cx="18" cy="6" r="3"/><circle cx="6" cy="18" r="3"/><path d="M18 9a9 9 0 0 1-9 9"/>
+        {%- elseif name == 'record' -%}<ellipse cx="12" cy="5" rx="9" ry="3"/><path d="M3 5v14a9 3 0 0 0 18 0V5"/><path d="M3 12a9 3 0 0 0 18 0"/>
+        {%- elseif name == 'communication' -%}<rect x="2" y="4" width="20" height="16" rx="2"/><path d="m22 7-10 5L2 7"/>
+        {%- elseif name == 'flow' -%}<path d="M17 3l4 4-4 4"/><path d="M3 7h18"/><path d="M7 21l-4-4 4-4"/><path d="M21 17H3"/>
+        {%- elseif name == 'platform' -%}<path d="M21 8l-9-5-9 5 9 5 9-5z"/><path d="M3 8v8l9 5 9-5V8"/><path d="M12 13v8"/>
+        {%- elseif name == 'trigger' -%}<path d="M13 2 3 14h9l-1 8 10-12h-9l1-8z"/>
+        {%- elseif name == 'up' -%}<path d="M12 19V5"/><path d="m5 12 7-7 7 7"/>
+        {%- elseif name == 'down' -%}<path d="M12 5v14"/><path d="m19 12-7 7-7-7"/>
+        {%- elseif name == 'copy' -%}<rect x="9" y="9" width="13" height="13" rx="2"/><path d="M5 15H4a2 2 0 0 1-2-2V4a2 2 0 0 1 2-2h9a2 2 0 0 1 2 2v1"/>
+        {%- elseif name == 'trash' -%}<path d="M3 6h18"/><path d="M8 6V4h8v2"/><path d="M19 6l-1 14H6L5 6"/>
+        {%- elseif name == 'fold' -%}<path d="m18 15-6-6-6 6"/>
+        {%- elseif name == 'unfold' -%}<path d="m6 9 6 6 6-6"/>
+        {%- elseif name == 'play' -%}<path d="M6 4l14 8-14 8V4z"/>
+        {%- endif -%}
+    </svg>
+{% endmacro %}
 
 {% macro problems(list) %}
     {% if list is not empty %}<ul class="md-problems">{% for message in list %}<li>{{ message }}</li>{% endfor %}</ul>{% endif %}
 {% endmacro %}
 
-{% macro add_step(at, this) %}
-    <p class="md-workflow-add">
-        <span class="gv-muted">{{ 'admin.workflow.add_step'|trans }}</span>
-        {% for type in this.stepTypes %}
-            <button type="button" class="gv-btn gv-btn-sm" data-action="live#action" data-live-action-param="addStep" data-live-at-param="{{ at }}" data-live-type-param="{{ type }}">{{ ('admin.workflow.type_' ~ type)|trans }}</button>
-        {% endfor %}
-    </p>
+{# The palette of the step types by group, filtered as one types. Open at the end of the steps;
+   folded in a details inside a branch or an iterator, where a whole palette each would bury them. #}
+{% macro add_step(at, this, nested) %}
+    {% import _self as editor %}
+    {% set palette %}
+        <div class="md-wf-palette" data-controller="tile-filter">
+            <div class="md-wf-palette__head">
+                <strong>{{ 'admin.workflow.palette_title'|trans }}</strong>
+                <input type="search" class="md-wf-palette__search" placeholder="{{ 'admin.workflow.palette_search'|trans }}" aria-label="{{ 'admin.workflow.palette_search'|trans }}" data-tile-filter-target="input" data-action="tile-filter#filter keydown.esc->tile-filter#clear">
+            </div>
+            <div class="md-wf-palette__groups">
+                {% for group, types in this.palette %}
+                    <div class="md-wf-palette__group" data-tile-filter-target="section">
+                        <h3>{{ ('admin.workflow.group_' ~ group)|trans }}</h3>
+                        <ul>
+                            {% for type in types %}
+                                <li data-tile-filter-target="tile">
+                                    <button type="button" class="md-wf-palette__item" data-action="live#action" data-live-action-param="addStep" data-live-at-param="{{ at }}" data-live-type-param="{{ type }}">{{ ('admin.workflow.type_' ~ type)|trans }}</button>
+                                </li>
+                            {% endfor %}
+                        </ul>
+                    </div>
+                {% endfor %}
+            </div>
+        </div>
+    {% endset %}
+    {% if nested %}
+        <details class="md-wf-add">
+            <summary>+ {{ 'admin.workflow.palette_title'|trans }}</summary>
+            {{ palette }}
+        </details>
+    {% else %}
+        {{ palette }}
+    {% endif %}
 {% endmacro %}
 
 {% macro condition(cond, at, this) %}
-    {% import _self as editor %}
     {% if cond.raw %}
         <pre class="md-code">{{ cond.raw }}</pre>
         <p class="gv-muted">{{ 'admin.workflow.condition_in_yaml'|trans }}</p>
@@ -41,397 +87,547 @@
                     <button type="button" class="gv-btn gv-btn-sm" data-action="live#action" data-live-action-param="removeTest" data-live-at-param="{{ at }}" data-live-index-param="{{ t }}" aria-label="{{ 'admin.workflow.remove'|trans }}">✕</button>
                 </div>
             {% endfor %}
-            <button type="button" class="gv-btn gv-btn-sm" data-action="live#action" data-live-action-param="addTest" data-live-at-param="{{ at }}">{{ 'admin.workflow.add_test'|trans }}</button>
+            <button type="button" class="md-wf-link" data-action="live#action" data-live-action-param="addTest" data-live-at-param="{{ at }}">{{ 'admin.workflow.add_test'|trans }}</button>
         </div>
     {% endif %}
 {% endmacro %}
 
 {% macro values(step, at, object, this) %}
     {% set fields = this.fieldsOf(object) %}
-    {% for v, row in step.values %}
-        <div class="md-workflow-row">
-            <select data-model="model.{{ at }}.values.{{ v }}.field" aria-label="{{ 'admin.workflow.value_field'|trans }}">
-                <option value="">—</option>
-                {% for field in fields %}<option value="{{ field }}" {{ row.field == field ? 'selected' }}>{{ field }}</option>{% endfor %}
-            </select>
-            <input type="text" data-model="model.{{ at }}.values.{{ v }}.value" value="{{ row.value }}" aria-label="{{ 'admin.workflow.value'|trans }}">
-            <button type="button" class="gv-btn gv-btn-sm" data-action="live#action" data-live-action-param="removeValue" data-live-at-param="{{ at }}" data-live-index-param="{{ v }}" aria-label="{{ 'admin.workflow.remove'|trans }}">✕</button>
-        </div>
-    {% endfor %}
-    <button type="button" class="gv-btn gv-btn-sm" data-action="live#action" data-live-action-param="addValue" data-live-at-param="{{ at }}">{{ 'admin.workflow.add_value'|trans }}</button>
+    <div class="md-wf-field md-wf-field--wide">
+        <span class="md-wf-field__label">{{ 'admin.workflow.values_label'|trans }}</span>
+        {% for v, row in step.values %}
+            <div class="md-workflow-row">
+                <select data-model="model.{{ at }}.values.{{ v }}.field" aria-label="{{ 'admin.workflow.value_field'|trans }}">
+                    <option value="">—</option>
+                    {% for field in fields %}<option value="{{ field }}" {{ row.field == field ? 'selected' }}>{{ field }}</option>{% endfor %}
+                </select>
+                <input type="text" data-model="model.{{ at }}.values.{{ v }}.value" value="{{ row.value }}" aria-label="{{ 'admin.workflow.value'|trans }}">
+                <button type="button" class="gv-btn gv-btn-sm" data-action="live#action" data-live-action-param="removeValue" data-live-at-param="{{ at }}" data-live-index-param="{{ v }}" aria-label="{{ 'admin.workflow.remove'|trans }}">✕</button>
+            </div>
+        {% endfor %}
+        <button type="button" class="md-wf-link" data-action="live#action" data-live-action-param="addValue" data-live-at-param="{{ at }}">{{ 'admin.workflow.add_value'|trans }}</button>
+    </div>
 {% endmacro %}
 
 {# Rows of a name and a value: a run_workflow's input (names, its inputs), a return's values (any
    name: names is null). #}
 {% macro pairs(rows, at, list, names) %}
-    {% for v, row in rows %}
-        <div class="md-workflow-row">
-            {% if names is null %}
-                <input type="text" data-model="model.{{ at }}.{{ list }}.{{ v }}.field" value="{{ row.field }}" aria-label="{{ 'admin.workflow.value_name'|trans }}" class="md-code-input">
-            {% else %}
-                <select data-model="model.{{ at }}.{{ list }}.{{ v }}.field" aria-label="{{ 'admin.workflow.value_name'|trans }}">
-                    <option value="">—</option>
-                    {% for name in names %}<option value="{{ name }}" {{ row.field == name ? 'selected' }}>{{ name }}</option>{% endfor %}
-                </select>
-            {% endif %}
-            <input type="text" data-model="model.{{ at }}.{{ list }}.{{ v }}.value" value="{{ row.value }}" aria-label="{{ 'admin.workflow.value'|trans }}">
-            <button type="button" class="gv-btn gv-btn-sm" data-action="live#action" data-live-action-param="removeValue" data-live-at-param="{{ at }}" data-live-index-param="{{ v }}" data-live-list-param="{{ list }}" aria-label="{{ 'admin.workflow.remove'|trans }}">✕</button>
-        </div>
-    {% endfor %}
-    <button type="button" class="gv-btn gv-btn-sm" data-action="live#action" data-live-action-param="addValue" data-live-at-param="{{ at }}" data-live-list-param="{{ list }}">{{ (list == 'input' ? 'admin.workflow.add_input_value' : 'admin.workflow.add_value')|trans }}</button>
+    <div class="md-wf-field md-wf-field--wide">
+        <span class="md-wf-field__label">{{ (list == 'input' ? 'admin.workflow.input_label_values' : 'admin.workflow.values_label')|trans }}</span>
+        {% for v, row in rows %}
+            <div class="md-workflow-row">
+                {% if names is null %}
+                    <input type="text" data-model="model.{{ at }}.{{ list }}.{{ v }}.field" value="{{ row.field }}" aria-label="{{ 'admin.workflow.value_name'|trans }}" class="md-code-input">
+                {% else %}
+                    <select data-model="model.{{ at }}.{{ list }}.{{ v }}.field" aria-label="{{ 'admin.workflow.value_name'|trans }}">
+                        <option value="">—</option>
+                        {% for name in names %}<option value="{{ name }}" {{ row.field == name ? 'selected' }}>{{ name }}</option>{% endfor %}
+                    </select>
+                {% endif %}
+                <input type="text" data-model="model.{{ at }}.{{ list }}.{{ v }}.value" value="{{ row.value }}" aria-label="{{ 'admin.workflow.value'|trans }}">
+                <button type="button" class="gv-btn gv-btn-sm" data-action="live#action" data-live-action-param="removeValue" data-live-at-param="{{ at }}" data-live-index-param="{{ v }}" data-live-list-param="{{ list }}" aria-label="{{ 'admin.workflow.remove'|trans }}">✕</button>
+            </div>
+        {% endfor %}
+        <button type="button" class="md-wf-link" data-action="live#action" data-live-action-param="addValue" data-live-at-param="{{ at }}" data-live-list-param="{{ list }}">{{ (list == 'input' ? 'admin.workflow.add_input_value' : 'admin.workflow.add_value')|trans }}</button>
+    </div>
 {% endmacro %}
 
-{% macro steps(steps, at, this) %}
+{% macro object_field(path, current, this) %}
+    <label class="md-wf-field">
+        <span class="md-wf-field__label">{{ 'admin.workflow.object'|trans }}</span>
+        <select data-model="model.{{ path }}.object">
+            <option value="">—</option>
+            {% for object in this.objects %}<option value="{{ object.name }}" {{ current == object.name ? 'selected' }}>{{ object.name }}</option>{% endfor %}
+        </select>
+    </label>
+{% endmacro %}
+
+{% macro act_as(step, path, this) %}
+    <label class="md-wf-field">
+        <span class="md-wf-field__label">{{ 'admin.workflow.act_as'|trans }}</span>
+        <select data-model="model.{{ path }}.act_as">
+            <option value="">{{ 'admin.workflow.act_as_triggerer'|trans }}</option>
+            {% for role in this.roles %}<option value="{{ role }}" {{ step.act_as == role ? 'selected' }}>{{ role }}</option>{% endfor %}
+        </select>
+    </label>
+{% endmacro %}
+
+{# The variables a step may read, by tab: a click puts {{ path }} in the field last focused
+   (variable-picker, on the page), whose name the head then shows. #}
+{% macro picker(key, this) %}
+    {% set tabs = this.pickerFor(key) %}
+    {% set current = this.pickerTab in tabs|keys ? this.pickerTab : tabs|keys|first %}
+    <div class="md-wf-picker" data-controller="tile-filter">
+        <div class="md-wf-picker__head">
+            <strong>{{ 'admin.workflow.picker_title'|trans }}</strong>
+            <span class="gv-muted">
+                <span data-live-ignore data-variable-picker-target="field" data-template="{{ 'admin.workflow.picker_field'|trans }}">{{ 'admin.workflow.picker_no_field'|trans }}</span>
+                · {{ 'admin.workflow.picker_earlier'|trans }}
+            </span>
+            <input type="search" class="md-wf-picker__search" placeholder="{{ 'admin.workflow.picker_search'|trans }}" aria-label="{{ 'admin.workflow.picker_search'|trans }}" data-tile-filter-target="input" data-action="tile-filter#filter keydown.esc->tile-filter#clear">
+        </div>
+        <div class="md-wf-picker__tabs" role="tablist">
+            {% for tab in tabs|keys %}
+                <button type="button" role="tab" class="md-wf-picker__tab" aria-selected="{{ tab == current ? 'true' : 'false' }}" data-action="live#action" data-live-action-param="pickTab" data-live-tab-param="{{ tab }}">
+                    {{- ('admin.workflow.picker_tab_' ~ tab)|trans({'%object%': this.model.trigger.object|default('')}) -}}
+                </button>
+            {% endfor %}
+        </div>
+        <p class="md-variables" role="tabpanel">
+            {% for path in tabs[current]|default([]) %}<button type="button" class="md-wf-var" data-tile-filter-target="tile" data-action="variable-picker#insert" data-variable-picker-path-param="{{ path }}">{{ path }}</button> {% endfor %}
+        </p>
+        <p class="gv-muted md-wf-picker__help">{{ 'admin.workflow.variables_help'|trans|raw }}</p>
+    </div>
+{% endmacro %}
+
+{% macro steps(steps, at, this, prefix) %}
     {% import _self as editor %}
     {% for i, step in steps %}
         {% set path = at ~ '.' ~ i %}
-        <div class="md-workflow-step">
-            <div class="md-workflow-step__head">
-                <strong>{{ ('admin.workflow.type_' ~ step.type)|trans }}</strong>
-                <input type="text" data-model="model.{{ path }}.key" value="{{ step.key }}" aria-label="{{ 'admin.workflow.key'|trans }}" class="md-code-input">
-                <span class="md-workflow-step__moves">
-                    {% if not loop.first %}<button type="button" class="gv-btn gv-btn-sm" data-action="live#action" data-live-action-param="moveStep" data-live-at-param="{{ path }}" data-live-by-param="-1" aria-label="{{ 'admin.workflow.move_up'|trans }}">↑</button>{% endif %}
-                    {% if not loop.last %}<button type="button" class="gv-btn gv-btn-sm" data-action="live#action" data-live-action-param="moveStep" data-live-at-param="{{ path }}" data-live-by-param="1" aria-label="{{ 'admin.workflow.move_down'|trans }}">↓</button>{% endif %}
-                    <button type="button" class="gv-btn gv-btn-sm" data-action="live#action" data-live-action-param="removeStep" data-live-at-param="{{ path }}" aria-label="{{ 'admin.workflow.remove'|trans }}">✕</button>
+        {% set number = prefix ~ loop.index %}
+        {% set folded = step.key in this.collapsed %}
+        {% set group = this.groupOf(step.type) %}
+        <article class="md-wf-step{{ folded ? ' md-wf-step--folded' }}">
+            <header class="md-wf-step__head">
+                <span class="md-wf-step__icon md-wf-step__icon--{{ group }}">{{ editor.icon(group) }}</span>
+                <span class="md-wf-step__number">{{ number }}</span>
+                <strong class="md-wf-step__type">{{ ('admin.workflow.type_' ~ step.type)|trans }}</strong>
+                <code class="md-wf-key">{{ step.key }}</code>
+                <span class="md-wf-step__tools">
+                    <button type="button" class="md-wf-tool" {{ loop.first ? 'disabled' }} data-action="live#action" data-live-action-param="moveStep" data-live-at-param="{{ path }}" data-live-by-param="-1" title="{{ 'admin.workflow.move_up'|trans }}" aria-label="{{ 'admin.workflow.move_up'|trans }}">{{ editor.icon('up') }}</button>
+                    <button type="button" class="md-wf-tool" {{ loop.last ? 'disabled' }} data-action="live#action" data-live-action-param="moveStep" data-live-at-param="{{ path }}" data-live-by-param="1" title="{{ 'admin.workflow.move_down'|trans }}" aria-label="{{ 'admin.workflow.move_down'|trans }}">{{ editor.icon('down') }}</button>
+                    <button type="button" class="md-wf-tool" data-action="live#action" data-live-action-param="duplicateStep" data-live-at-param="{{ path }}" title="{{ 'admin.workflow.duplicate'|trans }}" aria-label="{{ 'admin.workflow.duplicate'|trans }}">{{ editor.icon('copy') }}</button>
+                    <button type="button" class="md-wf-tool md-wf-tool--danger" data-action="live#action" data-live-action-param="removeStep" data-live-at-param="{{ path }}" title="{{ 'admin.workflow.remove'|trans }}" aria-label="{{ 'admin.workflow.remove'|trans }}">{{ editor.icon('trash') }}</button>
+                    <button type="button" class="md-wf-tool" aria-expanded="{{ folded ? 'false' : 'true' }}" data-action="live#action" data-live-action-param="toggleStep" data-live-key-param="{{ step.key }}" title="{{ (folded ? 'admin.workflow.expand' : 'admin.workflow.collapse')|trans }}" aria-label="{{ (folded ? 'admin.workflow.expand' : 'admin.workflow.collapse')|trans }}">{{ editor.icon(folded ? 'unfold' : 'fold') }}</button>
                 </span>
-            </div>
+            </header>
+            {# Its problems even folded: a step that cannot run is not hidden. #}
             {{ editor.problems(this.problemsAt(path)|filter(message => not (message starts with path ~ '.branches.') and not (message starts with path ~ '.steps'))) }}
 
-            {% if step.type in ['create_record', 'update_record', 'delete_record', 'upsert_record', 'transition'] %}
-                <div class="md-workflow-row">
-                    <label>{{ 'admin.workflow.object'|trans }}
-                        <select data-model="model.{{ path }}.object">
-                            <option value="">—</option>
-                            {% for object in this.objects %}<option value="{{ object.name }}" {{ step.object == object.name ? 'selected' }}>{{ object.name }}</option>{% endfor %}
-                        </select>
+            {% if not folded %}
+            <div class="md-wf-step__body">
+                <div class="md-wf-fields">
+                    <label class="md-wf-field">
+                        <span class="md-wf-field__label">{{ 'admin.workflow.step_key'|trans }}</span>
+                        <input type="text" data-model="model.{{ path }}.key" value="{{ step.key }}" class="md-code-input">
                     </label>
+
+                {% if step.type in ['create_record', 'update_record', 'delete_record', 'upsert_record', 'transition'] %}
+                    {{ editor.object_field(path, step.object, this) }}
                     {% if step.type in ['update_record', 'delete_record', 'transition'] %}
-                        <label>{{ 'admin.workflow.record_id'|trans }} <input type="text" data-model="model.{{ path }}.id" value="{{ step.id }}" class="md-code-input"></label>
+                        <label class="md-wf-field">
+                            <span class="md-wf-field__label">{{ 'admin.workflow.record_id'|trans }}</span>
+                            <input type="text" data-model="model.{{ path }}.id" value="{{ step.id }}" class="md-code-input">
+                        </label>
                     {% endif %}
                     {% if step.type == 'upsert_record' %}
-                        <label>{{ 'admin.workflow.match'|trans }}
+                        <label class="md-wf-field">
+                            <span class="md-wf-field__label">{{ 'admin.workflow.match'|trans }}</span>
                             <select data-model="model.{{ path }}.match">
                                 <option value="">—</option>
                                 {% for field in this.fieldsOf(step.object) %}<option value="{{ field }}" {{ step.match == field ? 'selected' }}>{{ field }}</option>{% endfor %}
                             </select>
                         </label>
                     {% endif %}
-                </div>
-                {% if step.type == 'transition' %}
-                    <div class="md-workflow-row">
-                        <label>{{ 'admin.workflow.status_field'|trans }}
+                    {% if step.type == 'transition' %}
+                        <label class="md-wf-field">
+                            <span class="md-wf-field__label">{{ 'admin.workflow.status_field'|trans }}</span>
                             <select data-model="model.{{ path }}.field">
                                 <option value="">—</option>
                                 {% for field in this.statusFieldsOf(step.object) %}<option value="{{ field }}" {{ step.field == field ? 'selected' }}>{{ field }}</option>{% endfor %}
                             </select>
                         </label>
-                        <label>{{ 'admin.workflow.transition_name'|trans }}
+                        <label class="md-wf-field">
+                            <span class="md-wf-field__label">{{ 'admin.workflow.transition_name'|trans }}</span>
                             <select data-model="model.{{ path }}.name">
                                 <option value="">—</option>
                                 {% for name in this.transitionsOf(step.object, step.field) %}<option value="{{ name }}" {{ step.name == name ? 'selected' }}>{{ name }}</option>{% endfor %}
                             </select>
                         </label>
-                    </div>
-                {% elseif step.type != 'delete_record' %}{{ editor.values(step, path, step.object, this) }}{% endif %}
-                <div class="md-workflow-row">
-                    <label>{{ 'admin.workflow.act_as'|trans }}
-                        <select data-model="model.{{ path }}.act_as">
-                            <option value="">{{ 'admin.workflow.act_as_triggerer'|trans }}</option>
-                            {% for role in this.roles %}<option value="{{ role }}" {{ step.act_as == role ? 'selected' }}>{{ role }}</option>{% endfor %}
-                        </select>
+                    {% elseif step.type != 'delete_record' %}
+                        {{ editor.values(step, path, step.object, this) }}
+                    {% endif %}
+                    {{ editor.act_as(step, path, this) }}
+                    <label class="md-wf-field md-wf-field--check">
+                        <input type="checkbox" data-model="model.{{ path }}.emit_events" {{ step.emit_events ? 'checked' }}> {{ 'admin.workflow.emit_events'|trans }}
                     </label>
-                    <label><input type="checkbox" data-model="model.{{ path }}.emit_events" {{ step.emit_events ? 'checked' }}> {{ 'admin.workflow.emit_events'|trans }}</label>
-                </div>
-            {% elseif step.type == 'search_records' %}
-                <div class="md-workflow-row">
-                    <label>{{ 'admin.workflow.object'|trans }}
-                        <select data-model="model.{{ path }}.object">
-                            <option value="">—</option>
-                            {% for object in this.objects %}<option value="{{ object.name }}" {{ step.object == object.name ? 'selected' }}>{{ object.name }}</option>{% endfor %}
-                        </select>
-                    </label>
-                    <label>{{ 'admin.workflow.sort'|trans }}
+                {% elseif step.type == 'search_records' %}
+                    {{ editor.object_field(path, step.object, this) }}
+                    <label class="md-wf-field">
+                        <span class="md-wf-field__label">{{ 'admin.workflow.sort'|trans }}</span>
                         <select data-model="model.{{ path }}.sort">
                             <option value="">—</option>
                             {% for field in ['id']|merge(this.fieldsOf(step.object)) %}<option value="{{ field }}" {{ step.sort == field ? 'selected' }}>{{ field }}</option>{% endfor %}
                         </select>
                     </label>
-                    <label>{{ 'admin.workflow.direction'|trans }}
+                    <label class="md-wf-field">
+                        <span class="md-wf-field__label">{{ 'admin.workflow.direction'|trans }}</span>
                         <select data-model="model.{{ path }}.direction">
                             <option value="" {{ step.direction != 'desc' ? 'selected' }}>{{ 'admin.workflow.direction_asc'|trans }}</option>
                             <option value="desc" {{ step.direction == 'desc' ? 'selected' }}>{{ 'admin.workflow.direction_desc'|trans }}</option>
                         </select>
                     </label>
-                    <label>{{ 'admin.workflow.limit'|trans }} <input type="number" min="1" data-model="model.{{ path }}.limit" value="{{ step.limit }}"></label>
-                </div>
-                {# All the tests must hold: on the fields of the object searched. #}
-                <p class="gv-muted">{{ 'admin.workflow.where'|trans }}</p>
-                {% for w, test in step.where %}
-                    <div class="md-workflow-row">
-                        <select data-model="model.{{ path }}.where.{{ w }}.field" aria-label="{{ 'admin.workflow.test_field'|trans }}">
-                            {% for field in ['id']|merge(this.fieldsOf(step.object)) %}<option value="{{ field }}" {{ test.field == field ? 'selected' }}>{{ field }}</option>{% endfor %}
-                        </select>
-                        <select data-model="model.{{ path }}.where.{{ w }}.op" aria-label="{{ 'admin.workflow.test_op'|trans }}">
-                            {% for op in this.operators %}<option value="{{ op }}" {{ test.op == op ? 'selected' }}>{{ op }}</option>{% endfor %}
-                        </select>
-                        {% if test.op not in ['empty', 'not_empty'] %}
-                            <input type="text" data-model="model.{{ path }}.where.{{ w }}.value" value="{{ test.value }}" aria-label="{{ 'admin.workflow.test_value'|trans }}">
-                        {% endif %}
-                        <button type="button" class="gv-btn gv-btn-sm" data-action="live#action" data-live-action-param="removeWhere" data-live-at-param="{{ path }}" data-live-index-param="{{ w }}" aria-label="{{ 'admin.workflow.remove'|trans }}">✕</button>
-                    </div>
-                {% endfor %}
-                <button type="button" class="gv-btn gv-btn-sm" data-action="live#action" data-live-action-param="addWhere" data-live-at-param="{{ path }}">{{ 'admin.workflow.add_test'|trans }}</button>
-                <div class="md-workflow-row">
-                    <label>{{ 'admin.workflow.act_as'|trans }}
-                        <select data-model="model.{{ path }}.act_as">
-                            <option value="">{{ 'admin.workflow.act_as_triggerer'|trans }}</option>
-                            {% for role in this.roles %}<option value="{{ role }}" {{ step.act_as == role ? 'selected' }}>{{ role }}</option>{% endfor %}
-                        </select>
+                    <label class="md-wf-field">
+                        <span class="md-wf-field__label">{{ 'admin.workflow.limit'|trans }}</span>
+                        <input type="number" min="1" data-model="model.{{ path }}.limit" value="{{ step.limit }}">
                     </label>
-                </div>
-            {% elseif step.type == 'iterator' %}
-                <label>{{ 'admin.workflow.items'|trans }} <input type="text" data-model="model.{{ path }}.items" value="{{ step.items }}" placeholder="{{ '{{ search_records_1.records }}' }}" class="md-code-input"></label>
-                <div class="md-workflow-branch">
-                    <div class="md-workflow-step__head"><strong>{{ 'admin.workflow.for_each'|trans({'%key%': step.key}) }}</strong></div>
-                    {{ editor.problems(this.problemsAt(path ~ '.steps')|filter(message => not (message starts with path ~ '.steps.'))) }}
-                    {{ editor.steps(step.steps, path ~ '.steps', this) }}
-                    {{ editor.add_step(path ~ '.steps', this) }}
-                </div>
-            {% elseif step.type == 'wait' %}
-                {# One of them: a duration, or a date (with {{ … }}). #}
-                <div class="md-workflow-row">
-                    <label>{{ 'admin.workflow.wait_for'|trans }} <input type="text" data-model="model.{{ path }}.for" value="{{ step.for }}" placeholder="30 minutes"></label>
-                    <label>{{ 'admin.workflow.wait_until'|trans }} <input type="text" data-model="model.{{ path }}.until" value="{{ step.until }}" placeholder="{{ '{{ $trigger.record.due_on }}' }}" class="md-code-input"></label>
-                </div>
-            {% elseif step.type == 'http_request' %}
-                <div class="md-workflow-row">
-                    <label>{{ 'admin.workflow.http_method'|trans }}
+                    {{ editor.act_as(step, path, this) }}
+                    {# All the tests must hold: on the fields of the object searched. #}
+                    <div class="md-wf-field md-wf-field--wide">
+                        <span class="md-wf-field__label">{{ 'admin.workflow.where'|trans }}</span>
+                        {% for w, test in step.where %}
+                            <div class="md-workflow-row">
+                                <select data-model="model.{{ path }}.where.{{ w }}.field" aria-label="{{ 'admin.workflow.test_field'|trans }}">
+                                    {% for field in ['id']|merge(this.fieldsOf(step.object)) %}<option value="{{ field }}" {{ test.field == field ? 'selected' }}>{{ field }}</option>{% endfor %}
+                                </select>
+                                <select data-model="model.{{ path }}.where.{{ w }}.op" aria-label="{{ 'admin.workflow.test_op'|trans }}">
+                                    {% for op in this.operators %}<option value="{{ op }}" {{ test.op == op ? 'selected' }}>{{ op }}</option>{% endfor %}
+                                </select>
+                                {% if test.op not in ['empty', 'not_empty'] %}
+                                    <input type="text" data-model="model.{{ path }}.where.{{ w }}.value" value="{{ test.value }}" aria-label="{{ 'admin.workflow.test_value'|trans }}">
+                                {% endif %}
+                                <button type="button" class="gv-btn gv-btn-sm" data-action="live#action" data-live-action-param="removeWhere" data-live-at-param="{{ path }}" data-live-index-param="{{ w }}" aria-label="{{ 'admin.workflow.remove'|trans }}">✕</button>
+                            </div>
+                        {% endfor %}
+                        <button type="button" class="md-wf-link" data-action="live#action" data-live-action-param="addWhere" data-live-at-param="{{ path }}">{{ 'admin.workflow.add_test'|trans }}</button>
+                    </div>
+                {% elseif step.type == 'iterator' %}
+                    <label class="md-wf-field">
+                        <span class="md-wf-field__label">{{ 'admin.workflow.items'|trans }}</span>
+                        <input type="text" data-model="model.{{ path }}.items" value="{{ step.items }}" placeholder="{{ '{{ search_records_1.records }}' }}" class="md-code-input">
+                    </label>
+                {% elseif step.type == 'wait' %}
+                    {# One of them: a duration, or a date (with {{ … }}). #}
+                    <label class="md-wf-field">
+                        <span class="md-wf-field__label">{{ 'admin.workflow.wait_for'|trans }}</span>
+                        <input type="text" data-model="model.{{ path }}.for" value="{{ step.for }}" placeholder="30 minutes">
+                    </label>
+                    <label class="md-wf-field">
+                        <span class="md-wf-field__label">{{ 'admin.workflow.wait_until'|trans }}</span>
+                        <input type="text" data-model="model.{{ path }}.until" value="{{ step.until }}" placeholder="{{ '{{ $trigger.record.due_on }}' }}" class="md-code-input">
+                    </label>
+                {% elseif step.type == 'http_request' %}
+                    <label class="md-wf-field">
+                        <span class="md-wf-field__label">{{ 'admin.workflow.http_method'|trans }}</span>
                         <select data-model="model.{{ path }}.method">
                             {% for method in ['GET', 'POST', 'PUT', 'PATCH', 'DELETE'] %}<option value="{{ method }}" {{ (step.method ?: 'GET') == method ? 'selected' }}>{{ method }}</option>{% endfor %}
                         </select>
                     </label>
-                    <label>{{ 'admin.workflow.http_url'|trans }} <input type="text" data-model="model.{{ path }}.url" value="{{ step.url }}" placeholder="https://api.example.com/{{ '{{ $trigger.record.id }}' }}" class="md-code-input"></label>
-                </div>
-                {# Maps written as YAML on one line, e.g. { Authorization: 'Bearer …' }. #}
-                <div class="md-workflow-row">
-                    <label>{{ 'admin.workflow.http_headers'|trans }} <input type="text" data-model="model.{{ path }}.headers" value="{{ step.headers }}" placeholder="{ Accept: application/json }" class="md-code-input"></label>
-                    <label>{{ 'admin.workflow.http_body'|trans }} <input type="text" data-model="model.{{ path }}.body" value="{{ step.body }}" placeholder="{ id: '{{ '{{ $trigger.record.id }}' }}' }" class="md-code-input"></label>
-                </div>
-                <div class="md-workflow-row">
-                    <label>{{ 'admin.workflow.http_timeout'|trans }} <input type="number" min="1" max="30" data-model="model.{{ path }}.timeout" value="{{ step.timeout }}"></label>
-                    <label>{{ 'admin.workflow.http_retries'|trans }} <input type="number" min="0" max="3" data-model="model.{{ path }}.retries" value="{{ step.retries }}"></label>
-                    <label><input type="checkbox" data-model="model.{{ path }}.fail_on_error" {{ step.fail_on_error ? 'checked' }}> {{ 'admin.workflow.http_fail_on_error'|trans }}</label>
-                </div>
-            {% elseif step.type in ['send_email', 'notify'] %}
-                {# Who it reaches: a role's members, a member, or (an email) an email field of a record. #}
-                <p class="gv-muted">{{ 'admin.workflow.to'|trans }}</p>
-                {% for r, recipient in step.to %}
-                    <div class="md-workflow-row">
-                        <select data-model="model.{{ path }}.to.{{ r }}.kind" aria-label="{{ 'admin.workflow.to_kind'|trans }}">
-                            {% for kind in (step.type == 'send_email' ? ['role', 'member', 'field'] : ['role', 'member']) %}
-                                <option value="{{ kind }}" {{ recipient.kind == kind ? 'selected' }}>{{ ('admin.workflow.to_' ~ kind)|trans }}</option>
+                    <label class="md-wf-field md-wf-field--wide">
+                        <span class="md-wf-field__label">{{ 'admin.workflow.http_url'|trans }}</span>
+                        <input type="text" data-model="model.{{ path }}.url" value="{{ step.url }}" placeholder="https://api.example.com/{{ '{{ $trigger.record.id }}' }}" class="md-code-input">
+                    </label>
+                    {# Maps written as YAML on one line, e.g. { Authorization: 'Bearer …' }. #}
+                    <label class="md-wf-field md-wf-field--wide">
+                        <span class="md-wf-field__label">{{ 'admin.workflow.http_headers'|trans }}</span>
+                        <input type="text" data-model="model.{{ path }}.headers" value="{{ step.headers }}" placeholder="{ Accept: application/json }" class="md-code-input">
+                    </label>
+                    <label class="md-wf-field md-wf-field--wide">
+                        <span class="md-wf-field__label">{{ 'admin.workflow.http_body'|trans }}</span>
+                        <input type="text" data-model="model.{{ path }}.body" value="{{ step.body }}" placeholder="{ id: '{{ '{{ $trigger.record.id }}' }}' }" class="md-code-input">
+                    </label>
+                    <label class="md-wf-field">
+                        <span class="md-wf-field__label">{{ 'admin.workflow.http_timeout'|trans }}</span>
+                        <input type="number" min="1" max="30" data-model="model.{{ path }}.timeout" value="{{ step.timeout }}">
+                    </label>
+                    <label class="md-wf-field">
+                        <span class="md-wf-field__label">{{ 'admin.workflow.http_retries'|trans }}</span>
+                        <input type="number" min="0" max="3" data-model="model.{{ path }}.retries" value="{{ step.retries }}">
+                    </label>
+                    <label class="md-wf-field md-wf-field--wide md-wf-field--check">
+                        <input type="checkbox" data-model="model.{{ path }}.fail_on_error" {{ step.fail_on_error ? 'checked' }}> {{ 'admin.workflow.http_fail_on_error'|trans }}
+                    </label>
+                {% elseif step.type in ['send_email', 'notify'] %}
+                    {# Who it reaches: a role's members, a member, or (an email) an email field of a record. #}
+                    <div class="md-wf-field">
+                        <span class="md-wf-field__label">{{ 'admin.workflow.recipients'|trans }}</span>
+                        <div class="md-wf-chips">
+                            {% for r, recipient in step.to %}
+                                <span class="md-wf-chip">
+                                    <select data-model="model.{{ path }}.to.{{ r }}.kind" aria-label="{{ 'admin.workflow.to_kind'|trans }}" class="md-wf-chip__kind">
+                                        {% for kind in (step.type == 'send_email' ? ['role', 'member', 'field'] : ['role', 'member']) %}
+                                            <option value="{{ kind }}" {{ recipient.kind == kind ? 'selected' }}>{{ ('admin.workflow.to_' ~ kind)|trans }}</option>
+                                        {% endfor %}
+                                    </select>
+                                    {% if recipient.kind == 'role' %}
+                                        <select data-model="model.{{ path }}.to.{{ r }}.value" aria-label="{{ 'admin.workflow.role'|trans }}" class="md-wf-chip__value">
+                                            <option value="">—</option>
+                                            {% for role in this.roles %}<option value="{{ role }}" {{ recipient.value == role ? 'selected' }}>{{ role }}</option>{% endfor %}
+                                        </select>
+                                    {% else %}
+                                        <input type="text" data-model="model.{{ path }}.to.{{ r }}.value" value="{{ recipient.value }}" class="md-code-input md-wf-chip__value"
+                                               placeholder="{{ recipient.kind == 'field' ? '{{ $trigger.record.email }}' : '{{ $user.email }}' }}" aria-label="{{ ('admin.workflow.to_' ~ recipient.kind)|trans }}">
+                                    {% endif %}
+                                    <button type="button" class="md-wf-chip__remove" data-action="live#action" data-live-action-param="removeRecipient" data-live-at-param="{{ path }}" data-live-index-param="{{ r }}" aria-label="{{ 'admin.workflow.remove'|trans }}">✕</button>
+                                </span>
                             {% endfor %}
-                        </select>
-                        {% if recipient.kind == 'role' %}
-                            <select data-model="model.{{ path }}.to.{{ r }}.value" aria-label="{{ 'admin.workflow.role'|trans }}">
-                                <option value="">—</option>
-                                {% for role in this.roles %}<option value="{{ role }}" {{ recipient.value == role ? 'selected' }}>{{ role }}</option>{% endfor %}
-                            </select>
-                        {% else %}
-                            <input type="text" data-model="model.{{ path }}.to.{{ r }}.value" value="{{ recipient.value }}" class="md-code-input"
-                                   placeholder="{{ recipient.kind == 'field' ? '{{ $trigger.record.email }}' : '{{ $user.email }}' }}" aria-label="{{ ('admin.workflow.to_' ~ recipient.kind)|trans }}">
-                        {% endif %}
-                        <button type="button" class="gv-btn gv-btn-sm" data-action="live#action" data-live-action-param="removeRecipient" data-live-at-param="{{ path }}" data-live-index-param="{{ r }}" aria-label="{{ 'admin.workflow.remove'|trans }}">✕</button>
+                            <button type="button" class="md-wf-link" data-action="live#action" data-live-action-param="addRecipient" data-live-at-param="{{ path }}" title="{{ 'admin.workflow.add_recipient'|trans }}">+ {{ 'admin.workflow.add'|trans }}</button>
+                        </div>
                     </div>
-                {% endfor %}
-                <button type="button" class="gv-btn gv-btn-sm" data-action="live#action" data-live-action-param="addRecipient" data-live-at-param="{{ path }}">{{ 'admin.workflow.add_recipient'|trans }}</button>
-                {% if step.type == 'send_email' %}
-                    <label>{{ 'admin.workflow.subject'|trans }} <input type="text" data-model="model.{{ path }}.subject" value="{{ step.subject }}" class="md-code-input"></label>
-                    <label>{{ 'admin.workflow.email_body'|trans }} <textarea data-model="model.{{ path }}.body" rows="5" class="md-code-input">{{ step.body }}</textarea></label>
-                {% else %}
-                    <label>{{ 'admin.workflow.title'|trans }} <input type="text" data-model="model.{{ path }}.title" value="{{ step.title }}" class="md-code-input"></label>
-                    <label>{{ 'admin.workflow.text'|trans }} <textarea data-model="model.{{ path }}.text" rows="3" class="md-code-input">{{ step.text }}</textarea></label>
-                    {# The record it leads to: none, or an object and an id. #}
-                    <div class="md-workflow-row">
-                        <label>{{ 'admin.workflow.link_object'|trans }}
+                    {% if step.type == 'send_email' %}
+                        <label class="md-wf-field md-wf-field--wide">
+                            <span class="md-wf-field__label">{{ 'admin.workflow.subject'|trans }}</span>
+                            <input type="text" data-model="model.{{ path }}.subject" value="{{ step.subject }}">
+                        </label>
+                        <label class="md-wf-field md-wf-field--wide">
+                            <span class="md-wf-field__label">{{ 'admin.workflow.email_body'|trans }}</span>
+                            <textarea data-model="model.{{ path }}.body" rows="5">{{ step.body }}</textarea>
+                        </label>
+                    {% else %}
+                        <label class="md-wf-field md-wf-field--wide">
+                            <span class="md-wf-field__label">{{ 'admin.workflow.title'|trans }}</span>
+                            <input type="text" data-model="model.{{ path }}.title" value="{{ step.title }}">
+                        </label>
+                        <label class="md-wf-field md-wf-field--wide">
+                            <span class="md-wf-field__label">{{ 'admin.workflow.text'|trans }}</span>
+                            <textarea data-model="model.{{ path }}.text" rows="3">{{ step.text }}</textarea>
+                        </label>
+                        {# The record it leads to: none, or an object and an id. #}
+                        <label class="md-wf-field">
+                            <span class="md-wf-field__label">{{ 'admin.workflow.link_object'|trans }}</span>
                             <select data-model="model.{{ path }}.link_object">
                                 <option value="">—</option>
                                 {% for object in this.objects %}<option value="{{ object.name }}" {{ step.link_object == object.name ? 'selected' }}>{{ object.name }}</option>{% endfor %}
                             </select>
                         </label>
-                        <label>{{ 'admin.workflow.link_id'|trans }} <input type="text" data-model="model.{{ path }}.link_id" value="{{ step.link_id }}" placeholder="{{ '{{ $trigger.record.id }}' }}" class="md-code-input"></label>
-                    </div>
-                {% endif %}
-            {% elseif step.type == 'install_package' %}
-                <div class="md-workflow-row">
-                    <label>{{ 'admin.workflow.package'|trans }} <input type="text" data-model="model.{{ path }}.package" value="{{ step.package }}" placeholder="vendor/name@1.0.0" class="md-code-input"></label>
-                    <label>{{ 'admin.workflow.repo'|trans }} <input type="text" data-model="model.{{ path }}.repo" value="{{ step.repo }}"></label>
-                </div>
-            {% elseif step.type == 'assign_role' %}
-                <div class="md-workflow-row">
-                    <label>{{ 'admin.workflow.email'|trans }} <input type="text" data-model="model.{{ path }}.email" value="{{ step.email }}" placeholder="{{ '{{ $trigger.member.email }}' }}" class="md-code-input"></label>
-                    <label>{{ 'admin.workflow.role'|trans }} <input type="text" data-model="model.{{ path }}.role" value="{{ step.role }}" placeholder="ROLE_CLERK" class="md-code-input"></label>
-                </div>
-            {% elseif step.type == 'run_workflow' %}
-                {# The active workflows on called; the one named kept, even if it is not (yet). #}
-                {% set callable = this.callable %}
-                <div class="md-workflow-row">
-                    <label>{{ 'admin.workflow.called_workflow'|trans }}
+                        <label class="md-wf-field">
+                            <span class="md-wf-field__label">{{ 'admin.workflow.link_id'|trans }}</span>
+                            <input type="text" data-model="model.{{ path }}.link_id" value="{{ step.link_id }}" placeholder="{{ '{{ $trigger.record.id }}' }}" class="md-code-input">
+                        </label>
+                    {% endif %}
+                {% elseif step.type == 'install_package' %}
+                    <label class="md-wf-field">
+                        <span class="md-wf-field__label">{{ 'admin.workflow.package'|trans }}</span>
+                        <input type="text" data-model="model.{{ path }}.package" value="{{ step.package }}" placeholder="vendor/name@1.0.0" class="md-code-input">
+                    </label>
+                    <label class="md-wf-field">
+                        <span class="md-wf-field__label">{{ 'admin.workflow.repo'|trans }}</span>
+                        <input type="text" data-model="model.{{ path }}.repo" value="{{ step.repo }}">
+                    </label>
+                {% elseif step.type == 'assign_role' %}
+                    <label class="md-wf-field">
+                        <span class="md-wf-field__label">{{ 'admin.workflow.email'|trans }}</span>
+                        <input type="text" data-model="model.{{ path }}.email" value="{{ step.email }}" placeholder="{{ '{{ $trigger.member.email }}' }}" class="md-code-input">
+                    </label>
+                    <label class="md-wf-field">
+                        <span class="md-wf-field__label">{{ 'admin.workflow.role'|trans }}</span>
+                        <input type="text" data-model="model.{{ path }}.role" value="{{ step.role }}" placeholder="ROLE_CLERK" class="md-code-input">
+                    </label>
+                {% elseif step.type == 'run_workflow' %}
+                    {# The active workflows on called; the one named kept, even if it is not (yet). #}
+                    {% set callable = this.callable %}
+                    <label class="md-wf-field">
+                        <span class="md-wf-field__label">{{ 'admin.workflow.called_workflow'|trans }}</span>
                         <select data-model="model.{{ path }}.workflow">
                             <option value="">—</option>
                             {% for name in callable|merge(step.workflow and step.workflow not in callable ? [step.workflow] : []) %}<option value="{{ name }}" {{ step.workflow == name ? 'selected' }}>{{ name }}</option>{% endfor %}
                         </select>
                     </label>
-                </div>
-                {{ editor.pairs(step.input, path, 'input', this.inputsOf(step.workflow)) }}
-            {% elseif step.type == 'return' %}
-                {{ editor.pairs(step.values, path, 'values', null) }}
-            {% elseif step.type == 'set_values' %}
-                {{ editor.values(step, path, this.model.trigger.object, this) }}
-            {% elseif step.type == 'refuse' %}
-                <label>{{ 'admin.workflow.message'|trans }} <input type="text" data-model="model.{{ path }}.message" value="{{ step.message }}"></label>
-            {% elseif step.type == 'filter' %}
-                {% if step.when %}{{ editor.condition(step.when, path ~ '.when', this) }}{% endif %}
-            {% elseif step.type == 'if' %}
-                {% for b, branch in step.branches %}
-                    {% set branch_path = path ~ '.branches.' ~ b %}
-                    <div class="md-workflow-branch">
-                        <div class="md-workflow-step__head">
-                            <strong>{{ branch.when ? (loop.first ? 'admin.workflow.branch_if' : 'admin.workflow.branch_else_if')|trans : 'admin.workflow.branch_else'|trans }}</strong>
-                            <button type="button" class="gv-btn gv-btn-sm" data-action="live#action" data-live-action-param="removeBranch" data-live-at-param="{{ path }}" data-live-index-param="{{ b }}" aria-label="{{ 'admin.workflow.remove'|trans }}">✕</button>
-                        </div>
-                        {% if branch.when %}{{ editor.condition(branch.when, branch_path ~ '.when', this) }}{% endif %}
-                        {{ editor.problems(this.problemsAt(branch_path)|filter(message => not (message starts with branch_path ~ '.steps.'))) }}
-                        {{ editor.steps(branch.steps, branch_path ~ '.steps', this) }}
-                        {{ editor.add_step(branch_path ~ '.steps', this) }}
+                    {{ editor.pairs(step.input, path, 'input', this.inputsOf(step.workflow)) }}
+                {% elseif step.type == 'return' %}
+                    {{ editor.pairs(step.values, path, 'values', null) }}
+                {% elseif step.type == 'set_values' %}
+                    {{ editor.values(step, path, this.model.trigger.object, this) }}
+                {% elseif step.type == 'refuse' %}
+                    <label class="md-wf-field">
+                        <span class="md-wf-field__label">{{ 'admin.workflow.message'|trans }}</span>
+                        <input type="text" data-model="model.{{ path }}.message" value="{{ step.message }}">
+                    </label>
+                {% elseif step.type == 'filter' and step.when %}
+                    <div class="md-wf-field md-wf-field--wide">
+                        <span class="md-wf-field__label">{{ 'admin.workflow.condition'|trans }}</span>
+                        {{ editor.condition(step.when, path ~ '.when', this) }}
                     </div>
-                {% endfor %}
-                <button type="button" class="gv-btn gv-btn-sm" data-action="live#action" data-live-action-param="addBranch" data-live-at-param="{{ path }}">{{ 'admin.workflow.add_branch'|trans }}</button>
+                {% endif %}
+                </div>
+
+                {% if step.type == 'iterator' %}
+                    <div class="md-workflow-branch">
+                        <div class="md-wf-branch__head"><strong>{{ 'admin.workflow.for_each'|trans({'%key%': step.key}) }}</strong></div>
+                        {{ editor.problems(this.problemsAt(path ~ '.steps')|filter(message => not (message starts with path ~ '.steps.'))) }}
+                        {{ editor.steps(step.steps, path ~ '.steps', this, number ~ '.') }}
+                        {{ editor.add_step(path ~ '.steps', this, true) }}
+                    </div>
+                {% elseif step.type == 'if' %}
+                    {% for b, branch in step.branches %}
+                        {% set branch_path = path ~ '.branches.' ~ b %}
+                        <div class="md-workflow-branch">
+                            <div class="md-wf-branch__head">
+                                <strong>{{ branch.when ? (loop.first ? 'admin.workflow.branch_if' : 'admin.workflow.branch_else_if')|trans : 'admin.workflow.branch_else'|trans }}</strong>
+                                <button type="button" class="md-wf-tool md-wf-tool--danger" data-action="live#action" data-live-action-param="removeBranch" data-live-at-param="{{ path }}" data-live-index-param="{{ b }}" title="{{ 'admin.workflow.remove'|trans }}" aria-label="{{ 'admin.workflow.remove'|trans }}">{{ editor.icon('trash') }}</button>
+                            </div>
+                            {% if branch.when %}{{ editor.condition(branch.when, branch_path ~ '.when', this) }}{% endif %}
+                            {{ editor.problems(this.problemsAt(branch_path)|filter(message => not (message starts with branch_path ~ '.steps.'))) }}
+                            {{ editor.steps(branch.steps, branch_path ~ '.steps', this, number ~ '.' ~ loop.index ~ '.') }}
+                            {{ editor.add_step(branch_path ~ '.steps', this, true) }}
+                        </div>
+                    {% endfor %}
+                    <button type="button" class="md-wf-link" data-action="live#action" data-live-action-param="addBranch" data-live-at-param="{{ path }}">{{ 'admin.workflow.add_branch'|trans }}</button>
+                {% endif %}
+            </div>
+            {# The steps inside an if or an iterator have pickers of their own. #}
+            {% if step.type not in ['if', 'iterator'] %}{{ editor.picker(step.key, this) }}{% endif %}
             {% endif %}
-        </div>
+        </article>
     {% endfor %}
 {% endmacro %}
 
-<div {{ attributes }} class="md-workflow-editor">
-    <div class="md-form">
-        <label>{{ 'admin.workflow.name'|trans }} <input type="text" data-model="name" value="{{ name }}"></label>
-        {{ editor.problems(this.problemsAt('name')) }}
-        <label>{{ 'admin.workflow.description'|trans }} <input type="text" data-model="description" value="{{ description }}"></label>
-    </div>
+<div {{ attributes.defaults({class: 'md-workflow-editor', 'data-workflow-actions-target': 'editor'}) }}>
+    <section class="md-wf-section">
+        <h2 class="md-wf-section__title">{{ 'admin.workflow.general'|trans }}</h2>
+        <div class="md-wf-fields">
+            <label class="md-wf-field">
+                <span class="md-wf-field__label">{{ 'admin.workflow.name'|trans }}</span>
+                <input type="text" data-model="name" value="{{ name }}">
+                {{ editor.problems(this.problemsAt('name')) }}
+            </label>
+            <label class="md-wf-field">
+                <span class="md-wf-field__label">{{ 'admin.workflow.description'|trans }}</span>
+                <input type="text" data-model="description" value="{{ description }}" placeholder="{{ 'admin.workflow.description_placeholder'|trans }}">
+            </label>
+        </div>
+    </section>
 
     {{ editor.problems(this.problemsAt('')|filter(message => not (message starts with 'steps.') and not (message starts with 'trigger.'))) }}
 
-    <h2>{{ 'admin.workflow.trigger'|trans }}</h2>
-    <div class="md-workflow-step">
-        <div class="md-workflow-row">
-            <label>{{ 'admin.workflow.on'|trans }}
-                <select data-model="model.trigger.on">
-                    {% for event in this.triggerEvents %}<option value="{{ event }}" {{ model.trigger.on == event ? 'selected' }}>{{ ('admin.workflow.on_' ~ event)|trans }}</option>{% endfor %}
-                </select>
-            </label>
-            {% if not console and model.trigger.on not in ['schedule', 'webhook', 'called'] %}
-            <label>{{ 'admin.workflow.object'|trans }}
-                <select data-model="model.trigger.object">
-                    <option value="">—</option>
-                    {% for object in this.objects %}<option value="{{ object.name }}" {{ model.trigger.object == object.name ? 'selected' }}>{{ object.name }}</option>{% endfor %}
-                </select>
-            </label>
-            {% endif %}
-            {% if console %}
-                {# The platform's events: nothing else to say. #}
-            {% elseif model.trigger.on == 'called' %}
-                <p class="gv-muted">{{ 'admin.workflow.called_editor'|trans }}</p>
-            {% elseif model.trigger.on == 'webhook' %}
-                <p class="gv-muted">{{ 'admin.workflow.webhook_editor'|trans }}</p>
-            {% elseif model.trigger.on == 'schedule' %}
-                <label>{{ 'admin.workflow.cron'|trans }} <input type="text" data-model="model.trigger.cron" value="{{ model.trigger.cron }}" placeholder="0 8 * * 1" class="md-code-input"></label>
-            {% elseif model.trigger.on == 'manual' %}
-                <label>{{ 'admin.workflow.button_label'|trans }} <input type="text" data-model="model.trigger.label" value="{{ model.trigger.label }}"></label>
-                <label>{{ 'admin.workflow.selection'|trans }}
-                    <select data-model="model.trigger.selection">
-                        {% for mode in ['', 'each', 'all'] %}<option value="{{ mode }}" {{ model.trigger.selection|default('') == mode ? 'selected' }}>{{ ('admin.workflow.selection_' ~ (mode ?: 'none'))|trans }}</option>{% endfor %}
+    {# The trigger as a sentence: "When a person is created — run after the write". An event of no
+       record (a time, a request, a call, the platform's) reads "When" and the event alone. #}
+    {% set on_record = not console and model.trigger.on not in ['schedule', 'webhook', 'called'] %}
+    <section class="md-wf-section">
+        <h2 class="md-wf-section__title">{{ 'admin.workflow.trigger'|trans }}</h2>
+        <div class="md-wf-trigger">
+            <div class="md-wf-trigger__sentence">
+                <span class="md-wf-trigger__icon">{{ editor.icon('trigger') }}</span>
+                {% if on_record %}
+                    <span>{{ 'admin.workflow.sentence_when_a'|trans }}</span>
+                    <select data-model="model.trigger.object" aria-label="{{ 'admin.workflow.object'|trans }}" class="md-code-input">
+                        <option value="">—</option>
+                        {% for object in this.objects %}<option value="{{ object.name }}" {{ model.trigger.object == object.name ? 'selected' }}>{{ object.name }}</option>{% endfor %}
                     </select>
-                </label>
-            {% else %}
-                <label>{{ 'admin.workflow.when'|trans }}
-                    <select data-model="model.trigger.when">
+                    <span>{{ 'admin.workflow.sentence_is'|trans }}</span>
+                {% else %}
+                    <span>{{ 'admin.workflow.sentence_when'|trans }}</span>
+                {% endif %}
+                <select data-model="model.trigger.on" aria-label="{{ 'admin.workflow.on'|trans }}">
+                    {% for event in this.triggerEvents %}<option value="{{ event }}" {{ model.trigger.on == event ? 'selected' }}>{{ (event in ['transitioned', 'manual'] ? 'admin.workflow.event_' ~ event : 'admin.workflow.on_' ~ event)|trans }}</option>{% endfor %}
+                </select>
+                {% if on_record and model.trigger.on != 'manual' %}
+                    <span>{{ 'admin.workflow.sentence_run'|trans }}</span>
+                    <select data-model="model.trigger.when" aria-label="{{ 'admin.workflow.when'|trans }}">
                         <option value="before" {{ model.trigger.when == 'before' ? 'selected' }}>{{ 'admin.workflow.when_before'|trans }}</option>
                         <option value="after" {{ model.trigger.when == 'after' ? 'selected' }}>{{ 'admin.workflow.when_after'|trans }}</option>
                     </select>
-                </label>
-            {% endif %}
-        </div>
-        {% if model.trigger.on in ['manual', 'called'] %}
-            {# The form asked before the run, or the input its callers give: $trigger.input.<name>. #}
-            <fieldset class="md-workflow-form">
-                <legend class="gv-muted">{{ (model.trigger.on == 'called' ? 'admin.workflow.called_inputs' : 'admin.workflow.form_inputs')|trans }}</legend>
-                {% for input in model.trigger.form %}
-                    <div class="md-workflow-row">
-                        <label>{{ 'admin.workflow.input_name'|trans }} <input type="text" data-model="model.trigger.form.{{ loop.index0 }}.name" value="{{ input.name }}"></label>
-                        <label>{{ 'admin.workflow.input_label'|trans }} <input type="text" data-model="model.trigger.form.{{ loop.index0 }}.label" value="{{ input.label }}"></label>
-                        <label>{{ 'admin.workflow.input_type'|trans }}
-                            <select data-model="model.trigger.form.{{ loop.index0 }}.type">
-                                {% for type in this.inputTypes %}<option value="{{ type }}" {{ input.type == type ? 'selected' }}>{{ type }}</option>{% endfor %}
+                {% endif %}
+            </div>
+
+            {% if not console %}
+                {% if model.trigger.on == 'called' %}
+                    <p class="gv-muted">{{ 'admin.workflow.called_editor'|trans }}</p>
+                {% elseif model.trigger.on == 'webhook' %}
+                    <p class="gv-muted">{{ 'admin.workflow.webhook_editor'|trans }}</p>
+                {% elseif model.trigger.on == 'schedule' %}
+                    <div class="md-wf-fields">
+                        <label class="md-wf-field">
+                            <span class="md-wf-field__label">{{ 'admin.workflow.cron'|trans }}</span>
+                            <input type="text" data-model="model.trigger.cron" value="{{ model.trigger.cron }}" placeholder="0 8 * * 1" class="md-code-input">
+                        </label>
+                    </div>
+                {% elseif model.trigger.on == 'manual' %}
+                    <div class="md-wf-fields">
+                        <label class="md-wf-field">
+                            <span class="md-wf-field__label">{{ 'admin.workflow.button_label'|trans }}</span>
+                            <input type="text" data-model="model.trigger.label" value="{{ model.trigger.label }}">
+                        </label>
+                        <label class="md-wf-field">
+                            <span class="md-wf-field__label">{{ 'admin.workflow.selection'|trans }}</span>
+                            <select data-model="model.trigger.selection">
+                                {% for mode in ['', 'each', 'all'] %}<option value="{{ mode }}" {{ model.trigger.selection|default('') == mode ? 'selected' }}>{{ ('admin.workflow.selection_' ~ (mode ?: 'none'))|trans }}</option>{% endfor %}
                             </select>
                         </label>
-                        {% if input.type == 'select' %}
-                            <label>{{ 'admin.workflow.input_options'|trans }} <input type="text" data-model="model.trigger.form.{{ loop.index0 }}.options" value="{{ input.options }}" placeholder="a, b, c"></label>
-                        {% endif %}
-                        <label><input type="checkbox" data-model="model.trigger.form.{{ loop.index0 }}.required" {{ input.required ? 'checked' }}> {{ 'admin.workflow.input_required'|trans }}</label>
-                        <button type="button" class="gv-btn gv-btn-sm" data-action="live#action" data-live-action-param="removeInput" data-live-index-param="{{ loop.index0 }}" aria-label="{{ 'admin.workflow.remove'|trans }}">✕</button>
                     </div>
-                {% endfor %}
-                <button type="button" class="gv-btn gv-btn-sm" data-action="live#action" data-live-action-param="addInput">{{ 'admin.workflow.add_input'|trans }}</button>
-            </fieldset>
-        {% endif %}
-        {% if model.trigger.on == 'transitioned' %}
-            <div class="md-workflow-row">
-                <label>{{ 'admin.workflow.status_field'|trans }}
-                    <select data-model="model.trigger.field">
-                        <option value="">—</option>
-                        {% for field in this.statusFieldsOf(model.trigger.object) %}<option value="{{ field }}" {{ model.trigger.field == field ? 'selected' }}>{{ field }}</option>{% endfor %}
-                    </select>
-                </label>
-                <label>{{ 'admin.workflow.transition_name'|trans }}
-                    <select data-model="model.trigger.transition">
-                        <option value="">{{ 'admin.workflow.any_transition'|trans }}</option>
-                        {% for name in this.transitionsOf(model.trigger.object, model.trigger.field) %}<option value="{{ name }}" {{ model.trigger.transition == name ? 'selected' }}>{{ name }}</option>{% endfor %}
-                    </select>
-                </label>
-            </div>
-        {% endif %}
-        {% if model.trigger.on in ['updated', 'created_or_updated'] %}
-            <fieldset class="md-workflow-row">
-                <legend class="gv-muted">{{ 'admin.workflow.fields_changed'|trans }}</legend>
-                {% for field in this.fieldsOf(model.trigger.object) %}
-                    <label><input type="checkbox" data-model="model.trigger.fields" value="{{ field }}" {{ field in model.trigger.fields ? 'checked' }}> {{ field }}</label>
-                {% endfor %}
-            </fieldset>
-        {% endif %}
-        {{ editor.problems(this.problemsAt('trigger')) }}
-    </div>
+                {% endif %}
+            {% endif %}
+            {% if model.trigger.on in ['manual', 'called'] %}
+                {# The form asked before the run, or the input its callers give: $trigger.input.<name>. #}
+                <fieldset class="md-workflow-form">
+                    <legend class="gv-muted">{{ (model.trigger.on == 'called' ? 'admin.workflow.called_inputs' : 'admin.workflow.form_inputs')|trans }}</legend>
+                    {% for input in model.trigger.form %}
+                        <div class="md-workflow-row">
+                            <label>{{ 'admin.workflow.input_name'|trans }} <input type="text" data-model="model.trigger.form.{{ loop.index0 }}.name" value="{{ input.name }}"></label>
+                            <label>{{ 'admin.workflow.input_label'|trans }} <input type="text" data-model="model.trigger.form.{{ loop.index0 }}.label" value="{{ input.label }}"></label>
+                            <label>{{ 'admin.workflow.input_type'|trans }}
+                                <select data-model="model.trigger.form.{{ loop.index0 }}.type">
+                                    {% for type in this.inputTypes %}<option value="{{ type }}" {{ input.type == type ? 'selected' }}>{{ type }}</option>{% endfor %}
+                                </select>
+                            </label>
+                            {% if input.type == 'select' %}
+                                <label>{{ 'admin.workflow.input_options'|trans }} <input type="text" data-model="model.trigger.form.{{ loop.index0 }}.options" value="{{ input.options }}" placeholder="a, b, c"></label>
+                            {% endif %}
+                            <label><input type="checkbox" data-model="model.trigger.form.{{ loop.index0 }}.required" {{ input.required ? 'checked' }}> {{ 'admin.workflow.input_required'|trans }}</label>
+                            <button type="button" class="gv-btn gv-btn-sm" data-action="live#action" data-live-action-param="removeInput" data-live-index-param="{{ loop.index0 }}" aria-label="{{ 'admin.workflow.remove'|trans }}">✕</button>
+                        </div>
+                    {% endfor %}
+                    <button type="button" class="md-wf-link" data-action="live#action" data-live-action-param="addInput">{{ 'admin.workflow.add_input'|trans }}</button>
+                </fieldset>
+            {% endif %}
+            {% if model.trigger.on == 'transitioned' %}
+                <div class="md-wf-fields">
+                    <label class="md-wf-field">
+                        <span class="md-wf-field__label">{{ 'admin.workflow.status_field'|trans }}</span>
+                        <select data-model="model.trigger.field">
+                            <option value="">—</option>
+                            {% for field in this.statusFieldsOf(model.trigger.object) %}<option value="{{ field }}" {{ model.trigger.field == field ? 'selected' }}>{{ field }}</option>{% endfor %}
+                        </select>
+                    </label>
+                    <label class="md-wf-field">
+                        <span class="md-wf-field__label">{{ 'admin.workflow.transition_name'|trans }}</span>
+                        <select data-model="model.trigger.transition">
+                            <option value="">{{ 'admin.workflow.any_transition'|trans }}</option>
+                            {% for name in this.transitionsOf(model.trigger.object, model.trigger.field) %}<option value="{{ name }}" {{ model.trigger.transition == name ? 'selected' }}>{{ name }}</option>{% endfor %}
+                        </select>
+                    </label>
+                </div>
+            {% endif %}
+            {% if model.trigger.on in ['updated', 'created_or_updated'] %}
+                <fieldset class="md-workflow-row md-wf-trigger__fields">
+                    <legend class="gv-muted">{{ 'admin.workflow.fields_changed'|trans }}</legend>
+                    {% for field in this.fieldsOf(model.trigger.object) %}
+                        <label><input type="checkbox" data-model="model.trigger.fields" value="{{ field }}" {{ field in model.trigger.fields ? 'checked' }}> {{ field }}</label>
+                    {% endfor %}
+                </fieldset>
+            {% endif %}
+            {{ editor.problems(this.problemsAt('trigger')) }}
+        </div>
+    </section>
 
-    <h2>{{ 'admin.workflow.steps'|trans }}</h2>
-    {{ editor.problems(this.problemsAt('steps')|filter(message => message starts with 'steps:')) }}
-    {{ editor.steps(model.steps, 'steps', this) }}
-    {{ editor.add_step('steps', this) }}
-
-    <p class="gv-muted">{{ 'admin.workflow.visual_rewrites'|trans }}</p>
-    <p>
-        <button type="button" class="gv-btn" data-action="live#action" data-live-action-param="save">{{ 'admin.workflow.save_draft'|trans }}</button>
-        <button type="button" class="gv-btn gv-btn-primary" data-action="live#action" data-live-action-param="activate">{{ 'admin.workflow.save_activate'|trans }}</button>
-    </p>
+    <section class="md-wf-section">
+        <div class="md-wf-section__head">
+            <h2 class="md-wf-section__title">{{ 'admin.workflow.steps'|trans }}</h2>
+            <span class="gv-muted">{{ 'admin.workflow.step_count'|trans({'%count%': this.stepCount}) }}</span>
+        </div>
+        {{ editor.problems(this.problemsAt('steps')|filter(message => message starts with 'steps:')) }}
+        <div class="md-wf-steps">
+            {{ editor.steps(model.steps, 'steps', this, '') }}
+            {{ editor.add_step('steps', this, false) }}
+        </div>
+        <p class="gv-muted md-wf-note">{{ 'admin.workflow.visual_rewrites'|trans }}</p>
+    </section>
 
     {% if not console %}
-    <div class="md-workflow-test">
-        <label>{{ 'admin.workflow.test_record'|trans }}
-            <select data-model="testRecord">
-                <option value="">—</option>
-                {% for record in this.records %}<option value="{{ record.id }}" {{ testRecord == record.id ? 'selected' }}>{{ record.label }} · {{ record.id|slice(0, 8) }}</option>{% endfor %}
-            </select>
-        </label>
-        <button type="button" class="gv-btn" data-action="live#action" data-live-action-param="runTest">{{ 'admin.workflow.test'|trans }}</button>
-    </div>
+    <section class="md-wf-section">
+        <h2 class="md-wf-section__title">{{ 'admin.workflow.test_section'|trans }}</h2>
+        <div class="md-workflow-test">
+            <label class="md-wf-field md-wf-test__record">
+                <span class="md-wf-field__label">{{ 'admin.workflow.test_record'|trans }}</span>
+                <select data-model="testRecord">
+                    <option value="">{{ 'admin.workflow.test_record_placeholder'|trans({'%object%': model.trigger.object|default('')}) }}</option>
+                    {% for record in this.records %}<option value="{{ record.id }}" {{ testRecord == record.id ? 'selected' }}>{{ record.label }} · {{ record.id|slice(0, 8) }}</option>{% endfor %}
+                </select>
+            </label>
+            <button type="button" class="gv-btn" data-action="live#action" data-live-action-param="runTest">{{ editor.icon('play') }} {{ 'admin.workflow.test'|trans }}</button>
+        </div>
+    </section>
     {% endif %}
     {% if testError %}<ul class="md-problems"><li>{{ testError }}</li></ul>{% endif %}
     {% if test %}{{ include('admin/_workflow_test.html.twig', {test: test}) }}{% endif %}

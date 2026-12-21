@@ -92,7 +92,12 @@ final class WorkflowAdminControllerTest extends WebTestCase
         self::assertSelectorTextContains('.md-flash--success', 'Version 1 is active.');
         self::assertSelectorTextContains('body', 'Version 1 is running, activated by admin@example.com');
 
+        self::assertSelectorTextContains('.md-wf-head__tabs', 'Versions 1');
+        self::assertSelectorTextContains('.md-wf-head__tabs', 'Runs 0');
+
         self::getContainer()->get(RecordManagerInterface::class)->create(new RecordInput('person', ['full_name' => 'Ada']));
+        $this->client->request('GET', $edit);
+        self::assertSelectorTextContains('.md-wf-head__tabs', 'Runs 1');
 
         $crawler = $this->client->request('GET', '/admin/workflows');
         self::assertSelectorTextContains('table', 'person, created, after');

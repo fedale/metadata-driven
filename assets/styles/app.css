@@ -1393,16 +1393,136 @@ fieldset.md-role-includes-field { min-inline-size: 0; max-inline-size: 56rem; }
 .md-tabs { display: flex; gap: 1rem; border-bottom: 1px solid var(--gv-color-border, #ddd); margin-bottom: 1rem; }
 .md-tabs a { padding: .4rem 0; text-decoration: none; }
 .md-tabs a[aria-current="page"] { font-weight: 600; border-bottom: 2px solid currentColor; }
-.md-workflow-step { border: 1px solid var(--gv-color-border, #ddd); border-radius: .4rem; padding: .6rem .8rem; margin: 0 0 .6rem; }
-.md-workflow-step__head { display: flex; align-items: center; gap: .5rem; margin-bottom: .4rem; }
-.md-workflow-step__moves { margin-left: auto; display: inline-flex; gap: .25rem; }
-.md-workflow-branch { border-left: 3px solid var(--gv-color-border, #ddd); padding-left: .8rem; margin: .5rem 0; }
+.md-tabs__count { margin-inline-start: .2rem; color: var(--gv-color-text-muted); font-weight: 400; }
+.md-workflow-branch { border-inline-start: 3px solid var(--gv-color-border); padding-inline-start: .8rem; margin: .75rem 0; }
 .md-workflow-row { display: flex; flex-wrap: wrap; align-items: center; gap: .4rem; margin: .3rem 0; }
 .md-workflow-condition { margin: .3rem 0; }
-.md-workflow-add { display: flex; flex-wrap: wrap; align-items: center; gap: .25rem; }
-.md-variables { display: flex; flex-wrap: wrap; gap: .25rem; margin: 0 0 .5rem; }
+.md-variables { display: flex; flex-wrap: wrap; gap: .35rem; margin: 0 0 .5rem; }
 .md-variables .gv-btn { font-family: ui-monospace, SFMono-Regular, Menlo, monospace; font-size: .75rem; }
-.md-workflow-test { display: flex; align-items: flex-end; gap: .5rem; flex-wrap: wrap; margin-top: 1rem; }
+.md-workflow-test { display: flex; align-items: flex-end; gap: .75rem; flex-wrap: wrap; }
+
+/* A workflow's pages (admin/_workflow_header.html.twig, workflow_edit, workflow_editor): a head
+   with the actions on the right, then sections under small uppercase titles; the visual editor's
+   steps as cards, its palette dashed, its fields labelled above the control, two to a row. */
+.md-wf-head { margin-block-end: 1.5rem; }
+.md-wf-head__crumbs { display: flex; gap: .4rem; font-size: .8rem; color: var(--gv-color-text-muted); }
+.md-wf-head__crumbs a { color: inherit; text-decoration: none; }
+.md-wf-head__crumbs a:hover { color: var(--gv-color-text); }
+.md-wf-head__row { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 1rem; margin-block: .5rem .25rem; }
+.md-wf-head__title { display: flex; flex-wrap: wrap; align-items: center; gap: .6rem; min-width: 0; }
+.md-wf-head__title h1 { margin: 0; font-size: 1.6rem; }
+.md-wf-head__title .md-badge { border-radius: 999px; font-size: .75rem; }
+.md-wf-head__inactive { border: 1px solid var(--gv-color-border); background: transparent; color: var(--gv-color-text-muted); }
+.md-wf-head__actions { display: flex; flex-wrap: wrap; align-items: center; gap: .5rem; }
+.md-wf-head__status { margin: 0 0 1rem; font-size: .8rem; }
+.md-wf-head__tabs { gap: 0; margin-block-end: 0; }
+.md-wf-head__tabs a { padding: .6rem 1rem; color: var(--gv-color-text-muted); }
+.md-wf-head__tabs a[aria-current="page"] { color: var(--gv-color-text); border-bottom-color: var(--gv-color-primary); }
+.md-wf-more { position: relative; }
+.md-wf-more__toggle { display: inline-flex; align-items: center; }
+.md-wf-more__panel { width: 14rem; }
+.md-wf-more__panel form { margin: 0; }
+.md-wf-more__item { width: 100%; border: 0; background: transparent; font: inherit; font-size: .875rem; text-align: start; cursor: pointer; }
+
+.md-wf-section { padding-block: 1.25rem; }
+.md-wf-section + .md-wf-section { border-block-start: 1px solid var(--gv-color-border); }
+.md-wf-section__head { display: flex; align-items: baseline; justify-content: space-between; gap: 1rem; font-size: .8rem; }
+.md-wf-section__title { margin: 0 0 .9rem; font-size: .75rem; font-weight: 600; letter-spacing: .08em; text-transform: uppercase; color: var(--gv-color-text-muted); }
+.md-wf-note { font-size: .8rem; }
+
+.md-wf-fields { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: .9rem 1rem; }
+.md-wf-fields > .md-form-row, .md-wf-fields > div { min-width: 0; }
+.md-wf-field { display: flex; flex-direction: column; gap: .35rem; min-width: 0; margin: 0; }
+.md-wf-field--wide { grid-column: 1 / -1; }
+.md-wf-field--check { flex-direction: row; align-items: center; align-self: end; gap: .5rem; min-height: 2.3rem; }
+.md-wf-field__label { font-size: .8rem; color: var(--gv-color-text-muted); }
+.md-wf :is(input[type="text"], input[type="search"], input[type="number"], input:not([type]), select, textarea) {
+    box-sizing: border-box;
+    padding: var(--gv-input-padding);
+    border: 1px solid var(--gv-input-border);
+    border-radius: var(--gv-input-radius);
+    background: var(--gv-input-bg);
+    color: var(--gv-input-color);
+    font-size: var(--gv-input-font-size);
+}
+.md-wf :is(input, select, textarea):focus { border-color: var(--gv-input-border-focus); box-shadow: var(--gv-input-shadow-focus); outline: none; }
+.md-wf-field > :is(input, select, textarea) { width: 100%; }
+.md-wf textarea { resize: vertical; }
+.md-wf-yaml textarea { width: 100%; }
+@media (max-width: 40rem) {
+    .md-wf-fields { grid-template-columns: minmax(0, 1fr); }
+}
+
+/* The trigger, as a sentence of selects. */
+.md-wf-trigger { display: flex; flex-direction: column; gap: 1rem; padding: 1rem 1.25rem; border: 1px solid var(--gv-color-border); border-radius: calc(var(--gv-radius) * 2); background: var(--gv-color-bg-subtle); }
+.md-wf-trigger__sentence { display: flex; flex-wrap: wrap; align-items: center; gap: .5rem; }
+.md-wf-trigger__sentence select { width: auto; }
+.md-wf-trigger__icon { display: inline-flex; padding: .4rem; border-radius: var(--gv-radius); background: var(--gv-accent-bg); color: var(--gv-accent-color); }
+.md-wf-trigger__fields { margin: 0; padding: 0; border: 0; }
+
+/* The steps: a card each, the open one outlined; between them and the palette, a line. */
+.md-wf-steps { display: flex; flex-direction: column; gap: 1rem; }
+.md-wf-step { border: 1px solid var(--gv-color-border); border-radius: calc(var(--gv-radius) * 2); background: var(--gv-color-bg); }
+.md-wf-step:not(.md-wf-step--folded):focus-within { border-color: var(--gv-color-primary); }
+.md-wf-step > .md-problems { margin: .75rem 1.25rem 0; }
+.md-wf-step__head { display: flex; align-items: center; gap: .6rem; padding: .8rem 1.25rem; }
+.md-wf-step:not(.md-wf-step--folded) > .md-wf-step__head { border-block-end: 1px solid var(--gv-color-border); }
+.md-wf-step__icon { display: inline-flex; padding: .35rem; border-radius: var(--gv-radius); background: var(--gv-color-highlight-bg); color: var(--gv-color-highlight-txt); }
+.md-wf-step__icon--record { background: var(--gv-accent-bg); color: var(--gv-accent-color); }
+.md-wf-step__icon--communication { background: var(--gv-badge-success-bg); color: var(--gv-badge-success-color); }
+.md-wf-step__icon--logic { background: var(--gv-badge-warning-bg); color: var(--gv-badge-warning-color); }
+.md-wf-step__number { font-size: .8rem; color: var(--gv-color-text-muted); }
+.md-wf-key { padding: .1rem .45rem; border-radius: var(--gv-radius); background: var(--gv-accent-bg); color: var(--gv-accent-color); font-size: .75rem; }
+.md-wf-step__tools { display: inline-flex; gap: .15rem; margin-inline-start: auto; }
+.md-wf-tool { display: inline-flex; padding: .35rem; border: 0; border-radius: var(--gv-radius); background: transparent; color: var(--gv-color-text-muted); cursor: pointer; }
+.md-wf-tool:hover:not(:disabled) { background: var(--gv-color-bg-hover); color: var(--gv-color-text); }
+.md-wf-tool:disabled { opacity: .35; cursor: default; }
+.md-wf-tool--danger, .md-wf-tool--danger:hover:not(:disabled) { color: var(--gv-error-color); }
+.md-wf-step__body { padding: 1rem 1.25rem; }
+.md-wf-step__body > .md-workflow-branch:first-child { margin-block-start: 0; }
+.md-wf-step__body > .md-wf-fields + .md-workflow-branch { margin-block-start: 1.25rem; }
+.md-wf-branch__head { display: flex; align-items: center; justify-content: space-between; gap: .5rem; margin-block-end: .5rem; }
+.md-workflow-branch .md-wf-steps, .md-workflow-branch .md-wf-step + .md-wf-step { margin-block-start: .75rem; }
+.md-wf-link { padding: 0; border: 0; background: transparent; color: var(--gv-color-primary); font: inherit; font-size: .85rem; cursor: pointer; align-self: flex-start; }
+.md-wf-link:hover { text-decoration: underline; }
+
+/* The recipients: chips in a box drawn as an input. */
+.md-wf-chips { display: flex; flex-wrap: wrap; align-items: center; gap: .35rem; min-height: 2.3rem; padding: .25rem .4rem; box-sizing: border-box; border: 1px solid var(--gv-input-border); border-radius: var(--gv-input-radius); background: var(--gv-input-bg); }
+.md-wf-chip { display: inline-flex; align-items: center; gap: .15rem; padding: .1rem .2rem; border-radius: var(--gv-radius); background: var(--gv-color-bg-subtle); border: 1px solid var(--gv-color-border); }
+.md-wf .md-wf-chip :is(select, input) { width: auto; padding: .15rem .3rem; border: 0; background: transparent; font-size: .8rem; }
+.md-wf .md-wf-chip .md-wf-chip__kind { color: var(--gv-color-text-muted); }
+.md-wf .md-wf-chip input.md-wf-chip__value { width: 11rem; }
+.md-wf-chip__remove { padding: 0 .25rem; border: 0; background: transparent; color: var(--gv-color-text-muted); cursor: pointer; }
+
+/* The variable picker, at the foot of a step (or under the YAML). */
+.md-wf-picker { display: flex; flex-direction: column; gap: .6rem; padding: 1rem 1.25rem; border-block-start: 1px solid var(--gv-color-border); background: var(--gv-color-bg-subtle); border-end-start-radius: calc(var(--gv-radius) * 2); border-end-end-radius: calc(var(--gv-radius) * 2); }
+.md-wf-yaml .md-wf-picker { margin-block-start: 1rem; border: 1px solid var(--gv-color-border); border-radius: calc(var(--gv-radius) * 2); }
+.md-wf-picker__head { display: flex; flex-wrap: wrap; align-items: center; gap: .5rem; font-size: .8rem; }
+.md-wf .md-wf-picker__search { width: 15rem; margin-inline-start: auto; }
+.md-wf-picker__tabs { display: flex; flex-wrap: wrap; gap: .25rem; border-block-end: 1px solid var(--gv-color-border); }
+.md-wf-picker__tab { padding: .45rem .7rem; border: 0; border-block-end: 2px solid transparent; background: transparent; color: var(--gv-color-text-muted); font: inherit; font-size: .85rem; cursor: pointer; }
+.md-wf-picker__tab[aria-selected="true"] { color: var(--gv-color-text); border-block-end-color: var(--gv-color-primary); font-weight: 600; }
+.md-wf-picker__group { margin: .5rem 0 .3rem; font-size: .8rem; font-weight: 600; }
+.md-wf-picker__help { margin: 0; font-size: .75rem; }
+.md-wf-var { padding: .25rem .5rem; border: 1px solid var(--gv-color-border); border-radius: var(--gv-radius); background: var(--gv-color-bg); color: var(--gv-color-text); font-family: ui-monospace, SFMono-Regular, Menlo, monospace; font-size: .75rem; cursor: pointer; }
+.md-wf-var:hover { border-color: var(--gv-color-primary); }
+
+/* The palette of the step types, by group. */
+.md-wf-palette { position: relative; padding: 1rem 1.25rem; border: 1px dashed var(--gv-color-border); border-radius: calc(var(--gv-radius) * 2); }
+.md-wf-steps > .md-wf-step + .md-wf-palette::before { content: ""; position: absolute; inset-block-start: calc(-1rem - 1px); inset-inline-start: 2rem; height: 1rem; border-inline-start: 1px solid var(--gv-color-border); }
+.md-wf-palette__head { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: .75rem; margin-block-end: .75rem; }
+.md-wf .md-wf-palette__search { width: 15rem; }
+.md-wf-palette__groups { display: grid; grid-template-columns: repeat(auto-fit, minmax(10rem, 1fr)); gap: .5rem 1rem; }
+.md-wf-palette__group h3 { margin: 0 0 .25rem; padding-inline: .6rem; font-size: .8rem; font-weight: 600; color: var(--gv-color-text-muted); }
+.md-wf-palette__group ul { margin: 0; padding: 0; list-style: none; }
+.md-wf-palette__item { width: 100%; padding: .4rem .6rem; border: 0; border-radius: var(--gv-radius); background: transparent; color: var(--gv-color-text); font: inherit; font-size: .875rem; text-align: start; cursor: pointer; }
+.md-wf-palette__item:hover { background: var(--gv-color-bg-hover); }
+.md-wf-add { margin-block-start: .75rem; }
+.md-wf-add > summary { color: var(--gv-color-primary); font-size: .85rem; cursor: pointer; }
+.md-wf-add[open] > summary { margin-block-end: .5rem; }
+
+.md-wf-test__record { flex: 1 1 18rem; }
+.md-workflow-test .gv-btn { display: inline-flex; align-items: center; gap: .4rem; }
 .md-problems { color: var(--gv-color-danger, #b42318); font-size: .875rem; padding-left: 1.25rem; }
 
 /* ── Rule editor (RuleType, rule_builder_controller.js) ────────────── */

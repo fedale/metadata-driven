@@ -161,11 +161,10 @@ abstract class AbstractWorkflowController extends AbstractController
 
         return $this->render('admin/workflow_edit.html.twig', [
             ...$this->editorPage($workflow, $form, $problems, $definition, $test),
+            ...$this->head($workflow),
             // The visual editor by default; the YAML when asked, after the YAML form was sent, or
             // when the YAML cannot be read.
             'mode' => 'yaml' === $request->query->getString('mode') || $form->isSubmitted() ? 'yaml' : (null === EditorModel::fromSource($source) ? 'unreadable' : 'visual'),
-            'active' => $active,
-            'draft' => $this->manager->draft($workflow),
             'deactivate_form' => $this->actionForm('deactivate', $workflow)->createView(),
             // A workflow on a webhook: its address, made here, shown once.
             'webhook' => !$this->isConsole() && true === $definition?->trigger->isWebhook()
@@ -237,7 +236,7 @@ abstract class AbstractWorkflowController extends AbstractController
         $workflow = $this->workflowOr404($id);
 
         return $this->render('admin/workflow_versions.html.twig', [
-            'workflow' => $workflow,
+            ...$this->head($workflow),
             'versions' => array_map(fn (WorkflowVersion $version): array => [
                 'version' => $version,
                 'reuse' => \in_array($version->getStatus(), [VersionStatus::Archived, VersionStatus::Deactivated], true) ? $this->reuseForm($version)->createView() : null,
@@ -269,7 +268,7 @@ abstract class AbstractWorkflowController extends AbstractController
         $status = \in_array($status, ['completed', 'failed', 'refused', 'waiting', 'cancelled'], true) ? $status : null;
 
         return $this->render('admin/workflow_runs.html.twig', [
-            'workflow' => $workflow,
+            ...$this->head($workflow),
             'status' => $status,
             'runs' => $this->runs->runsOf($workflow->getId()->toRfc4122(), $status),
         ]);
@@ -326,6 +325,23 @@ abstract class AbstractWorkflowController extends AbstractController
     protected function render(string $view, array $parameters = [], ?Response $response = null): Response
     {
         return parent::render($view, ['wf' => $this->routes(), 'wf_console' => $this->isConsole(), ...$parameters], $response);
+    }
+
+    /**
+     * What the head of a workflow's pages shows (admin/_workflow_header.html.twig): its versions'
+     * badges, and the counts on the Versions and Runs tabs.
+     *
+     * @return array{workflow: Workflow, active: ?WorkflowVersion, draft: ?WorkflowVersion, version_count: int, run_count: int}
+     */
+    private function head(Workflow $workflow): array
+    {
+        return [
+            'workflow' => $workflow,
+            'active' => $this->manager->activeVersion($workflow),
+            'draft' => $this->manager->draft($workflow),
+            'version_count' => \count($this->workflows->versionsOf($workflow)),
+            'run_count' => $this->runs->countOf($workflow->getId()->toRfc4122()),
+        ];
     }
 
     private function workflowOr404(string $id): Workflow

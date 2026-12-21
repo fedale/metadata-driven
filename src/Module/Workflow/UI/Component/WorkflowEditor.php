@@ -77,6 +77,31 @@ final class WorkflowEditor extends AbstractController
     #[LiveProp(writable: true)]
     public string $testRecord = '';
 
+    /** @var list<string> the keys of the steps shown folded: their head only */
+    #[LiveProp]
+    public array $collapsed = [];
+
+    /** The variable picker's tab, the same in every step: one of PICKER_TABS. */
+    #[LiveProp]
+    public string $pickerTab = 'trigger';
+
+    /**
+     * The step palette's groups, in the order shown, each type in the order it is offered.
+     * A type missing here is offered under "logic" (palette()), so a new one is never hidden.
+     */
+    private const array GROUPS = [
+        'logic' => [StepType::If, StepType::Filter, StepType::Iterator, StepType::Wait, StepType::Refuse, StepType::Return],
+        'record' => [StepType::CreateRecord, StepType::UpdateRecord, StepType::UpsertRecord, StepType::DeleteRecord, StepType::SearchRecords, StepType::SetValues],
+        'communication' => [StepType::SendEmail, StepType::Notify, StepType::HttpRequest],
+        'flow' => [StepType::Transition, StepType::RunWorkflow],
+        'platform' => [StepType::InstallPackage, StepType::AssignRole],
+    ];
+
+    private const array PICKER_TABS = ['trigger', 'context', 'record', 'steps'];
+
+    /** @var array{string, array{trigger: list<string>, context: list<string>, steps: array<string, list<string>>}}|null the paths of the model last parsed, by its hash */
+    private ?array $pathsOf = null;
+
     public ?RunLog $test = null;
 
     public ?string $testError = null;
@@ -154,6 +179,108 @@ final class WorkflowEditor extends AbstractController
             [$steps[$index], $steps[$to]] = [$steps[$to], $steps[$index]];
             $this->setAt($list, array_values($steps));
         }
+    }
+
+    /**
+     * A copy of the step right after it: its keys, and those of the steps inside it, made free
+     * again, since a key names a step's output and two steps cannot share one.
+     */
+    #[LiveAction]
+    public function duplicateStep(#[LiveArg] string $at): void
+    {
+        [$list, $index] = self::split($at);
+        $steps = $this->listAt($list);
+        if (!\is_array($steps[$index] ?? null)) {
+            return;
+        }
+        $taken = EditorModel::keys($this->model);
+        array_splice($steps, $index + 1, 0, [self::rekeyed($steps[$index], $taken)]);
+        $this->setAt($list, $steps);
+    }
+
+    /**
+     * Folds a step to its head, or unfolds it. By key: a path changes as the steps move.
+     */
+    #[LiveAction]
+    public function toggleStep(#[LiveArg] string $key): void
+    {
+        $this->collapsed = \in_array($key, $this->collapsed, true)
+            ? array_values(array_diff($this->collapsed, [$key]))
+            : [...$this->collapsed, $key];
+    }
+
+    #[LiveAction]
+    public function pickTab(#[LiveArg] string $tab): void
+    {
+        $this->pickerTab = \in_array($tab, self::PICKER_TABS, true) ? $tab : 'trigger';
+    }
+
+    /**
+     * The step types offered, by group: those of this editor (getStepTypes()) only, no group
+     * left empty.
+     *
+     * @return array<string, list<string>>
+     */
+    public function getPalette(): array
+    {
+        $offered = $this->getStepTypes();
+        $palette = [];
+        foreach (self::GROUPS as $group => $types) {
+            $palette[$group] = array_values(array_intersect(array_column($types, 'value'), $offered));
+        }
+        $grouped = array_merge(...array_values(array_map(static fn (array $types): array => array_column($types, 'value'), self::GROUPS)));
+        $palette['logic'] = [...$palette['logic'], ...array_values(array_diff($offered, $grouped))];
+
+        return array_filter($palette, static fn (array $types): bool => [] !== $types);
+    }
+
+    /**
+     * Every step of the model, those inside branches and iterators too.
+     */
+    public function getStepCount(): int
+    {
+        return \count(EditorModel::keys($this->model));
+    }
+
+    /**
+     * The group a step type is shown under, for its icon.
+     */
+    public function groupOf(string $type): string
+    {
+        foreach (self::GROUPS as $group => $types) {
+            if (\in_array($type, array_column($types, 'value'), true)) {
+                return $group;
+            }
+        }
+
+        return 'logic';
+    }
+
+    /**
+     * The variables the picker offers in a step, by tab: the event's (its record's fields apart),
+     * the run's, and the outputs of the steps before it in the definition. Which of those it may
+     * really read is DefinitionValidator's to say; a later step's never.
+     *
+     * @return array<string, list<string>> tab => paths, the empty tabs left out
+     */
+    public function pickerFor(string $key): array
+    {
+        $paths = $this->getPaths();
+        $record = array_values(array_filter($paths['trigger'], static fn (string $path): bool => 1 === preg_match('/^\$trigger\.(record|before)\.(?!id$)/', $path)));
+        $earlier = [];
+        foreach (EditorModel::keys($this->model) as $before) {
+            if ($before === $key) {
+                break;
+            }
+            $earlier = [...$earlier, ...($paths['steps'][$before] ?? [])];
+        }
+
+        return array_filter([
+            'trigger' => array_values(array_diff($paths['trigger'], $record)),
+            'context' => $paths['context'],
+            'record' => $record,
+            'steps' => $earlier,
+        ], static fn (array $list): bool => [] !== $list);
     }
 
     /**
@@ -432,7 +559,13 @@ final class WorkflowEditor extends AbstractController
      */
     public function getPaths(): array
     {
-        return $this->paths->paths($this->definition());
+        // Asked once per step by the picker: the model parsed once per render, not per step.
+        $hash = md5(serialize($this->model));
+        if (null === $this->pathsOf || $hash !== $this->pathsOf[0]) {
+            $this->pathsOf = [$hash, $this->paths->paths($this->definition())];
+        }
+
+        return $this->pathsOf[1];
     }
 
     /**
@@ -522,6 +655,48 @@ final class WorkflowEditor extends AbstractController
         $node[$key] = [] === $path ? $value : self::put(\is_array($node[$key] ?? null) ? $node[$key] : [], $path, $value);
 
         return $node;
+    }
+
+    /**
+     * A step with a free key, and so the steps inside it (a branch's, an iterator's); each key
+     * given is taken for the next.
+     *
+     * @param list<string> $taken
+     *
+     * @return array<mixed>
+     */
+    private static function rekeyed(mixed $step, array &$taken): array
+    {
+        $step = \is_array($step) ? $step : [];
+        $type = StepType::tryFrom(\is_string($step['type'] ?? null) ? $step['type'] : '') ?? StepType::Filter;
+        $key = self::stringKey(EditorModel::newStep($type, $taken)['key']);
+        $taken[] = $key;
+        $step['key'] = $key;
+        $inner = static function (mixed $steps) use (&$taken): array {
+            $copies = [];
+            foreach (\is_array($steps) ? $steps : [] as $one) {
+                $copies[] = self::rekeyed($one, $taken);
+            }
+
+            return $copies;
+        };
+        if (\is_array($step['branches'] ?? null)) {
+            $branches = [];
+            foreach ($step['branches'] as $branch) {
+                $branches[] = \is_array($branch) ? [...$branch, 'steps' => $inner($branch['steps'] ?? [])] : $branch;
+            }
+            $step['branches'] = $branches;
+        }
+        if (\is_array($step['steps'] ?? null)) {
+            $step['steps'] = $inner($step['steps']);
+        }
+
+        return $step;
+    }
+
+    private static function stringKey(mixed $key): string
+    {
+        return \is_string($key) ? $key : '';
     }
 
     /**
