@@ -16,11 +16,12 @@ namespace App\Shared\Database;
 final class DataSchema
 {
     /**
-     * The application's own tables in the schema: fedale/rbac-bundle's and the record policies
-     * (WorkspaceProvisioner creates them). Never offered as tables to make objects of: whoever
-     * edits the records of such an object would edit roles and permissions.
+     * The application's own tables in the schema: fedale/rbac-bundle's, the record policies and
+     * the portal's (WorkspaceProvisioner creates them). Never offered as tables to make objects
+     * of: whoever edits the records of such an object would edit roles, permissions or the
+     * portal's passwords.
      */
-    public const array SYSTEM_TABLES = ['auth_assignment', 'auth_item', 'auth_item_child', 'auth_record_policy', 'auth_rule'];
+    public const array SYSTEM_TABLES = ['auth_assignment', 'auth_item', 'auth_item_child', 'auth_record_policy', 'auth_rule', 'portal_identity', 'portal_object', 'portal_password_link'];
 
     // PostgreSQL silently truncates longer identifiers.
     private const int MAX_IDENTIFIER_LENGTH = 63;

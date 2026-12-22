@@ -20,7 +20,9 @@ final class RecordLastLogin
     public function __invoke(LoginSuccessEvent $event): void
     {
         // Recorded once the second factor is given, if the account asks for one.
-        if ($event->getAuthenticatedToken() instanceof TwoFactorTokenInterface) {
+        // A member only: every firewall dispatches the event, the portal's too (whose users'
+        // identifiers are no emails anyway).
+        if ($event->getAuthenticatedToken() instanceof TwoFactorTokenInterface || !$event->getUser() instanceof SecurityUser) {
             return;
         }
         $user = $this->users->findByEmail($event->getUser()->getUserIdentifier());

@@ -436,6 +436,8 @@ record:
     showing: 'Mostrati %shown% di %total%.'
     delete: Elimina
     delete_confirm: 'Eliminare questo elemento (%object%)?'
+    panel:
+        open: 'Apri'
     history:
         title: 'Cronologia'
         open: 'Mostra la cronologia'
@@ -837,6 +839,7 @@ admin:
             admin_workflows: Workflow
             admin_history: 'Cronologia dei record'
             admin_api: 'Chiavi API'
+            admin_portal: Portale
             admin_settings: 'Impostazioni dello spazio di lavoro'
             api_tokens: 'Token API personali'
             assistant_use: "L'assistente nell'applicazione"
@@ -1901,3 +1904,72 @@ assistant:
         usage_help: 'Ogni token delle sue richieste, letto e scritto, per tutti i membri; il piano (%plan%) fissa quelli del mese.'
         used: '%used% di %limit%'
         used_unlimited: '%used% (nessun limite)'
+portal:
+    login:
+        title: Accedi al portale
+    home:
+        title: Portale
+        signed_in: 'Hai effettuato l''accesso al portale come %email%.'
+        sign_out: Esci
+    password:
+        intro: 'Inserisci l''email con cui accedi al portale: se ha un accesso, ricevi un link per scegliere una nuova password.'
+        sent: 'Se questa email ha accesso al portale, un link per scegliere una nuova password è in arrivo. Funziona per un''ora.'
+    link:
+        title_invitation: Scegli la password
+        title_reset: Scegli una nuova password
+        title_verification: Conferma il tuo indirizzo email
+        intro_invitation: 'Il tuo accesso al portale è pronto, come %email%: scegli la password per accedere.'
+        intro_reset: 'Scegli una nuova password per %email%. Le altre sessioni terminano.'
+        intro_verification: 'Conferma che %email% è il tuo indirizzo: il portale ti riconosce con questo.'
+        confirm: Conferma
+        done_invitation: 'La password è salvata: accedi con quella.'
+        done_reset: 'La password è cambiata: accedi con quella.'
+        done_verification: 'Il tuo indirizzo è confermato.'
+    status:
+        none: 'Nessun accesso'
+        invited: Invitato
+        active: Attivo
+        deactivated: Disattivato
+    panel:
+        title: Accesso al portale
+        none: 'Questo record non ha accesso al portale.'
+        no_email_field: 'Scegli il campo email dell''oggetto nelle sue impostazioni del portale per dare l''accesso.'
+        give: Dai l'accesso
+        given: 'Accesso dato: un invito a scegliere la password è in arrivo.'
+        status: Stato
+        unverified: 'non ancora verificata'
+        invitation: Invito
+        invitation_pending: 'Inviato, in attesa della password'
+        invitation_expired: 'Scaduto: invialo di nuovo'
+        last_login: 'Ultimo accesso'
+        never: Mai
+        resend: Invia di nuovo l'invito
+        reset: Invia il reset della password
+        deactivate: Disattiva
+        activate: Attiva
+        remove: Togli l'accesso
+        remove_confirm: 'Togliere l''accesso al portale di %email%? Non potrà più accedere; l''accesso si può ridare in seguito.'
+        done_resend: 'L''invito è di nuovo in arrivo.'
+        done_reset: 'Un link per scegliere una nuova password è in arrivo.'
+        done_deactivate: 'Accesso disattivato: non può più accedere.'
+        done_activate: 'Accesso attivato.'
+        done_remove: 'Accesso tolto.'
+        mail_failed: 'Fatto, ma l''email non è partita: prova a inviarla di nuovo.'
+    object:
+        nav: Portale
+        title: Portale
+        intro: 'I record di un oggetto del portale sono persone che accedono al portale del workspace, ognuna con il suo accesso: un''email e una password, mai l''account di un membro. Dai o togli l''accesso di un record dalla sua pagina.'
+        is_portal_object: '{0} I suoi record possono accedere al portale; nessuno ha ancora un accesso.|{1} I suoi record possono accedere al portale; uno ha un accesso.|]1,Inf[ I suoi record possono accedere al portale; %count% hanno un accesso.'
+        email_field: Campo email
+        email_field_help: 'Da dove l''accesso di un record prende il suo indirizzo, e lo segue quando cambia.'
+        no_email_field: 'L''oggetto non ha un campo email: aggiungine uno prima.'
+        email_field_gone: 'Il suo campo email è stato eliminato: scegline un altro per dare di nuovo l''accesso.'
+        enable: Fai accedere i suoi record
+        save: Salva
+        enabled: 'I suoi record ora possono accedere al portale: dai a ognuno il suo accesso dalla sua pagina.'
+        saved: 'Salvato.'
+        disable_title: Spegni il portale
+        disable_text: 'I suoi record non accedono più al portale. Togli prima i loro accessi.'
+        disable: Spegni
+        disable_confirm: 'Spegnere il portale per questo oggetto?'
+        disabled: 'I suoi record non accedono più al portale.'

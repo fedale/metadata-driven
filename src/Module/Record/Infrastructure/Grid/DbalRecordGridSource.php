@@ -15,6 +15,7 @@ use App\Module\Preference\Contract\FormatsInterface;
 use App\Module\Record\Application\FieldAccess;
 use App\Module\Record\Application\Grid\RecordGridSourceInterface;
 use App\Module\Record\Application\RecordLabels;
+use App\Module\Record\Contract\RecordColumnsInterface;
 use App\Module\Record\Infrastructure\Dbal\RecordSearchTerm;
 use App\Module\Record\Infrastructure\Dbal\RecordTable;
 use Doctrine\DBAL\ArrayParameterType;
@@ -25,6 +26,7 @@ use Fedale\GridviewBundle\DataSource\FilterCriterion;
 use Fedale\GridviewBundle\DataSource\FilterOperator;
 use Fedale\GridviewBundle\DataSource\GridQuery;
 use Fedale\GridviewBundle\DataSource\SortDirection;
+use Symfony\Component\DependencyInjection\Attribute\AutowireIterator;
 
 /**
  * Runs a grid query on an object table with DBAL.
@@ -61,6 +63,9 @@ final class DbalRecordGridSource implements RecordGridSourceInterface
         private readonly FormatsInterface $formats,
         private readonly FieldAccess $fieldAccess,
         private readonly RecordSearchTerm $searchTerm,
+        /** @var iterable<RecordColumnsInterface> */
+        #[AutowireIterator('app.record_columns')]
+        private readonly iterable $extraColumns = [],
     ) {
     }
 
@@ -161,7 +166,46 @@ final class DbalRecordGridSource implements RecordGridSourceInterface
             $page[] = $values;
         }
 
-        yield from $this->withFiles($object, $page, $hidden);
+        yield from $this->withExtraColumns($object, $this->withFiles($object, $page, $hidden));
+    }
+
+    /**
+     * Other modules' columns (RecordColumnsInterface), their values asked once for the page:
+     * under each column's key, an empty text where a module gives none.
+     *
+     * @param list<array<string, mixed>> $rows
+     *
+     * @return list<array<string, mixed>>
+     */
+    private function withExtraColumns(ObjectDefinitionDto $object, array $rows): array
+    {
+        if ([] === $rows) {
+            return $rows;
+        }
+        foreach ($this->extraColumns as $provider) {
+            $columns = $provider->columnsFor($object->name);
+            if ([] === $columns) {
+                continue;
+            }
+            $values = $provider->valuesFor($object->name, array_map(self::rowId(...), $rows));
+            foreach ($rows as $index => $row) {
+                foreach ($columns as $column) {
+                    $rows[$index][$column->key()] = $values[self::rowId($row)][$column->name] ?? '';
+                }
+            }
+        }
+
+        return $rows;
+    }
+
+    /**
+     * @param array<string, mixed> $row
+     */
+    private static function rowId(array $row): string
+    {
+        $id = $row['id'] ?? null;
+
+        return \is_string($id) || \is_int($id) ? (string) $id : '';
     }
 
     /**

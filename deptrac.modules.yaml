@@ -183,6 +183,15 @@ deptrac:
       collectors:
         - { type: directory, value: src/Module/Rule/Contract/.* }
 
+    - name: Portal
+      collectors:
+        - type: bool
+          must: [{ type: directory, value: src/Module/Portal/.* }]
+          must_not: [{ type: directory, value: src/Module/Portal/Contract/.* }]
+    - name: PortalContract
+      collectors:
+        - { type: directory, value: src/Module/Portal/Contract/.* }
+
   ruleset:
     Shared: ~
 
@@ -248,3 +257,8 @@ deptrac:
     # use its Contract (docs/internal/conditional-permissions-plan.md).
     Rule: [RuleContract, Shared]
     RuleContract: [Shared]
+
+    # The portal (docs/portal.md): identities linked to records, the back office's card and
+    # column on them through the Record module's extension points.
+    Portal: [PortalContract, MetadataContract, RecordContract, AccessContract, PreferenceContract, Shared]
+    PortalContract: [Shared]

@@ -1,0 +1,28 @@
+{% extends 'portal/_layout.html.twig' %}
+
+{% block title %}{{ 'portal.login.title'|trans }}{% endblock %}
+
+{% block portal %}
+    <h1>{{ 'portal.login.title'|trans }}</h1>
+
+    {% if error %}
+        <p class="md-flash md-flash--error" role="alert">{{ error.messageKey|trans(error.messageData, 'security') }}</p>
+    {% endif %}
+
+    <form method="post" action="{{ path('portal_login') }}" class="md-form">
+        {# Written by hand (the portal firewall reads the fields), with the classes of the gv form theme. #}
+        <div class="gv-form-row">
+            <label for="email" class="gv-form-label required">{{ 'login.email'|trans }}</label>
+            <input type="email" id="email" name="email" value="{{ last_email }}" class="gv-form-control" autocomplete="email" required autofocus>
+        </div>
+        <div class="gv-form-row">
+            <label for="password" class="gv-form-label required">{{ 'login.password'|trans }}</label>
+            <input type="password" id="password" name="password" class="gv-form-control" autocomplete="current-password" required>
+        </div>
+        <input type="hidden" name="_csrf_token" data-controller="csrf-protection" value="{{ csrf_token('authenticate') }}">
+        <div class="md-login__actions">
+            <button type="submit" class="gv-btn gv-btn-primary">{{ 'login.submit'|trans }}</button>
+            <a href="{{ path('portal_password_forgot') }}" class="md-login__forgot">{{ 'login.forgot'|trans }}</a>
+        </div>
+    </form>
+{% endblock %}

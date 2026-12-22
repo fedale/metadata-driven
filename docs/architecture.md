@@ -9,7 +9,7 @@ from `fedale/gridview-bundle`, the runtime settings from `fedale/setting-bundle`
 |---|---|---|
 | `core` | The workspace registry (`core.workspace`) and who may sign in to each workspace (`core.workspace_membership`); object, field, view and form definitions, the schema change log, users and profiles, the metadata of stored files (`core.file`), the packages installed (`core.package_installation`) and the ids of items in packages (`core.package_item`), the workflows, their versions and their runs (`core.workflow*`), the settings of `fedale/setting-bundle`, `doctrine_migration_versions` | Doctrine ORM and migrations |
 | `data_<id>`, a workspace's data schema (`<id>`: the last 12 digits of the workspace's id) | One table per object, `c_<object>`, holding the records, and one link table per many-to-many field or list of files, `l_<object>__<field>` | The Schema module, from the workspace's metadata |
-| | Next to them, the workspace's roles, permissions and assignments (the tables of `fedale/rbac-bundle`, `auth_*`) and its record policies (`auth_record_policy`) | Created with the workspace |
+| | Next to them, the workspace's roles, permissions and assignments (the tables of `fedale/rbac-bundle`, `auth_*`), its record policies (`auth_record_policy`) and its [portal](portal.md)'s identities (`portal_object`, `portal_identity`, `portal_password_link`) | Created with the workspace |
 
 Every session's `search_path` starts with `core`, so the tables whose mapping names no schema
 (Doctrine's migration table, the settings) are found there; then comes the current workspace's

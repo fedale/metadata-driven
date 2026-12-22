@@ -551,6 +551,26 @@ package_format:
     transitions_invalid: 'Deve essere una lista di transizioni, ognuna con name, label, from, to e roles.'
     view_foreign_object: '"%object%" è un oggetto di %package%: un package aggiunge viste solo ai propri oggetti.'
     yaml_invalid: 'YAML non valido: %error%'
+portal:
+    access:
+        already_given: 'Questo record ha già l''accesso al portale.'
+        email_taken: 'Un altro record accede già al portale con %email%.'
+        no_email: 'Il record non ha un indirizzo email valido a cui mandare l''invito.'
+        no_email_field: 'Scegli prima il campo email dell''oggetto, nelle sue impostazioni del portale.'
+        not_a_portal_object: 'I record di questo oggetto non possono accedere al portale.'
+        not_active: 'Solo un accesso attivo può reimpostare la password.'
+        not_invited: 'Questo accesso non sta più aspettando la sua password.'
+        record_not_found: 'Questo record non esiste.'
+    link:
+        not_found: 'Questo link non è più valido: chiedine uno nuovo.'
+    object:
+        has_identities: 'Togli prima l''accesso al portale ai suoi %count% record.'
+        not_an_email_field: 'Il campo email deve essere uno dei campi email dell''oggetto: "%field%" non lo è.'
+        unknown: 'L''oggetto "%object%" non esiste.'
+    password:
+        too_short: 'La password deve avere almeno %min% caratteri.'
+    sync:
+        email_required: 'Questo record accede al portale: la sua email non si può svuotare. Togli prima il suo accesso al portale.'
 record:
     delete_restricted: 'Questo record non si può eliminare: %count% %records% vi fanno ancora riferimento.'
     delete_policy: 'Il tuo ruolo non può eliminare questo record.'

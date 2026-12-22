@@ -147,6 +147,10 @@ services:
             tags: ['app.search_handler']
         App\Module\Record\Contract\RecordActionsInterface:
             tags: ['app.record_actions']
+        App\Module\Record\Contract\RecordPanelsInterface:
+            tags: ['app.record_panels']
+        App\Module\Record\Contract\RecordColumnsInterface:
+            tags: ['app.record_columns']
         App\Module\Metadata\Contract\MetadataDependentInterface:
             tags: ['app.metadata_dependent']
 

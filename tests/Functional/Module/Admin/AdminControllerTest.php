@@ -428,9 +428,10 @@ final class AdminControllerTest extends WebTestCase
         self::assertSelectorExists('form[name="field"]');
         self::assertSelectorNotExists('form[name="rename"], .md-delete-form');
         $crawler = $this->client->request('GET', '/admin/objects/book/fields');
-        // The sidebar: each page, how many fields and views there are (none yet), this one current.
+        // The sidebar: each page, how many fields and views there are (none yet), this one current;
+        // Portal for whoever holds admin.portal (a super admin here).
         self::assertSame(
-            [['/admin/objects/book/fields', 'Fields 0', 'page'], ['/admin/objects/book/views', 'Views 0', null], ['/admin/objects/book/label-search', 'Label & Search', null], ['/admin/objects/book/other', 'Other', null]],
+            [['/admin/objects/book/fields', 'Fields 0', 'page'], ['/admin/objects/book/views', 'Views 0', null], ['/admin/objects/book/label-search', 'Label & Search', null], ['/admin/objects/book/other', 'Other', null], ['/admin/objects/book/portal', 'Portal', null]],
             $crawler->filter('.md-side-nav a')->each(static fn ($link): array => [$link->attr('href'), preg_replace('/\s+/', ' ', trim($link->text())), $link->attr('aria-current')]),
         );
         // Next to the title: the way back, then the records, rightmost.

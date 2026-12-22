@@ -1,0 +1,234 @@
+<?php
+
+declare(strict_types=1);
+
+namespace App\Tests\Integration\Module\Portal;
+
+use App\Module\Metadata\Contract\MetadataManagerInterface;
+use App\Module\Portal\Application\PortalAccess;
+use App\Module\Portal\Application\PortalLinks;
+use App\Module\Portal\Application\PortalObjects;
+use App\Module\Portal\Domain\Exception\PortalRefused;
+use App\Module\Portal\Domain\Model\PortalIdentity;
+use App\Module\Portal\Domain\Model\PortalIdentityStatus;
+use App\Module\Record\Contract\Dto\RecordInput;
+use App\Module\Record\Contract\Exception\RecordValidationFailed;
+use App\Module\Record\Contract\RecordManagerInterface;
+use App\Shared\Message\Message;
+use App\Tests\Support\CreatesPortalCustomers;
+use Symfony\Bundle\FrameworkBundle\Test\KernelTestCase;
+use Symfony\Component\DependencyInjection\ContainerInterface;
+use Symfony\Component\PasswordHasher\Hasher\PasswordHasherFactoryInterface;
+
+/**
+ * The portal access of a portal object's records: given, invited, its password chosen,
+ * deactivated, removed; and an identity following its record (deleted, its email changed) and
+ * its object (renamed).
+ */
+final class PortalAccessTest extends KernelTestCase
+{
+    use CreatesPortalCustomers;
+
+    private const string PASSWORD = 'a portal passphrase';
+
+    private PortalAccess $access;
+
+    protected function setUp(): void
+    {
+        self::bootKernel();
+        self::createCustomers(self::getContainer());
+        $this->access = self::getContainer()->get(PortalAccess::class);
+    }
+
+    public function testGivesAccessByAnInvitationWhoseLinkSetsThePasswordOnce(): void
+    {
+        $id = self::createCustomer(self::getContainer(), 'Mario Rossi', 'Mario.Rossi@Example.com');
+
+        $identity = $this->access->give('customer', $id);
+
+        self::assertSame('mario.rossi@example.com', $identity->email());
+        self::assertSame(PortalIdentityStatus::Invited, $identity->status());
+        self::assertSame('portal:'.$identity->id->toRfc4122(), $identity->rbacId());
+        self::assertEmailCount(1);
+        $invitation = self::getMailerMessage();
+        self::assertNotNull($invitation);
+        self::assertEmailAddressContains($invitation, 'To', 'mario.rossi@example.com');
+        $token = self::portalToken($invitation);
+
+        $links = self::getContainer()->get(PortalLinks::class);
+        try {
+            $links->choosePassword($token, 'too short');
+            self::fail('A short password is refused.');
+        } catch (PortalRefused $refused) {
+            self::assertSame('portal.password.too_short', $refused->text->key);
+        }
+        $links->choosePassword($token, self::PASSWORD);
+
+        $saved = $this->access->ofRecord('customer', $id);
+        self::assertNotNull($saved);
+        self::assertSame(PortalIdentityStatus::Active, $saved->status());
+        self::assertNotNull($saved->emailVerifiedAt());
+        $hash = $saved->passwordHash();
+        self::assertNotNull($hash);
+        self::assertTrue(self::getContainer()->get(PasswordHasherFactoryInterface::class)->getPasswordHasher(PortalLinks::HASHER)->verify($hash, self::PASSWORD));
+
+        $this->expectExceptionObject(new PortalRefused(new Message('portal.link.not_found', 'This link is no longer valid: ask for a new one.')));
+        $links->choosePassword($token, self::PASSWORD);
+    }
+
+    public function testRefusesWhatCannotBeGiven(): void
+    {
+        $container = self::getContainer();
+        $noEmail = self::createCustomer($container, 'No Email', null);
+        $first = self::createCustomer($container, 'First', 'same@example.com');
+        $second = self::createCustomer($container, 'Second', 'SAME@example.com');
+        $this->access->give('customer', $first);
+
+        foreach ([
+            'portal.access.no_email' => ['customer', $noEmail],
+            'portal.access.already_given' => ['customer', $first],
+            'portal.access.email_taken' => ['customer', $second],
+            'portal.access.record_not_found' => ['customer', '019b0000-0000-7000-8000-000000000000'],
+            'portal.access.not_a_portal_object' => ['nothing', $first],
+        ] as $key => [$object, $id]) {
+            try {
+                $this->access->give($object, $id);
+                self::fail(\sprintf('%s is refused.', $key));
+            } catch (PortalRefused $refused) {
+                self::assertSame($key, $refused->text->key);
+            }
+        }
+    }
+
+    public function testDeactivatesActivatesAndRemoves(): void
+    {
+        $container = self::getContainer();
+        $identity = $this->invitedAndActive($container, 'anna@example.com');
+
+        $this->access->deactivate($identity);
+        self::assertSame(PortalIdentityStatus::Deactivated, $this->reload($identity)->status());
+        try {
+            $this->access->sendReset($this->reload($identity));
+            self::fail('A deactivated identity gets no reset.');
+        } catch (PortalRefused $refused) {
+            self::assertSame('portal.access.not_active', $refused->text->key);
+        }
+
+        $this->access->activate($this->reload($identity));
+        self::assertSame(PortalIdentityStatus::Active, $this->reload($identity)->status());
+
+        $this->access->remove($this->reload($identity));
+        self::assertNull($this->access->ofRecord('customer', $identity->recordId));
+    }
+
+    public function testAnObjectWithIdentitiesCannotStopBeingAPortalObject(): void
+    {
+        $objects = self::getContainer()->get(PortalObjects::class);
+        $this->access->give('customer', self::createCustomer(self::getContainer(), 'Anna', 'anna@example.com'));
+
+        try {
+            $objects->disable('customer');
+            self::fail('The portal object still has identities.');
+        } catch (PortalRefused $refused) {
+            self::assertSame('portal.object.has_identities', $refused->text->key);
+        }
+        foreach ($this->access->all('customer') as $identity) {
+            $this->access->remove($identity);
+        }
+        $objects->disable('customer');
+        self::assertNull($objects->find('customer'));
+    }
+
+    public function testTheEmailFieldMustBeAnEmailFieldOfTheObject(): void
+    {
+        $this->expectException(PortalRefused::class);
+        self::getContainer()->get(PortalObjects::class)->enable('customer', 'name');
+    }
+
+    public function testTheRecordDeletedTakesItsAccess(): void
+    {
+        $identity = $this->access->give('customer', self::createCustomer(self::getContainer(), 'Anna', 'anna@example.com'));
+
+        self::getContainer()->get(RecordManagerInterface::class)->delete('customer', $identity->recordId);
+
+        self::assertNull($this->access->find($identity->id->toRfc4122()));
+    }
+
+    public function testTheIdentityFollowsTheRecordsEmailUnverifiedUntilConfirmed(): void
+    {
+        $container = self::getContainer();
+        $identity = $this->invitedAndActive($container, 'anna@example.com');
+        $records = $container->get(RecordManagerInterface::class);
+
+        $records->update($identity->recordId, new RecordInput('customer', ['email' => 'Anna.New@Example.com']));
+
+        $changed = $this->reload($identity);
+        self::assertSame('anna.new@example.com', $changed->email());
+        self::assertNull($changed->emailVerifiedAt());
+        self::assertSame(PortalIdentityStatus::Active, $changed->status());
+        self::assertEmailCount(1);
+        $verification = self::getMailerMessage();
+        self::assertNotNull($verification);
+        self::assertEmailAddressContains($verification, 'To', 'anna.new@example.com');
+        $container->get(PortalLinks::class)->verify(self::portalToken($verification));
+        self::assertNotNull($this->reload($identity)->emailVerifiedAt());
+    }
+
+    public function testARecordWithAccessKeepsAnEmailNoOtherIdentityHas(): void
+    {
+        $container = self::getContainer();
+        $anna = $this->access->give('customer', self::createCustomer($container, 'Anna', 'anna@example.com'));
+        $this->access->give('customer', self::createCustomer($container, 'Bea', 'bea@example.com'));
+        $records = $container->get(RecordManagerInterface::class);
+
+        foreach (['', 'BEA@example.com'] as $email) {
+            try {
+                $records->update($anna->recordId, new RecordInput('customer', ['email' => $email]));
+                self::fail(\sprintf('"%s" is refused.', $email));
+            } catch (RecordValidationFailed) {
+                self::assertSame('anna@example.com', $this->reload($anna)->email());
+            }
+        }
+    }
+
+    public function testAnInvitedIdentityIsInvitedAgainAtItsNewAddress(): void
+    {
+        $identity = $this->access->give('customer', self::createCustomer(self::getContainer(), 'Anna', 'anna@example.com'));
+
+        self::getContainer()->get(RecordManagerInterface::class)->update($identity->recordId, new RecordInput('customer', ['email' => 'anna@example.org']));
+
+        self::assertEmailCount(2);
+        $invitation = self::getMailerMessage(1);
+        self::assertNotNull($invitation);
+        self::assertEmailAddressContains($invitation, 'To', 'anna@example.org');
+        self::choosePortalPassword(self::getContainer(), $invitation, self::PASSWORD);
+        self::assertSame(PortalIdentityStatus::Active, $this->reload($identity)->status());
+    }
+
+    public function testFollowsTheObjectRenamed(): void
+    {
+        $identity = $this->access->give('customer', self::createCustomer(self::getContainer(), 'Anna', 'anna@example.com'));
+
+        self::getContainer()->get(MetadataManagerInterface::class)->renameObject('customer', 'client');
+
+        self::assertNotNull(self::getContainer()->get(PortalObjects::class)->find('client'));
+        self::assertSame('client', $this->reload($identity)->object);
+    }
+
+    private function invitedAndActive(ContainerInterface $container, string $email): PortalIdentity
+    {
+        // Its invitation is the only mail counted: the one choosePortalPassword() reads.
+        $container->get('mailer.message_logger_listener')->reset();
+        $identity = $this->access->give('customer', self::createCustomer($container, 'Someone', $email));
+        self::choosePortalPassword($container, self::getMailerMessage(), self::PASSWORD);
+        // The tests count the mails each sends from here.
+        self::getContainer()->get('mailer.message_logger_listener')->reset();
+
+        return $this->reload($identity);
+    }
+
+    private function reload(PortalIdentity $identity): PortalIdentity
+    {
+        return $this->access->find($identity->id->toRfc4122()) ?? throw new \LogicException('The identity is gone.');
+    }
+}

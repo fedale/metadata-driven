@@ -84,6 +84,9 @@ code, the commands, the admin UI and the documentation.
 | **Condition** (of a permission) | What narrows an action a role is allowed: the rows and the fields it reaches, the validation and the presets of its writes; a **custom** cell of the role's grid (see [Conditional permissions](access.md#conditional-permissions)) |
 | **Rule** | A test on a record's fields or on variables, in groups of all / any: the rows or the validation of a condition |
 | **Variable** | A value a rule or a preset reads when it runs: `$CURRENT_USER`, `$NOW`, `$TODAY` |
+| **Portal** | Where the people a workspace models as records sign in, at `/portal`, never reaching the back office (see [The portal](portal.md)) |
+| **Portal object** | An object whose records may sign in to the portal, each with an identity of its own; its email field gives the identity its address |
+| **Portal identity** | The credentials a portal user signs in with (an email, a password), linked to one record of a portal object, belonging to one workspace only; never a member |
 | **API key** | What a system outside a workspace calls its REST API with, acting as one role of the workspace, never with more rights than whoever made it (see [The REST API](api.md)) |
 | **Personal token** | What a member's own script calls the REST API with, acting as the member, read only or read and write, always expiring (see [Personal tokens](api.md#personal-tokens--accountapi-tokens)) |
 

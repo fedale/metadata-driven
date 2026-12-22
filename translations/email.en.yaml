@@ -35,3 +35,21 @@ account_deleted:
     subject: 'Your account was deleted'
     body: 'Your account was deleted: its profile, photo, sessions and roles in every workspace are gone, and you can no longer sign in with this address. The records you created stay in their workspaces.'
     not_you: 'If you did not ask for it, answer this email.'
+portal_invitation:
+    subject: 'Your access to the portal'
+    body: '%workspace% gives you access to its portal, as %email%. Choose your password to sign in.'
+    action: 'Choose your password'
+    link: 'Or open this address:'
+    expires: 'The link works once, until %date% (%zone%). Once it has expired, ask %workspace% to send it again.'
+portal_reset:
+    subject: 'Choose a new password'
+    body: 'Someone asked to reset the password you sign in to the portal of %workspace% with, as %email%. If it was you, choose a new one: your other sessions end.'
+    action: 'Choose a new password'
+    link: 'Or open this address:'
+    expires: 'The link works once, until %date% (%zone%). If you did not ask, ignore this email: your password stays as it is.'
+portal_verification:
+    subject: 'Confirm your email address'
+    body: 'The portal of %workspace% now signs you in as %email%. Confirm that this address is yours.'
+    action: 'Confirm the address'
+    link: 'Or open this address:'
+    expires: 'The link works once, until %date% (%zone%). If you did not expect it, tell %workspace%.'

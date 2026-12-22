@@ -33,7 +33,9 @@ adopted (see [Adopting a table](database-tables.md#adopting-a-table)). Then the 
 
 An object has four pages, one per entry of their sidebar (**Fields** and **Views** with how many
 there are, the current one marked): `/admin/objects/<object>/fields`, `/views`, `/label-search` and
-`/other`; `/admin/objects/<object>` leads to the fields. Next to the title, **Return to Objects**
+`/other`; `/admin/objects/<object>` leads to the fields. Whoever holds `admin.portal` gets a fifth,
+**Portal** (`/portal`): whether the object's records sign in to the [portal](portal.md), and its
+email field. Next to the title, **Return to Objects**
 (back to `/admin/objects/list`) and **Show records** (its grid). A change made on a page comes back to it.
 **New object** (`/admin/objects/new`) has **Return to Objects** next to its title too.
 

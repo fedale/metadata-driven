@@ -574,6 +574,16 @@ Things that are not obvious from a single file, and that are easy to break.
 
 ### In progress
 
+- **Portal users** (asked 2026-12-22): the people a workspace models as objects sign in to a
+  frontend of their own (a SPA, a mobile app, another Symfony application) through the API.
+  Planned in [portal-plan.md](portal-plan.md), approved on 2026-12-22 with every recommended
+  option; the user had decided before that portal users are always distinct from members, that
+  self-registration is allowed, and that the name is "portal". Phase 0 (portal identities) done
+  on branch `portal_identities`, worktree `../metadata-driven-portal`, waiting for the user's review
+  (see portal-plan.md, "Phase 0 as delivered", and [docs/portal.md](../portal.md)). Migration
+  `Version20261224100000`: not run on the dev database yet (the main checkout shares it, and
+  would see a migration it doesn't have); run `make db` after the merge.
+
 - **FrankenPHP's worker mode** (asked 2026-12-20, the user chose the full mode with an audit over
   the kernel reset per request: measured on /login 85 req/s classic, 92 with
   `FRANKENPHP_RESET_KERNEL`, 166 full). Merged into `main` on 2026-12-20 (branch `frankenphp_worker_mode`). The

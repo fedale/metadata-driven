@@ -36,6 +36,7 @@ symfony console <command> --help        # the same reference, from the command i
 | [`workflow:runs:gc`](#workflowrunsgc) | Delete the runs of the workflows older than the days they are kept |
 | [`record:import`](#recordimport) | Import the rows of a CSV file into an object, all or nothing |
 | [`record:history`](#recordhistory) | Print the history of a record: who created, changed and deleted it, which fields from what to what |
+| [`portal:object:enable`, `portal:object:disable`, `portal:identity:invite`, `portal:identity:list`, `portal:identity:deactivate`](#portalobjectenable-portalobjectdisable-portalidentityinvite-portalidentitylist-portalidentitydeactivate) | Make an object a portal object, give a record access to the portal, list and deactivate the identities |
 | [`api:key:create`, `api:key:list`, `api:key:revoke`](#apikeycreate-apikeylist-apikeyrevoke) | Make an API key acting as a role (its token printed once), list the keys, revoke one |
 | [`metadata:package:export`](#metadatapackageexport) | Write objects, their fields and views, forms and their translations as a package |
 | [`metadata:package:validate`](#metadatapackagevalidate) | Check that a package follows the format, without installing it |
@@ -79,7 +80,8 @@ A command that changes the system, rather than a workspace's data, is recorded i
 `workspace:*` commands that change a workspace, `system:admin`, `user:create`, `user:activate`,
 `user:deactivate`, `user:delete`, `user:2fa:disable`, `workspace:member:add` and `remove`, the
 `setting:*` and `setting:scoped:*` commands that write, `preferences:set`, `branding:set` and
-`clear`, `system:package:repo`, `workspace:files:move`, `api:key:create` and `api:key:revoke`. Each run is one line, `command.<name>`,
+`clear`, `system:package:repo`, `workspace:files:move`, `api:key:create` and `api:key:revoke`, `portal:object:enable`
+and `disable`, `portal:identity:invite` and `deactivate`. Each run is one line, `command.<name>`,
 with the arguments and options you typed (a secret's value shown as `***`), the shell's user and
 machine, and its outcome: done, refused (exit code 2, invalid input) or failed. The commands that
 only read, and the routine `*:gc` ones, aren't logged.
@@ -913,6 +915,40 @@ md_3f9a0c12b4e7_Vb2...
 `api:key:list` shows each key's id, name, role, start of the key, maker, expiry, last use and
 status; the members' personal tokens too, with their owner and access in place of a role (made on
 the account page only). `api:key:revoke` takes the id it shows.
+
+## `portal:object:enable`, `portal:object:disable`, `portal:identity:invite`, `portal:identity:list`, `portal:identity:deactivate`
+
+The [portal](portal.md) of the command's workspace: its portal objects, and the identities their
+records sign in with.
+
+```
+portal:object:enable <object> <email-field>
+portal:object:disable <object>
+portal:identity:invite <object> <record>
+portal:identity:list [--object=OBJECT]
+portal:identity:deactivate <email> [--activate]
+```
+
+- `portal:object:enable` makes the object a portal object, its identities taking their address from
+  `<email-field>` (one of its fields of the `email` type), or changes that field.
+  `portal:object:disable` is refused while any of its records has access.
+- `portal:identity:invite` gives the record access and mails it an invitation; run again on an
+  identity still invited, it sends the invitation again.
+- `portal:identity:list` shows the portal objects and their email fields, then each identity: its
+  email, status, object, record, whether its address is verified, its last sign-in.
+- `portal:identity:deactivate` stops the identity signing in; `--activate` lets it again.
+
+| Option | Meaning |
+|---|---|
+| `--object` | `portal:identity:list`: only the identities of this object |
+| `--activate` | `portal:identity:deactivate`: activate it again instead |
+
+```
+$ php bin/console portal:object:enable customer email --workspace=acme
+ [OK] The records of "customer" may sign in to the portal, with their "email".
+$ php bin/console portal:identity:invite customer 0193f1d6-7c2a-7b8e-9f10-2a3b4c5d6e7f --workspace=acme
+ [OK] An invitation to choose a password is on its way to mario.rossi@example.com.
+```
 
 ## `metadata:files:gc`
 

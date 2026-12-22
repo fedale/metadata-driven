@@ -32,7 +32,8 @@ loaded a moment ago is there, with no cache to clear and nothing to restart.
 
 The application's own tables live in the same schema and are never listed, nor adopted: those of
 the workspace's roles and permissions (`auth_assignment`, `auth_item`, `auth_item_child`,
-`auth_rule`) and of their conditions (`auth_record_policy`). A table of yours with one of these names
+`auth_rule`), of their conditions (`auth_record_policy`) and of the [portal](portal.md) (`portal_identity`,
+`portal_object`, `portal_password_link`). A table of yours with one of these names
 cannot be loaded there: rename it first.
 
 `/admin/tables/<table>` (and `metadata:table:list --table=<table>`) shows, for one table:
