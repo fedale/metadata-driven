@@ -29,8 +29,10 @@ use Symfony\Component\EventDispatcher\Attribute\AsEventListener;
  * Moving the address moves the sign-in: whoever then holds the new mailbox can have a password
  * reset mailed there and sign in as the record. So a member changes it only holding
  * admin.portal, as giving the access takes; a member who may edit the record but not its portal
- * access is refused. With no one signed in (a command, a workflow run with no user) the change
- * goes through, as no record permission is checked either. The user is read per write, never
+ * access is refused, a workflow run before the write included: its steps run in their request.
+ * With no one signed in (a command, a workflow run queued after a write) the change goes
+ * through, as no record permission is checked either: the workflow's author, who could give its
+ * steps the permissions, decided it. The user is read per write, never
  * kept: the service lives across requests in a worker.
  *
  * Writes that dispatch no events (a package's seeds, a workflow run told not to) are not
@@ -38,6 +40,8 @@ use Symfony\Component\EventDispatcher\Attribute\AsEventListener;
  */
 final class PortalRecordSync
 {
+    private const int LAST = -1000;
+
     public function __construct(
         private readonly PortalIdentityRepository $identities,
         private readonly PortalObjects $objects,
@@ -49,7 +53,12 @@ final class PortalRecordSync
     ) {
     }
 
-    #[AsEventListener]
+    /**
+     * Last of RecordWriting's listeners: they may change the values (a workflow run before the
+     * write sets a field), and the checks are on the values the write will store, not on the
+     * ones given.
+     */
+    #[AsEventListener(priority: self::LAST)]
     public function onWriting(RecordWriting $event): void
     {
         $emailField = $this->objects->find($event->objectName)?->emailField;

@@ -1,7 +1,10 @@
 # Plan: portal users, signing in to a frontend through the API
 
 Status: **approved** on 2026-12-22 with every recommended option ("Decided" below); phase 0 merged
-into `main` on 2026-12-22 ("Phase 0 as delivered"). Asked by the user on 2026-12-22: the
+into `main` on 2026-12-22 ("Phase 0 as delivered"). Phase 0b (one portal per object, login
+fields, a password given by the admin) added and decided on 2026-12-22, next. The content
+reached by portal users stays in the frontend applications, over the API: no data pages in the
+portal itself for now (the user, 2026-12-22). Asked by the user on 2026-12-22: the
 workspace is a back office, and the people it models as objects ("user", "employee", "customer")
 should be able to sign in to a **frontend** of their own: a SPA, a mobile app, or another Symfony
 application, calling the workspace over its API.
@@ -19,8 +22,8 @@ industry's word for outside people reaching their own data (Odoo's, Salesforce's
 considered and dropped: a member is the workspace's too, and in `core.oauth_*` (which carry a
 `workspace_id`) a subject `workspace:…` reads as a workspace's id.
 
-Six phases, each on its own branch, in that order: each one is usable on its own and the next
-builds on it.
+Seven phases (0, 0b, 1 to 5), each on its own branch, in that order: each one is usable on its
+own and the next builds on it.
 
 ## What is there already
 
@@ -135,8 +138,83 @@ be built again for every object; and the hash would reach every place a record g
   (`PortalRecordSync`): the new address takes the sign-in through a reset, so an editor of the
   record could otherwise have taken over its portal account. A pending email verified before it
   takes over (the review's other option) was left for phase 2's "My account".
+- **Second review fix** (branch `fix_portal_listener_order`, 2026-12-22): `PortalRecordSync`'s
+  check runs last of `RecordWriting`'s listeners (priority -1000), on the values the write will
+  store: a workflow run before the write may set the email, and was not checked when it ran
+  after. A workflow run queued after a write runs with no one signed in and may move the email:
+  the workflow's author decided it, as for every record permission.
 - Not done, as planned for later: roles and `$MY_RECORD` (phase 1), the history naming a portal
   user (phase 1), "My account" in the portal (phase 2).
+
+## Phase 0b: one portal per object, login fields, a password given by the admin
+
+Asked by the user on 2026-12-22, after phase 0: the people of several objects ("user", "employee",
+"custodian") each sign in **separately**; they sign in with **one or more unique fields** of
+their record (a username, a phone, a tax code, the email); and an admin may **type their first
+password**, as for members (docs/internal/user-creation-plan.md).
+
+### Decided (the user, 2026-12-22)
+
+1. **One portal per portal object, always** (no shared sign-in across objects): its own pages,
+   its own login fields, its own uniqueness. The same person may be a customer and an employee,
+   with two identities and two passwords. Chosen over an optional shared sign-in, which would
+   need every login value unique across objects.
+2. **The email stays required**, as the channel of the links (invitation, reset, verification):
+   there is no SMS provider. The login fields are on top of it.
+3. **Login fields**: chosen per portal object among its **unique** fields; the email field is one
+   by default and may be unticked.
+4. **A password typed by the admin**, as for members: the card's **Give access** offers both, a
+   link (today's invitation) or a password typed or **generated** (`password_generator`
+   controller, `crypto.getRandomValues()`, with a copy button), which the person **must change
+   at their first sign-in**.
+
+### Design
+
+- **Addresses**: every portal page moves under its object, `/portal/<object>/login`, `/portal/<object>`
+  (home), `/portal/<object>/logout`, `/portal/<object>/password/forgot`,
+  `/portal/<object>/password/change`. `<object>` is the object's name, as in `/o/<object>`: renaming
+  the object moves its portal (a redirect from the old name is not kept, as for `/o/`).
+  `/portal/link/<token>` stays global (the token names its identity), in the identity's portal's
+  layout. `/portal/login` with no object goes to the only portal object's login, or lists them
+  when there are several (their plural labels, nothing else).
+- **One firewall still**, `portal`; `form_login` gives way to a `PortalLoginAuthenticator`
+  (`AbstractLoginFormAuthenticator`) that reads `<object>` from the route and loads by (object,
+  login value). `PortalUser` carries its object; a request to another object's portal sees no one
+  signed in there (its login page), so an employee's session never opens the custodians' pages.
+  One session per browser: signing in to a second portal signs out of the first (one firewall,
+  one token), said on the login page of the other.
+- **Uniqueness per object**: `portal_identity`'s `unique(email)` becomes `unique(object, email)`;
+  `PortalAccess::assertEmailFree()` and the record sync check within the object.
+- **Login fields**: `portal_login_field (object → portal_object ON UPDATE/DELETE CASCADE, field,
+  position, PK(object, field))`, filled with the email field at activation. The eligible fields:
+  unique (`isUnique`), of type text, email, tel or number. Signing in looks the value
+  up in the record table, never in a copy (`RecordFinderInterface::findBy()` per login field, in
+  order, trimmed, case-insensitive for text and email), then the identity of the record found.
+  Two login fields matching two different records (a username equal to another record's phone)
+  refuse the sign-in with the usual error, and the settings page warns about it. A login field
+  renamed follows (the field-rename listener); purged or made non-unique, it leaves the list
+  (the email field comes back when none is left). The login page labels the box with the
+  fields' labels ("Username, phone or email").
+- **Throttling**: the login limiter's key becomes the object and the value typed.
+- **A password typed by the admin**: `portal_identity.password_change_required`
+  (`BOOLEAN NOT NULL DEFAULT false`), true when the admin types it; the identity is then Active at
+  once (no invitation mailed; the admin hands the password over). The card gets **Set a password**
+  for an existing identity too (the other sessions end, as on a change). A listener on the
+  `portal` firewall (as `RequirePasswordChange` does for members) sends such an identity to
+  `/portal/<object>/password/change`, which asks the current password and the new one twice (12
+  characters at least) and clears the flag; a link (reset, invitation) clears it too. The admin's
+  password is never logged, mailed nor shown again; the console gets `portal:identity:invite
+  --password` (asked hidden, never an argument).
+- **Later phases follow**: phase 2's application is bound to **one portal object**
+  (`core.oauth_client.portal_object`, null for members' applications) instead of an audience
+  `portal`, and its authorization signs in through that object's portal; phase 3's sign-up is
+  `/portal/<object>/register`; phase 5's look stays per workspace, with the object's label on the
+  pages.
+- **Migration**: the loop over the data schemas, as `Version20261224100000`: the unique index
+  changed, the new column, the new table filled with each portal object's email field.
+- Docs: portal.md (the addresses, the login fields, the typed password), console.md; the tests
+  (two portals refusing each other's sessions, the same email in two objects, signing in with a
+  tax code, an ambiguous value refused, the forced change, a link clearing it).
 
 ## Phase 1: what a portal user may see
 
@@ -156,10 +234,10 @@ be built again for every object; and the hash would reach every place a record g
 
 ## Phase 2: OAuth for portal users
 
-- **An application's audience**: `core.oauth_client.audience`, `members` (today's) or `portal`.
-  A portal application sends its user to `/oauth/authorize`, which then signs them in through the
-  `portal` firewall, not the `main` one. An application is one or the other: a token of one
-  audience never opens the other.
+- **An application's audience**: `core.oauth_client.portal_object`, null for members' (today's)
+  or one portal object (phase 0b). A portal application sends its user to `/oauth/authorize`,
+  which then signs them in through that object's portal, not the `main` firewall. A token of
+  members never opens a portal, nor one portal's another.
 - **First-party applications**: an admin may mark an application they registered as the
   workspace's own; its users are not asked to allow it, only to sign in (the usual case of a
   portal: it *is* the workspace's frontend). The others see the allow page, in the portal's layout.
@@ -180,7 +258,7 @@ be built again for every object; and the hash would reach every place a record g
 - **Per portal object**, off by default: **Let people sign up**, with the **registration form**
   (one of the object's forms: the record's fields, its sections, its service fields), the role
   given, and optionally the email domains allowed (`@acme.com` for employees).
-- **The page**: `/portal/register[/<object>]`, linked from the sign-in page when sign-up is on. The
+- **The page**: `/portal/<object>/register` (phase 0b), linked from the sign-in page when sign-up is on. The
   form is the object's, with the identity's email and password (twice) added by the page, never
   stored on the record. Submitting it makes the record and the identity in one transaction,
   inactive.
