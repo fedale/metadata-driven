@@ -136,8 +136,9 @@ in the workspace's branding, light and dark, with none of the back office's navi
   identity and a value naming two records all get the same error.
 - `/portal/<object>` is the page a portal user lands on. For now it says who is signed in, with
   **Change your password**; the frontends that use the portal come with the next phases.
-- `/portal/<object>/password/change` changes the password, after the current one. Signed in with
-  a password an admin gave, every portal page sends here first.
+- `/portal/<object>/password/change` changes the password, after the current one: five tries a
+  quarter of an hour per identity, as for members. Signed in with a password an admin gave, every
+  portal page sends here first.
 - `/portal/<object>/logout` signs out, back to the portal's sign-in.
 - `/portal/<object>/password/forgot` mails a link to choose a new password, to an active identity
   of that portal. The answer is the same whether the address has access or not, and the requests
@@ -160,6 +161,9 @@ The portal has no "keep me signed in" and no second factor yet.
   sign-in, so a member changes it only holding `admin.portal`: one who may edit the record but
   not its portal access is refused (a change of case only is not a move). A command, or a
   workflow run with no one signed in, may change it.
+- **A login field changed** (a username, a tax code) takes `admin.portal` too: it's what the
+  person signs in with, and a value set equal to another record's would leave them unable to sign
+  in.
 - **A change that would break it is refused**: emptying the email of a record that has access, or
   giving it the address another identity of the object has. Remove the access first.
 - **The object renamed** carries its identities along, and its portal moves to the new name;

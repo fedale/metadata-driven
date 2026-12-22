@@ -243,6 +243,11 @@ password**, as for members (docs/internal/user-creation-plan.md).
   not see Infrastructure).
 - **The ambiguity warning** is the settings page's help text, not a computed check of the values
   shared between login fields.
+- **Security review fix** (branch `fix_portal_signin_review`, 2026-12-22): the current password
+  asked by the change page is limited as the members' is (`password_change`, five a quarter of an
+  hour, key `portal:<id>`); and a login field of a record with access, as its email, changes only
+  with `admin.portal` (`PortalRecordSync`). A login value equal to another identity's is not
+  refused on write: it signs no one in (PortalSignIn), which the settings page says.
 - **Not guarded**: an object renamed to `login` or `link` after it became a portal object (no
   listener can refuse a rename); its portal is then unreachable until renamed again.
 

@@ -587,7 +587,9 @@ Things that are not obvious from a single file, and that are easy to break.
   (`fix_portal_listener_order`: the email check on the values the listeners leave). Phase 0b
   (one portal per object, login fields, a password typed by the admin with a forced change;
   decided by the user on 2026-12-22) done on branch `portal_per_object`, migration
-  `Version20261225100000`, waiting for review. Then phase 1 (roles of the portal users,
+  `Version20261225100000`, merged into `main` on 2026-12-22, then a security review fix
+  (`fix_portal_signin_review`: the change of password throttled, login fields changed only with
+  `admin.portal`). Then phase 1 (roles of the portal users,
   `$MY_RECORD`).
 
 - **FrankenPHP's worker mode** (asked 2026-12-20, the user chose the full mode with an audit over

@@ -298,6 +298,56 @@ final class PortalAccessTest extends KernelTestCase
         }
     }
 
+    /**
+     * A login field is what the person signs in with, as the email is: an editor without
+     * admin.portal may not change it; the same value written again is no change.
+     */
+    public function testChangingALoginFieldOfARecordWithAccessNeedsThePortalPermission(): void
+    {
+        $container = self::getContainer();
+        $container->get(CreateFieldHandler::class)(new CreateFieldCommand('customer', 'username', 'text', 'Username', isUnique: true));
+        $container->get(PortalObjects::class)->enable('customer', 'email', ['username', 'email']);
+        $records = $container->get(RecordManagerInterface::class);
+        $identity = $this->access->give('customer', $records->create(new RecordInput('customer', ['name' => 'Anna', 'email' => 'anna@example.com', 'username' => 'anna']))->id);
+        $editor = [Permissions::record('customer', RecordAction::Read), Permissions::record('customer', RecordAction::Update)];
+
+        $this->signInWith('editor@example.com', $editor);
+        try {
+            $records->update($identity->recordId, new RecordInput('customer', ['username' => 'mallory']));
+            self::fail('Changing a login field needs admin.portal.');
+        } catch (RecordValidationFailed) {
+            self::assertSame('anna', $records->find('customer', $identity->recordId)?->get('username'));
+        }
+        $records->update($identity->recordId, new RecordInput('customer', ['username' => 'anna', 'name' => 'Anna B.']));
+
+        $this->signInWith('portal.admin@example.com', [...$editor, Permissions::PORTAL]);
+        $records->update($identity->recordId, new RecordInput('customer', ['username' => 'anna.b']));
+        self::assertSame('anna.b', $records->find('customer', $identity->recordId)?->get('username'));
+    }
+
+    public function testTheCurrentPasswordIsGuessedFiveTimesAQuarterOfAnHour(): void
+    {
+        $identity = $this->invitedAndActive(self::getContainer(), 'anna@example.com');
+        self::getContainer()->get('cache.rate_limiter')->clear();
+
+        for ($try = 1; $try <= 5; ++$try) {
+            try {
+                $this->access->changePassword($identity, 'a wrong guess', 'a new portal passphrase');
+                self::fail('The guess is wrong.');
+            } catch (PortalRefused $refused) {
+                self::assertSame('portal.password.wrong_current', $refused->text->key);
+            }
+        }
+        try {
+            $this->access->changePassword($identity, self::PASSWORD, 'a new portal passphrase');
+            self::fail('The sixth try is refused, the right password too.');
+        } catch (PortalRefused $refused) {
+            self::assertSame('portal.password.too_many_tries', $refused->text->key);
+        } finally {
+            self::getContainer()->get('cache.rate_limiter')->clear();
+        }
+    }
+
     public function testAnInvitedIdentityIsInvitedAgainAtItsNewAddress(): void
     {
         $identity = $this->access->give('customer', self::createCustomer(self::getContainer(), 'Anna', 'anna@example.com'));

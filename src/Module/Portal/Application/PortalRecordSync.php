@@ -28,8 +28,10 @@ use Symfony\Component\EventDispatcher\Attribute\AsEventListener;
  *
  * Moving the address moves the sign-in: whoever then holds the new mailbox can have a password
  * reset mailed there and sign in as the record. So a member changes it only holding
- * admin.portal, as giving the access takes; a member who may edit the record but not its portal
- * access is refused, a workflow run before the write included: its steps run in their request.
+ * admin.portal, as giving the access takes; and so the other login fields too (a username, a
+ * tax code): what the person signs in with is the portal's, and a value set equal to another
+ * record's would sign that person out of reach (a value naming two records signs no one in). A
+ * member who may edit the record but not its portal access is refused, a workflow run before the write included: its steps run in their request.
  * With no one signed in (a command, a workflow run queued after a write) the change goes
  * through, as no record permission is checked either: the workflow's author, who could give its
  * steps the permissions, decided it. The user is read per write, never
@@ -61,30 +63,60 @@ final class PortalRecordSync
     #[AsEventListener(priority: self::LAST)]
     public function onWriting(RecordWriting $event): void
     {
-        $emailField = $this->objects->find($event->objectName)?->emailField;
-        if (RecordWriteAction::Update !== $event->action || null === $event->id || null === $emailField || !\array_key_exists($emailField, $event->values())) {
+        $portalObject = $this->objects->find($event->objectName);
+        if (RecordWriteAction::Update !== $event->action || null === $event->id || null === $portalObject) {
             return;
         }
         $identity = $this->identities->findByRecord($event->objectName, $event->id);
         if (null === $identity) {
             return;
         }
-        $email = $event->values()[$emailField];
-        if (!\is_string($email) || false === filter_var(trim($email), \FILTER_VALIDATE_EMAIL)) {
-            $event->refuse(new Message('portal.sync.email_required', 'This record signs in to the portal: its email can\'t be emptied. Remove its portal access first.'));
+        $values = $event->values();
+        $emailField = $portalObject->emailField;
+        if (null !== $emailField && \array_key_exists($emailField, $values)) {
+            $email = $values[$emailField];
+            if (!\is_string($email) || false === filter_var(trim($email), \FILTER_VALIDATE_EMAIL)) {
+                $event->refuse(new Message('portal.sync.email_required', 'This record signs in to the portal: its email can\'t be emptied. Remove its portal access first.'));
 
-            return;
-        }
-        if (PortalIdentity::normalize($email) !== $identity->email() && null !== $this->security->getUser() && !$this->permissions->holds(Permissions::PORTAL)) {
-            $event->refuse(new Message('portal.sync.email_needs_portal', 'This record signs in to the portal: changing its email moves its sign-in, which needs the admin.portal permission.'));
+                return;
+            }
+            if (PortalIdentity::normalize($email) !== $identity->email() && !$this->maySetSignIn()) {
+                $event->refuse(new Message('portal.sync.email_needs_portal', 'This record signs in to the portal: changing its email moves its sign-in, which needs the admin.portal permission.'));
 
-            return;
+                return;
+            }
+            try {
+                $this->access->assertEmailFree($event->objectName, $email, $identity);
+            } catch (PortalRefused $refused) {
+                $event->refuse($refused->text);
+
+                return;
+            }
         }
-        try {
-            $this->access->assertEmailFree($event->objectName, $email, $identity);
-        } catch (PortalRefused $refused) {
-            $event->refuse($refused->text);
+        foreach ($portalObject->signInFields() as $field) {
+            if ($field !== $emailField && \array_key_exists($field, $values) && !self::same($values[$field], $event->current?->get($field)) && !$this->maySetSignIn()) {
+                $event->refuse(new Message('portal.sync.login_needs_portal', 'This record signs in to the portal with %field%: changing it needs the admin.portal permission.', ['field' => $field]));
+
+                return;
+            }
         }
+    }
+
+    /**
+     * Whoever writes may change what a record signs in with: admin.portal, or no one signed in
+     * (a command, a workflow run queued after a write).
+     */
+    private function maySetSignIn(): bool
+    {
+        return null === $this->security->getUser() || $this->permissions->holds(Permissions::PORTAL);
+    }
+
+    /** The value given is the stored one, compared as text (a form posts numbers as strings). */
+    private static function same(mixed $given, mixed $stored): bool
+    {
+        $text = static fn (mixed $value): ?string => null === $value || '' === $value ? null : (\is_scalar($value) ? trim((string) $value) : null);
+
+        return $text($given) === $text($stored);
     }
 
     #[AsEventListener]
