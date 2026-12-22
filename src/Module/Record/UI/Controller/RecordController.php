@@ -30,6 +30,7 @@ use App\Module\Record\Contract\RecordCounterInterface;
 use App\Module\Record\Contract\RecordFinderInterface;
 use App\Module\Record\Contract\RecordLookupInterface;
 use App\Module\Record\Contract\RecordManagerInterface;
+use App\Module\Record\Contract\RecordPanelsInterface;
 use App\Module\Record\Contract\RecordTransitionsInterface;
 use App\Module\Record\UI\Form\RecordFormFactory;
 use App\Module\Record\UI\Grid\RecordGridFactory;
@@ -70,6 +71,9 @@ final class RecordController extends AbstractController
         /** @var iterable<RecordActionsInterface> */
         #[AutowireIterator('app.record_actions')]
         private readonly iterable $actions,
+        /** @var iterable<RecordPanelsInterface> */
+        #[AutowireIterator('app.record_panels')]
+        private readonly iterable $panels,
         private readonly RecordTransitionsInterface $transitions,
         private readonly RecordCounterInterface $counter,
     ) {
@@ -246,6 +250,7 @@ final class RecordController extends AbstractController
             'can_update' => $canUpdate,
             'can_delete' => $this->access->canRecords($definition->name, RecordAction::Delete) && $this->records->permits(RecordWriteAction::Delete, $definition->name, $id),
             'actions' => array_merge(...array_map(static fn (RecordActionsInterface $actions): array => $actions->actionsFor($definition->name, $id), [...$this->actions])),
+            'panels' => array_merge(...array_map(static fn (RecordPanelsInterface $panels): array => $panels->panelsFor($definition->name, $id), [...$this->panels])),
             'transitions' => $this->transitions->available($definition->name, $record),
         ]);
     }

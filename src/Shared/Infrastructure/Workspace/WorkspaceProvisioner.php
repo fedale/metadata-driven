@@ -27,7 +27,7 @@ use Symfony\Contracts\Service\ResetInterface;
  * write another workspace's rows.
  *
  * A workspace is its row of core.workspace, its row of core.metadata_state, its data schema with
- * fedale/rbac-bundle's tables and the record policies (the Schema module adds the record tables,
+ * fedale/rbac-bundle's tables, the record policies and the portal's tables (the Schema module adds the record tables,
  * from the workspace's metadata). It starts with no objects, members or permissions: workspace:create
  * adds its permissions, its first admin and a package if asked.
  */
@@ -69,6 +69,23 @@ final class WorkspaceProvisioner implements WorkspaceAdministration
     private const array POLICY_DDL = [
         'CREATE TABLE %1$s.auth_record_policy (role VARCHAR(64) NOT NULL, object VARCHAR(64) NOT NULL, action VARCHAR(16) NOT NULL, item_rule JSON DEFAULT NULL, fields JSON DEFAULT NULL, validation JSON DEFAULT NULL, presets JSON DEFAULT \'{}\' NOT NULL, updated_at TIMESTAMP(0) WITHOUT TIME ZONE NOT NULL, PRIMARY KEY (role, object, action))',
         'CREATE INDEX idx_auth_record_policy_object ON %1$s.auth_record_policy (object, action)',
+    ];
+
+    /**
+     * The portal's tables (App\Module\Portal, docs/portal.md), as migration Version20261224100000
+     * created them: the objects whose records may sign in to a portal, their identities, the links
+     * mailed to them. In the data schema, not in core: they go with the workspace when it is
+     * deleted or reset, and no query can mix two workspaces' portal users.
+     */
+    private const array PORTAL_DDL = [
+        'CREATE TABLE %1$s.portal_object (object VARCHAR(64) NOT NULL, email_field VARCHAR(64) DEFAULT NULL, created_at TIMESTAMP(0) WITHOUT TIME ZONE NOT NULL, PRIMARY KEY (object))',
+        'CREATE TABLE %1$s.portal_identity (id UUID NOT NULL, email VARCHAR(180) NOT NULL, password_hash VARCHAR(255) DEFAULT NULL, active BOOLEAN DEFAULT TRUE NOT NULL, email_verified_at TIMESTAMP(0) WITHOUT TIME ZONE DEFAULT NULL, object VARCHAR(64) NOT NULL, record_id VARCHAR(64) NOT NULL, created_at TIMESTAMP(0) WITHOUT TIME ZONE NOT NULL, last_login_at TIMESTAMP(0) WITHOUT TIME ZONE DEFAULT NULL, PRIMARY KEY (id))',
+        'CREATE UNIQUE INDEX uniq_portal_identity_email ON %1$s.portal_identity (email)',
+        'CREATE UNIQUE INDEX uniq_portal_identity_record ON %1$s.portal_identity (object, record_id)',
+        'ALTER TABLE %1$s.portal_identity ADD CONSTRAINT fk_portal_identity_object FOREIGN KEY (object) REFERENCES %1$s.portal_object (object) ON UPDATE CASCADE ON DELETE CASCADE',
+        'CREATE TABLE %1$s.portal_password_link (token_hash CHAR(64) NOT NULL, identity_id UUID NOT NULL, kind VARCHAR(16) NOT NULL, created_at TIMESTAMP(0) WITHOUT TIME ZONE NOT NULL, expires_at TIMESTAMP(0) WITHOUT TIME ZONE NOT NULL, used_at TIMESTAMP(0) WITHOUT TIME ZONE DEFAULT NULL, PRIMARY KEY (token_hash))',
+        'CREATE INDEX idx_portal_password_link_identity ON %1$s.portal_password_link (identity_id)',
+        'ALTER TABLE %1$s.portal_password_link ADD CONSTRAINT fk_portal_password_link_identity FOREIGN KEY (identity_id) REFERENCES %1$s.portal_identity (id) ON DELETE CASCADE',
     ];
 
     /**
@@ -326,7 +343,7 @@ final class WorkspaceProvisioner implements WorkspaceAdministration
     private function createDataSchema(string $dataSchema): void
     {
         $this->connection->executeStatement(\sprintf('CREATE SCHEMA %s', $dataSchema));
-        foreach ([...self::RBAC_DDL, ...self::POLICY_DDL] as $statement) {
+        foreach ([...self::RBAC_DDL, ...self::POLICY_DDL, ...self::PORTAL_DDL] as $statement) {
             $this->connection->executeStatement(\sprintf($statement, $dataSchema));
         }
     }

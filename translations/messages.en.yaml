@@ -437,6 +437,8 @@ record:
     showing: 'Showing %shown% of %total%.'
     delete: Delete
     delete_confirm: 'Delete this %object%?'
+    panel:
+        open: 'Open'
     history:
         title: 'History'
         open: 'Show the history'
@@ -841,6 +843,7 @@ admin:
             admin_workflows: Workflows
             admin_history: 'History of the records'
             admin_api: 'API keys'
+            admin_portal: Portal
             admin_settings: 'Workspace settings'
             api_tokens: 'Personal API tokens'
             assistant_use: 'The assistant in the application'
@@ -1908,3 +1911,72 @@ assistant:
         usage_help: 'Every token of its requests, read and written, for all the members; the plan (%plan%) sets the month''s.'
         used: '%used% of %limit%'
         used_unlimited: '%used% (no limit)'
+portal:
+    login:
+        title: Sign in to the portal
+    home:
+        title: Portal
+        signed_in: 'You are signed in to the portal as %email%.'
+        sign_out: Sign out
+    password:
+        intro: 'Enter the email you sign in to the portal with: if it has access, you get a link to choose a new password.'
+        sent: 'If this email has access to the portal, a link to choose a new password is on its way. It works for an hour.'
+    link:
+        title_invitation: Choose your password
+        title_reset: Choose a new password
+        title_verification: Confirm your email address
+        intro_invitation: 'Your access to the portal is ready, as %email%: choose its password to sign in.'
+        intro_reset: 'Choose a new password for %email%. Your other sessions end.'
+        intro_verification: 'Confirm that %email% is your address: the portal signs you in with it.'
+        confirm: Confirm
+        done_invitation: 'Your password is saved: sign in with it.'
+        done_reset: 'Your password is changed: sign in with it.'
+        done_verification: 'Your address is confirmed.'
+    status:
+        none: 'No access'
+        invited: Invited
+        active: Active
+        deactivated: Deactivated
+    panel:
+        title: Portal access
+        none: 'This record has no access to the portal.'
+        no_email_field: 'Choose the email field of the object in its portal settings to give access.'
+        give: Give access
+        given: 'Access given: an invitation to choose a password is on its way.'
+        status: Status
+        unverified: 'not verified yet'
+        invitation: Invitation
+        invitation_pending: 'Sent, waiting for the password'
+        invitation_expired: 'Expired: send it again'
+        last_login: 'Last sign-in'
+        never: Never
+        resend: Resend the invitation
+        reset: Send a password reset
+        deactivate: Deactivate
+        activate: Activate
+        remove: Remove access
+        remove_confirm: 'Remove the portal access of %email%? They can no longer sign in; access can be given again later.'
+        done_resend: 'The invitation is on its way again.'
+        done_reset: 'A link to choose a new password is on its way.'
+        done_deactivate: 'Access deactivated: it can no longer sign in.'
+        done_activate: 'Access activated.'
+        done_remove: 'Access removed.'
+        mail_failed: 'Done, but the email could not be sent: try sending it again.'
+    object:
+        nav: Portal
+        title: Portal
+        intro: 'The records of a portal object are people who sign in to the workspace''s portal, each with their own access: an email and a password, never a member''s account. Give or take a record''s access from its page.'
+        is_portal_object: '{0} Its records may sign in to the portal; none has access yet.|{1} Its records may sign in to the portal; one has access.|]1,Inf[ Its records may sign in to the portal; %count% have access.'
+        email_field: Email field
+        email_field_help: 'Where a record''s access takes its address from, and follows it when it changes.'
+        no_email_field: 'The object has no email field: add one first.'
+        email_field_gone: 'Its email field was deleted: choose another to give access again.'
+        enable: Let its records sign in
+        save: Save
+        enabled: 'Its records may now sign in to the portal: give each their access from its page.'
+        saved: 'Saved.'
+        disable_title: Turn the portal off
+        disable_text: 'Its records no longer sign in to the portal. Remove their access first.'
+        disable: Turn off
+        disable_confirm: 'Turn the portal off for this object?'
+        disabled: 'Its records no longer sign in to the portal.'

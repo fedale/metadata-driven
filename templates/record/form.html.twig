@@ -56,6 +56,17 @@
             </section>
         {% endfor %}
 
+        {# Other modules' cards (RecordPanelsInterface): each loaded in its frame once it shows;
+           without JavaScript, the link opens it. #}
+        {% for panel in panels|default([]) %}
+            <section class="md-card md-record-panel">
+                <h2 class="md-card__title">{{ panel.title }}</h2>
+                <turbo-frame id="{{ panel.frameId }}" src="{{ panel.url }}" loading="lazy">
+                    <a href="{{ panel.url }}">{{ 'record.panel.open'|trans }}</a>
+                </turbo-frame>
+            </section>
+        {% endfor %}
+
         {% if record %}
             <section class="md-card md-history-card">
                 <h2 class="md-card__title">{{ 'record.history.title'|trans }}</h2>

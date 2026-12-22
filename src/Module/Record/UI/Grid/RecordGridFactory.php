@@ -18,6 +18,7 @@ use App\Module\Record\Application\FieldAccess;
 use App\Module\Record\Application\Grid\RecordGridSourceInterface;
 use App\Module\Record\Application\RecordLabels;
 use App\Module\Record\Contract\Dto\RecordActionLink;
+use App\Module\Record\Contract\RecordColumnsInterface;
 use App\Module\Search\Contract\SearchConfigurationInterface;
 use Fedale\GridviewBundle\Column\ActionButton;
 use Fedale\GridviewBundle\Column\Config\AbstractColumnConfig;
@@ -43,6 +44,7 @@ use Fedale\GridviewBundle\Export\GridExporterRegistry;
 use Fedale\GridviewBundle\Filter\FilterType;
 use Fedale\GridviewBundle\Grid\Gridview;
 use Fedale\GridviewBundle\Grid\GridviewBuilderFactory;
+use Symfony\Component\DependencyInjection\Attribute\AutowireIterator;
 use Symfony\Component\Intl\Countries;
 use Symfony\Component\Intl\Currencies;
 use Symfony\Component\Intl\Exception\MissingResourceException;
@@ -74,6 +76,9 @@ final class RecordGridFactory
         private readonly FileCell $fileCell,
         private readonly FormatsInterface $formats,
         private readonly FieldAccess $fieldAccess,
+        /** @var iterable<RecordColumnsInterface> */
+        #[AutowireIterator('app.record_columns')]
+        private readonly iterable $extraColumns = [],
     ) {
     }
 
@@ -142,6 +147,14 @@ final class RecordGridFactory
                 }
                 $columns[] = $this->column($object, $field, $this->fieldTypes->get($field->type)->widget($field->settings))->label($field->label)->visible(false);
                 $dataProvider['sort']['map'][$field->name] = $field->name;
+            }
+        }
+        // Other modules' columns (RecordColumnsInterface), after the fields: shown on the grid of
+        // every field, hidden on a view's (its columns are its author's choice; the "Columns"
+        // menu turns them on). The source fills them, a page at a time.
+        foreach ($this->extraColumns as $provider) {
+            foreach ($provider->columnsFor($object->name) as $extra) {
+                $columns[] = TextColumn::new($extra->key())->label($extra->label)->sortable(false)->visible(null === $grid);
             }
         }
         $columns[] = $this->actions($object);

@@ -35,3 +35,21 @@ account_deleted:
     subject: 'Il tuo account è stato eliminato'
     body: "Il tuo account è stato eliminato: profilo, foto, sessioni e ruoli in ogni workspace non ci sono più, e con questo indirizzo non puoi più accedere. I record che hai creato restano nei loro workspace."
     not_you: 'Se non sei stato tu a chiederlo, rispondi a questa email.'
+portal_invitation:
+    subject: 'Il tuo accesso al portale'
+    body: '%workspace% ti dà accesso al suo portale, come %email%. Scegli la password per accedere.'
+    action: 'Scegli la password'
+    link: 'Oppure apri questo indirizzo:'
+    expires: 'Il link funziona una volta sola, fino al %date% (%zone%). Quando è scaduto, chiedi a %workspace% di inviarlo di nuovo.'
+portal_reset:
+    subject: 'Scegli una nuova password'
+    body: 'Qualcuno ha chiesto di reimpostare la password con cui accedi al portale di %workspace%, come %email%. Se sei stato tu, scegline una nuova: le altre sessioni terminano.'
+    action: 'Scegli una nuova password'
+    link: 'Oppure apri questo indirizzo:'
+    expires: 'Il link funziona una volta sola, fino al %date% (%zone%). Se non l''hai chiesto tu, ignora questa email: la password resta quella di prima.'
+portal_verification:
+    subject: 'Conferma il tuo indirizzo email'
+    body: 'Il portale di %workspace% ora ti riconosce come %email%. Conferma che questo indirizzo è tuo.'
+    action: 'Conferma l''indirizzo'
+    link: 'Oppure apri questo indirizzo:'
+    expires: 'Il link funziona una volta sola, fino al %date% (%zone%). Se non te lo aspettavi, avvisa %workspace%.'

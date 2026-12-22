@@ -1,0 +1,25 @@
+{% extends 'base.html.twig' %}
+
+{#
+  The portal's pages (docs/portal.md): the sign-in page's layout, with none of the back office's
+  navigation (a portal user has no business there); the workspace's branding, light and dark, as
+  the back office's sign-in has it. Each page fills the portal block, inside the card.
+#}
+
+{% block header %}{{ include('theme/_toggle.html.twig', {floating: true}) }}{% endblock %}
+
+{% block body %}
+    {% set branding = md_branding() %}
+    {% if branding.background or branding.color %}
+        <div class="md-login__backdrop"{% if branding.background %} style="background-image: url('{{ branding.background }}')"{% endif %}></div>
+    {% endif %}
+    <div class="md-login">
+        <div class="md-login__card">
+            {% if branding.logo %}
+                <span class="md-brand-logo md-brand-logo--large"><img src="{{ branding.logo }}" alt="{{ branding.name }}" width="40" height="40"></span>
+            {% endif %}
+            {# The flashes are base.html.twig's, above the card. #}
+            {% block portal %}{% endblock %}
+        </div>
+    </div>
+{% endblock %}

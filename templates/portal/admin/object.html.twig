@@ -1,0 +1,33 @@
+{% extends 'admin/object/_layout.html.twig' %}
+
+{#
+  An object's portal settings (PortalAdminController::objectSettings()): whether its records sign
+  in to the portal, and the email field their identities take their address from.
+#}
+
+{% block section %}
+    <h2 id="object-page-title">{{ 'portal.object.title'|trans }}</h2>
+    <p>{{ 'portal.object.intro'|trans }}</p>
+
+    {% if portal_object %}
+        <p class="md-flash md-flash--success" role="status">{{ 'portal.object.is_portal_object'|trans({'%count%': identities}) }}</p>
+        {% if portal_object.emailField is null %}
+            <p class="md-flash md-flash--error" role="alert">{{ 'portal.object.email_field_gone'|trans }}</p>
+        {% endif %}
+    {% endif %}
+
+    {{ form_start(settings_form, {attr: {class: 'md-form', novalidate: 'novalidate'}}) }}
+        {{ form_errors(settings_form) }}
+        {{ form_rest(settings_form) }}
+        <button type="submit" class="gv-btn gv-btn-primary">{{ (portal_object ? 'portal.object.save' : 'portal.object.enable')|trans }}</button>
+    {{ form_end(settings_form) }}
+
+    {% if portal_object %}
+        <h3>{{ 'portal.object.disable_title'|trans }}</h3>
+        <p>{{ 'portal.object.disable_text'|trans }}</p>
+        {{ form_start(disable_form, {attr: {'data-turbo-confirm': 'portal.object.disable_confirm'|trans}}) }}
+            {{ form_rest(disable_form) }}
+            <button type="submit" class="gv-btn gv-btn-danger">{{ 'portal.object.disable'|trans }}</button>
+        {{ form_end(disable_form) }}
+    {% endif %}
+{% endblock %}

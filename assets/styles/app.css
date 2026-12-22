@@ -779,8 +779,13 @@ a:hover { color: var(--gv-color-link-hover); }
 .md-related h2 { font-size: 1.1rem; }
 
 /* A record's history: newest first, each write with who, when, through what, then its fields. */
-.md-history-card { margin-top: 2rem; }
-.md-history-card h2 { font-size: 1.1rem; }
+.md-history-card, .md-record-panel { margin-top: 2rem; }
+.md-history-card h2, .md-record-panel h2 { font-size: 1.1rem; }
+/* The Portal access card (docs/portal.md): its facts, then its actions in a row. */
+.md-portal-access { display: grid; grid-template-columns: max-content 1fr; gap: 0.35rem 1rem; margin: 0 0 1rem; }
+.md-portal-access dt { color: var(--gv-color-text-muted); }
+.md-portal-access dd { margin: 0; }
+.md-portal-access__actions { display: flex; flex-wrap: wrap; gap: 0.5rem; }
 .md-history { list-style: none; margin: 0; padding: 0; }
 .md-history__entry { padding: .6rem 0; border-bottom: 1px solid var(--gv-color-border); }
 .md-history__entry:last-child { border-bottom: 0; }

@@ -30,6 +30,9 @@ final class Permissions
     /** The workspace's API keys, each acting as a role (/admin/api-keys). */
     public const string API = 'admin.api';
 
+    /** The portal (docs/portal.md): which objects' records sign in to it, and their access. */
+    public const string PORTAL = 'admin.portal';
+
     /** A member's own personal API tokens, acting as them (/account/api-tokens). */
     public const string API_TOKENS = 'api.tokens';
 

@@ -1,0 +1,62 @@
+{% extends 'base.html.twig' %}
+
+{#
+  The Portal access card of a portal object's record (PortalAdminController::record()): the record's
+  page loads it in the frame named frame_id, and its forms post inside it; without JavaScript, a
+  page of its own. Its messages are the card's flash (portal_panel), not the page's: a frame
+  shows nothing outside it.
+#}
+
+{% block title %}{{ 'portal.panel.title'|trans }} · {{ object.labelSingular }}{% endblock %}
+
+{% block body %}
+    <turbo-frame id="{{ frame_id }}">
+        {% for flash in app.flashes('portal_panel') %}
+            <p class="md-flash md-flash--{{ flash[0] }}" role="{{ flash[0] == 'error' ? 'alert' : 'status' }}">{{ flash[1] }}</p>
+        {% endfor %}
+
+        {% set token = csrf_token('portal_access') %}
+        {% if identity is null %}
+            <p>{{ 'portal.panel.none'|trans }}</p>
+            {% if email_field is null %}
+                <p class="gv-muted">{{ 'portal.panel.no_email_field'|trans }}</p>
+            {% else %}
+                <form method="post" action="{{ path('portal_admin_give', {object: object.name, id: record_id}) }}">
+                    <input type="hidden" name="_token" value="{{ token }}">
+                    <button type="submit" class="gv-btn gv-btn-primary">{{ 'portal.panel.give'|trans }}</button>
+                </form>
+            {% endif %}
+        {% else %}
+            <dl class="md-portal-access">
+                <dt>{{ 'portal.panel.status'|trans }}</dt>
+                <dd><span class="md-badge md-portal-access__status md-portal-access__status--{{ status }}">{{ ('portal.status.' ~ status)|trans }}</span></dd>
+                <dt>{{ 'login.email'|trans }}</dt>
+                <dd>
+                    {{ identity.email }}
+                    {% if identity.emailVerifiedAt is null and status != 'invited' %}<span class="gv-muted">({{ 'portal.panel.unverified'|trans }})</span>{% endif %}
+                </dd>
+                {% if status == 'invited' %}
+                    <dt>{{ 'portal.panel.invitation'|trans }}</dt>
+                    <dd>{{ (pending_invitation ? 'portal.panel.invitation_pending' : 'portal.panel.invitation_expired')|trans }}</dd>
+                {% endif %}
+                <dt>{{ 'portal.panel.last_login'|trans }}</dt>
+                <dd>{{ identity.lastLoginAt ? identity.lastLoginAt|md_datetime : 'portal.panel.never'|trans }}</dd>
+            </dl>
+
+            {% set id = identity.id.toRfc4122 %}
+            <div class="md-portal-access__actions">
+                {% for action in (status == 'invited' ? ['resend', 'deactivate'] : (status == 'active' ? ['reset', 'deactivate'] : ['activate'])) %}
+                    <form method="post" action="{{ path('portal_admin_identity', {identity: id, action: action}) }}">
+                        <input type="hidden" name="_token" value="{{ token }}">
+                        <button type="submit" class="gv-btn">{{ ('portal.panel.' ~ action)|trans }}</button>
+                    </form>
+                {% endfor %}
+                <form method="post" action="{{ path('portal_admin_identity', {identity: id, action: 'remove'}) }}"
+                      data-turbo-confirm="{{ 'portal.panel.remove_confirm'|trans({'%email%': identity.email}) }}">
+                    <input type="hidden" name="_token" value="{{ token }}">
+                    <button type="submit" class="gv-btn gv-btn-danger">{{ 'portal.panel.remove'|trans }}</button>
+                </form>
+            </div>
+        {% endif %}
+    </turbo-frame>
+{% endblock %}

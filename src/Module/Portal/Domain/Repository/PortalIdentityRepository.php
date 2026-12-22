@@ -1,0 +1,41 @@
+<?php
+
+declare(strict_types=1);
+
+namespace App\Module\Portal\Domain\Repository;
+
+use App\Module\Portal\Domain\Model\PortalIdentity;
+use Symfony\Component\Uid\Uuid;
+
+/**
+ * The current workspace's portal identities (its data schema's portal_identity).
+ */
+interface PortalIdentityRepository
+{
+    public function find(Uuid $id): ?PortalIdentity;
+
+    /** @param string $email compared lowercase */
+    public function findByEmail(string $email): ?PortalIdentity;
+
+    public function findByRecord(string $object, string $recordId): ?PortalIdentity;
+
+    /**
+     * @param list<string> $recordIds
+     *
+     * @return array<string, PortalIdentity> by record id
+     */
+    public function findByRecords(string $object, array $recordIds): array;
+
+    /**
+     * @return list<PortalIdentity> by email
+     */
+    public function all(?string $object = null): array;
+
+    public function countOf(string $object): int;
+
+    /** Inserts or updates it. */
+    public function save(PortalIdentity $identity): void;
+
+    /** Deletes it with its links. */
+    public function delete(PortalIdentity $identity): void;
+}

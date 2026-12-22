@@ -6,10 +6,11 @@
   way back to the objects and its records. Each page fills the section block:
   /admin/objects/<object>/fields (the fields, the archived ones, the relations pointing at the
   object), /views, /label-search (the labels, the record's label, the search) and /other (unique
-  together, the table, the machine name, archiving). `current` names the page.
+  together, the table, the machine name, archiving); and, for whoever holds admin.portal,
+  /portal (PortalAdminController: whether its records sign in to the portal). `current` names the page.
 #}
 
-{% set page_labels = {fields: 'admin.fields', views: 'admin.views', label_search: 'admin.object.label_search', other: 'admin.object.other'} %}
+{% set page_labels = {fields: 'admin.fields', views: 'admin.views', label_search: 'admin.object.label_search', other: 'admin.object.other', portal: 'portal.object.nav'} %}
 
 {% block title %}{{ page_labels[current]|trans }} · {{ object.labelPlural }} · {{ 'admin.title'|trans }}{% endblock %}
 
@@ -20,7 +21,9 @@
             views: {route: 'admin_object_views', count: object.views|length, icon: '<rect x="3" y="4" width="18" height="16" rx="2"/><path d="M3 10h18M9 10v10"/>'},
             label_search: {route: 'admin_object_label_search', count: null, icon: '<circle cx="11" cy="11" r="7"/><path d="M20 20l-3.5-3.5"/>'},
             other: {route: 'admin_object_other', count: null, icon: '<circle cx="12" cy="12" r="3"/><path d="M12 2v3M12 19v3M4.2 4.2l2.1 2.1M17.7 17.7l2.1 2.1M2 12h3M19 12h3M4.2 19.8l2.1-2.1M17.7 6.3l2.1-2.1"/>'},
-        } %}
+        }|merge(can('admin.portal') ? {
+            portal: {route: 'portal_admin_object', count: null, icon: '<path d="M15 3h4a2 2 0 0 1 2 2v14a2 2 0 0 1-2 2h-4M10 17l5-5-5-5M15 12H3"/>'},
+        } : {}) %}
             <a href="{{ path(entry.route, {object: object.name}) }}" class="md-side-nav__item{{ page == current ? ' md-side-nav__item--current' }}"
                {%- if page == current %} aria-current="page"{% endif %}>
                 <svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">{{ entry.icon|raw }}</svg>
