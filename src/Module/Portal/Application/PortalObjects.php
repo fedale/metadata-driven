@@ -25,6 +25,15 @@ final class PortalObjects
     /** The field type an identity takes its address from. */
     public const string EMAIL_TYPE = 'email';
 
+    /** The types of the fields a person may sign in with, when unique. */
+    public const array LOGIN_TYPES = ['text', 'email', 'tel', 'number'];
+
+    /**
+     * Names an object may not have to be a portal object: its portal's address would be one of
+     * the portal's own (/portal/login, /portal/link/<token>).
+     */
+    public const array RESERVED_NAMES = ['login', 'link'];
+
     public function __construct(
         private readonly PortalObjectRepository $objects,
         private readonly PortalIdentityRepository $identities,
@@ -46,22 +55,37 @@ final class PortalObjects
     }
 
     /**
-     * Makes the object a portal object, or changes its email field: one of its own fields, of
-     * the email type, not archived.
+     * Makes the object a portal object, or changes its email field and its login fields: the
+     * email field one of its own fields of the email type; the login fields among its unique
+     * fields of a login type (loginFields()), none meaning the email field.
      *
-     * @throws PortalRefused no such object, or no such email field
+     * @param list<string> $loginFields
+     *
+     * @throws PortalRefused no such object, a reserved name, no such email field, or a field one may not sign in with
      */
-    public function enable(string $object, string $emailField): PortalObject
+    public function enable(string $object, string $emailField, array $loginFields = []): PortalObject
     {
         if (!$this->metadata->hasObject($object)) {
             throw new PortalRefused(new Message('portal.object.unknown', 'There is no object "%object%".', ['object' => $object]));
+        }
+        if (\in_array($object, self::RESERVED_NAMES, true)) {
+            throw new PortalRefused(new Message('portal.object.reserved', 'An object named "%object%" can\'t be a portal object: its portal\'s address is taken. Rename it first.', ['object' => $object]));
         }
         $definition = $this->metadata->getObject($object);
         $field = $definition->fields[$emailField] ?? null;
         if (null === $field || self::EMAIL_TYPE !== $field->type) {
             throw new PortalRefused(new Message('portal.object.not_an_email_field', 'The email field must be one of the object\'s email fields: "%field%" is not.', ['field' => $emailField]));
         }
-        $portalObject = new PortalObject($object, $emailField, $this->objects->find($object)->createdAt ?? new \DateTimeImmutable());
+        $loginFields = array_values(array_unique($loginFields));
+        $offered = $this->loginFields($object);
+        foreach ($loginFields as $loginField) {
+            // The email field signs in through the identities' own addresses, unique per object:
+            // the field itself need not be unique. Any other needs to be.
+            if (!\array_key_exists($loginField, $offered) || ($loginField !== $emailField && !$definition->field($loginField)->isUnique)) {
+                throw new PortalRefused(new Message('portal.object.not_a_login_field', 'People sign in with a unique field of the object, of the text, email, phone or number type: "%field%" is not one.', ['field' => $loginField]));
+            }
+        }
+        $portalObject = new PortalObject($object, $emailField, $this->objects->find($object)->createdAt ?? new \DateTimeImmutable(), $loginFields);
         $this->objects->save($portalObject);
 
         return $portalObject;
@@ -99,6 +123,27 @@ final class PortalObjects
         return $fields;
     }
 
+    /**
+     * The fields an object's people may sign in with, by name: its own unique fields of a login
+     * type, and its email fields (the one chosen as the email field signs in through the
+     * identities' addresses, unique or not; enable() refuses another that is not unique). A field
+     * made non-unique later is skipped at sign-in (PortalSignIn), as a value would no longer name
+     * one record.
+     *
+     * @return array<string, string> field name => label
+     */
+    public function loginFields(string $object): array
+    {
+        $fields = [];
+        foreach ($this->metadata->getObject($object)->ownFields() as $field) {
+            if (self::EMAIL_TYPE === $field->type || ($field->isUnique && \in_array($field->type, self::LOGIN_TYPES, true))) {
+                $fields[$field->name] = $field->label;
+            }
+        }
+
+        return $fields;
+    }
+
     #[AsEventListener]
     public function onObjectRenamed(ObjectDefinitionRenamed $event): void
     {
@@ -117,16 +162,17 @@ final class PortalObjects
     #[AsEventListener]
     public function onFieldRenamed(FieldDefinitionRenamed $event): void
     {
-        $this->objects->renameEmailField($event->before->name, $event->fieldName, $event->newName);
+        $this->objects->renameField($event->before->name, $event->fieldName, $event->newName);
     }
 
     /**
      * The email field purged: the identities keep their address and may still sign in, but no
-     * longer follow the record's, and no access can be given until another field is chosen.
+     * longer follow the record's, and no access can be given until another field is chosen. A
+     * login field purged leaves the list (the email field signs in when none is left).
      */
     #[AsEventListener]
     public function onFieldPurged(FieldDefinitionPurged $event): void
     {
-        $this->objects->renameEmailField($event->object->name, $event->field->name, null);
+        $this->objects->renameField($event->object->name, $event->field->name, null);
     }
 }

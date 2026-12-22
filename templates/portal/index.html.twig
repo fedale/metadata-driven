@@ -1,0 +1,16 @@
+{% extends 'portal/_layout.html.twig' %}
+
+{# /portal/login with several portal objects: their portals, by their plural label only. #}
+
+{% block title %}{{ 'portal.index.title'|trans }}{% endblock %}
+
+{% block portal %}
+    <h1>{{ 'portal.index.title'|trans }}</h1>
+    <nav aria-label="{{ 'portal.index.title'|trans }}">
+        <ul class="md-portal-index">
+            {% for name, label in portals %}
+                <li><a href="{{ path('portal_login', {object: name}) }}" class="gv-btn">{{ label }}</a></li>
+            {% endfor %}
+        </ul>
+    </nav>
+{% endblock %}

@@ -12,11 +12,12 @@ use Symfony\Component\Security\Core\User\PasswordAuthenticatedUserInterface;
 use Symfony\Component\Security\Core\User\UserInterface;
 
 /**
- * A portal identity signed in, on the portal firewall only.
+ * A portal identity signed in, on the portal firewall only, to the portal of its object: the
+ * pages of another portal object's portal see no one signed in (PortalRequestGuard).
  *
  * Its identifier is its RBAC id, "portal:<id>", never its email: fedale/rbac-bundle's voter and
  * role injection read the roles of getUserIdentifier(), and a member of the workspace with the
- * same address would otherwise lend it their roles. The email is what the sign-in form takes
+ * same address would otherwise lend it their roles. The sign-in form takes a login value instead
  * (PortalUserProvider loads by either).
  */
 final class PortalUser implements UserInterface, PasswordAuthenticatedUserInterface, PasswordHasherAwareInterface, EquatableInterface
@@ -33,6 +34,8 @@ final class PortalUser implements UserInterface, PasswordAuthenticatedUserInterf
         private readonly string $email,
         private readonly string $password,
         private readonly string $workspaceId,
+        private readonly string $object,
+        private readonly bool $passwordChangeRequired,
     ) {
     }
 
@@ -40,7 +43,22 @@ final class PortalUser implements UserInterface, PasswordAuthenticatedUserInterf
     {
         $hash = $identity->passwordHash() ?? throw new \LogicException('An identity with no password may not sign in.');
 
-        return new self($identity->rbacId(), $identity->id->toRfc4122(), $identity->email(), $hash, $workspaceId);
+        return new self($identity->rbacId(), $identity->id->toRfc4122(), $identity->email(), $hash, $workspaceId, $identity->object, $identity->isPasswordChangeRequired());
+    }
+
+    /** The portal object whose portal it signed in to. */
+    public function getObject(): string
+    {
+        return $this->object;
+    }
+
+    /**
+     * A password the admin gave, to change before anything else; as the session carries it,
+     * reloaded on every request (PortalUserProvider::refreshUser()).
+     */
+    public function isPasswordChangeRequired(): bool
+    {
+        return $this->passwordChangeRequired;
     }
 
     public function getUserIdentifier(): string

@@ -10,6 +10,8 @@ use App\Module\Access\Contract\Policy\RecordPoliciesInterface;
 use App\Module\Access\Contract\Policy\RecordPolicy;
 use App\Module\Access\Contract\RecordAction;
 use App\Module\Access\Contract\WorkspaceRolesInterface;
+use App\Module\Metadata\Application\Command\CreateFieldCommand;
+use App\Module\Metadata\Application\Handler\CreateFieldHandler;
 use App\Module\Metadata\Contract\Dto\FieldRestriction;
 use App\Module\Metadata\Contract\MetadataManagerInterface;
 use App\Module\Portal\Application\PortalAccess;
@@ -172,5 +174,53 @@ final class PortalAdminControllerTest extends WebTestCase
 
         $this->client->request('GET', '/admin/portal/records/customer/'.$id);
         self::assertResponseStatusCodeSame(404);
+    }
+
+    public function testGivesAccessWithAPasswordTypedThenSetsAnother(): void
+    {
+        self::signInAsSuperAdmin($this->client);
+        self::createCustomers(self::getContainer());
+        $id = self::createCustomer(self::getContainer(), 'Mario Rossi', 'mario@example.com');
+
+        $crawler = $this->client->request('GET', '/admin/portal/records/customer/'.$id);
+        self::assertSelectorExists('[data-controller="password-generator"] input[name="password"]');
+        $form = $crawler->selectButton('Give access')->form(['mode' => 'password', 'password' => 'short']);
+        $this->client->submit($form);
+        $this->client->followRedirect();
+        self::assertSelectorTextContains('turbo-frame#record-panel-portal .md-flash--error', 'at least 12 characters');
+        self::assertNull(self::getContainer()->get(PortalAccess::class)->ofRecord('customer', $id));
+
+        $crawler = $this->client->request('GET', '/admin/portal/records/customer/'.$id);
+        $this->client->submit($crawler->selectButton('Give access')->form(['mode' => 'password', 'password' => 'a password given']));
+        self::assertEmailCount(0);
+        $this->client->followRedirect();
+        self::assertSelectorTextContains('turbo-frame#record-panel-portal', 'Active');
+        self::assertSelectorTextContains('turbo-frame#record-panel-portal', 'to change at the next sign-in');
+        $identity = self::getContainer()->get(PortalAccess::class)->ofRecord('customer', $id);
+        self::assertTrue($identity?->isPasswordChangeRequired());
+
+        $this->client->submitForm('Save the password', ['password' => 'another password given']);
+        $this->client->followRedirect();
+        self::assertSelectorTextContains('turbo-frame#record-panel-portal .md-flash--success', 'Password saved');
+    }
+
+    public function testChoosesTheFieldsItsPeopleSignInWith(): void
+    {
+        self::signInAsSuperAdmin($this->client);
+        $container = self::getContainer();
+        self::createCustomers($container, portal: false);
+        $container->get(CreateFieldHandler::class)(new CreateFieldCommand('customer', 'username', 'text', 'Username', isUnique: true));
+
+        $crawler = $this->client->request('GET', '/admin/objects/customer/portal');
+        // The name is not unique: not offered.
+        self::assertSelectorNotExists('input[name="portal_object[login_fields][]"][value="name"]');
+        $this->client->submit($crawler->selectButton('Let its records sign in')->form([
+            'portal_object[email_field]' => 'email',
+            'portal_object[login_fields]' => ['email', 'username'],
+        ]));
+        self::assertResponseRedirects('/admin/objects/customer/portal', 303);
+        self::assertSame(['email', 'username'], $container->get(PortalObjects::class)->find('customer')?->signInFields());
+        $this->client->followRedirect();
+        self::assertSelectorExists('a[href="http://localhost/portal/customer/login"]');
     }
 }

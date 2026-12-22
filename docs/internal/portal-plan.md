@@ -2,7 +2,8 @@
 
 Status: **approved** on 2026-12-22 with every recommended option ("Decided" below); phase 0 merged
 into `main` on 2026-12-22 ("Phase 0 as delivered"). Phase 0b (one portal per object, login
-fields, a password given by the admin) added and decided on 2026-12-22, next. The content
+fields, a password given by the admin) added and decided on 2026-12-22, done on branch
+`portal_per_object` ("Phase 0b as delivered"), waiting for review. The content
 reached by portal users stays in the frontend applications, over the API: no data pages in the
 portal itself for now (the user, 2026-12-22). Asked by the user on 2026-12-22: the
 workspace is a back office, and the people it models as objects ("user", "employee", "customer")
@@ -215,6 +216,35 @@ password**, as for members (docs/internal/user-creation-plan.md).
 - Docs: portal.md (the addresses, the login fields, the typed password), console.md; the tests
   (two portals refusing each other's sessions, the same email in two objects, signing in with a
   tax code, an ambiguous value refused, the forced change, a link clearing it).
+
+### Phase 0b as delivered (branch `portal_per_object`, 2026-12-22)
+
+- **Migration `Version20261225100000`** (the same `DO` loop): `uniq_portal_identity_email` on
+  (object, email), `portal_identity.password_change_required`, `portal_login_field`; in
+  `WorkspaceProvisioner::PORTAL_DDL` and `DataSchema::SYSTEM_TABLES`.
+- **Login fields**: not filled at activation as planned: none chosen means the email field
+  (`PortalObject::signInFields()`), so existing portal objects need no data migration. The email
+  field is offered whether unique or not (it is matched through the identities' own addresses,
+  unique per object); another field must be unique, of type text, email, tel or number. Matching:
+  the email field ignoring case, the others **exactly as stored**, trimmed (the plan said
+  case-insensitive for text: the record store compares as text, and a case-insensitive lookup
+  would need a new index per field). There is no field-uniqueness event: a field made non-unique
+  is skipped at sign-in (`RecordUniqueValues` answers null), not dropped from the list.
+- **A new Record contract**, `RecordUniqueValuesInterface::idOf()`: the record of a unique value
+  with no read scope, for the system's own lookups only. The sign-in can't use
+  `RecordFinderInterface::findBy()`: it applies the reader's scope, and a portal user signed in
+  to another portal is a reader with no permission.
+- **Security**: `form_login` replaced by `PortalLoginAuthenticator` (also the entry point), the
+  badge identifier `<object>/<value>` (`PortalLogin`), so the login throttling counts per portal
+  and value. `PortalRequestGuard` (kernel.request, priority 4) keeps a session to its portal and
+  sends a password to change to `/portal/<object>/password/change`; `PortalLogoutTarget` leads a
+  sign-out back to the portal's sign-in. The three are in `UI/Security`: they're HTTP concerns,
+  and the change-password controller signs the session in again with the authenticator (UI may
+  not see Infrastructure).
+- **The ambiguity warning** is the settings page's help text, not a computed check of the values
+  shared between login fields.
+- **Not guarded**: an object renamed to `login` or `link` after it became a portal object (no
+  listener can refuse a rename); its portal is then unreachable until renamed again.
 
 ## Phase 1: what a portal user may see
 

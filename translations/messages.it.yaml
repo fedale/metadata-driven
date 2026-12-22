@@ -1905,14 +1905,24 @@ assistant:
         used: '%used% di %limit%'
         used_unlimited: '%used% (nessun limite)'
 portal:
+    index:
+        title: Portali
     login:
-        title: Accedi al portale
+        title: 'Accedi: %portal%'
+        fields: '%fields% o %last%'
+        other_portal: 'Hai effettuato l''accesso a un altro portale, %portal%: accedendo qui ne esci.'
     home:
         title: Portale
         signed_in: 'Hai effettuato l''accesso al portale come %email%.'
+        change_password: Cambia la password
         sign_out: Esci
+    change:
+        title: Cambia la password
+        title_required: Scegli la tua password
+        intro_required: 'La password ti è stata data: scegline una tua per continuare.'
+        cancel: Annulla
     password:
-        intro: 'Inserisci l''email con cui accedi al portale: se ha un accesso, ricevi un link per scegliere una nuova password.'
+        intro: 'Inserisci l''email del tuo accesso a questo portale: se ha un accesso, ricevi un link per scegliere una nuova password.'
         sent: 'Se questa email ha accesso al portale, un link per scegliere una nuova password è in arrivo. Funziona per un''ora.'
     link:
         title_invitation: Scegli la password
@@ -1936,6 +1946,15 @@ portal:
         no_email_field: 'Scegli il campo email dell''oggetto nelle sue impostazioni del portale per dare l''accesso.'
         give: Dai l'accesso
         given: 'Accesso dato: un invito a scegliere la password è in arrivo.'
+        given_password: 'Accesso dato, con la password digitata: consegnala; si cambia al primo accesso.'
+        mode: Come
+        mode_invite: 'Invia un invito via email: sceglie la sua password'
+        mode_password: 'Digita una password: la cambia al primo accesso'
+        password_help: 'Almeno 12 caratteri. Generane una, copiala e consegnala: non viene mostrata di nuovo.'
+        password_to_change: 'Data da un admin: da cambiare al prossimo accesso'
+        set_password: Imposta una password
+        set_password_submit: Salva la password
+        password_set: 'Password salvata: consegnala; si cambia al prossimo accesso, e le sessioni aperte terminano.'
         status: Stato
         unverified: 'non ancora verificata'
         invitation: Invito
@@ -1964,6 +1983,9 @@ portal:
         email_field_help: 'Da dove l''accesso di un record prende il suo indirizzo, e lo segue quando cambia.'
         no_email_field: 'L''oggetto non ha un campo email: aggiungine uno prima.'
         email_field_gone: 'Il suo campo email è stato eliminato: scegline un altro per dare di nuovo l''accesso.'
+        address: 'Il suo portale:'
+        login_fields: Accesso con
+        login_fields_help: 'Cosa digitano le sue persone per accedere: il campo email, o campi unici di tipo testo, email, telefono o numero. Nessuno selezionato: il campo email. Un valore condiviso da due campi non fa accedere nessuno.'
         enable: Fai accedere i suoi record
         save: Salva
         enabled: 'I suoi record ora possono accedere al portale: dai a ognuno il suo accesso dalla sua pagina.'

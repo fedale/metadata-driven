@@ -7,6 +7,7 @@ namespace App\Module\Portal\UI\Controller;
 use App\Module\Portal\Application\PortalAccess;
 use App\Module\Portal\Application\PortalLinks;
 use App\Module\Portal\Application\PortalMails;
+use App\Module\Portal\Application\PortalObjects;
 use App\Module\Portal\Domain\Exception\PortalRefused;
 use App\Module\Portal\Domain\Model\PortalIdentityStatus;
 use App\Shared\Mail\MailNotSent;
@@ -29,8 +30,9 @@ use Symfony\Component\Validator\Constraints\NotBlank;
 use Symfony\Contracts\Translation\TranslatorInterface;
 
 /**
- * The portal's "Forgot your password?", and the page every link mailed to a portal identity
- * opens: an invitation's and a reset's ask for a password, a verification's confirms the
+ * A portal's "Forgot your password?" (/portal/<object>/password/forgot: the address is looked up
+ * in that portal only), and the page every link mailed to a portal identity opens (global: the
+ * token names its identity, and so its portal): an invitation's and a reset's ask for a password, a verification's confirms the
  * address. The answer to a forgotten password is the same whether an identity has the address or
  * not, and the requests are limited per address and per IP before anything is looked up, as for
  * the members (PasswordResetController).
@@ -40,6 +42,7 @@ final class PortalPasswordController extends AbstractController
     public function __construct(
         private readonly PortalAccess $access,
         private readonly PortalLinks $links,
+        private readonly PortalObjects $objects,
         private readonly FormFactoryInterface $forms,
         private readonly TranslatorInterface $translator,
         private readonly LoggerInterface $logger,
@@ -48,26 +51,29 @@ final class PortalPasswordController extends AbstractController
     ) {
     }
 
-    #[Route('/portal/password/forgot', name: 'portal_password_forgot', methods: ['GET', 'POST'])]
-    public function forgot(Request $request): Response
+    #[Route('/portal/{object}/password/forgot', name: 'portal_password_forgot', requirements: ['object' => PortalSecurityController::OBJECT], methods: ['GET', 'POST'])]
+    public function forgot(string $object, Request $request): Response
     {
+        if (null === $this->objects->find($object)) {
+            throw $this->createNotFoundException('There is no such portal.');
+        }
         $form = $this->forms->createNamedBuilder('portal_password_forgot', FormType::class)
             ->add('email', EmailType::class, ['label' => 'login.email', 'constraints' => [new NotBlank(), new EmailConstraint()]])
             ->getForm()
             ->handleRequest($request);
         if (!$form->isSubmitted() || !$form->isValid()) {
-            return $this->render('portal/password_forgot.html.twig', ['form' => $form], new Response(status: $form->isSubmitted() ? Response::HTTP_UNPROCESSABLE_ENTITY : Response::HTTP_OK));
+            return $this->render('portal/password_forgot.html.twig', ['form' => $form, 'object' => $object], new Response(status: $form->isSubmitted() ? Response::HTTP_UNPROCESSABLE_ENTITY : Response::HTTP_OK));
         }
         $email = self::text($form, 'email');
         // Both tries taken, whatever the first says: a refused address still counts for the IP.
-        $byAddress = $this->passwordResetRequestLimiter->create('portal-email:'.mb_strtolower(trim($email)))->consume()->isAccepted();
+        $byAddress = $this->passwordResetRequestLimiter->create('portal-email:'.$object.'/'.mb_strtolower(trim($email)))->consume()->isAccepted();
         $byIp = $this->passwordResetRequestLimiter->create('portal-ip:'.$request->getClientIp())->consume()->isAccepted();
         if (!$byAddress || !$byIp) {
             $this->addFlash('error', $this->translator->trans('password_reset.too_many'));
 
-            return $this->redirectToRoute('portal_password_forgot', [], Response::HTTP_SEE_OTHER);
+            return $this->redirectToRoute('portal_password_forgot', ['object' => $object], Response::HTTP_SEE_OTHER);
         }
-        $identity = $this->access->byEmail($email);
+        $identity = $this->access->byEmail($object, $email);
         if (null !== $identity && PortalIdentityStatus::Active === $identity->status()) {
             try {
                 $this->access->sendReset($identity);
@@ -78,7 +84,7 @@ final class PortalPasswordController extends AbstractController
         }
         $this->addFlash('success', $this->translator->trans('portal.password.sent'));
 
-        return $this->redirectToRoute('portal_login', [], Response::HTTP_SEE_OTHER);
+        return $this->redirectToRoute('portal_login', ['object' => $object], Response::HTTP_SEE_OTHER);
     }
 
     #[Route('/portal/link/{token}', name: PortalMails::LINK_ROUTE, requirements: ['token' => '[A-Za-z0-9_-]{43}'], methods: ['GET', 'POST'])]
@@ -100,7 +106,7 @@ final class PortalPasswordController extends AbstractController
                 }
                 $this->addFlash('success', $this->translator->trans('portal.link.done_'.$kind->value));
 
-                return $this->redirectToRoute('portal_login', [], Response::HTTP_SEE_OTHER);
+                return $this->redirectToRoute('portal_login', ['object' => $link['identity']->object], Response::HTTP_SEE_OTHER);
             } catch (PortalRefused $e) {
                 $form->addError(new FormError($messages->trans($e->text)));
             }
@@ -109,6 +115,7 @@ final class PortalPasswordController extends AbstractController
         $response = $this->render('portal/link.html.twig', [
             'kind' => $kind->value,
             'email' => $link['identity']->email(),
+            'object' => $link['identity']->object,
             'form' => $form,
             'sets_password' => $kind->setsPassword(),
         ], new Response(status: $form->isSubmitted() ? Response::HTTP_UNPROCESSABLE_ENTITY : Response::HTTP_OK));

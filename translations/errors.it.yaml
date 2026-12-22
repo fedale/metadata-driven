@@ -554,7 +554,8 @@ package_format:
 portal:
     access:
         already_given: 'Questo record ha già l''accesso al portale.'
-        email_taken: 'Un altro record accede già al portale con %email%.'
+        deactivated: 'Attiva prima questo accesso.'
+        email_taken: 'Un altro record accede già a questo portale con %email%.'
         no_email: 'Il record non ha un indirizzo email valido a cui mandare l''invito.'
         no_email_field: 'Scegli prima il campo email dell''oggetto, nelle sue impostazioni del portale.'
         not_a_portal_object: 'I record di questo oggetto non possono accedere al portale.'
@@ -565,10 +566,13 @@ portal:
         not_found: 'Questo link non è più valido: chiedine uno nuovo.'
     object:
         has_identities: 'Togli prima l''accesso al portale ai suoi %count% record.'
+        not_a_login_field: 'Si accede con un campo unico dell''oggetto, di tipo testo, email, telefono o numero: "%field%" non lo è.'
         not_an_email_field: 'Il campo email deve essere uno dei campi email dell''oggetto: "%field%" non lo è.'
+        reserved: 'Un oggetto chiamato "%object%" non può essere un oggetto del portale: l''indirizzo del suo portale è occupato. Rinominalo prima.'
         unknown: 'L''oggetto "%object%" non esiste.'
     password:
         too_short: 'La password deve avere almeno %min% caratteri.'
+        wrong_current: 'La password attuale è sbagliata.'
     sync:
         email_needs_portal: 'Questo record accede al portale: cambiarne l''email sposta il suo accesso, e serve il permesso admin.portal.'
         email_required: 'Questo record accede al portale: la sua email non si può svuotare. Togli prima il suo accesso al portale.'

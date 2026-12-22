@@ -584,9 +584,11 @@ Things that are not obvious from a single file, and that are easy to break.
   dev database. A security review fix followed (branch `fix_portal_record_scope`: the card
   scoped to the records the member may read, a portal record's email moved only with
   `admin.portal`; portal-plan.md, "Phase 0 as delivered"), then a second one
-  (`fix_portal_listener_order`: the email check on the values the listeners leave). Next: phase
-  0b (one portal per object, login fields, a password typed by the admin with a forced change;
-  decided by the user on 2026-12-22), then phase 1 (roles of the portal users, `$MY_RECORD`).
+  (`fix_portal_listener_order`: the email check on the values the listeners leave). Phase 0b
+  (one portal per object, login fields, a password typed by the admin with a forced change;
+  decided by the user on 2026-12-22) done on branch `portal_per_object`, migration
+  `Version20261225100000`, waiting for review. Then phase 1 (roles of the portal users,
+  `$MY_RECORD`).
 
 - **FrankenPHP's worker mode** (asked 2026-12-20, the user chose the full mode with an audit over
   the kernel reset per request: measured on /login 85 req/s classic, 92 with

@@ -16,6 +16,7 @@ use Doctrine\DBAL\Types\Types;
 final class DbalPortalObjectRepository implements PortalObjectRepository
 {
     private const string TABLE = 'portal_object';
+    private const string LOGIN_FIELDS = 'portal_login_field';
 
     public function __construct(private readonly Connection $connection)
     {
@@ -25,14 +26,15 @@ final class DbalPortalObjectRepository implements PortalObjectRepository
     {
         $row = $this->connection->fetchAssociative('SELECT * FROM '.self::TABLE.' WHERE object = ?', [$object]);
 
-        return false === $row ? null : self::hydrate($row);
+        return false === $row ? null : self::hydrate($row, $this->loginFields($object)[$object] ?? []);
     }
 
     public function all(): array
     {
         $objects = [];
+        $loginFields = $this->loginFields(null);
         foreach ($this->connection->fetchAllAssociative('SELECT * FROM '.self::TABLE.' ORDER BY object') as $row) {
-            $object = self::hydrate($row);
+            $object = self::hydrate($row, \is_string($row['object']) ? $loginFields[$row['object']] ?? [] : []);
             $objects[$object->object] = $object;
         }
 
@@ -46,6 +48,10 @@ final class DbalPortalObjectRepository implements PortalObjectRepository
             ['object' => $object->object, 'field' => $object->emailField, 'created' => $object->createdAt],
             ['created' => Types::DATETIME_IMMUTABLE],
         );
+        $this->connection->executeStatement('DELETE FROM '.self::LOGIN_FIELDS.' WHERE object = ?', [$object->object]);
+        foreach ($object->loginFields as $position => $field) {
+            $this->connection->insert(self::LOGIN_FIELDS, ['object' => $object->object, 'field' => $field, 'position' => $position]);
+        }
     }
 
     public function delete(string $object): void
@@ -59,15 +65,39 @@ final class DbalPortalObjectRepository implements PortalObjectRepository
         $this->connection->executeStatement('UPDATE '.self::TABLE.' SET object = ? WHERE object = ?', [$newName, $object]);
     }
 
-    public function renameEmailField(string $object, string $field, ?string $newName): void
+    public function renameField(string $object, string $field, ?string $newName): void
     {
         $this->connection->executeStatement('UPDATE '.self::TABLE.' SET email_field = ? WHERE object = ? AND email_field = ?', [$newName, $object, $field]);
+        null === $newName
+            ? $this->connection->executeStatement('DELETE FROM '.self::LOGIN_FIELDS.' WHERE object = ? AND field = ?', [$object, $field])
+            : $this->connection->executeStatement('UPDATE '.self::LOGIN_FIELDS.' SET field = ? WHERE object = ? AND field = ?', [$newName, $object, $field]);
+    }
+
+    /**
+     * The login fields of one portal object, or of all ($object null), in order.
+     *
+     * @return array<string, list<string>> by object name
+     */
+    private function loginFields(?string $object): array
+    {
+        $rows = null === $object
+            ? $this->connection->fetchAllAssociative('SELECT object, field FROM '.self::LOGIN_FIELDS.' ORDER BY object, position')
+            : $this->connection->fetchAllAssociative('SELECT object, field FROM '.self::LOGIN_FIELDS.' WHERE object = ? ORDER BY position', [$object]);
+        $fields = [];
+        foreach ($rows as $row) {
+            if (\is_string($row['object']) && \is_string($row['field'])) {
+                $fields[$row['object']][] = $row['field'];
+            }
+        }
+
+        return $fields;
     }
 
     /**
      * @param array<string, mixed> $row
+     * @param list<string>         $loginFields
      */
-    private static function hydrate(array $row): PortalObject
+    private static function hydrate(array $row, array $loginFields): PortalObject
     {
         \assert(\is_string($row['object']) && \is_string($row['created_at']));
 
@@ -75,6 +105,7 @@ final class DbalPortalObjectRepository implements PortalObjectRepository
             $row['object'],
             \is_string($row['email_field']) ? $row['email_field'] : null,
             new \DateTimeImmutable($row['created_at']),
+            $loginFields,
         );
     }
 }

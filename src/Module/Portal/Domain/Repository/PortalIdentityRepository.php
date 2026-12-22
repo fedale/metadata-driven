@@ -14,8 +14,13 @@ interface PortalIdentityRepository
 {
     public function find(Uuid $id): ?PortalIdentity;
 
-    /** @param string $email compared lowercase */
-    public function findByEmail(string $email): ?PortalIdentity;
+    /**
+     * The object's identity with the address: an email is unique per portal object, the same
+     * person may have one in another.
+     *
+     * @param string $email compared lowercase
+     */
+    public function findByEmail(string $object, string $email): ?PortalIdentity;
 
     public function findByRecord(string $object, string $recordId): ?PortalIdentity;
 

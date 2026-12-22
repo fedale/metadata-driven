@@ -5,7 +5,26 @@
   page loads it in the frame named frame_id, and its forms post inside it; without JavaScript, a
   page of its own. Its messages are the card's flash (portal_panel), not the page's: a frame
   shows nothing outside it.
+
+  A password the admin types goes through the password_generator controller (Generate, Show,
+  Copy), as on the members' creation page: the person changes it at their first sign-in.
 #}
+
+{% macro password_input(id) %}
+    <div data-controller="password-generator">
+        <div class="gv-form-row">
+            <label for="{{ id }}" class="gv-form-label">{{ 'login.password'|trans }}</label>
+            <input type="password" id="{{ id }}" name="password" class="gv-form-control" autocomplete="new-password" minlength="12" data-password-generator-target="input">
+            <p class="gv-form-help">{{ 'portal.panel.password_help'|trans }}</p>
+        </div>
+        <div class="md-account-new__generator">
+            <button type="button" class="gv-btn gv-btn-sm" data-action="password-generator#generate">{{ 'console.accounts.generate'|trans }}</button>
+            <button type="button" class="gv-btn gv-btn-sm" data-action="password-generator#toggle">{{ 'console.accounts.show'|trans }}</button>
+            <button type="button" class="gv-btn gv-btn-sm" data-action="password-generator#copy" data-password-generator-target="copy"
+                    data-copied-label="{{ 'console.accounts.copied'|trans }}">{{ 'console.accounts.copy'|trans }}</button>
+        </div>
+    </div>
+{% endmacro %}
 
 {% block title %}{{ 'portal.panel.title'|trans }} · {{ object.labelSingular }}{% endblock %}
 
@@ -21,8 +40,14 @@
             {% if email_field is null %}
                 <p class="gv-muted">{{ 'portal.panel.no_email_field'|trans }}</p>
             {% else %}
-                <form method="post" action="{{ path('portal_admin_give', {object: object.name, id: record_id}) }}">
+                <form method="post" action="{{ path('portal_admin_give', {object: object.name, id: record_id}) }}" class="md-form md-portal-access__give">
                     <input type="hidden" name="_token" value="{{ token }}">
+                    <fieldset>
+                        <legend>{{ 'portal.panel.mode'|trans }}</legend>
+                        <label><input type="radio" name="mode" value="invite" checked> {{ 'portal.panel.mode_invite'|trans }}</label>
+                        <label><input type="radio" name="mode" value="password"> {{ 'portal.panel.mode_password'|trans }}</label>
+                    </fieldset>
+                    {{ _self.password_input('portal-give-password') }}
                     <button type="submit" class="gv-btn gv-btn-primary">{{ 'portal.panel.give'|trans }}</button>
                 </form>
             {% endif %}
@@ -39,6 +64,10 @@
                     <dt>{{ 'portal.panel.invitation'|trans }}</dt>
                     <dd>{{ (pending_invitation ? 'portal.panel.invitation_pending' : 'portal.panel.invitation_expired')|trans }}</dd>
                 {% endif %}
+                {% if identity.passwordChangeRequired %}
+                    <dt>{{ 'login.password'|trans }}</dt>
+                    <dd>{{ 'portal.panel.password_to_change'|trans }}</dd>
+                {% endif %}
                 <dt>{{ 'portal.panel.last_login'|trans }}</dt>
                 <dd>{{ identity.lastLoginAt ? identity.lastLoginAt|md_datetime : 'portal.panel.never'|trans }}</dd>
             </dl>
@@ -51,6 +80,16 @@
                         <button type="submit" class="gv-btn">{{ ('portal.panel.' ~ action)|trans }}</button>
                     </form>
                 {% endfor %}
+                {% if status != 'deactivated' %}
+                    <details class="md-portal-access__password">
+                        <summary class="gv-btn">{{ 'portal.panel.set_password'|trans }}</summary>
+                        <form method="post" action="{{ path('portal_admin_password', {identity: id}) }}" class="md-form">
+                            <input type="hidden" name="_token" value="{{ token }}">
+                            {{ _self.password_input('portal-set-password') }}
+                            <button type="submit" class="gv-btn gv-btn-primary">{{ 'portal.panel.set_password_submit'|trans }}</button>
+                        </form>
+                    </details>
+                {% endif %}
                 <form method="post" action="{{ path('portal_admin_identity', {identity: id, action: 'remove'}) }}"
                       data-turbo-confirm="{{ 'portal.panel.remove_confirm'|trans({'%email%': identity.email}) }}">
                     <input type="hidden" name="_token" value="{{ token }}">

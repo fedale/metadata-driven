@@ -11,10 +11,11 @@ use App\Shared\Mail\MailNotSent;
 use App\Shared\SystemLog\SystemCommand;
 use Symfony\Component\Console\Attribute\Argument;
 use Symfony\Component\Console\Attribute\AsCommand;
+use Symfony\Component\Console\Attribute\Option;
 use Symfony\Component\Console\Command\Command;
 use Symfony\Component\Console\Style\SymfonyStyle;
 
-#[AsCommand(name: 'portal:identity:invite', description: 'Give a record of a portal object access to the portal, or send its invitation again')]
+#[AsCommand(name: 'portal:identity:invite', description: 'Give a record of a portal object access to its portal (an invitation, or --password), or send its invitation again')]
 #[SystemCommand]
 final class InvitePortalIdentityConsoleCommand
 {
@@ -27,9 +28,18 @@ final class InvitePortalIdentityConsoleCommand
         SymfonyStyle $io,
         #[Argument('The portal object, by machine name')] string $object,
         #[Argument('The record\'s id')] string $record,
+        #[Option('Give it a password instead of an invitation, asked hidden and changed at the first sign-in')] bool $password = false,
     ): int {
         try {
             $identity = $this->access->ofRecord($object, $record);
+            if (null === $identity && $password) {
+                // Asked, never an argument: it would stay in the shell's history.
+                $typed = $io->askHidden('The password (12 characters at least)');
+                $identity = $this->access->give($object, $record, \is_string($typed) ? $typed : '');
+                $io->success(\sprintf('%s may sign in to the portal with this password, to change at the first sign-in.', $identity->email()));
+
+                return Command::SUCCESS;
+            }
             if (null === $identity) {
                 $identity = $this->access->give($object, $record);
             } elseif (PortalIdentityStatus::Invited === $identity->status()) {

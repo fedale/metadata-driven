@@ -4,6 +4,8 @@ declare(strict_types=1);
 
 namespace App\Module\Portal\Infrastructure\Security;
 
+use App\Module\Portal\Application\PortalSignIn;
+use App\Module\Portal\Application\Security\PortalLogin;
 use App\Module\Portal\Application\Security\PortalUser;
 use App\Module\Portal\Domain\Model\PortalIdentity;
 use App\Module\Portal\Domain\Repository\PortalIdentityRepository;
@@ -22,8 +24,10 @@ use Symfony\Component\Uid\Uuid;
  * (UserProvider) never sees them, and this one never sees a member: the two firewalls refuse
  * each other's accounts by construction.
  *
- * The sign-in form gives an email; a session's user is refreshed by its identifier,
- * "portal:<id>". Unknown, invited and deactivated identities get the same error.
+ * The sign-in (PortalLoginAuthenticator) gives "<object>/<value typed>", looked up in that
+ * portal object's sign-in fields (PortalSignIn); a session's user is refreshed by its
+ * identifier, "portal:<id>". Unknown, invited and deactivated identities, and a value naming two
+ * identities, get the same error.
  *
  * @implements UserProviderInterface<PortalUser>
  */
@@ -32,6 +36,7 @@ final class PortalUserProvider implements UserProviderInterface, PasswordUpgrade
     public function __construct(
         private readonly PortalIdentityRepository $identities,
         private readonly CurrentWorkspace $workspace,
+        private readonly PortalSignIn $signIn,
     ) {
     }
 
@@ -86,6 +91,8 @@ final class PortalUserProvider implements UserProviderInterface, PasswordUpgrade
             return Uuid::isValid($id) ? $this->identities->find(Uuid::fromString($id)) : null;
         }
 
-        return $this->identities->findByEmail($identifier);
+        $login = PortalLogin::parse($identifier);
+
+        return null === $login ? null : $this->signIn->identityFor($login[0], $login[1]);
     }
 }

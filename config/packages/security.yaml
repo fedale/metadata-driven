@@ -11,7 +11,8 @@ security:
         # Active users by email, with their RBAC roles (fedale/rbac-bundle) reloaded on every request.
         app_users:
             id: App\Module\User\Infrastructure\Security\UserProvider
-        # The current workspace's portal identities (docs/portal.md), by email or "portal:<id>".
+        # The current workspace's portal identities (docs/portal.md), by "<object>/<login value>"
+        # (a portal's sign-in) or "portal:<id>" (a session).
         portal_identities:
             id: App\Module\Portal\Infrastructure\Security\PortalUserProvider
 
@@ -47,25 +48,25 @@ security:
             access_token:
                 token_handler: App\Module\Api\Infrastructure\Security\ApiKeyHandler
                 failure_handler: App\Module\Api\Infrastructure\Security\ApiAuthenticationResponses
-        # The portal (docs/portal.md): the people of a portal object sign in here, with their own
-        # identities, never a member's account. A firewall of its own, with its own provider and
-        # session key: a portal user's session opens nothing of the back office (the main
-        # firewall's), and a member's opens nothing here. No remember-me, no second factor yet.
+        # The portals (docs/portal.md): the people of each portal object sign in to its own,
+        # /portal/<object>/…, with their own identities, never a member's account. A firewall of
+        # its own, with its own provider and session key: a portal user's session opens nothing
+        # of the back office (the main firewall's), and a member's opens nothing here. One
+        # firewall for every portal object: PortalRequestGuard keeps a session to its own portal.
+        # No remember-me, no second factor yet.
         portal:
             pattern: ^/portal(/|$)
             lazy: true
             provider: portal_identities
-            form_login:
-                login_path: portal_login
-                check_path: portal_login
-                username_parameter: email
-                password_parameter: password
-                enable_csrf: true
-                default_target_path: portal_home
+            custom_authenticators:
+                - App\Module\Portal\UI\Security\PortalLoginAuthenticator
+            entry_point: App\Module\Portal\UI\Security\PortalLoginAuthenticator
             logout:
                 path: portal_logout
-                target: portal_login
-            # Five tries a minute per address and email, as on the back office's sign-in.
+                # PortalLogoutTarget leads to the portal's own sign-in instead.
+                target: portal_index
+            # Five tries a minute per portal and value typed and per IP, as on the back office's
+            # sign-in (the identifier carries the portal, PortalLogin).
             login_throttling:
                 max_attempts: 5
                 interval: '1 minute'
@@ -114,9 +115,12 @@ security:
     # permissions, checked by the controllers (App\Module\Access).
     access_control:
         - { path: ^/login$, roles: PUBLIC_ACCESS }
-        # The portal's sign-in, and its links (an invitation, a reset, a verification: their token
-        # is the credential, PortalPasswordController).
-        - { path: ^/portal/(login$|logout$|password/|link/), roles: PUBLIC_ACCESS }
+        # The portals' sign-in and "Forgot your password?", the list of portals, and the links (an
+        # invitation, a reset, a verification: their token is the credential,
+        # PortalPasswordController).
+        - { path: ^/portal(/login)?$, roles: PUBLIC_ACCESS }
+        - { path: ^/portal/link/, roles: PUBLIC_ACCESS }
+        - { path: ^/portal/[^/]+/(login|logout|password/forgot)$, roles: PUBLIC_ACCESS }
         # The rest of the portal: its own users (PortalUser), never a member.
         - { path: ^/portal(/|$), roles: ROLE_PORTAL }
         # Signing out stays possible while the second factor is asked for.

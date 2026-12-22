@@ -2,7 +2,8 @@
 
 {#
   An object's portal settings (PortalAdminController::objectSettings()): whether its records sign
-  in to the portal, and the email field their identities take their address from.
+  in to their portal (/portal/<object>/login, shown once enabled), the email field their
+  identities take their address from, and the fields they sign in with.
 #}
 
 {% block section %}
@@ -11,6 +12,7 @@
 
     {% if portal_object %}
         <p class="md-flash md-flash--success" role="status">{{ 'portal.object.is_portal_object'|trans({'%count%': identities}) }}</p>
+        <p>{{ 'portal.object.address'|trans }} <a href="{{ url('portal_login', {object: object.name}) }}">{{ url('portal_login', {object: object.name}) }}</a></p>
         {% if portal_object.emailField is null %}
             <p class="md-flash md-flash--error" role="alert">{{ 'portal.object.email_field_gone'|trans }}</p>
         {% endif %}
