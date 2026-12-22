@@ -1,8 +1,7 @@
 # Plan: portal users, signing in to a frontend through the API
 
-Status: **approved** on 2026-12-22 with every recommended option ("Decided" below); phase 0 done
-on branch `portal_identities` (worktree `../metadata-driven-portal`), waiting for review ("Phase 0 as
-delivered"). Asked by the user on 2026-12-22: the
+Status: **approved** on 2026-12-22 with every recommended option ("Decided" below); phase 0 merged
+into `main` on 2026-12-22 ("Phase 0 as delivered"). Asked by the user on 2026-12-22: the
 workspace is a back office, and the people it models as objects ("user", "employee", "customer")
 should be able to sign in to a **frontend** of their own: a SPA, a mobile app, or another Symfony
 application, calling the workspace over its API.
