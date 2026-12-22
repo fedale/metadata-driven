@@ -15,6 +15,7 @@ use App\Module\Portal\Domain\Exception\PortalRefused;
 use App\Module\Portal\Domain\Model\PortalIdentity;
 use App\Module\Portal\Domain\Model\PortalIdentityStatus;
 use App\Module\Record\Contract\Dto\RecordInput;
+use App\Module\Record\Contract\Event\RecordWriting;
 use App\Module\Record\Contract\Exception\RecordValidationFailed;
 use App\Module\Record\Contract\RecordManagerInterface;
 use App\Module\User\Contract\UserManagerInterface;
@@ -24,6 +25,7 @@ use App\Tests\Support\CreatesPortalCustomers;
 use Fedale\RbacBundle\Contract\RbacManagerInterface;
 use Symfony\Bundle\FrameworkBundle\Test\KernelTestCase;
 use Symfony\Component\DependencyInjection\ContainerInterface;
+use Symfony\Component\EventDispatcher\EventDispatcherInterface;
 use Symfony\Component\PasswordHasher\Hasher\PasswordHasherFactoryInterface;
 use Symfony\Component\Security\Core\Authentication\Token\Storage\TokenStorageInterface;
 use Symfony\Component\Security\Core\Authentication\Token\UsernamePasswordToken;
@@ -224,6 +226,27 @@ final class PortalAccessTest extends KernelTestCase
         $this->signInWith('portal.admin@example.com', [...$editor, Permissions::PORTAL]);
         $records->update($identity->recordId, new RecordInput('customer', ['email' => 'anna@example.org']));
         self::assertSame('anna@example.org', $this->reload($identity)->email());
+    }
+
+    /**
+     * A listener of RecordWriting may set the email (a workflow run before the write): the check
+     * is on the value stored, not on the one given.
+     */
+    public function testTheEmailMoveIsCheckedOnTheValuesTheListenersLeave(): void
+    {
+        $container = self::getContainer();
+        $identity = $this->invitedAndActive($container, 'anna@example.com');
+        $container->get(EventDispatcherInterface::class)->addListener(RecordWriting::class, static function (RecordWriting $event): void {
+            $event->setValue('email', 'mallory@example.com');
+        });
+        $this->signInWith('editor@example.com', [Permissions::record('customer', RecordAction::Read), Permissions::record('customer', RecordAction::Update)]);
+
+        try {
+            $container->get(RecordManagerInterface::class)->update($identity->recordId, new RecordInput('customer', ['name' => 'Anna B.']));
+            self::fail('Moving the email needs admin.portal, whoever sets it.');
+        } catch (RecordValidationFailed) {
+            self::assertSame('anna@example.com', $this->reload($identity)->email());
+        }
     }
 
     public function testAnInvitedIdentityIsInvitedAgainAtItsNewAddress(): void

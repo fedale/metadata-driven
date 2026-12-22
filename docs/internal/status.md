@@ -583,8 +583,10 @@ Things that are not obvious from a single file, and that are easy to break.
   delivered", and [docs/portal.md](../portal.md)); migration `Version20261224100000` run on the
   dev database. A security review fix followed (branch `fix_portal_record_scope`: the card
   scoped to the records the member may read, a portal record's email moved only with
-  `admin.portal`; portal-plan.md, "Phase 0 as delivered"). Next: phase 1 (roles of the portal
-  users, `$MY_RECORD`).
+  `admin.portal`; portal-plan.md, "Phase 0 as delivered"), then a second one
+  (`fix_portal_listener_order`: the email check on the values the listeners leave). Next: phase
+  0b (one portal per object, login fields, a password typed by the admin with a forced change;
+  decided by the user on 2026-12-22), then phase 1 (roles of the portal users, `$MY_RECORD`).
 
 - **FrankenPHP's worker mode** (asked 2026-12-20, the user chose the full mode with an audit over
   the kernel reset per request: measured on /login 85 req/s classic, 92 with
