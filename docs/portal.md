@@ -61,7 +61,7 @@ symfony console portal:object:disable customer --workspace=acme
 ## Giving and taking access
 
 On the page of a portal object's record, the **Portal access** card (permission `admin.portal`,
-and the right to read the object's records):
+and the right to read that record and its email field):
 
 | Action | What it does |
 |---|---|
@@ -73,6 +73,10 @@ and the right to read the object's records):
 
 The card also shows the identity's address, whether it's verified, whether the invitation is
 pending or expired, and the last sign-in.
+
+The card and its actions follow the member's [read policies](access.md): a record their role
+can't read, or whose email field is hidden from them, has no card, and its card's address answers
+404, as the record's page does.
 
 The object's grid gets a **Portal access** column (No access, Invited, Active, Deactivated), for
 whoever holds `admin.portal`. It's read from the identities, not stored on the record, so it
@@ -111,7 +115,10 @@ The portal has no "keep me signed in" and no second factor yet.
 - **The record deleted**: its identity goes, and with it the access.
 - **The record's email changed**: the identity's address changes too, unverified until the link
   mailed to the new address is followed (an invited identity gets its invitation again there
-  instead). It may still sign in meanwhile, with the new address.
+  instead). It may still sign in meanwhile, with the new address. Moving the address moves the
+  sign-in, so a member changes it only holding `admin.portal`: one who may edit the record but
+  not its portal access is refused (a change of case only is not a move). A command, or a
+  workflow run with no one signed in, may change it.
 - **A change that would break it is refused**: emptying the email of a record that has access, or
   giving it the address another identity signs in with. Remove the access first.
 - **The object renamed** carries its identities along; **the object purged** deletes them; **the

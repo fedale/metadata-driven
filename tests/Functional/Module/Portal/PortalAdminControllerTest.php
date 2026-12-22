@@ -4,11 +4,18 @@ declare(strict_types=1);
 
 namespace App\Tests\Functional\Module\Portal;
 
+use App\Module\Access\Application\PermissionSynchronizer;
 use App\Module\Access\Contract\Permissions;
+use App\Module\Access\Contract\Policy\RecordPoliciesInterface;
+use App\Module\Access\Contract\Policy\RecordPolicy;
 use App\Module\Access\Contract\RecordAction;
+use App\Module\Access\Contract\WorkspaceRolesInterface;
+use App\Module\Metadata\Contract\Dto\FieldRestriction;
+use App\Module\Metadata\Contract\MetadataManagerInterface;
 use App\Module\Portal\Application\PortalAccess;
 use App\Module\Portal\Application\PortalObjects;
 use App\Module\Portal\Domain\Model\PortalIdentityStatus;
+use App\Module\Rule\Contract\RuleJson;
 use App\Tests\Support\CreatesPortalCustomers;
 use App\Tests\Support\SignsIn;
 use Symfony\Bundle\FrameworkBundle\KernelBrowser;
@@ -121,5 +128,49 @@ final class PortalAdminControllerTest extends WebTestCase
         $this->client->request('POST', '/admin/portal/records/customer/'.$id.'/give');
         self::assertResponseStatusCodeSame(403);
         self::assertNull(self::getContainer()->get(PortalAccess::class)->ofRecord('customer', $id));
+    }
+
+    /**
+     * admin.portal and the object readable are not enough: a read policy leaving the record out
+     * leaves its card and its actions out too, not found as the record's page is.
+     */
+    public function testNothingOfARecordOutOfTheMembersReadScope(): void
+    {
+        $container = self::getContainer();
+        self::createCustomers($container);
+        $mario = self::createCustomer($container, 'Mario Rossi', 'mario@example.com');
+        $bea = self::createCustomer($container, 'Bea Bianchi', 'bea@example.com');
+        $beaAccess = $container->get(PortalAccess::class)->give('customer', $bea);
+        $container->get(PermissionSynchronizer::class)->syncAll();
+        $container->get(WorkspaceRolesInterface::class)->createRole('ROLE_MARIO', null, [Permissions::PORTAL]);
+        $container->get(RecordPoliciesInterface::class)->save(new RecordPolicy('ROLE_MARIO', 'customer', RecordAction::Read, RuleJson::decodeString('{"field":"name","op":"starts_with","value":"Mario"}')));
+        self::signIn($this->client, 'clerk@example.com', ['ROLE_MARIO']);
+
+        $this->client->request('GET', '/admin/portal/records/customer/'.$mario);
+        self::assertResponseIsSuccessful();
+
+        $this->client->request('GET', '/admin/portal/records/customer/'.$bea);
+        self::assertResponseStatusCodeSame(404);
+        $this->client->request('POST', '/admin/portal/records/customer/'.$bea.'/give');
+        self::assertResponseStatusCodeSame(404);
+        $this->client->request('POST', '/admin/portal/identities/'.$beaAccess->id->toRfc4122().'/deactivate');
+        self::assertResponseStatusCodeSame(404);
+        self::assertSame(PortalIdentityStatus::Invited, self::getContainer()->get(PortalAccess::class)->ofRecord('customer', $bea)?->status());
+    }
+
+    /**
+     * The card shows the record's address: with its email field hidden from the member, the card
+     * is not found either.
+     */
+    public function testNothingOfARecordWhoseEmailTheMemberMayNotRead(): void
+    {
+        $container = self::getContainer();
+        self::createCustomers($container);
+        $id = self::createCustomer($container, 'Mario Rossi', 'mario@example.com');
+        $container->get(MetadataManagerInterface::class)->restrictField('customer', 'email', FieldRestriction::Read);
+        self::signIn($this->client, 'clerk@example.com', [Permissions::PORTAL, Permissions::record('customer', RecordAction::Read)]);
+
+        $this->client->request('GET', '/admin/portal/records/customer/'.$id);
+        self::assertResponseStatusCodeSame(404);
     }
 }

@@ -4,6 +4,8 @@ declare(strict_types=1);
 
 namespace App\Module\Portal\Application;
 
+use App\Module\Access\Contract\AccessCheckerInterface;
+use App\Module\Access\Contract\Permissions;
 use App\Module\Portal\Domain\Exception\PortalRefused;
 use App\Module\Portal\Domain\Model\PortalIdentity;
 use App\Module\Portal\Domain\Model\PortalIdentityStatus;
@@ -15,6 +17,7 @@ use App\Module\Record\Contract\Event\RecordWritten;
 use App\Shared\Mail\MailNotSent;
 use App\Shared\Message\Message;
 use Psr\Log\LoggerInterface;
+use Symfony\Bundle\SecurityBundle\Security;
 use Symfony\Component\EventDispatcher\Attribute\AsEventListener;
 
 /**
@@ -22,6 +25,13 @@ use Symfony\Component\EventDispatcher\Attribute\AsEventListener;
  * changed, the identity's changes too, unverified until the link mailed to the new address is
  * followed. A write that would leave the identity with no address, or with another identity's,
  * is refused before it is made.
+ *
+ * Moving the address moves the sign-in: whoever then holds the new mailbox can have a password
+ * reset mailed there and sign in as the record. So a member changes it only holding
+ * admin.portal, as giving the access takes; a member who may edit the record but not its portal
+ * access is refused. With no one signed in (a command, a workflow run with no user) the change
+ * goes through, as no record permission is checked either. The user is read per write, never
+ * kept: the service lives across requests in a worker.
  *
  * Writes that dispatch no events (a package's seeds, a workflow run told not to) are not
  * followed: they never touch the people of a portal in practice.
@@ -34,6 +44,8 @@ final class PortalRecordSync
         private readonly PortalAccess $access,
         private readonly PortalLinks $links,
         private readonly LoggerInterface $logger,
+        private readonly AccessCheckerInterface $permissions,
+        private readonly Security $security,
     ) {
     }
 
@@ -51,6 +63,11 @@ final class PortalRecordSync
         $email = $event->values()[$emailField];
         if (!\is_string($email) || false === filter_var(trim($email), \FILTER_VALIDATE_EMAIL)) {
             $event->refuse(new Message('portal.sync.email_required', 'This record signs in to the portal: its email can\'t be emptied. Remove its portal access first.'));
+
+            return;
+        }
+        if (PortalIdentity::normalize($email) !== $identity->email() && null !== $this->security->getUser() && !$this->permissions->holds(Permissions::PORTAL)) {
+            $event->refuse(new Message('portal.sync.email_needs_portal', 'This record signs in to the portal: changing its email moves its sign-in, which needs the admin.portal permission.'));
 
             return;
         }

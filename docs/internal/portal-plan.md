@@ -127,6 +127,14 @@ be built again for every object; and the hash would reach every place a record g
   read-only grid column filled once per page of rows, key `x__<name>`, tag `app.record_columns`).
   The card's messages use a flash of their own (`portal_panel`): the page's flashes are shown
   outside the frame.
+- **Security review fix** (branch `fix_portal_record_scope`, 2026-12-22): the card and its
+  actions now load the record through `RecordFinderInterface::find()` (the member's read
+  policies) and check its email field is readable, 404 otherwise; before, `admin.portal` and the
+  object readable let a member with a conditional read see or change the access of a row out of
+  their scope. And a signed-in member moves a portal record's email only holding `admin.portal`
+  (`PortalRecordSync`): the new address takes the sign-in through a reset, so an editor of the
+  record could otherwise have taken over its portal account. A pending email verified before it
+  takes over (the review's other option) was left for phase 2's "My account".
 - Not done, as planned for later: roles and `$MY_RECORD` (phase 1), the history naming a portal
   user (phase 1), "My account" in the portal (phase 2).
 

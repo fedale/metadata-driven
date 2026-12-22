@@ -570,6 +570,7 @@ portal:
     password:
         too_short: 'La password deve avere almeno %min% caratteri.'
     sync:
+        email_needs_portal: 'Questo record accede al portale: cambiarne l''email sposta il suo accesso, e serve il permesso admin.portal.'
         email_required: 'Questo record accede al portale: la sua email non si può svuotare. Togli prima il suo accesso al portale.'
 record:
     delete_restricted: 'Questo record non si può eliminare: %count% %records% vi fanno ancora riferimento.'
