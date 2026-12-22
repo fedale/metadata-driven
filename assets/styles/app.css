@@ -785,7 +785,15 @@ a:hover { color: var(--gv-color-link-hover); }
 .md-portal-access { display: grid; grid-template-columns: max-content 1fr; gap: 0.35rem 1rem; margin: 0 0 1rem; }
 .md-portal-access dt { color: var(--gv-color-text-muted); }
 .md-portal-access dd { margin: 0; }
-.md-portal-access__actions { display: flex; flex-wrap: wrap; gap: 0.5rem; }
+.md-portal-access__actions { display: flex; flex-wrap: wrap; gap: 0.5rem; align-items: flex-start; }
+/* Giving access: an invitation or a password, the password's box with its generator below. */
+.md-portal-access__give fieldset { border: 0; padding: 0; margin: 0 0 0.75rem; display: flex; flex-wrap: wrap; gap: 0.25rem 1rem; }
+.md-portal-access__give legend { padding: 0; margin-bottom: 0.25rem; font-weight: 600; }
+.md-portal-access__password { flex-basis: 100%; }
+.md-portal-access__password > summary { list-style: none; display: inline-block; }
+.md-portal-access__password[open] > form { margin-top: 0.75rem; }
+/* /portal/login with several portals: one button each. */
+.md-portal-index { list-style: none; margin: 0; padding: 0; display: grid; gap: 0.5rem; }
 .md-history { list-style: none; margin: 0; padding: 0; }
 .md-history__entry { padding: .6rem 0; border-bottom: 1px solid var(--gv-color-border); }
 .md-history__entry:last-child { border-bottom: 0; }

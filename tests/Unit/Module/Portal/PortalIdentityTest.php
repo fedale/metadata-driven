@@ -7,6 +7,7 @@ namespace App\Tests\Unit\Module\Portal;
 use App\Module\Portal\Domain\Model\PortalIdentity;
 use App\Module\Portal\Domain\Model\PortalIdentityStatus;
 use App\Module\Portal\Domain\Model\PortalLinkKind;
+use App\Module\Portal\Domain\Model\PortalObject;
 use PHPUnit\Framework\TestCase;
 
 final class PortalIdentityTest extends TestCase
@@ -66,5 +67,31 @@ final class PortalIdentityTest extends TestCase
         self::assertTrue(PortalLinkKind::Reset->setsPassword());
         self::assertFalse(PortalLinkKind::Verification->setsPassword());
         self::assertSame('+1 hour', PortalLinkKind::Reset->lifetime());
+    }
+
+    public function testAPasswordAnAdminGaveIsToChangeUntilThePersonChoosesTheirs(): void
+    {
+        $identity = PortalIdentity::withPassword('mario@example.com', 'customer', '42', 'given', new \DateTimeImmutable());
+
+        self::assertTrue($identity->maySignIn());
+        self::assertTrue($identity->isPasswordChangeRequired());
+        self::assertNull($identity->emailVerifiedAt());
+        $identity->changePassword('own');
+        self::assertFalse($identity->isPasswordChangeRequired());
+
+        $identity->givePassword('given again');
+        self::assertTrue($identity->isPasswordChangeRequired());
+        // A link (a reset) clears it too: the person chose the password.
+        $identity->choosePassword('own again', new \DateTimeImmutable());
+        self::assertFalse($identity->isPasswordChangeRequired());
+    }
+
+    public function testAPortalObjectSignsInWithItsEmailFieldUntilLoginFieldsAreChosen(): void
+    {
+        $now = new \DateTimeImmutable();
+
+        self::assertSame(['email'], (new PortalObject('customer', 'email', $now))->signInFields());
+        self::assertSame(['username', 'email'], (new PortalObject('customer', 'email', $now, ['username', 'email']))->signInFields());
+        self::assertSame([], (new PortalObject('customer', null, $now))->signInFields());
     }
 }

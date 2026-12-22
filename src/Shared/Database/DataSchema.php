@@ -21,7 +21,7 @@ final class DataSchema
      * of: whoever edits the records of such an object would edit roles, permissions or the
      * portal's passwords.
      */
-    public const array SYSTEM_TABLES = ['auth_assignment', 'auth_item', 'auth_item_child', 'auth_record_policy', 'auth_rule', 'portal_identity', 'portal_object', 'portal_password_link'];
+    public const array SYSTEM_TABLES = ['auth_assignment', 'auth_item', 'auth_item_child', 'auth_record_policy', 'auth_rule', 'portal_identity', 'portal_login_field', 'portal_object', 'portal_password_link'];
 
     // PostgreSQL silently truncates longer identifiers.
     private const int MAX_IDENTIFIER_LENGTH = 63;

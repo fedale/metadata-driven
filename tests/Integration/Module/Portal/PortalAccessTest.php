@@ -7,6 +7,10 @@ namespace App\Tests\Integration\Module\Portal;
 use App\Module\Access\Application\PermissionSynchronizer;
 use App\Module\Access\Contract\Permissions;
 use App\Module\Access\Contract\RecordAction;
+use App\Module\Metadata\Application\Command\CreateFieldCommand;
+use App\Module\Metadata\Application\Command\CreateObjectCommand;
+use App\Module\Metadata\Application\Handler\CreateFieldHandler;
+use App\Module\Metadata\Application\Handler\CreateObjectHandler;
 use App\Module\Metadata\Contract\MetadataManagerInterface;
 use App\Module\Portal\Application\PortalAccess;
 use App\Module\Portal\Application\PortalLinks;
@@ -153,6 +157,51 @@ final class PortalAccessTest extends KernelTestCase
     {
         $this->expectException(PortalRefused::class);
         self::getContainer()->get(PortalObjects::class)->enable('customer', 'name');
+    }
+
+    public function testTheLoginFieldsAreUniqueFieldsAndFollowTheModel(): void
+    {
+        $container = self::getContainer();
+        $objects = $container->get(PortalObjects::class);
+        $container->get(CreateFieldHandler::class)(new CreateFieldCommand('customer', 'username', 'text', 'Username', isUnique: true));
+
+        foreach ([['name'], ['nothing']] as $loginFields) {
+            try {
+                $objects->enable('customer', 'email', $loginFields);
+                self::fail(\sprintf('"%s" is no login field.', $loginFields[0]));
+            } catch (PortalRefused) {
+                self::assertSame(['email'], $objects->find('customer')?->signInFields());
+            }
+        }
+        $objects->enable('customer', 'email', ['username', 'email']);
+
+        $metadata = $container->get(MetadataManagerInterface::class);
+        $metadata->renameField('customer', 'username', 'login');
+        // Read again: the rename changed it behind the service's back.
+        self::assertSame(['login', 'email'], $container->get(PortalObjects::class)->find('customer')?->signInFields());
+    }
+
+    public function testAnObjectWhosePortalAddressIsTakenIsNoPortalObject(): void
+    {
+        $container = self::getContainer();
+        $container->get(CreateObjectHandler::class)(new CreateObjectCommand('login', 'Login', 'Logins'));
+        $container->get(CreateFieldHandler::class)(new CreateFieldCommand('login', 'email', 'email', 'Email'));
+
+        $this->expectException(PortalRefused::class);
+        $container->get(PortalObjects::class)->enable('login', 'email');
+    }
+
+    public function testTheSameEmailHasAnIdentityInEachPortal(): void
+    {
+        $container = self::getContainer();
+        self::createEmployees($container);
+        $customer = $this->access->give('customer', self::createCustomer($container, 'Anna', 'anna@example.com'));
+        $employee = $this->access->give('employee', self::createEmployee($container, 'Anna@example.com'));
+
+        self::assertFalse($customer->id->equals($employee->id));
+        self::assertSame($employee->id->toRfc4122(), $this->access->byEmail('employee', 'anna@example.com')?->id->toRfc4122());
+        $this->expectException(PortalRefused::class);
+        $this->access->give('customer', self::createCustomer($container, 'Anna again', 'anna@example.com'));
     }
 
     public function testTheRecordDeletedTakesItsAccess(): void

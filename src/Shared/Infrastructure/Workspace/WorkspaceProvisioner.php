@@ -79,9 +79,11 @@ final class WorkspaceProvisioner implements WorkspaceAdministration
      */
     private const array PORTAL_DDL = [
         'CREATE TABLE %1$s.portal_object (object VARCHAR(64) NOT NULL, email_field VARCHAR(64) DEFAULT NULL, created_at TIMESTAMP(0) WITHOUT TIME ZONE NOT NULL, PRIMARY KEY (object))',
-        'CREATE TABLE %1$s.portal_identity (id UUID NOT NULL, email VARCHAR(180) NOT NULL, password_hash VARCHAR(255) DEFAULT NULL, active BOOLEAN DEFAULT TRUE NOT NULL, email_verified_at TIMESTAMP(0) WITHOUT TIME ZONE DEFAULT NULL, object VARCHAR(64) NOT NULL, record_id VARCHAR(64) NOT NULL, created_at TIMESTAMP(0) WITHOUT TIME ZONE NOT NULL, last_login_at TIMESTAMP(0) WITHOUT TIME ZONE DEFAULT NULL, PRIMARY KEY (id))',
-        'CREATE UNIQUE INDEX uniq_portal_identity_email ON %1$s.portal_identity (email)',
+        'CREATE TABLE %1$s.portal_identity (id UUID NOT NULL, email VARCHAR(180) NOT NULL, password_hash VARCHAR(255) DEFAULT NULL, active BOOLEAN DEFAULT TRUE NOT NULL, email_verified_at TIMESTAMP(0) WITHOUT TIME ZONE DEFAULT NULL, object VARCHAR(64) NOT NULL, record_id VARCHAR(64) NOT NULL, created_at TIMESTAMP(0) WITHOUT TIME ZONE NOT NULL, last_login_at TIMESTAMP(0) WITHOUT TIME ZONE DEFAULT NULL, password_change_required BOOLEAN DEFAULT FALSE NOT NULL, PRIMARY KEY (id))',
+        'CREATE UNIQUE INDEX uniq_portal_identity_email ON %1$s.portal_identity (object, email)',
         'CREATE UNIQUE INDEX uniq_portal_identity_record ON %1$s.portal_identity (object, record_id)',
+        'CREATE TABLE %1$s.portal_login_field (object VARCHAR(64) NOT NULL, field VARCHAR(64) NOT NULL, position INT NOT NULL, PRIMARY KEY (object, field))',
+        'ALTER TABLE %1$s.portal_login_field ADD CONSTRAINT fk_portal_login_field_object FOREIGN KEY (object) REFERENCES %1$s.portal_object (object) ON UPDATE CASCADE ON DELETE CASCADE',
         'ALTER TABLE %1$s.portal_identity ADD CONSTRAINT fk_portal_identity_object FOREIGN KEY (object) REFERENCES %1$s.portal_object (object) ON UPDATE CASCADE ON DELETE CASCADE',
         'CREATE TABLE %1$s.portal_password_link (token_hash CHAR(64) NOT NULL, identity_id UUID NOT NULL, kind VARCHAR(16) NOT NULL, created_at TIMESTAMP(0) WITHOUT TIME ZONE NOT NULL, expires_at TIMESTAMP(0) WITHOUT TIME ZONE NOT NULL, used_at TIMESTAMP(0) WITHOUT TIME ZONE DEFAULT NULL, PRIMARY KEY (token_hash))',
         'CREATE INDEX idx_portal_password_link_identity ON %1$s.portal_password_link (identity_id)',

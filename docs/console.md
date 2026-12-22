@@ -922,30 +922,36 @@ The [portal](portal.md) of the command's workspace: its portal objects, and the 
 records sign in with.
 
 ```
-portal:object:enable <object> <email-field>
+portal:object:enable <object> <email-field> [--login-field=FIELD ...]
 portal:object:disable <object>
-portal:identity:invite <object> <record>
+portal:identity:invite <object> <record> [--password]
 portal:identity:list [--object=OBJECT]
-portal:identity:deactivate <email> [--activate]
+portal:identity:deactivate <object> <email> [--activate]
 ```
 
 - `portal:object:enable` makes the object a portal object, its identities taking their address from
-  `<email-field>` (one of its fields of the `email` type), or changes that field.
+  `<email-field>` (one of its fields of the `email` type), or changes that field and its
+  [login fields](portal.md#login-fields). Its portal is then `/portal/<object>/login`.
   `portal:object:disable` is refused while any of its records has access.
 - `portal:identity:invite` gives the record access and mails it an invitation; run again on an
-  identity still invited, it sends the invitation again.
+  identity still invited, it sends the invitation again. With `--password`, it asks for a
+  password instead (hidden, never an argument: it would stay in the shell's history), mails
+  nothing, and the person changes it at their first sign-in.
 - `portal:identity:list` shows the portal objects and their email fields, then each identity: its
   email, status, object, record, whether its address is verified, its last sign-in.
-- `portal:identity:deactivate` stops the identity signing in; `--activate` lets it again.
+- `portal:identity:deactivate` stops the identity of `<object>` with that email signing in;
+  `--activate` lets it again. An email is unique per portal object, not across them.
 
 | Option | Meaning |
 |---|---|
+| `--login-field` | `portal:object:enable`: a field its people sign in with, repeatable; none: the email field |
+| `--password` | `portal:identity:invite`: give a password instead of an invitation |
 | `--object` | `portal:identity:list`: only the identities of this object |
 | `--activate` | `portal:identity:deactivate`: activate it again instead |
 
 ```
 $ php bin/console portal:object:enable customer email --workspace=acme
- [OK] The records of "customer" may sign in to the portal, with their "email".
+ [OK] The records of "customer" may sign in to their portal, /portal/customer/login, with their email.
 $ php bin/console portal:identity:invite customer 0193f1d6-7c2a-7b8e-9f10-2a3b4c5d6e7f --workspace=acme
  [OK] An invitation to choose a password is on its way to mario.rossi@example.com.
 ```

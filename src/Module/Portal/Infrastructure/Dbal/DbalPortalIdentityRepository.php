@@ -27,9 +27,9 @@ final class DbalPortalIdentityRepository implements PortalIdentityRepository
         return $this->one('id = ?', [$id->toRfc4122()]);
     }
 
-    public function findByEmail(string $email): ?PortalIdentity
+    public function findByEmail(string $object, string $email): ?PortalIdentity
     {
-        return $this->one('email = ?', [PortalIdentity::normalize($email)]);
+        return $this->one('object = ? AND email = ?', [$object, PortalIdentity::normalize($email)]);
     }
 
     public function findByRecord(string $object, string $recordId): ?PortalIdentity
@@ -75,10 +75,11 @@ final class DbalPortalIdentityRepository implements PortalIdentityRepository
     public function save(PortalIdentity $identity): void
     {
         $this->connection->executeStatement(
-            'INSERT INTO '.self::TABLE.' (id, email, password_hash, active, email_verified_at, object, record_id, created_at, last_login_at)
-                VALUES (:id, :email, :hash, :active, :verified, :object, :record, :created, :login)
+            'INSERT INTO '.self::TABLE.' (id, email, password_hash, active, email_verified_at, object, record_id, created_at, last_login_at, password_change_required)
+                VALUES (:id, :email, :hash, :active, :verified, :object, :record, :created, :login, :change)
                 ON CONFLICT (id) DO UPDATE SET email = EXCLUDED.email, password_hash = EXCLUDED.password_hash,
-                    active = EXCLUDED.active, email_verified_at = EXCLUDED.email_verified_at, last_login_at = EXCLUDED.last_login_at',
+                    active = EXCLUDED.active, email_verified_at = EXCLUDED.email_verified_at, last_login_at = EXCLUDED.last_login_at,
+                    password_change_required = EXCLUDED.password_change_required',
             [
                 'id' => $identity->id->toRfc4122(),
                 'email' => $identity->email(),
@@ -89,9 +90,11 @@ final class DbalPortalIdentityRepository implements PortalIdentityRepository
                 'record' => $identity->recordId,
                 'created' => $identity->createdAt,
                 'login' => $identity->lastLoginAt(),
+                'change' => $identity->isPasswordChangeRequired(),
             ],
             [
                 'active' => Types::BOOLEAN,
+                'change' => Types::BOOLEAN,
                 'verified' => Types::DATETIME_IMMUTABLE,
                 'created' => Types::DATETIME_IMMUTABLE,
                 'login' => Types::DATETIME_IMMUTABLE,
@@ -132,6 +135,7 @@ final class DbalPortalIdentityRepository implements PortalIdentityRepository
             $row['record_id'],
             new \DateTimeImmutable($row['created_at']),
             self::date($row['last_login_at']),
+            (bool) $row['password_change_required'],
         );
     }
 

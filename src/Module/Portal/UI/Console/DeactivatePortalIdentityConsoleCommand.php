@@ -23,12 +23,13 @@ final class DeactivatePortalIdentityConsoleCommand
 
     public function __invoke(
         SymfonyStyle $io,
-        #[Argument('The email it signs in with')] string $email,
+        #[Argument('The portal object, by machine name')] string $object,
+        #[Argument('The email of its identity')] string $email,
         #[Option('Activate it again instead')] bool $activate = false,
     ): int {
-        $identity = $this->access->byEmail($email);
+        $identity = $this->access->byEmail($object, $email);
         if (null === $identity) {
-            $io->error(\sprintf('No portal identity signs in with %s.', $email));
+            $io->error(\sprintf('No portal identity of "%s" has the email %s.', $object, $email));
 
             return Command::INVALID;
         }

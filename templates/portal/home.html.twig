@@ -1,11 +1,12 @@
 {% extends 'portal/_layout.html.twig' %}
 
-{% block title %}{{ 'portal.home.title'|trans }}{% endblock %}
+{% block title %}{{ portal_name }}{% endblock %}
 
 {% block portal %}
-    <h1>{{ 'portal.home.title'|trans }}</h1>
+    <h1>{{ portal_name }}</h1>
     <p>{{ 'portal.home.signed_in'|trans({'%email%': email}) }}</p>
     <div class="md-login__actions">
-        <a href="{{ path('portal_logout') }}" class="gv-btn">{{ 'portal.home.sign_out'|trans }}</a>
+        <a href="{{ path('portal_password_change', {object: object}) }}" class="gv-btn">{{ 'portal.home.change_password'|trans }}</a>
+        <a href="{{ path('portal_logout', {object: object}) }}" class="gv-btn">{{ 'portal.home.sign_out'|trans }}</a>
     </div>
 {% endblock %}

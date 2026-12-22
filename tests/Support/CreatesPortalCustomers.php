@@ -18,8 +18,8 @@ use Symfony\Component\Mime\Email;
 use Symfony\Component\Mime\RawMessage;
 
 /**
- * A portal object, "customer" (a name and an email), whose records sign in to the portal; and
- * the token of a link mailed to a portal identity.
+ * Portal objects, "customer" (a name and an email) and "employee", whose records sign in to
+ * their portals; and the token of a link mailed to a portal identity.
  */
 trait CreatesPortalCustomers
 {
@@ -32,6 +32,21 @@ trait CreatesPortalCustomers
         if ($portal) {
             $container->get(PortalObjects::class)->enable('customer', 'email');
         }
+    }
+
+    /**
+     * A second portal object, "employee" (an email), whose records sign in to their own portal.
+     */
+    private static function createEmployees(ContainerInterface $container): void
+    {
+        $container->get(CreateObjectHandler::class)(new CreateObjectCommand('employee', 'Employee', 'Employees'));
+        $container->get(CreateFieldHandler::class)(new CreateFieldCommand('employee', 'email', 'email', 'Email'));
+        $container->get(PortalObjects::class)->enable('employee', 'email');
+    }
+
+    private static function createEmployee(ContainerInterface $container, string $email): string
+    {
+        return $container->get(RecordManagerInterface::class)->create(new RecordInput('employee', ['email' => $email]))->id;
     }
 
     private static function createCustomer(ContainerInterface $container, string $name, ?string $email): string

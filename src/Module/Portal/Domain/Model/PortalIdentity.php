@@ -31,12 +31,23 @@ final class PortalIdentity
         public readonly string $recordId,
         public readonly \DateTimeImmutable $createdAt,
         private ?\DateTimeImmutable $lastLoginAt = null,
+        private bool $passwordChangeRequired = false,
     ) {
     }
 
     public static function invite(string $email, string $object, string $recordId, \DateTimeImmutable $now): self
     {
         return new self(Uuid::v7(), self::normalize($email), null, true, null, $object, $recordId, $now);
+    }
+
+    /**
+     * Access given with a password the admin typed (or generated): active at once, no invitation
+     * mailed, the password to change at the first sign-in. The address is unverified: nobody
+     * followed a link mailed to it.
+     */
+    public static function withPassword(string $email, string $object, string $recordId, string $hash, \DateTimeImmutable $now): self
+    {
+        return new self(Uuid::v7(), self::normalize($email), $hash, true, null, $object, $recordId, $now, null, true);
     }
 
     /** Emails are compared lowercase and stored so, as the members' are. */
@@ -61,6 +72,12 @@ final class PortalIdentity
     public function passwordHash(): ?string
     {
         return $this->passwordHash;
+    }
+
+    /** A password the admin gave: the person changes it before anything else. */
+    public function isPasswordChangeRequired(): bool
+    {
+        return $this->passwordChangeRequired;
     }
 
     public function isActive(): bool
@@ -100,7 +117,22 @@ final class PortalIdentity
     public function choosePassword(string $hash, \DateTimeImmutable $now): void
     {
         $this->passwordHash = $hash;
+        $this->passwordChangeRequired = false;
         $this->emailVerifiedAt ??= $now;
+    }
+
+    /** A password the admin typed: to change at the next sign-in. */
+    public function givePassword(string $hash): void
+    {
+        $this->passwordHash = $hash;
+        $this->passwordChangeRequired = true;
+    }
+
+    /** The person's own new password, typed after their current one. */
+    public function changePassword(string $hash): void
+    {
+        $this->passwordHash = $hash;
+        $this->passwordChangeRequired = false;
     }
 
     public function rehash(string $hash): void

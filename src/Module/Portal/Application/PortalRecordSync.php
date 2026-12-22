@@ -81,7 +81,7 @@ final class PortalRecordSync
             return;
         }
         try {
-            $this->access->assertEmailFree($email, $identity);
+            $this->access->assertEmailFree($event->objectName, $email, $identity);
         } catch (PortalRefused $refused) {
             $event->refuse($refused->text);
         }

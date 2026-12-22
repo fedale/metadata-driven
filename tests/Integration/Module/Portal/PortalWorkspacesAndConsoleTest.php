@@ -34,10 +34,10 @@ final class PortalWorkspacesAndConsoleTest extends KernelTestCase
 
         $globex = self::createWorkspace($container, 'globex', 'Globex');
         $tables = $container->get(Connection::class)->fetchFirstColumn('SELECT table_name FROM information_schema.tables WHERE table_schema = ? AND table_name LIKE ? ORDER BY table_name', [$globex->dataSchema, 'portal\_%']);
-        self::assertSame(['portal_identity', 'portal_object', 'portal_password_link'], $tables);
+        self::assertSame(['portal_identity', 'portal_login_field', 'portal_object', 'portal_password_link'], $tables);
 
         self::useWorkspace($container, $globex);
-        self::assertNull($container->get(PortalAccess::class)->byEmail('mario@example.com'));
+        self::assertNull($container->get(PortalAccess::class)->byEmail('customer', 'mario@example.com'));
         // The same address may sign in to another workspace's portal, as another identity.
         self::createCustomers($container);
         $container->get(PortalAccess::class)->give('customer', self::createCustomer($container, 'Mario', 'mario@example.com'));
@@ -58,9 +58,15 @@ final class PortalWorkspacesAndConsoleTest extends KernelTestCase
 
         $enable = new CommandTester($application->find('portal:object:enable'));
         self::assertSame(Command::INVALID, $enable->execute(['object' => 'customer', 'email-field' => 'name']));
+        self::assertSame(Command::INVALID, $enable->execute(['object' => 'customer', 'email-field' => 'email', '--login-field' => ['name']]));
         self::assertSame(Command::SUCCESS, $enable->execute(['object' => 'customer', 'email-field' => 'email']));
+        self::assertStringContainsString('/portal/customer/login', $enable->getDisplay());
 
         $invite = new CommandTester($application->find('portal:identity:invite'));
+        // The password asked hidden, too short: refused, nothing given.
+        $invite->setInputs(['short']);
+        self::assertSame(Command::INVALID, $invite->execute(['object' => 'customer', 'record' => $id, '--password' => true]));
+        self::assertNull($container->get(PortalAccess::class)->ofRecord('customer', $id));
         self::assertSame(Command::SUCCESS, $invite->execute(['object' => 'customer', 'record' => $id]));
         self::assertEmailCount(1);
         // Again: the invitation is sent again.
@@ -73,9 +79,9 @@ final class PortalWorkspacesAndConsoleTest extends KernelTestCase
         self::assertStringContainsString('invited', $list->getDisplay());
 
         $deactivate = new CommandTester($application->find('portal:identity:deactivate'));
-        self::assertSame(Command::SUCCESS, $deactivate->execute(['email' => 'MARIO@example.com']));
-        self::assertSame(PortalIdentityStatus::Deactivated, $container->get(PortalAccess::class)->byEmail('mario@example.com')?->status());
-        self::assertSame(Command::INVALID, $deactivate->execute(['email' => 'nobody@example.com']));
+        self::assertSame(Command::SUCCESS, $deactivate->execute(['object' => 'customer', 'email' => 'MARIO@example.com']));
+        self::assertSame(PortalIdentityStatus::Deactivated, $container->get(PortalAccess::class)->byEmail('customer', 'mario@example.com')?->status());
+        self::assertSame(Command::INVALID, $deactivate->execute(['object' => 'customer', 'email' => 'nobody@example.com']));
 
         $disable = new CommandTester($application->find('portal:object:disable'));
         self::assertSame(Command::FAILURE, $disable->execute(['object' => 'customer']));

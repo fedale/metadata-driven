@@ -76,15 +76,13 @@ final class PortalLinks
         if (null === $link || !$link['kind']->setsPassword()) {
             throw self::linkNotFound();
         }
-        if (mb_strlen($password) < self::MIN_PASSWORD_LENGTH) {
-            throw new PortalRefused(new Message('portal.password.too_short', 'The password must be at least %min% characters long.', ['min' => self::MIN_PASSWORD_LENGTH]));
-        }
+        $hash = $this->hash($password);
         // Used first, in one statement: of two requests with the same link, one only goes on.
         if (!$this->links->use(hash('sha256', $token), new \DateTimeImmutable())) {
             throw self::linkNotFound();
         }
         $identity = $link['identity'];
-        $identity->choosePassword($this->hashers->getPasswordHasher(self::HASHER)->hash($password), new \DateTimeImmutable());
+        $identity->choosePassword($hash, new \DateTimeImmutable());
         $this->identities->save($identity);
 
         return $identity;
@@ -106,6 +104,29 @@ final class PortalLinks
         $this->identities->save($identity);
 
         return $identity;
+    }
+
+    /**
+     * The hash of a new password, long enough: chosen through a link, typed by an admin, or
+     * changed by the person.
+     *
+     * @throws PortalRefused too short
+     */
+    public function hash(string $password): string
+    {
+        if (mb_strlen($password) < self::MIN_PASSWORD_LENGTH) {
+            throw new PortalRefused(new Message('portal.password.too_short', 'The password must be at least %min% characters long.', ['min' => self::MIN_PASSWORD_LENGTH]));
+        }
+
+        return $this->hashers->getPasswordHasher(self::HASHER)->hash($password);
+    }
+
+    /** Whether the password is the identity's current one. */
+    public function isCurrent(PortalIdentity $identity, string $password): bool
+    {
+        $hash = $identity->passwordHash();
+
+        return null !== $hash && $this->hashers->getPasswordHasher(self::HASHER)->verify($hash, $password);
     }
 
     public function hasPendingInvitation(PortalIdentity $identity): bool

@@ -1912,14 +1912,24 @@ assistant:
         used: '%used% of %limit%'
         used_unlimited: '%used% (no limit)'
 portal:
+    index:
+        title: Portals
     login:
-        title: Sign in to the portal
+        title: 'Sign in: %portal%'
+        fields: '%fields% or %last%'
+        other_portal: 'You are signed in to another portal, %portal%: signing in here signs you out of it.'
     home:
         title: Portal
         signed_in: 'You are signed in to the portal as %email%.'
+        change_password: Change your password
         sign_out: Sign out
+    change:
+        title: Change your password
+        title_required: Choose your password
+        intro_required: 'Your password was given to you: choose your own to go on.'
+        cancel: Cancel
     password:
-        intro: 'Enter the email you sign in to the portal with: if it has access, you get a link to choose a new password.'
+        intro: 'Enter the email of your access to this portal: if it has access, you get a link to choose a new password.'
         sent: 'If this email has access to the portal, a link to choose a new password is on its way. It works for an hour.'
     link:
         title_invitation: Choose your password
@@ -1943,6 +1953,15 @@ portal:
         no_email_field: 'Choose the email field of the object in its portal settings to give access.'
         give: Give access
         given: 'Access given: an invitation to choose a password is on its way.'
+        given_password: 'Access given, with the password typed: hand it over; it is changed at the first sign-in.'
+        mode: How
+        mode_invite: 'Email an invitation: they choose their password'
+        mode_password: 'Type a password: they change it at their first sign-in'
+        password_help: '12 characters at least. Generate one, copy it and hand it over: it is not shown again.'
+        password_to_change: 'Given by an admin: to change at the next sign-in'
+        set_password: Set a password
+        set_password_submit: Save the password
+        password_set: 'Password saved: hand it over; it is changed at the next sign-in, and the open sessions end.'
         status: Status
         unverified: 'not verified yet'
         invitation: Invitation
@@ -1971,6 +1990,9 @@ portal:
         email_field_help: 'Where a record''s access takes its address from, and follows it when it changes.'
         no_email_field: 'The object has no email field: add one first.'
         email_field_gone: 'Its email field was deleted: choose another to give access again.'
+        address: 'Its portal:'
+        login_fields: Sign in with
+        login_fields_help: 'What its people type to sign in: the email field, or unique fields of the text, email, phone or number type. None ticked: the email field. A value two fields share signs no one in.'
         enable: Let its records sign in
         save: Save
         enabled: 'Its records may now sign in to the portal: give each their access from its page.'

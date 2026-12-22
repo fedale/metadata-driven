@@ -33,11 +33,12 @@ use Symfony\Contracts\Translation\TranslatorInterface;
  * The back office's side of the portal, for whoever holds admin.portal:
  *
  * - the Portal access card of a portal object's record (a Turbo frame on the record's page,
- *   PortalRecordPanels), with its actions: give access, resend the invitation, deactivate,
- *   activate, send a password reset, remove the access. Each posts inside the frame and is
- *   answered with the card again, its message in it;
+ *   PortalRecordPanels), with its actions: give access (by an invitation mailed, or with a
+ *   password the admin types or generates, to change at the first sign-in), resend the
+ *   invitation, set a password, deactivate, activate, send a password reset, remove the access.
+ *   Each posts inside the frame and is answered with the card again, its message in it;
  * - the portal settings of an object (/admin/objects/<object>/portal): whether its records sign
- *   in to the portal, and its email field.
+ *   in to their portal, its email field, and the fields they sign in with.
  */
 final class PortalAdminController extends AbstractController
 {
@@ -76,8 +77,13 @@ final class PortalAdminController extends AbstractController
         $definition = $this->metadata->getObject($object);
         $portalObject = $this->objects->find($object);
         $emailFields = $this->objects->emailFields($object);
+        $loginFields = $this->objects->loginFields($object);
 
-        $settings = $this->forms->createNamedBuilder('portal_object', FormType::class, ['email_field' => $portalObject?->emailField])
+        $settings = $this->forms->createNamedBuilder('portal_object', FormType::class, [
+            'email_field' => $portalObject?->emailField,
+            // None ticked signs in with the email field (PortalObject::signInFields()).
+            'login_fields' => $portalObject->loginFields ?? [],
+        ])
             ->add('email_field', ChoiceType::class, [
                 'label' => 'portal.object.email_field',
                 'help' => 'portal.object.email_field_help',
@@ -85,12 +91,21 @@ final class PortalAdminController extends AbstractController
                 'placeholder' => [] === $emailFields ? 'portal.object.no_email_field' : false,
                 'constraints' => [new NotBlank()],
             ])
+            ->add('login_fields', ChoiceType::class, [
+                'label' => 'portal.object.login_fields',
+                'help' => 'portal.object.login_fields_help',
+                'choices' => array_flip($loginFields),
+                'multiple' => true,
+                'expanded' => true,
+                'required' => false,
+            ])
             ->getForm()
             ->handleRequest($request);
         if ($settings->isSubmitted() && $settings->isValid()) {
             $field = $settings->get('email_field')->getData();
+            $chosen = $settings->get('login_fields')->getData();
             try {
-                $this->objects->enable($object, \is_string($field) ? $field : '');
+                $this->objects->enable($object, \is_string($field) ? $field : '', \is_array($chosen) ? array_values(array_filter($chosen, \is_string(...))) : []);
                 $this->addFlash('success', $this->translator->trans(null === $portalObject ? 'portal.object.enabled' : 'portal.object.saved'));
 
                 return $this->redirectToRoute('portal_admin_object', ['object' => $object], Response::HTTP_SEE_OTHER);
@@ -143,9 +158,28 @@ final class PortalAdminController extends AbstractController
     {
         $this->denyUnlessPortalRecord($object, $id);
         $this->checkToken($request);
-        $this->attempt(fn () => $this->portal->give($object, $id), 'portal.panel.given');
+        // A password typed (or generated) by the admin, or an invitation mailed: the person
+        // chooses theirs either way, at once through the link, or at their first sign-in.
+        if ('password' === $request->request->getString('mode')) {
+            $password = $request->request->getString('password');
+            $this->attempt(fn () => $this->portal->give($object, $id, $password), 'portal.panel.given_password');
+        } else {
+            $this->attempt(fn () => $this->portal->give($object, $id), 'portal.panel.given');
+        }
 
         return $this->backToCard($object, $id);
+    }
+
+    #[Route('/admin/portal/identities/{identity}/password', name: 'portal_admin_password', methods: ['POST'])]
+    public function password(string $identity, Request $request): Response
+    {
+        $found = $this->portal->find($identity) ?? throw $this->createNotFoundException('There is no such portal access.');
+        $this->denyUnlessPortalRecord($found->object, $found->recordId);
+        $this->checkToken($request);
+        $password = $request->request->getString('password');
+        $this->attempt(fn () => $this->portal->setPassword($found, $password), 'portal.panel.password_set');
+
+        return $this->backToCard($found->object, $found->recordId);
     }
 
     #[Route('/admin/portal/identities/{identity}/{action}', name: 'portal_admin_identity', requirements: ['action' => 'resend|deactivate|activate|reset|remove'], methods: ['POST'])]
