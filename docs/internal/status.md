@@ -581,7 +581,10 @@ Things that are not obvious from a single file, and that are easy to break.
   self-registration is allowed, and that the name is "portal". Phase 0 (portal identities) merged
   into `main` on 2026-12-22 (branch `portal_identities`; see portal-plan.md, "Phase 0 as
   delivered", and [docs/portal.md](../portal.md)); migration `Version20261224100000` run on the
-  dev database. Next: phase 1 (roles of the portal users, `$MY_RECORD`).
+  dev database. A security review fix followed (branch `fix_portal_record_scope`: the card
+  scoped to the records the member may read, a portal record's email moved only with
+  `admin.portal`; portal-plan.md, "Phase 0 as delivered"). Next: phase 1 (roles of the portal
+  users, `$MY_RECORD`).
 
 - **FrankenPHP's worker mode** (asked 2026-12-20, the user chose the full mode with an audit over
   the kernel reset per request: measured on /login 85 req/s classic, 92 with

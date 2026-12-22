@@ -4,6 +4,9 @@ declare(strict_types=1);
 
 namespace App\Tests\Integration\Module\Portal;
 
+use App\Module\Access\Application\PermissionSynchronizer;
+use App\Module\Access\Contract\Permissions;
+use App\Module\Access\Contract\RecordAction;
 use App\Module\Metadata\Contract\MetadataManagerInterface;
 use App\Module\Portal\Application\PortalAccess;
 use App\Module\Portal\Application\PortalLinks;
@@ -14,11 +17,16 @@ use App\Module\Portal\Domain\Model\PortalIdentityStatus;
 use App\Module\Record\Contract\Dto\RecordInput;
 use App\Module\Record\Contract\Exception\RecordValidationFailed;
 use App\Module\Record\Contract\RecordManagerInterface;
+use App\Module\User\Contract\UserManagerInterface;
+use App\Module\User\Infrastructure\Security\UserProvider;
 use App\Shared\Message\Message;
 use App\Tests\Support\CreatesPortalCustomers;
+use Fedale\RbacBundle\Contract\RbacManagerInterface;
 use Symfony\Bundle\FrameworkBundle\Test\KernelTestCase;
 use Symfony\Component\DependencyInjection\ContainerInterface;
 use Symfony\Component\PasswordHasher\Hasher\PasswordHasherFactoryInterface;
+use Symfony\Component\Security\Core\Authentication\Token\Storage\TokenStorageInterface;
+use Symfony\Component\Security\Core\Authentication\Token\UsernamePasswordToken;
 
 /**
  * The portal access of a portal object's records: given, invited, its password chosen,
@@ -191,6 +199,33 @@ final class PortalAccessTest extends KernelTestCase
         }
     }
 
+    /**
+     * The new address takes the sign-in (a reset mailed there signs in as the record): a member
+     * who may edit the record but not its portal access may not move it. A change of case only
+     * moves nothing, and needs no permission.
+     */
+    public function testMovingTheEmailOfARecordWithAccessNeedsThePortalPermission(): void
+    {
+        $container = self::getContainer();
+        $identity = $this->invitedAndActive($container, 'anna@example.com');
+        $records = $container->get(RecordManagerInterface::class);
+        $editor = [Permissions::record('customer', RecordAction::Read), Permissions::record('customer', RecordAction::Update)];
+
+        $this->signInWith('editor@example.com', $editor);
+        try {
+            $records->update($identity->recordId, new RecordInput('customer', ['email' => 'mallory@example.com']));
+            self::fail('Moving the email needs admin.portal.');
+        } catch (RecordValidationFailed) {
+            self::assertSame('anna@example.com', $this->reload($identity)->email());
+        }
+        $records->update($identity->recordId, new RecordInput('customer', ['email' => 'Anna@Example.com']));
+        self::assertEmailCount(0);
+
+        $this->signInWith('portal.admin@example.com', [...$editor, Permissions::PORTAL]);
+        $records->update($identity->recordId, new RecordInput('customer', ['email' => 'anna@example.org']));
+        self::assertSame('anna@example.org', $this->reload($identity)->email());
+    }
+
     public function testAnInvitedIdentityIsInvitedAgainAtItsNewAddress(): void
     {
         $identity = $this->access->give('customer', self::createCustomer(self::getContainer(), 'Anna', 'anna@example.com'));
@@ -225,6 +260,21 @@ final class PortalAccessTest extends KernelTestCase
         self::getContainer()->get('mailer.message_logger_listener')->reset();
 
         return $this->reload($identity);
+    }
+
+    /**
+     * @param list<string> $items
+     */
+    private function signInWith(string $email, array $items): void
+    {
+        $container = self::getContainer();
+        $container->get(UserManagerInterface::class)->createUser($email, self::PASSWORD, 'Ada', 'Lovelace');
+        $container->get(PermissionSynchronizer::class)->syncAll();
+        foreach ($items as $item) {
+            $container->get(RbacManagerInterface::class)->assign($email, $item);
+        }
+        $user = $container->get(UserProvider::class)->loadUserByIdentifier($email);
+        $container->get(TokenStorageInterface::class)->setToken(new UsernamePasswordToken($user, 'main', $user->getRoles()));
     }
 
     private function reload(PortalIdentity $identity): PortalIdentity

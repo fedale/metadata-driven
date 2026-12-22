@@ -13,6 +13,8 @@ use App\Module\Portal\Application\PortalAccess;
 use App\Module\Portal\Application\PortalLinks;
 use App\Module\Portal\Application\PortalObjects;
 use App\Module\Portal\Domain\Exception\PortalRefused;
+use App\Module\Record\Contract\FieldAccessInterface;
+use App\Module\Record\Contract\RecordFinderInterface;
 use App\Shared\Mail\MailNotSent;
 use App\Shared\Message\MessageTranslator;
 use Psr\Log\LoggerInterface;
@@ -57,6 +59,8 @@ final class PortalAdminController extends AbstractController
         private readonly MessageTranslator $messages,
         private readonly LoggerInterface $logger,
         private readonly FormFactoryInterface $forms,
+        private readonly RecordFinderInterface $records,
+        private readonly FieldAccessInterface $fields,
     ) {
     }
 
@@ -120,7 +124,7 @@ final class PortalAdminController extends AbstractController
     #[Route('/admin/portal/records/{object}/{id}', name: 'portal_admin_record', requirements: ['id' => KeyType::ROUTE_REQUIREMENT], methods: ['GET'])]
     public function record(string $object, string $id): Response
     {
-        $this->denyUnlessPortalObject($object);
+        $this->denyUnlessPortalRecord($object, $id);
         $identity = $this->portal->ofRecord($object, $id);
 
         return $this->render('portal/admin/record_panel.html.twig', [
@@ -137,7 +141,7 @@ final class PortalAdminController extends AbstractController
     #[Route('/admin/portal/records/{object}/{id}/give', name: 'portal_admin_give', requirements: ['id' => KeyType::ROUTE_REQUIREMENT], methods: ['POST'])]
     public function give(string $object, string $id, Request $request): Response
     {
-        $this->denyUnlessPortalObject($object);
+        $this->denyUnlessPortalRecord($object, $id);
         $this->checkToken($request);
         $this->attempt(fn () => $this->portal->give($object, $id), 'portal.panel.given');
 
@@ -148,7 +152,7 @@ final class PortalAdminController extends AbstractController
     public function identity(string $identity, string $action, Request $request): Response
     {
         $found = $this->portal->find($identity) ?? throw $this->createNotFoundException('There is no such portal access.');
-        $this->denyUnlessPortalObject($found->object);
+        $this->denyUnlessPortalRecord($found->object, $found->recordId);
         $this->checkToken($request);
         \assert(\in_array($action, self::IDENTITY_ACTIONS, true));
         $this->attempt(fn () => match ($action) {
@@ -188,16 +192,25 @@ final class PortalAdminController extends AbstractController
     }
 
     /**
-     * admin.portal, the object a portal object, and its records readable by the member: the card
-     * shows a record's email and status, which the member must be allowed to read.
+     * admin.portal, the object a portal object, and the record readable by the member, its email
+     * field too: the card shows the record's address and its access, which the member must be
+     * allowed to see. The record's object readable is not enough: a read policy may leave this
+     * very row out (RecordFinderInterface::find() applies it), or hide the email field. Either
+     * way the card is not found, as the record's page is, never forbidden: the row's existence
+     * isn't told.
      */
-    private function denyUnlessPortalObject(string $object): void
+    private function denyUnlessPortalRecord(string $object, string $id): void
     {
         if (!$this->access->holds(Permissions::PORTAL)) {
             throw $this->createAccessDeniedException('The portal needs the admin.portal permission.');
         }
-        if (null === $this->objects->find($object) || !$this->access->canRecords($object, RecordAction::Read)) {
+        $emailField = $this->objects->find($object)?->emailField;
+        if (null === $emailField || !$this->metadata->hasObject($object) || !$this->access->canRecords($object, RecordAction::Read)) {
             throw $this->createNotFoundException('This object is no portal object.');
+        }
+        $definition = $this->metadata->getObject($object);
+        if (null === $this->records->find($object, $id) || !$definition->hasField($emailField) || !$this->fields->canRead($definition, $definition->field($emailField))) {
+            throw $this->createNotFoundException('There is no such record.');
         }
     }
 
