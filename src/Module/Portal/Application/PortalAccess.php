@@ -12,6 +12,7 @@ use App\Module\Portal\Domain\Repository\PortalIdentityRepository;
 use App\Module\Record\Contract\RecordFinderInterface;
 use App\Shared\Mail\MailNotSent;
 use App\Shared\Message\Message;
+use Symfony\Component\RateLimiter\RateLimiterFactoryInterface;
 use Symfony\Component\Uid\Uuid;
 
 /**
@@ -27,6 +28,8 @@ final class PortalAccess
         private readonly PortalObjects $objects,
         private readonly PortalLinks $links,
         private readonly RecordFinderInterface $records,
+        // config/packages/rate_limiter.yaml: the members' limit, with keys of the portal's own.
+        private readonly RateLimiterFactoryInterface $passwordChangeLimiter,
     ) {
     }
 
@@ -137,10 +140,17 @@ final class PortalAccess
      * The person's own change of password, after typing their current one: the one an admin
      * gave, or their own.
      *
-     * @throws PortalRefused the current password wrong, or the new one too short
+     * Five tries a quarter of an hour per identity, as for members: a session left open is no
+     * way to guess the current password, and through it keep the account.
+     *
+     * @throws PortalRefused too many tries, the current password wrong, or the new one too short
      */
     public function changePassword(PortalIdentity $identity, string $current, string $new): void
     {
+        // The try taken before the check: concurrent requests can't make more.
+        if (!$this->passwordChangeLimiter->create('portal:'.$identity->id->toRfc4122())->consume()->isAccepted()) {
+            throw new PortalRefused(new Message('portal.password.too_many_tries', 'Too many tries with this password: wait a quarter of an hour.'));
+        }
         if (!$this->links->isCurrent($identity, $current)) {
             throw new PortalRefused(new Message('portal.password.wrong_current', 'The current password is wrong.'));
         }
