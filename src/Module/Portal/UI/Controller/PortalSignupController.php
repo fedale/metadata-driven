@@ -34,8 +34,8 @@ use Symfony\Contracts\Translation\TranslatorInterface;
 
 /**
  * A portal's sign-up (docs/portal.md#signing-up), while the portal object has one: the page
- * with its sign-up form and a password, and the page the link mailed to the address opens, which
- * makes the account and signs it in.
+ * with its sign-up form, and the page the link mailed to the address opens, where the password
+ * is chosen, which makes the account and signs it in.
  *
  * The answer to a sign-up is the same whether the address is taken or not (PortalSignups), and
  * the sign-ups are limited per address and per IP before anything is looked up. Confirmed in the
@@ -76,21 +76,13 @@ final class PortalSignupController extends AbstractController
         if ($user instanceof PortalUser && $user->getObject() === $object) {
             return $this->redirectToRoute('portal_home', ['object' => $object]);
         }
-        $password = $this->forms->createNamedBuilder('portal_signup', FormType::class)
-            ->add('password', RepeatedType::class, [
-                'type' => PasswordType::class,
-                'first_options' => ['label' => 'login.password', 'help' => 'password_reset.password_help', 'attr' => ['autocomplete' => 'new-password']],
-                'second_options' => ['label' => 'password_reset.repeat', 'attr' => ['autocomplete' => 'new-password']],
-                'invalid_message' => 'password_reset.mismatch',
-            ])
-            ->getForm()
-            ->handleRequest($request);
-        // The sheet's controls are posted next to the password's, in the same HTML form: its CSRF
-        // token is the password form's.
-        $data = $password->isSubmitted() ? $request->request->all(FormSheetsInterface::NAME) : null;
+        // No field of its own: the CSRF token of the sheet's controls, posted in the same HTML form.
+        // The password is chosen on the confirmation's page, by whoever holds the mailbox.
+        $guard = $this->forms->createNamedBuilder('portal_signup', FormType::class)->getForm()->handleRequest($request);
+        $data = $guard->isSubmitted() ? $request->request->all(FormSheetsInterface::NAME) : null;
         $failure = null;
 
-        if (null !== $data && $password->isValid()) {
+        if (null !== $data && $guard->isValid()) {
             $values = \is_array($data['values'] ?? null) ? $data['values'] : [];
             $email = null === $portalObject->emailField ? null : ($values[$portalObject->emailField] ?? null);
             // Both tries taken, whatever the first says: a refused address still counts for the IP.
@@ -101,16 +93,15 @@ final class PortalSignupController extends AbstractController
 
                 return $this->redirectToRoute('portal_signup', ['object' => $object], Response::HTTP_SEE_OTHER);
             }
-            $chosen = $password->get('password')->getData();
             try {
-                $this->signups->register($object, $data, \is_string($chosen) ? $chosen : '');
+                $this->signups->register($object, $data);
                 $this->addFlash('success', $this->translator->trans('portal.signup.sent'));
 
                 return $this->redirectToRoute('portal_login', ['object' => $object], Response::HTTP_SEE_OTHER);
             } catch (FormValidationFailed $e) {
                 $failure = $e;
             } catch (PortalRefused $refused) {
-                $password->get('password')->get('first')->addError(new FormError($this->messages->trans($refused->text)));
+                $guard->addError(new FormError($this->messages->trans($refused->text)));
             } catch (MailNotSent $e) {
                 // Told to no one asking: the answer stays the same (signing up again sends a new
                 // link). The operator finds it here.
@@ -126,13 +117,14 @@ final class PortalSignupController extends AbstractController
             'portal_name' => $this->metadata->getObject($object)->labelPlural,
             'description' => $form->root->description,
             'sheet' => $this->sheets->render($form->name, $data, $failure),
-            'password_form' => $password,
+            'guard_form' => $guard,
         ], new Response(status: null !== $data ? Response::HTTP_UNPROCESSABLE_ENTITY : Response::HTTP_OK));
     }
 
     /**
-     * The page of a sign-up's link: confirming is a POST (a mail scanner opening the link makes
-     * nothing), which makes the account and signs it in.
+     * The page of a sign-up's link: the password is chosen here, by whoever holds the mailbox (not
+     * whoever typed the address on the sign-up), and confirming (a POST: a mail scanner opening
+     * the link makes nothing) makes the account and signs it in.
      */
     #[Route('/portal/{object}/register/{token}', name: PortalMails::SIGNUP_ROUTE, requirements: ['object' => PortalSecurityController::OBJECT, 'token' => '[A-Za-z0-9_-]{43}'], methods: ['GET', 'POST'])]
     public function confirm(string $object, string $token, Request $request, Security $security, CurrentWorkspace $workspace): Response
@@ -141,10 +133,19 @@ final class PortalSignupController extends AbstractController
         if (null === $signup || $signup->object !== $object) {
             throw $this->createNotFoundException('This link is no longer valid.');
         }
-        $form = $this->forms->createNamedBuilder('portal_signup_confirm', FormType::class)->getForm()->handleRequest($request);
+        $form = $this->forms->createNamedBuilder('portal_signup_confirm', FormType::class)
+            ->add('password', RepeatedType::class, [
+                'type' => PasswordType::class,
+                'first_options' => ['label' => 'login.password', 'help' => 'password_reset.password_help', 'attr' => ['autocomplete' => 'new-password']],
+                'second_options' => ['label' => 'password_reset.repeat', 'attr' => ['autocomplete' => 'new-password']],
+                'invalid_message' => 'password_reset.mismatch',
+            ])
+            ->getForm()
+            ->handleRequest($request);
         if ($form->isSubmitted() && $form->isValid()) {
+            $password = $form->get('password')->getData();
             try {
-                $identity = $this->signups->confirm($token);
+                $identity = $this->signups->confirm($token, \is_string($password) ? $password : '');
                 $this->addFlash('success', $this->translator->trans('portal.signup.confirmed'));
 
                 // The sign-in's own answer: where the portal's sign-in was asked, if it was this

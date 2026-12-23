@@ -1980,17 +1980,17 @@ portal:
         have_account: 'I have an account'
         no_account: 'No account yet?'
         link: Sign up
-        sent: 'Almost done: open the link we emailed you to confirm your address. It works for a day.'
+        sent: 'Almost done: open the link we emailed you to choose your password. It works for a day.'
         too_many: 'Too many sign-ups: try again later.'
         confirm_title: Confirm your sign-up
-        confirm_intro: 'Confirm that %email% is your address: your account on the %portal% portal is made, and you are signed in.'
-        confirm: Confirm and sign in
+        confirm_intro: 'Choose the password of %email% on the %portal% portal: your account is made, and you are signed in.'
+        confirm: Create my account
         confirmed: 'Your account is ready: welcome.'
         settings_title: Sign-up
-        settings_intro: 'Let people sign up to the portal by themselves: they fill a form of the object and choose a password, and become one of its records once they confirm their address.'
+        settings_intro: 'Let people sign up to the portal by themselves: they fill a form of the object, and become one of its records once they follow the link mailed to their address, choosing their password there.'
         address: 'Its sign-up page:'
         form: Sign-up form
-        form_help: 'One of the object''s forms, asking for its email field, with no relation, many-to-many or file field. It is saved with no permission checked: put in it only what strangers may fill.'
+        form_help: 'One of the object''s forms, asking for its email field, with no relation, many-to-many, file or password field. It is saved with no permission checked: put in it only what strangers may fill.'
         closed_choice: 'None: sign-up closed'
         role: Role given
         role_help: 'The portal role given to whoever signs up.'

@@ -49,8 +49,8 @@ portal_reset:
     expires: 'Il link funziona una volta sola, fino al %date% (%zone%). Se non l''hai chiesto tu, ignora questa email: la password resta quella di prima.'
 portal_signup:
     subject: 'Conferma la tua registrazione'
-    body: 'Qualcuno si è registrato al portale di %workspace% come %email%. Se sei stato tu, conferma l''indirizzo: il tuo account viene creato allora, e accedi subito.'
-    action: 'Conferma e accedi'
+    body: 'Qualcuno si è registrato al portale di %workspace% come %email%. Se sei stato tu, scegli la password: il tuo account viene creato allora, e accedi subito.'
+    action: 'Scegli la password'
     link: 'Oppure apri questo indirizzo:'
     expires: 'Il link funziona una volta sola, fino al %date% (%zone%). Se non ti sei registrato, ignora questa email: non è stato creato nulla.'
 portal_signup_taken:

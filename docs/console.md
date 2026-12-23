@@ -1085,8 +1085,7 @@ Run it on a schedule, for every workspace:
 ## `portal:gc`
 
 Delete the [portal sign-ups](portal.md#signing-up--portalobjectregister) whose confirmation link
-expired (a day after the sign-up), never confirmed: the form's data and the password's hash they
-held. Nothing else was made for them. For the command's workspace.
+expired (a day after the sign-up), never confirmed: the form's data they held. Nothing else was made for them. For the command's workspace.
 
 ```
 portal:gc

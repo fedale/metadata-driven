@@ -582,7 +582,7 @@ portal:
         closed: 'La registrazione a questo portale è chiusa.'
         domain_refused: 'Possono registrarsi solo gli indirizzi di %domains%.'
         email_required: 'Per registrarti serve il tuo indirizzo email.'
-        form_field_unfit: 'Chi si registra non può compilare da solo "%field%" (un campo relazione, molti-a-molti o file): toglilo dal form di registrazione.'
+        form_field_unfit: 'Chi si registra non può compilare da solo "%field%" (un campo relazione, molti-a-molti, file o password): toglilo dal form di registrazione.'
         form_not_creatable: 'Registrarsi con questo form crea record che tu non puoi creare.'
         form_not_of_object: 'Il form di registrazione deve essere uno dei form di questo oggetto: "%form%" non lo è.'
         form_without_email: 'Il form di registrazione deve chiedere il campo email: "%form%" non lo fa.'

@@ -220,11 +220,11 @@ a call. It's off until you choose its **sign-up form**, under **Sign-up** in the
 settings (`/admin/objects/<object>/portal`, `admin.portal`):
 
 - **Sign-up form**: one of the workspace's [forms](forms.md) rooted at the object. Its fields are
-  what a stranger fills, its sections included (their phones, their addresses); the page adds the
-  password, twice. The form must ask for the object's email field, the address of the identity,
-  and may hold no field a stranger can't fill on their own: a relation or a many-to-many would
-  pick among records they may not see, a file would let anyone upload. **None** closes the
-  sign-up.
+  what a stranger fills, its sections included (their phones, their addresses). The form must ask
+  for the object's email field, the address of the identity, and may hold no field a stranger
+  can't fill on their own: a relation or a many-to-many would pick among records they may not
+  see, a file would let anyone upload, and a password field would wait unhashed until the address
+  is confirmed. **None** closes the sign-up.
 - **Role given**: the portal role each new identity is given, separate from the
   [default role](#portal-roles) of the accesses the back office gives: strangers often get less.
 - **Email domains**: one per line (`acme.com`). When there are some, only their addresses sign up
@@ -232,8 +232,9 @@ settings (`/admin/objects/<object>/portal`, `admin.portal`):
 
 The form is saved **with no record permission checked**: no one is signed in yet, and the form is
 what the workspace lets strangers fill. So only a member who could create the records of every
-object of the form opens the sign-up with it, and a role is offered only if the member could grant
-it. A form changed afterwards so that it no longer fits closes the sign-up until it's fixed (the
+object of the form opens the sign-up with it, and only one who could grant its role opens it or
+changes who gets the role (its form, its domains, the role itself); anyone with `admin.portal` may
+close it. A form changed afterwards so that it no longer fits closes the sign-up until it's fixed (the
 settings page says so).
 
 How it goes:
@@ -242,10 +243,12 @@ How it goes:
    in the portal's layout, in the visitor's language.
 2. Submitting it checks everything as the form would be saved (its required fields, its unique
    values, its sections' rows), then mails a link to the address. **Nothing is made yet**: the data
-   waits, with the password's hash, for a day.
-3. Following the link asks to confirm (a mail scanner opening it makes nothing). Confirming saves
-   the form, the record and its sections, and makes the identity, active and verified, with the
-   role given, in one transaction; the person is signed in. If they signed up on the way of an
+   waits for a day.
+3. The link's page asks for the **password**, twice: it's chosen there, by whoever holds the
+   mailbox, never by whoever typed the address on the sign-up (someone else, possibly). Submitting
+   it (a mail scanner opening the link makes nothing) saves the form, the record and its sections,
+   and makes the identity, active and verified, with that password and the role given, in one
+   transaction; the person is signed in. If they signed up on the way of an
    [application's authorization](api.md#portal-applications), they're back on it, in the same
    browser.
 
@@ -256,9 +259,10 @@ confirmed, as for any record created. A link not followed in a day expires, and
 replaces the one waiting. If, meanwhile, the form changed or a value was taken, confirming says so
 and asks to sign up again.
 
-The page answers the same whether the address is new or not. An address the portal knows already
-(an identity of the portal has it, or a record holds it in a unique email field) gets a mail
-saying so, with the way to "Forgot your password?", instead of a link; nothing else happens. The
+The page answers the same whether the address is new or not, after the same checks of the form
+(but the uniqueness of the email field). An address the portal knows already (an identity of the
+portal has it, or a record holds it in a unique email field) gets a mail saying so, with the way to
+"Forgot your password?", instead of a link; nothing else happens. The
 sign-ups are limited per address (three every quarter of an hour) and per IP (ten an hour), each
 sending a mail. There is no captcha.
 
@@ -290,7 +294,7 @@ portal objects, their email fields and default roles), `portal_login_field` (the
 `portal_identity` (one row per identity, its password as a hash, unique per object and email and
 per record, with whether an admin gave the password), `portal_password_link` (the links mailed, kept as the
 SHA-256 of their token) and `portal_signup` (the sign-ups waiting for their address to be confirmed:
-the form's data as posted, the password's hash, the SHA-256 of the link's token, until it expires).
+the form's data as posted and the SHA-256 of the link's token, until it expires; no password).
 `portal_object` also holds each object's sign-up: its form, its role, its email domains. They go with the workspace when it's deleted or [reset](workspaces.md#resetting-a-workspace),
 and they're never offered as [tables to make objects of](database-tables.md). Which roles are
 portal roles is `auth_role_audience` (one row per portal role; a role with no row is a members'),

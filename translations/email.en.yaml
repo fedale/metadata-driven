@@ -49,8 +49,8 @@ portal_reset:
     expires: 'The link works once, until %date% (%zone%). If you did not ask, ignore this email: your password stays as it is.'
 portal_signup:
     subject: 'Confirm your sign-up'
-    body: 'Someone signed up to the portal of %workspace% as %email%. If it was you, confirm the address: your account is made then, and you are signed in.'
-    action: 'Confirm and sign in'
+    body: 'Someone signed up to the portal of %workspace% as %email%. If it was you, choose your password: your account is made then, and you are signed in.'
+    action: 'Choose my password'
     link: 'Or open this address:'
     expires: 'The link works once, until %date% (%zone%). If you did not sign up, ignore this email: nothing was made.'
 portal_signup_taken:

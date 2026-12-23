@@ -91,7 +91,7 @@ final class WorkspaceProvisioner implements WorkspaceAdministration
         'CREATE TABLE %1$s.portal_password_link (token_hash CHAR(64) NOT NULL, identity_id UUID NOT NULL, kind VARCHAR(16) NOT NULL, created_at TIMESTAMP(0) WITHOUT TIME ZONE NOT NULL, expires_at TIMESTAMP(0) WITHOUT TIME ZONE NOT NULL, used_at TIMESTAMP(0) WITHOUT TIME ZONE DEFAULT NULL, PRIMARY KEY (token_hash))',
         'CREATE INDEX idx_portal_password_link_identity ON %1$s.portal_password_link (identity_id)',
         'ALTER TABLE %1$s.portal_password_link ADD CONSTRAINT fk_portal_password_link_identity FOREIGN KEY (identity_id) REFERENCES %1$s.portal_identity (id) ON DELETE CASCADE',
-        'CREATE TABLE %1$s.portal_signup (id UUID NOT NULL, object VARCHAR(64) NOT NULL, email VARCHAR(180) NOT NULL, password_hash VARCHAR(255) NOT NULL, data JSONB NOT NULL, token_hash CHAR(64) NOT NULL, created_at TIMESTAMP(0) WITHOUT TIME ZONE NOT NULL, expires_at TIMESTAMP(0) WITHOUT TIME ZONE NOT NULL, PRIMARY KEY (id))',
+        'CREATE TABLE %1$s.portal_signup (id UUID NOT NULL, object VARCHAR(64) NOT NULL, email VARCHAR(180) NOT NULL, data JSONB NOT NULL, token_hash CHAR(64) NOT NULL, created_at TIMESTAMP(0) WITHOUT TIME ZONE NOT NULL, expires_at TIMESTAMP(0) WITHOUT TIME ZONE NOT NULL, PRIMARY KEY (id))',
         'CREATE UNIQUE INDEX uniq_portal_signup_email ON %1$s.portal_signup (object, email)',
         'CREATE UNIQUE INDEX uniq_portal_signup_token ON %1$s.portal_signup (token_hash)',
         'ALTER TABLE %1$s.portal_signup ADD CONSTRAINT fk_portal_signup_object FOREIGN KEY (object) REFERENCES %1$s.portal_object (object) ON UPDATE CASCADE ON DELETE CASCADE',
