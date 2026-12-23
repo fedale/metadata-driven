@@ -15,16 +15,19 @@ use App\Module\Metadata\Application\Command\CreateFieldCommand;
 use App\Module\Metadata\Application\Command\CreateObjectCommand;
 use App\Module\Metadata\Application\Handler\CreateFieldHandler;
 use App\Module\Metadata\Application\Handler\CreateObjectHandler;
+use App\Module\Metadata\Contract\MetadataManagerInterface;
 use App\Module\Portal\Application\PortalAccess;
 use App\Module\Portal\Application\PortalObjects;
 use App\Module\Portal\Application\Security\PortalUser;
 use App\Module\Portal\Domain\Exception\PortalRefused;
 use App\Module\Portal\Domain\Model\PortalIdentity;
+use App\Module\Portal\Domain\Repository\PortalIdentityRepository;
 use App\Module\Record\Application\Activity\RecordActors;
 use App\Module\Record\Contract\Dto\RecordInput;
 use App\Module\Record\Contract\Dto\RecordOutput;
 use App\Module\Record\Contract\RecordFinderInterface;
 use App\Module\Record\Contract\RecordManagerInterface;
+use App\Module\Rule\Contract\Reference;
 use App\Module\Rule\Contract\RuleJson;
 use App\Module\Rule\Contract\RuleVariablesInterface;
 use App\Module\User\Contract\UserManagerInterface;
@@ -171,6 +174,47 @@ final class PortalRolesTest extends KernelTestCase
         self::assertSame($mario, $container->get(RuleVariablesInterface::class)->values()->get('MY_RECORD.customer'));
         $found = $container->get(RecordFinderInterface::class)->search('order', []);
         self::assertSame(['A-1', 'A-2'], array_map(static fn (RecordOutput $order): mixed => $order->get('code'), $found->records));
+    }
+
+    public function testRenamingThePortalObjectRenamesItsVariableInTheRoles(): void
+    {
+        $container = self::getContainer();
+        $container->get(CreateObjectHandler::class)(new CreateObjectCommand('order', 'Order', 'Orders'));
+        $field = $container->get(CreateFieldHandler::class);
+        $field(new CreateFieldCommand('order', 'code', 'text', 'Code'));
+        $field(new CreateFieldCommand('order', 'customer', 'relation', 'Customer', settings: ['target' => 'customer']));
+        $container->get(PermissionSynchronizer::class)->syncAll();
+        $records = $container->get(RecordManagerInterface::class);
+        $mario = self::createCustomer($container, 'Mario Rossi', 'mario@example.com');
+        $records->create(new RecordInput('order', ['code' => 'A-1', 'customer' => $mario]));
+        $records->create(new RecordInput('order', ['code' => 'B-1', 'customer' => self::createCustomer($container, 'Lucia Bianchi', 'lucia@example.com')]));
+        $this->roles->createRole('ROLE_CUSTOMER', null, [], RoleAudience::Portal);
+        $policies = $container->get(RecordPoliciesInterface::class);
+        $mine = RuleJson::decodeString('{"field":"customer","op":"eq","value":{"var":"MY_RECORD.customer"}}');
+        $policies->save(new RecordPolicy('ROLE_CUSTOMER', 'order', RecordAction::Read, $mine));
+        $policies->save(new RecordPolicy('ROLE_CUSTOMER', 'order', RecordAction::Update, $mine, validation: $mine, presets: ['customer' => Reference::variable('MY_RECORD.customer')]));
+        $container->get(PortalObjects::class)->setDefaultRole('customer', 'ROLE_CUSTOMER');
+        $identity = $container->get(PortalAccess::class)->give('customer', $mario, 'a portal passphrase');
+
+        $container->get(MetadataManagerInterface::class)->renameObject('customer', 'client');
+
+        $renamed = '{"field":"customer","op":"eq","value":{"var":"MY_RECORD.client"}}';
+        $read = $policies->find('ROLE_CUSTOMER', 'order', RecordAction::Read);
+        $update = $policies->find('ROLE_CUSTOMER', 'order', RecordAction::Update);
+        self::assertNotNull($read?->itemRule);
+        self::assertNotNull($update?->itemRule);
+        self::assertNotNull($update->validation);
+        self::assertSame($renamed, RuleJson::encodeString($read->itemRule));
+        self::assertSame([$renamed, $renamed], [RuleJson::encodeString($update->itemRule), RuleJson::encodeString($update->validation)]);
+        self::assertEquals(['customer' => Reference::variable('MY_RECORD.client')], $update->presets);
+        self::assertContains('MY_RECORD.client', array_map(static fn ($definition): string => $definition->name, $container->get(RuleVariablesInterface::class)->definitions()));
+
+        // Their orders still: the condition names the variable the portal now defines.
+        $identity = $container->get(PortalIdentityRepository::class)->find($identity->id);
+        self::assertNotNull($identity);
+        $this->signInAsPortalUser($identity);
+        $found = $container->get(RecordFinderInterface::class)->search('order', []);
+        self::assertSame(['A-1'], array_map(static fn (RecordOutput $order): mixed => $order->get('code'), $found->records));
     }
 
     public function testAMemberAndAnotherPortalsUserHaveNoRecordOfTheirs(): void

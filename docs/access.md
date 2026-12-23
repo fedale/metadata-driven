@@ -546,8 +546,8 @@ On the grid a custom cell shows the orange icon, its conditions in its tooltip, 
 a condition names a field deleted since: check it. **Allow** turns it to plain allow and
 **Deny** denies it; either drops its conditions when you save. **Remove the conditions**, on the
 conditions page, keeps the permission on every row and field. A role's conditions follow it when
-it's renamed and go when it's deleted; they follow an object or a field renamed, and a deleted
-field leaves the field lists and presets (a rule keeps naming it, and is flagged as above).
+it's renamed and go when it's deleted; they follow an object or a field renamed (a portal object
+renamed renames its `$MY_RECORD.<object>` in them too), and a deleted field leaves the field lists and presets (a rule keeps naming it, and is flagged as above).
 
 You set conditions, or plain allow, only on an action **you hold with no condition yourself**:
 a narrower right can't hand out a wider one. Conditions aren't exported with a package's roles.

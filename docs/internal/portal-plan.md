@@ -179,6 +179,14 @@ password**, as for members (docs/internal/user-creation-plan.md).
 - A password changed after the current one keeps them (the member was signed in), as the user
   decided for the first version.
 
+### A portal object's variable renamed with it (branch `rename_portal_variable`, 2026-12-23)
+
+- `MyRecordFollowsItsObject` (Portal) listens to `PortalObjectRenamed` and calls
+  `RecordPoliciesInterface::renameVariable()`, which rewrites every policy of the workspace: the
+  row condition, the validation and the presets. `RuleVariableNames` (Rule contract) renames a
+  variable in a rule, as a subject or a value; a field or a literal of the same text stays.
+- In the rename's transaction: a condition never names a variable the portal no longer defines.
+
 ## Decided (the user, 2026-12-22)
 
 1. **One portal per portal object, always** (no shared sign-in across objects): its own pages,
@@ -336,8 +344,8 @@ password**, as for members (docs/internal/user-creation-plan.md).
   A second fix (`fix_portal_handover_items`) counts everything assigned to the identity
   directly (`assignmentsOf()`), a permission given with `rbac:assign` included, not its roles only.
 - **Not done**: no console option for the default role or the roles of an access; a portal object
-  renamed leaves the conditions naming `$MY_RECORD.<old name>` failing (no listener rewrites
-  rules). The roles had no effect until phase 2.
+  renamed left the conditions naming `$MY_RECORD.<old name>` failing (fixed after the plan, see
+  "A portal object's variable renamed with it"). The roles had no effect until phase 2.
 
 ## Phase 2: OAuth for portal users
 

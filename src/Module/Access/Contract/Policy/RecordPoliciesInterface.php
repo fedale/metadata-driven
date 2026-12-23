@@ -39,6 +39,13 @@ interface RecordPoliciesInterface
     public function remove(string $role, string $object, RecordAction $action): void;
 
     /**
+     * A variable's new name in every policy of the workspace: in the conditions, the validations
+     * and the presets. For a provider whose variable changes name (a portal object renamed); left
+     * as it was, a condition would name a variable no longer defined and fail.
+     */
+    public function renameVariable(string $from, string $to): void;
+
+    /**
      * Whether the signed-in principal holds the action through a role with no policy on it (or
      * is the super admin): who may give the action, plain or with conditions, to a role. A
      * narrower right can't hand out a wider one, and two rules can't be compared for inclusion.

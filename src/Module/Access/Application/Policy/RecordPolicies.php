@@ -19,6 +19,7 @@ use App\Module\Rule\Contract\Reference;
 use App\Module\Rule\Contract\Rule;
 use App\Module\Rule\Contract\RuleFields;
 use App\Module\Rule\Contract\RuleJson;
+use App\Module\Rule\Contract\RuleVariableNames;
 use Doctrine\DBAL\Connection;
 use Fedale\RbacBundle\Contract\AccessManagerInterface;
 use Fedale\RbacBundle\Contract\ItemStorageInterface;
@@ -201,6 +202,23 @@ final class RecordPolicies implements RecordPoliciesInterface, ResetInterface
     {
         $this->reset();
         $this->connection->executeStatement('DELETE FROM '.self::TABLE.' WHERE object = ?', [$event->object->name]);
+    }
+
+    public function renameVariable(string $from, string $to): void
+    {
+        $this->reset();
+        $policies = array_map(self::policy(...), $this->connection->fetchAllAssociative('SELECT * FROM '.self::TABLE));
+        foreach ($policies as $policy) {
+            $this->rewrite($policy, new RecordPolicy(
+                $policy->role,
+                $policy->object,
+                $policy->action,
+                null === $policy->itemRule ? null : RuleVariableNames::rename($policy->itemRule, $from, $to),
+                $policy->fields,
+                null === $policy->validation ? null : RuleVariableNames::rename($policy->validation, $from, $to),
+                array_map(static fn (mixed $value): mixed => RuleVariableNames::value($value, $from, $to), $policy->presets),
+            ));
+        }
     }
 
     /**
