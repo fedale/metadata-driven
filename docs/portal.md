@@ -9,9 +9,10 @@ office.
 
 > **What is there today.** Portal objects and the fields their people sign in with, the access of
 > their records (given from the back office, by invitation or with a password the admin types),
-> each portal's sign-in, "Forgot your password?", the change of a password an admin gave, and an
-> identity following its record. What a portal user may then see and do (their roles, `$MY_RECORD` in the
-> conditions), the applications signing them in through OAuth 2 and OpenID Connect, and
+> each portal's sign-in, "Forgot your password?", the change of a password an admin gave, an
+> identity following its record, and what a portal user may read and write: their
+> [portal roles](#portal-roles) and `$MY_RECORD.<object>` in the conditions. The applications
+> signing them in through OAuth 2 and OpenID Connect, where those roles take effect, and
 > self-registration come next: see [the plan](internal/portal-plan.md).
 
 ## Portal users are not members
@@ -126,6 +127,57 @@ symfony console portal:identity:list --object=customer --workspace=acme
 symfony console portal:identity:deactivate customer mario@example.com --workspace=acme  # --activate to undo
 ```
 
+## Portal roles
+
+What a portal user may read and write is given by **portal roles**, never by a member's role. A
+role is made for one audience, once and for all: the members, or the portals.
+
+- **Apart on the roles page.** [`/admin/roles`](access.md#the-roles-page--adminroles) lists the
+  portal roles under the members' roles, with their own **Add portal role** button. A portal role
+  is edited the same way, with conditions and field restrictions.
+- **Records and fields only.** A portal role is offered the objects' and the fields' permissions
+  only: never an `admin.*` permission, `api.tokens`, `assistant.use` nor a workflow's. A portal
+  role includes portal roles only, and a member's role never includes one.
+- **Given to portal users only.** A member can't hold a portal role, and a portal user can't hold
+  a member's role. A [package](packages.md) makes members' roles only.
+
+Give them from two places:
+
+- **The default role**, on the object's portal settings: given to each record as its access is
+  given. Records given access already keep the roles they have. A role renamed follows; deleted,
+  the object has no default role any longer.
+- **The Portal access card** of a record with access: tick its portal roles, **Save roles**.
+
+Both offer the roles you could give a member (you hold the role, or every permission it gives),
+as the members page does. A role you couldn't give stays as it is, ticked or not. Removing a
+record's access takes its roles too.
+
+### `$MY_RECORD.<object>` — what is theirs
+
+A portal role usually gives a person **their own** records only: a customer reads their orders,
+not everybody's. Its [conditions](access.md#conditional-permissions) name the record the person
+signed in is through **`$MY_RECORD.<object>`**, one variable per portal object:
+
+| Rule on `order`, read | What a customer reads |
+|---|---|
+| `customer = $MY_RECORD.customer` | The orders whose `customer` relation is them |
+| *(no condition)* | Every order |
+
+On the portal object itself, a condition on `id = $MY_RECORD.customer` gives a customer their own
+record. The variable has a value for a person signed in to **that** object's portal only: for a
+member, an API key, or an employee signed in to the employees' portal, `$MY_RECORD.customer` has
+none, and the condition fails, so they read nothing through it. Why one variable per object and not
+one `$MY_RECORD`: record ids are unique within an object only, so an employee whose id is also a
+customer's would otherwise read that customer's orders.
+
+A portal object renamed leaves the conditions naming its old variable failing: edit them.
+
+### In the history
+
+A change a portal user makes is shown in [the history](history.md) by their record: "Mario Rossi ·
+Customer portal". To whoever may not read that record: "A Customer portal user". An access removed
+since: "A portal user, removed".
+
 ## Signing in — `/portal/<object>/login`
 
 Each portal's pages are on the workspace's host (`https://acme.example.com/portal/customer/login`),
@@ -176,8 +228,10 @@ Writes that dispatch no events (a package's seeds, a workflow run told not to) a
 ## Under the hood
 
 The portal's tables live in the workspace's data schema, next to its roles: `portal_object` (the
-portal objects and their email fields), `portal_login_field` (their login fields, in order),
+portal objects, their email fields and default roles), `portal_login_field` (their login fields, in order),
 `portal_identity` (one row per identity, its password as a hash, unique per object and email and
 per record, with whether an admin gave the password) and `portal_password_link` (the links mailed, kept as the
 SHA-256 of their token). They go with the workspace when it's deleted or [reset](workspaces.md#resetting-a-workspace),
-and they're never offered as [tables to make objects of](database-tables.md).
+and they're never offered as [tables to make objects of](database-tables.md). Which roles are
+portal roles is `auth_role_audience` (one row per portal role; a role with no row is a members'),
+next to the RBAC tables.

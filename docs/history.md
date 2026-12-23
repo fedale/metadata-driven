@@ -43,6 +43,12 @@ what:
 | A delete elsewhere | because `Acme` was deleted |
 | Nothing of the above, no one signed in | by the system |
 
+A [portal user](portal.md#in-the-history) is named by their record ("Mario Rossi · Customer
+portal"), or as "A Customer portal user" to whoever may not read that record. The line keeps
+their `portal:<id>`, so the name follows the record as it is today. The workspace's history
+filters on that identifier, not on the name. The API gives both: `actor` (the identifier) and
+`actorLabel` (the name).
+
 ## The History panel
 
 At the foot of a record's page (`/o/<object>/<id>/edit`), loaded when it shows: the changes

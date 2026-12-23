@@ -83,10 +83,11 @@ code, the commands, the admin UI and the documentation.
 | **Role** | A named set of permissions given to members of a workspace (`fedale/rbac-bundle`); `ROLE_SUPER_ADMIN` holds them all |
 | **Condition** (of a permission) | What narrows an action a role is allowed: the rows and the fields it reaches, the validation and the presets of its writes; a **custom** cell of the role's grid (see [Conditional permissions](access.md#conditional-permissions)) |
 | **Rule** | A test on a record's fields or on variables, in groups of all / any: the rows or the validation of a condition |
-| **Variable** | A value a rule or a preset reads when it runs: `$CURRENT_USER`, `$NOW`, `$TODAY` |
+| **Variable** | A value a rule or a preset reads when it runs: `$CURRENT_USER`, `$NOW`, `$TODAY`, a portal user's `$MY_RECORD.<object>` |
 | **Portal** | Where the people a workspace models as records sign in, one per portal object at `/portal/<object>/login`, never reaching the back office (see [The portal](portal.md)) |
 | **Portal object** | An object whose records may sign in to its own portal, each with an identity of its own; its email field gives the identity its address, its login fields what they sign in with |
 | **Portal identity** | The credentials a portal user signs in with (an email, a password), linked to one record of a portal object, belonging to one workspace only; never a member |
+| **Portal role** | A role given to portal users only, never to members: records and fields only, usually narrowed by `$MY_RECORD.<object>` (see [Portal roles](portal.md#portal-roles)) |
 | **API key** | What a system outside a workspace calls its REST API with, acting as one role of the workspace, never with more rights than whoever made it (see [The REST API](api.md)) |
 | **Personal token** | What a member's own script calls the REST API with, acting as the member, read only or read and write, always expiring (see [Personal tokens](api.md#personal-tokens--accountapi-tokens)) |
 

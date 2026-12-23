@@ -746,6 +746,11 @@ admin:
     packages: Packages
     roles:
         title: Roles
+        portal_title: Portal roles
+        add_portal: Add portal role
+        portal_intro: 'Roles for the people who sign in to a portal, never for members. They give records and fields only, usually narrowed by a condition such as customer = $MY_RECORD.customer.'
+        portal_none: No portal role yet.
+        portal_role_note: 'A portal role: it gives records and fields only, includes portal roles only, and goes to portal users, never to members.'
         nav: Roles & Permissions
         permissions_page: Permissions
         permissions_intro: 'Every permission of this workspace, with the roles giving it. A role gives a permission on its own page; a role included in another counts here only for what it gives itself.'
@@ -1912,6 +1917,12 @@ assistant:
         used: '%used% of %limit%'
         used_unlimited: '%used% (no limit)'
 portal:
+    actor:
+        named: '%record% · %object% portal'
+        unnamed: 'A %object% portal user'
+        removed: 'A portal user, removed'
+    variable:
+        my_record: 'The record of the person signed in to this portal'
     index:
         title: Portals
     login:
@@ -1948,6 +1959,10 @@ portal:
         active: Active
         deactivated: Deactivated
     panel:
+        roles: Portal roles
+        no_roles: 'No portal role yet: add one under Roles & Permissions.'
+        save_roles: Save roles
+        roles_saved: 'Roles saved.'
         title: Portal access
         none: 'This record has no access to the portal.'
         no_email_field: 'Choose the email field of the object in its portal settings to give access.'
@@ -1982,6 +1997,9 @@ portal:
         done_remove: 'Access removed.'
         mail_failed: 'Done, but the email could not be sent: try sending it again.'
     object:
+        default_role: Default role
+        default_role_help: 'The portal role each record is given with its access: what it reads and writes through the API. Records given access already keep their roles.'
+        no_default_role: None
         nav: Portal
         title: Portal
         intro: 'The records of a portal object are people who sign in to the workspace''s portal, each with their own access: an email and a password, never a member''s account. Give or take a record''s access from its page.'

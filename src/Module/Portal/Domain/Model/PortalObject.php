@@ -12,6 +12,7 @@ namespace App\Module\Portal\Domain\Model;
  * Its email field is where an identity takes its address from, and is kept in step with; null
  * once that field was purged, until another is chosen. Its login fields are what its people sign
  * in with (signInFields()): unique fields of the object, in order; none chosen, the email field.
+ * Its default role, a portal role, is given to each identity as access is given (PortalAccess).
  */
 final readonly class PortalObject
 {
@@ -23,6 +24,7 @@ final readonly class PortalObject
         public ?string $emailField,
         public \DateTimeImmutable $createdAt,
         public array $loginFields = [],
+        public ?string $defaultRole = null,
     ) {
     }
 

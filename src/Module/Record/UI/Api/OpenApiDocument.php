@@ -423,6 +423,7 @@ final readonly class OpenApiDocument
                 'action' => ['type' => 'string', 'enum' => ['create', 'update', 'delete']],
                 'at' => ['type' => 'string', 'format' => 'date-time'],
                 'actor' => ['type' => ['string', 'null']],
+                'actorLabel' => ['type' => ['string', 'null'], 'description' => 'Who made the change, by name: a portal user by their record.'],
                 'path' => ['type' => 'string'],
                 'pathLabel' => ['type' => ['string', 'null']],
                 'changes' => ['type' => 'array', 'items' => ['type' => 'object']],

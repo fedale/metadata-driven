@@ -36,6 +36,7 @@ final class PortalUser implements UserInterface, PasswordAuthenticatedUserInterf
         private readonly string $workspaceId,
         private readonly string $object,
         private readonly bool $passwordChangeRequired,
+        private readonly string $recordId,
     ) {
     }
 
@@ -43,13 +44,19 @@ final class PortalUser implements UserInterface, PasswordAuthenticatedUserInterf
     {
         $hash = $identity->passwordHash() ?? throw new \LogicException('An identity with no password may not sign in.');
 
-        return new self($identity->rbacId(), $identity->id->toRfc4122(), $identity->email(), $hash, $workspaceId, $identity->object, $identity->isPasswordChangeRequired());
+        return new self($identity->rbacId(), $identity->id->toRfc4122(), $identity->email(), $hash, $workspaceId, $identity->object, $identity->isPasswordChangeRequired(), $identity->recordId);
     }
 
     /** The portal object whose portal it signed in to. */
     public function getObject(): string
     {
         return $this->object;
+    }
+
+    /** The id of its record, of getObject(): what $MY_RECORD.<object> stands for in a rule. */
+    public function getRecordId(): string
+    {
+        return $this->recordId;
     }
 
     /**

@@ -484,7 +484,9 @@ opened, before you save. **Share** is `record.<object>.share`; an object older t
 greyed cell until `access:sync` creates it. Below the grid, **Other permissions**: the admin's pages, running
 workflows, and each object's [restricted fields](#restricting-a-field) ("Employees: Salary,
 read"), as checkboxes. Members get roles on
-[the members page](#the-members-page--adminmembers). Defining roles never gives more than you have:
+[the members page](#the-members-page--adminmembers). Below the members' roles, the page lists the
+[portal roles](portal.md#portal-roles), given to the people who sign in to a portal, never to
+members: **Add portal role** makes one, offered the objects' and the fields' permissions only. Defining roles never gives more than you have:
 
 - a role gets only **permissions you hold**;
 - you change a role only when you hold every permission it gives, and everyone holding it
@@ -535,9 +537,10 @@ conditions** (and) or **Any of these conditions** (or), nested: "Owner email is
 | `CURRENT_USER.email` | Their email |
 | `CURRENT_USER.roles` | Their roles, those assigned and those these contain: "is in this group" is a role |
 | `NOW`, `TODAY` | The moment, and the date |
+| `MY_RECORD.<object>` | The record of the [portal user](portal.md#my_recordobject--what-is-theirs) signed in to that object's portal: its id. One per portal object |
 
 An API key, or a run with no one signed in, has no current user: a condition on one of those
-variables is false for it. Rows can't be chosen on a tags field (a list); field validation can.
+variables is false for it. A portal user has no `CURRENT_USER`, and a member no `MY_RECORD`. Rows can't be chosen on a tags field (a list); field validation can.
 
 On the grid a custom cell shows the orange icon, its conditions in its tooltip, and a red dot when
 a condition names a field deleted since: check it. **Allow** turns it to plain allow and

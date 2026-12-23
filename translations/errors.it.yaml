@@ -561,12 +561,15 @@ portal:
         not_a_portal_object: 'I record di questo oggetto non possono accedere al portale.'
         not_active: 'Solo un accesso attivo può reimpostare la password.'
         not_invited: 'Questo accesso non sta più aspettando la sua password.'
+        not_portal_roles: 'Un utente del portale ha solo ruoli del portale.'
         record_not_found: 'Questo record non esiste.'
     link:
         not_found: 'Questo link non è più valido: chiedine uno nuovo.'
     object:
         has_identities: 'Togli prima l''accesso al portale ai suoi %count% record.'
         not_a_login_field: 'Si accede con un campo unico dell''oggetto, di tipo testo, email, telefono o numero: "%field%" non lo è.'
+        not_a_portal: '"%object%" non è un oggetto del portale.'
+        not_a_portal_role: '"%role%" non è un ruolo del portale.'
         not_an_email_field: 'Il campo email deve essere uno dei campi email dell''oggetto: "%field%" non lo è.'
         reserved: 'Un oggetto chiamato "%object%" non può essere un oggetto del portale: l''indirizzo del suo portale è occupato. Rinominalo prima.'
         unknown: 'L''oggetto "%object%" non esiste.'

@@ -589,8 +589,10 @@ Things that are not obvious from a single file, and that are easy to break.
   decided by the user on 2026-12-22) done on branch `portal_per_object`, migration
   `Version20261225100000`, merged into `main` on 2026-12-22, then a security review fix
   (`fix_portal_signin_review`: the change of password throttled, login fields changed only with
-  `admin.portal`). Then phase 1 (roles of the portal users,
-  `$MY_RECORD`).
+  `admin.portal`). Phase 1 (portal roles, `$MY_RECORD.<object>`, the history naming a portal
+  user) done on branch `portal_roles`, migration `Version20261226100000` (see portal-plan.md,
+  "Phase 1 as delivered"), waiting for the user's review. Then phase 2 (OAuth for portal users),
+  where the portal roles take effect.
 
 - **FrankenPHP's worker mode** (asked 2026-12-20, the user chose the full mode with an audit over
   the kernel reset per request: measured on /login 85 req/s classic, 92 with

@@ -1,6 +1,7 @@
 {% extends 'admin/_layout.html.twig' %}
 
-{# A new role: its name, description, the roles it includes and the permissions it gives. #}
+{# A new role: its name, description, the roles it includes and the permissions it gives; a portal
+   role (?audience=portal) gives records and fields only. #}
 
 {% block title %}{{ 'admin.roles.new'|trans }} · {{ 'admin.roles.title'|trans }} · {{ 'admin.title'|trans }}{% endblock %}
 
@@ -9,6 +10,7 @@
         <h1>{{ 'admin.roles.title'|trans }} <span class="gv-muted">· {{ 'admin.roles.new'|trans }}</span></h1>
     </div>
     <p class="gv-muted">{{ 'admin.roles.new_intro'|trans }}</p>
+    {% if portal %}<p class="md-flash md-flash--warning" role="note">{{ 'admin.roles.portal_role_note'|trans }}</p>{% endif %}
     <section class="md-admin__section" id="add-role">
         {{ form_start(new_form, {attr: {class: 'md-form md-form--wide', novalidate: 'novalidate', 'data-controller': 'included-roles', 'data-included-roles-plain-value': 'admin.roles.inherited'|trans, 'data-included-roles-conditional-value': 'admin.roles.inherited_conditional'|trans}}) }}
             {{ form_errors(new_form) }}

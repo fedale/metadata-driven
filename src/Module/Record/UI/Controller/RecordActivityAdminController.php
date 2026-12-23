@@ -10,6 +10,7 @@ use App\Module\Access\Contract\RecordAction;
 use App\Module\Metadata\Contract\MetadataRegistryInterface;
 use App\Module\Preference\Contract\FormatsInterface;
 use App\Module\Record\Application\Activity\ActivityGridSource;
+use App\Module\Record\Application\Activity\RecordActors;
 use App\Module\Record\Contract\Dto\RecordActivityPath;
 use App\Module\Record\Contract\Event\RecordWriteAction;
 use Fedale\GridviewBundle\Column\Config\DatetimeColumn;
@@ -46,6 +47,7 @@ final class RecordActivityAdminController extends AbstractController
         private readonly MetadataRegistryInterface $metadata,
         private readonly FormatsInterface $formats,
         private readonly TranslatorInterface $translator,
+        private readonly RecordActors $actors,
     ) {
     }
 
@@ -95,7 +97,8 @@ final class RecordActivityAdminController extends AbstractController
                 TextColumn::new('fields')->label($this->translator->trans('record.history.admin.fields'))->notSortable()
                     ->value(static fn (array $row): string => \is_array($row['fields'] ?? null) ? implode(', ', array_map(static fn (mixed $label): string => \is_string($label) ? $label : '', $row['fields'])) : ''),
                 TextColumn::new('actor')->label($this->translator->trans('record.history.admin.actor'))->filterText()
-                    ->value(fn (array $row): string => \is_string($row['actor'] ?? null) ? $row['actor'] : $this->translator->trans('record.history.no_one')),
+                    // By name (a portal user by their record); the filter still matches the identifier kept.
+                    ->value(fn (array $row): string => $this->actors->label(\is_string($row['actor'] ?? null) ? $row['actor'] : null) ?? $this->translator->trans('record.history.no_one')),
                 SelectColumn::new('path')->label($this->translator->trans('record.history.admin.path'))->choices($paths),
                 TextColumn::new('pathLabel')->label($this->translator->trans('record.history.admin.path_label'))->filterText()->notSortable()
                     ->value(fn (array $row): string => \is_string($row['pathLabel'] ?? null) ? $row['pathLabel'] : ('cascade' === ($row['path'] ?? null) ? $this->translator->trans('record.history.value.hidden') : '')),

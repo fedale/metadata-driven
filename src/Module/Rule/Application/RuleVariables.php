@@ -11,17 +11,13 @@ use App\Module\Rule\Contract\VariableValues;
 use Symfony\Component\DependencyInjection\Attribute\AutowireIterator;
 
 /**
- * The variables of every provider. Holds no value itself: values() asks the providers each time
- * it is called, so a worker reusing this service across requests reads the current user anew.
+ * The variables of every provider. Holds nothing itself: each call asks the providers, so a worker
+ * reusing this service across requests reads the current user anew, and the variables of the
+ * current workspace (a provider's list may depend on it, as the portal's $MY_RECORD.<object> does;
+ * such a provider keeps its own list per workspace).
  */
 final class RuleVariables implements RuleVariablesInterface
 {
-    /** @var array<string, VariableProviderInterface>|null by variable name, gathered once */
-    private ?array $providers = null;
-
-    /** @var list<VariableDefinition> */
-    private array $definitions = [];
-
     /**
      * @param iterable<VariableProviderInterface> $sources
      */
@@ -33,37 +29,31 @@ final class RuleVariables implements RuleVariablesInterface
 
     public function definitions(): array
     {
-        $this->gather();
-
-        return $this->definitions;
+        return array_values(array_map(static fn (array $entry): VariableDefinition => $entry[0], $this->gather()));
     }
 
     public function values(): VariableValues
     {
         $providers = $this->gather();
 
-        return new VariableValues(static fn (string $name): mixed => isset($providers[$name]) ? $providers[$name]->value($name) : null);
+        return new VariableValues(static fn (string $name): mixed => isset($providers[$name]) ? $providers[$name][1]->value($name) : null);
     }
 
     /**
-     * @return array<string, VariableProviderInterface>
+     * @return array<string, array{VariableDefinition, VariableProviderInterface}> by variable name
      */
     private function gather(): array
     {
-        if (null !== $this->providers) {
-            return $this->providers;
-        }
         $providers = [];
         foreach ($this->sources as $source) {
             foreach ($source->variables() as $definition) {
                 if (isset($providers[$definition->name])) {
-                    throw new \LogicException(\sprintf('The variable "%s" is given by both %s and %s.', $definition->name, get_debug_type($providers[$definition->name]), get_debug_type($source)));
+                    throw new \LogicException(\sprintf('The variable "%s" is given by both %s and %s.', $definition->name, get_debug_type($providers[$definition->name][1]), get_debug_type($source)));
                 }
-                $providers[$definition->name] = $source;
-                $this->definitions[] = $definition;
+                $providers[$definition->name] = [$definition, $source];
             }
         }
 
-        return $this->providers = $providers;
+        return $providers;
     }
 }

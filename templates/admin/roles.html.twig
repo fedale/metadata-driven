@@ -1,17 +1,10 @@
 {% extends 'admin/_layout.html.twig' %}
 
 {# The roles and what each gives: the first of the pages under Roles & Permissions in the admin's
-   sidebar, with Add role and Permissions (docs/access.md#the-roles-page--adminroles). #}
+   sidebar, with Add role and Permissions (docs/access.md#the-roles-page--adminroles). The members'
+   roles first, then the portals' (docs/portal.md#portal-roles), given to portal users only. #}
 
-{% block title %}{{ 'admin.roles.title'|trans }} · {{ 'admin.title'|trans }}{% endblock %}
-
-{% block body %}
-    <div class="md-page__header">
-        <h1>{{ 'admin.roles.title'|trans }}</h1>
-        <a class="gv-btn gv-btn-primary" href="{{ path('admin_role_new') }}">{{ 'admin.add.role'|trans }}</a>
-    </div>
-    <p class="gv-muted">{{ 'admin.roles.intro'|trans }}</p>
-
+{% macro roles_table(rows) %}
     <table class="md-table">
         <thead>
             <tr>
@@ -45,4 +38,27 @@
             {% endfor %}
         </tbody>
     </table>
+{% endmacro %}
+
+{% block title %}{{ 'admin.roles.title'|trans }} · {{ 'admin.title'|trans }}{% endblock %}
+
+{% block body %}
+    <div class="md-page__header">
+        <h1>{{ 'admin.roles.title'|trans }}</h1>
+        <a class="gv-btn gv-btn-primary" href="{{ path('admin_role_new') }}">{{ 'admin.add.role'|trans }}</a>
+    </div>
+    <p class="gv-muted">{{ 'admin.roles.intro'|trans }}</p>
+
+    {{ _self.roles_table(rows) }}
+
+    <div class="md-page__header">
+        <h2 id="portal-roles">{{ 'admin.roles.portal_title'|trans }}</h2>
+        <a class="gv-btn" href="{{ path('admin_role_new', {audience: 'portal'}) }}">{{ 'admin.roles.add_portal'|trans }}</a>
+    </div>
+    <p class="gv-muted">{{ 'admin.roles.portal_intro'|trans }}</p>
+    {% if portal_rows is empty %}
+        <p>{{ 'admin.roles.portal_none'|trans }}</p>
+    {% else %}
+        {{ _self.roles_table(portal_rows) }}
+    {% endif %}
 {% endblock %}

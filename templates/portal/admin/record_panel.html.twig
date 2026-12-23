@@ -8,6 +8,9 @@
 
   A password the admin types goes through the password_generator controller (Generate, Show,
   Copy), as on the members' creation page: the person changes it at their first sign-in.
+
+  Its portal roles are ticked here; one the member may not grant is shown, disabled, and kept as
+  it is (PortalAdminController::roles()).
 #}
 
 {% macro password_input(id) %}
@@ -73,6 +76,22 @@
             </dl>
 
             {% set id = identity.id.toRfc4122 %}
+            <form method="post" action="{{ path('portal_admin_roles', {identity: id}) }}" class="md-form md-portal-access__roles">
+                <input type="hidden" name="_token" value="{{ token }}">
+                <fieldset>
+                    <legend>{{ 'portal.panel.roles'|trans }}</legend>
+                    {% for role in roles %}
+                        <label>
+                            <input type="checkbox" name="roles[]" value="{{ role.name }}"{{ role.held ? ' checked' }}{{ role.grantable ? '' : ' disabled' }}>
+                            <code>{{ role.name }}</code>{% if role.description %} <span class="gv-muted">{{ role.description }}</span>{% endif %}
+                        </label>
+                    {% else %}
+                        <p class="gv-muted">{{ 'portal.panel.no_roles'|trans }}</p>
+                    {% endfor %}
+                </fieldset>
+                {% if roles is not empty %}<button type="submit" class="gv-btn">{{ 'portal.panel.save_roles'|trans }}</button>{% endif %}
+            </form>
+
             <div class="md-portal-access__actions">
                 {% for action in (status == 'invited' ? ['resend', 'deactivate'] : (status == 'active' ? ['reset', 'deactivate'] : ['activate'])) %}
                     <form method="post" action="{{ path('portal_admin_identity', {identity: id, action: action}) }}">
