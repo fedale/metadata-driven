@@ -638,6 +638,13 @@ admin:
         api_key: Aggiungi chiave
     api_app:
         portal_object: Per
+        portal_roles: 'Solo per i ruoli del portale'
+        portal_roles_help: 'Un''applicazione del portale: solo le persone con uno di questi ruoli la autorizzano e la usano. Nessuno spuntato: tutte le persone del suo portale.'
+        kept_to: 'Solo per: %roles%'
+        missing_roles: 'Ruoli eliminati nel frattempo, che nessuno ha: %roles%'
+        change_roles: 'Chi può usarla'
+        save_roles: 'Salva i ruoli'
+        roles_saved: 'Chi può usare %name% è salvato.'
         portal_object_help: "I membri, o le persone di un oggetto del portale: accedono dal loro portale e la autorizzano, mai un membro. Serve il permesso admin.portal."
         portal_object_none: 'Per ora solo i membri: nessun oggetto è ancora un oggetto del portale. Per registrare un''applicazione per le persone di un oggetto (utenti, clienti), apri l''oggetto fra gli <a href="%objects%">oggetti</a>, poi la sua pagina Portale, e fai accedere i suoi record.'
         portal_object_no_permission: 'Solo i membri: un''applicazione per le persone di un oggetto del portale richiede anche il permesso admin.portal.'

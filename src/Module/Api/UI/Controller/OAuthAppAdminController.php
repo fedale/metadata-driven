@@ -53,6 +53,7 @@ final class OAuthAppAdminController extends AbstractController
         // them: offered to whoever also manages the portal (admin.portal).
         $managesPortal = $this->access->holds(Permissions::PORTAL);
         $portals = $managesPortal ? $this->apps->portalObjects() : [];
+        $portalRoles = $managesPortal ? $this->apps->portalRoles() : [];
         // Only the members to choose: why, said under the field, rather than a list that looks short.
         $portalHelp = match (true) {
             !$managesPortal => 'admin.api_app.portal_object_no_permission',
@@ -73,6 +74,15 @@ final class OAuthAppAdminController extends AbstractController
                 'required' => false,
                 'disabled' => [] === $portals,
             ])
+            ->add('portal_roles', ChoiceType::class, [
+                'label' => 'admin.api_app.portal_roles',
+                'help' => 'admin.api_app.portal_roles_help',
+                'choices' => array_flip($portalRoles),
+                'multiple' => true,
+                'expanded' => true,
+                'required' => false,
+                'disabled' => [] === $portals || [] === $portalRoles,
+            ])
             // Only a super admin, who could grant every portal role (OAuthApps::register()).
             ->add('first_party', CheckboxType::class, ['label' => 'admin.api_app.first_party', 'help' => 'admin.api_app.first_party_help', 'required' => false, 'disabled' => [] === $portals || !$this->access->canGrant(Permissions::SUPER_ADMIN_ROLE)])
             ->getForm()
@@ -90,6 +100,7 @@ final class OAuthAppAdminController extends AbstractController
                     (string) $this->getUser()?->getUserIdentifier(),
                     \is_string($portal) && '' !== $portal ? $portal : null,
                     true === $form->get('first_party')->getData(),
+                    \is_string($portal) && '' !== $portal ? self::strings($form->get('portal_roles')->getData()) : [],
                 );
                 $this->addFlash('success', $this->translator->trans('admin.api_app.made', ['%name%' => $registered->client->name]));
                 $this->addFlash(self::CREDENTIALS_FLASH, ['client_id' => $registered->client->clientId, 'secret' => $registered->secret]);
@@ -109,6 +120,9 @@ final class OAuthAppAdminController extends AbstractController
             'apps' => array_map(fn ($client): array => [
                 'client' => $client,
                 'revoke' => $client->isRevoked() ? null : $this->revokeForm($client->id)->createView(),
+                // Who of its portal may use it: changed by whoever manages the portal.
+                'roles' => $client->isRevoked() || !$client->isPortal() || !$managesPortal || [] === $portalRoles ? null : $this->rolesForm($client->id, $client->portalRoles, $portalRoles)->createView(),
+                'missing_roles' => array_values(array_diff($client->portalRoles, array_keys($this->apps->portalRoles()))),
             ], $this->apps->clients()),
         ], new Response(null, $form->isSubmitted() ? Response::HTTP_UNPROCESSABLE_ENTITY : Response::HTTP_OK));
     }
@@ -139,6 +153,27 @@ final class OAuthAppAdminController extends AbstractController
         }
 
         return $this->redirectToRoute('admin_api_app_index', ['_fragment' => 'mcp'], Response::HTTP_SEE_OTHER);
+    }
+
+    #[Route('/{id}/roles', name: 'roles', requirements: ['id' => '[0-9a-f-]{36}'], methods: ['POST'])]
+    public function roles(string $id, Request $request): Response
+    {
+        $this->denyUnlessAllowed();
+        if (!$this->access->holds(Permissions::PORTAL)) {
+            throw $this->createAccessDeniedException('A portal\'s application needs the admin.portal permission too.');
+        }
+        $client = $this->apps->find($id) ?? throw $this->createNotFoundException('No such application.');
+        $form = $this->rolesForm($id, $client->portalRoles, $this->apps->portalRoles())->handleRequest($request);
+        if ($form->isSubmitted() && $form->isValid()) {
+            try {
+                $this->apps->keepToRoles($id, self::strings($form->get('portal_roles')->getData()));
+                $this->addFlash('success', $this->translator->trans('admin.api_app.roles_saved', ['%name%' => $client->name]));
+            } catch (\InvalidArgumentException $e) {
+                $this->addFlash('error', $e->getMessage());
+            }
+        }
+
+        return $this->redirectToRoute('admin_api_app_index', [], Response::HTTP_SEE_OTHER);
     }
 
     #[Route('/{id}/revoke', name: 'revoke', requirements: ['id' => '[0-9a-f-]{36}'], methods: ['POST'])]
@@ -179,6 +214,33 @@ final class OAuthAppAdminController extends AbstractController
         return $this->forms->createNamedBuilder('toggle_mcp', FormType::class, null, [
             'action' => $this->generateUrl('admin_api_app_mcp'),
         ])->getForm();
+    }
+
+    /**
+     * @param list<string>          $current
+     * @param array<string, string> $roles   name => description
+     *
+     * @return FormInterface<mixed>
+     */
+    private function rolesForm(string $id, array $current, array $roles): FormInterface
+    {
+        return $this->forms->createNamedBuilder('api_app_roles_'.str_replace('-', '', $id), FormType::class, ['portal_roles' => array_values(array_intersect($current, array_keys($roles)))], [
+            'action' => $this->generateUrl('admin_api_app_roles', ['id' => $id]),
+        ])->add('portal_roles', ChoiceType::class, [
+            'label' => 'admin.api_app.portal_roles',
+            'choices' => array_flip($roles),
+            'multiple' => true,
+            'expanded' => true,
+            'required' => false,
+        ])->getForm();
+    }
+
+    /**
+     * @return list<string>
+     */
+    private static function strings(mixed $values): array
+    {
+        return array_values(array_filter(\is_array($values) ? $values : [], is_string(...)));
     }
 
     /**

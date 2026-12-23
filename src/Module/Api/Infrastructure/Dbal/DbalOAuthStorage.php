@@ -23,7 +23,7 @@ final readonly class DbalOAuthStorage implements OAuthStorage
 {
     private const string TIME_FORMAT = 'Y-m-d H:i:s';
 
-    private const string CLIENT_COLUMNS = 'c.id, c.client_id, c.name, c.kind, c.redirect_uris, c.secret_hash, c.created_by, c.created_at, c.metadata_fetched_at, c.last_used_at, c.revoked_at, c.portal_object, c.first_party';
+    private const string CLIENT_COLUMNS = 'c.id, c.client_id, c.name, c.kind, c.redirect_uris, c.secret_hash, c.created_by, c.created_at, c.metadata_fetched_at, c.last_used_at, c.revoked_at, c.portal_object, c.first_party, c.portal_roles';
 
     public function __construct(
         private Connection $connection,
@@ -44,6 +44,7 @@ final readonly class DbalOAuthStorage implements OAuthStorage
             'metadata_fetched_at' => $client->metadataFetchedAt?->format(self::TIME_FORMAT),
             'portal_object' => $client->portalObject,
             'first_party' => $client->firstParty,
+            'portal_roles' => json_encode($client->portalRoles, \JSON_THROW_ON_ERROR),
         ], ['first_party' => ParameterType::BOOLEAN]);
     }
 
@@ -257,6 +258,22 @@ final readonly class DbalOAuthStorage implements OAuthStorage
         return $count;
     }
 
+    public function changePortalRoles(string $id, array $roles): void
+    {
+        $this->connection->executeStatement(
+            \sprintf('UPDATE core.oauth_client SET portal_roles = ? WHERE workspace_id = %s AND id = ?', WorkspaceScope::CURRENT),
+            [json_encode(array_values(array_unique($roles)), \JSON_THROW_ON_ERROR), $id],
+        );
+    }
+
+    public function renamePortalRole(string $role, string $newName): void
+    {
+        $this->connection->executeStatement(
+            \sprintf('UPDATE core.oauth_client SET portal_roles = (SELECT jsonb_agg(CASE WHEN r = ? THEN ? ELSE r END) FROM jsonb_array_elements_text(portal_roles) r) WHERE workspace_id = %s AND portal_roles @> jsonb_build_array(?::text)', WorkspaceScope::CURRENT),
+            [$role, $newName, $role],
+        );
+    }
+
     public function renamePortalObject(string $object, string $newName): void
     {
         $this->connection->executeStatement(\sprintf('UPDATE core.oauth_client SET portal_object = ? WHERE workspace_id = %s AND portal_object = ?', WorkspaceScope::CURRENT), [$newName, $object]);
@@ -331,6 +348,7 @@ final readonly class DbalOAuthStorage implements OAuthStorage
             self::time($row['revoked_at']),
             self::nullable($row['portal_object']),
             true === $row['first_party'],
+            self::list($row['portal_roles'] ?? '[]'),
         );
     }
 

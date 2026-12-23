@@ -31,6 +31,8 @@ use Fedale\RbacBundle\Contract\RbacManagerInterface;
 use Psr\Cache\CacheItemPoolInterface;
 use Symfony\Bundle\FrameworkBundle\KernelBrowser;
 use Symfony\Bundle\FrameworkBundle\Test\WebTestCase;
+use Symfony\Component\DomCrawler\Field\ChoiceFormField;
+use Symfony\Component\DomCrawler\Form;
 use Symfony\Component\Security\Core\Authentication\Token\Storage\TokenStorageInterface;
 use Symfony\Component\Security\Core\Authentication\Token\UsernamePasswordToken;
 
@@ -170,6 +172,70 @@ final class PortalOAuthTest extends WebTestCase
         $this->signInToThePortal('nina@example.com', 'employee');
         $this->client->request('GET', '/portal/employee/oauth/authorize?'.$query);
         self::assertResponseStatusCodeSame(400);
+    }
+
+    public function testAnApplicationKeptToSomePortalRoles(): void
+    {
+        $roles = self::getContainer()->get(WorkspaceRolesInterface::class);
+        $roles->createRole('ROLE_VIP', 'VIP', [], RoleAudience::Portal);
+        $clientId = $this->registerApp(firstParty: true, portalRoles: ['ROLE_VIP']);
+        $identifier = 'portal:'.$this->identityId();
+
+        // Mario holds the customers' role only: refused.
+        $this->signInToThePortal();
+        $this->client->request('GET', '/portal/customer/oauth/authorize?'.http_build_query($this->authorization($clientId)));
+        self::assertResponseStatusCodeSame(403);
+
+        // Given the role, allowed.
+        self::getContainer()->get(WorkspaceRolesInterface::class)->setRoles($identifier, ['ROLE_CUSTOMER', 'ROLE_VIP']);
+        $this->client->request('GET', '/portal/customer/oauth/authorize?'.http_build_query($this->authorization($clientId)));
+        $token = $this->exchange($clientId);
+        $this->api($token, '/api/v1/me');
+        self::assertResponseIsSuccessful();
+
+        // The role renamed: the application follows it.
+        self::getContainer()->get(WorkspaceRolesInterface::class)->renameRole('ROLE_VIP', 'ROLE_GOLD');
+        self::assertSame(['ROLE_GOLD'], self::getContainer()->get(OAuthApps::class)->known($clientId)?->portalRoles);
+        $this->api($token, '/api/v1/me');
+        self::assertResponseIsSuccessful();
+
+        // The role taken back: its token stops at once.
+        self::getContainer()->get(WorkspaceRolesInterface::class)->setRoles($identifier, ['ROLE_CUSTOMER']);
+        $this->api($token, '/api/v1/me');
+        self::assertResponseStatusCodeSame(401);
+    }
+
+    public function testAPortalAdminChoosesWhoUsesTheApplication(): void
+    {
+        $container = self::getContainer();
+        $container->get(WorkspaceRolesInterface::class)->createRole('ROLE_VIP', 'VIP', [], RoleAudience::Portal);
+        self::signIn($this->client, 'paula@example.com', [Permissions::API, Permissions::PORTAL]);
+        $crawler = $this->client->request('GET', '/admin/api-apps');
+        $form = $crawler->selectButton('Register')->form();
+        $form['api_app[name]'] = 'Shop';
+        $form['api_app[redirect_uris]'] = self::REDIRECT;
+        $form['api_app[portal_object]'] = 'customer';
+        foreach (self::boxes($form, 'api_app[portal_roles]') as $box) {
+            if (['ROLE_VIP'] === $box->availableOptionValues()) {
+                $box->tick();
+            }
+        }
+        $this->client->submit($form);
+        self::assertResponseRedirects('/admin/api-apps');
+
+        $apps = self::getContainer()->get(OAuthApps::class)->clients();
+        self::assertSame(['ROLE_VIP'], $apps[0]->portalRoles);
+
+        // Widened again: every person of the portal.
+        $crawler = $this->client->request('GET', '/admin/api-apps');
+        self::assertSelectorTextContains('[data-api-app="'.$apps[0]->id.'"]', 'Only for: ROLE_VIP');
+        $roles = $crawler->filter('[data-api-app="'.$apps[0]->id.'"]')->selectButton('Save the roles')->form();
+        foreach (self::boxes($roles, 'api_app_roles_'.str_replace('-', '', $apps[0]->id).'[portal_roles]') as $box) {
+            $box->untick();
+        }
+        $this->client->submit($roles);
+        self::assertResponseRedirects('/admin/api-apps');
+        self::assertSame([], self::getContainer()->get(OAuthApps::class)->find($apps[0]->id)?->portalRoles);
     }
 
     public function testOnlyAPortalAdminRegistersAPortalsApplication(): void
@@ -336,6 +402,24 @@ final class PortalOAuthTest extends WebTestCase
         self::assertNull($this->client->getResponse()->headers->get('Access-Control-Allow-Origin'));
     }
 
+    /**
+     * The checkboxes of a multiple choice.
+     *
+     * @return list<ChoiceFormField>
+     */
+    private static function boxes(Form $form, string $name): array
+    {
+        $fields = $form[$name];
+        $boxes = [];
+        foreach (\is_array($fields) ? $fields : [$fields] as $field) {
+            if ($field instanceof ChoiceFormField) {
+                $boxes[] = $field;
+            }
+        }
+
+        return $boxes;
+    }
+
     private function identityId(): string
     {
         $id = self::getContainer()->get('doctrine.dbal.default_connection')->fetchOne('SELECT id FROM portal_identity WHERE record_id = ?', [$this->mario]);
@@ -359,7 +443,10 @@ final class PortalOAuthTest extends WebTestCase
         return $this->decoded();
     }
 
-    private function registerApp(bool $firstParty): string
+    /**
+     * @param list<string> $portalRoles
+     */
+    private function registerApp(bool $firstParty, array $portalRoles = []): string
     {
         $container = self::getContainer();
         $container->get(UserManagerInterface::class)->createUser('owner@example.com', 'correct horse battery staple', 'Olivia', 'Owner');
@@ -368,7 +455,7 @@ final class PortalOAuthTest extends WebTestCase
         $tokens = $container->get(TokenStorageInterface::class);
         $tokens->setToken(new UsernamePasswordToken($user, 'main', $user->getRoles()));
         try {
-            return $container->get(OAuthApps::class)->register('Shop', [self::REDIRECT], false, 'owner@example.com', 'customer', $firstParty)->client->clientId;
+            return $container->get(OAuthApps::class)->register('Shop', [self::REDIRECT], false, 'owner@example.com', 'customer', $firstParty, $portalRoles)->client->clientId;
         } finally {
             $tokens->setToken(null);
         }
