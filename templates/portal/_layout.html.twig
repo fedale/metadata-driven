@@ -3,7 +3,9 @@
 {#
   The portal's pages (docs/portal.md): the sign-in page's layout, with none of the back office's
   navigation (a portal user has no business there); the workspace's branding, light and dark, as
-  the back office's sign-in has it. Each page fills the portal block, inside the card.
+  the back office's sign-in has it. Each page fills the portal block, inside the card. A page
+  setting sign_in to true (the sign-in, the sign-up) shows the workspace's foreground picture
+  beside the card and its public note under it, as the back office's sign-in does.
 #}
 
 {% block header %}{{ include('theme/_toggle.html.twig', {floating: true}) }}{% endblock %}
@@ -13,13 +15,21 @@
     {% if branding.background or branding.color %}
         <div class="md-login__backdrop"{% if branding.background %} style="background-image: url('{{ branding.background }}')"{% endif %}></div>
     {% endif %}
-    <div class="md-login">
+    {% set sign_in = sign_in|default(false) %}
+    <div class="md-login{{ sign_in and branding.foreground ? ' md-login--with-picture' }}">
+        {% if sign_in and branding.foreground %}
+            <img src="{{ branding.foreground }}" alt="" class="md-login__picture">
+        {% endif %}
         <div class="md-login__card">
             {% if branding.logo %}
                 <span class="md-brand-logo md-brand-logo--large"><img src="{{ branding.logo }}" alt="{{ branding.name }}" width="40" height="40"></span>
             {% endif %}
             {# The flashes are base.html.twig's, above the card. #}
             {% block portal %}{% endblock %}
+            {% if sign_in and branding.note %}
+                {# Sanitized Markdown (PublicNote): its raw HTML was escaped. #}
+                <div class="md-login__note">{{ branding.note|raw }}</div>
+            {% endif %}
         </div>
     </div>
 {% endblock %}

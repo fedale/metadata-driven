@@ -541,6 +541,18 @@ another Symfony application, a SPA with an OIDC library. On top of phase 2:
   applications off. The members' applications open none (anyone may register one).
 - Docs: api.md, "CORS". Tests in `PortalOAuthTest`.
 
+### Phase 5 as delivered, the portal's look (branch `portal_look`, 2026-12-23)
+
+- Most of it was there: the portal's layout (`portal/_layout.html.twig`) already drew the
+  workspace's branding (style, colour, logo, background, light and dark) on every portal page,
+  the consent page included. Per workspace, as decision 10 chose: nothing to add to the settings.
+- Added: the foreground picture and the public note on the portal's sign-in and sign-up
+  (`sign_in` set by the page), as on the back office's sign-in; the workspace's colour in every
+  email (`email/_button.html.twig`, the band on top of the card in `email/base.html.twig`), the
+  members' too, the text on it white or black as `Branding::textColor()` says. No logo in the
+  emails: the layout carries no image (clients block them, and the files are served per host).
+- Docs: settings.md (Branding), portal.md. Test: `PortalLookTest`.
+
 ## Decided (the user, 2026-12-22, as recommended)
 
 1. **Where the link lives**: **(Recommended)** on the identity (`object`, `record_id`), with the

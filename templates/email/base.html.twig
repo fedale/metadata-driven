@@ -1,8 +1,10 @@
 {#
  # The layout of the application's emails. Mail clients ignore stylesheets and most of CSS: one
  # table, inline styles, no framework, no image. Each email extends it and fills "content";
- # its text twin extends base.txt.twig.
+ # its text twin extends base.txt.twig. The workspace's colour, when it has one, is the band on
+ # top of the card and its buttons' (_button.html.twig).
  #}
+{% set brand = md_branding() %}
 <!DOCTYPE html>
 <html lang="{{ locale }}">
 <head>
@@ -14,7 +16,7 @@
     <table role="presentation" width="100%" cellpadding="0" cellspacing="0" style="background-color: #f4f5f7;">
         <tr>
             <td align="center" style="padding: 24px 12px;">
-                <table role="presentation" width="100%" cellpadding="0" cellspacing="0" style="max-width: 560px; background-color: #ffffff; border-radius: 8px;">
+                <table role="presentation" width="100%" cellpadding="0" cellspacing="0" style="max-width: 560px; background-color: #ffffff; border-radius: 8px;{% if brand.color %} border-top: 4px solid {{ brand.color }};{% endif %}">
                     <tr>
                         <td style="padding: 20px 28px; border-bottom: 1px solid #e4e7eb; font-size: 15px; font-weight: 600;">
                             {{ sender_name }}

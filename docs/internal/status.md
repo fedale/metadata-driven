@@ -607,8 +607,9 @@ Things that are not obvious from a single file, and that are easy to break.
   with ext-openssl, the key in `OIDC_SIGNING_KEY`, discovery, JWKS, user info, RP-initiated
   sign-out; with a security review fix (`fix_oidc_review`: OpenID Connect's scopes alone call no
   API, a member's `email_verified` false). Phase 5 in parts: CORS done on branch `portal_cors`
-  (origins of the portal applications' redirect URIs); then the portal's look, the recipes, the
-  plans' `portal_users` limit.
+  (origins of the portal applications' redirect URIs), the portal's look on branch `portal_look`
+  (the workspace's branding was there; the sign-in's picture and note added, the colour in the
+  emails); then the recipes, the plans' `portal_users` limit.
 
 - **FrankenPHP's worker mode** (asked 2026-12-20, the user chose the full mode with an audit over
   the kernel reset per request: measured on /login 85 req/s classic, 92 with
