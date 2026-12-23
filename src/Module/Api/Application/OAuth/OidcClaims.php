@@ -17,8 +17,10 @@ use Psr\Clock\ClockInterface;
  * allow. Its subject is stable and never their email: a member's user id, a portal user's
  * identity id (both UUIDs, so never the same).
  *
- * A member's address was verified when they joined (an invitation, a sign-up link); a portal
- * user's when they followed a link mailed to it. A portal user's name is their record's label:
+ * A portal user's address is verified once they followed a link mailed to it. A member's is never
+ * said to be: an account may be made with a password an admin gave, no link followed, and the
+ * accounts keep no trace of which were (a client trusting email_verified would link an account
+ * to an address no one proved). A portal user's name is their record's label:
  * the record is the person, and its label is how the workspace names it.
  */
 final readonly class OidcClaims
@@ -127,7 +129,7 @@ final readonly class OidcClaims
         return [
             'sub' => $profile->userId,
             'email' => $profile->email,
-            'email_verified' => true,
+            'email_verified' => false,
             'name' => self::filled(trim($first.' '.$last)),
             'given_name' => $first,
             'family_name' => $last,

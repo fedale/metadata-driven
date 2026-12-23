@@ -479,8 +479,9 @@ another Symfony application, a SPA with an OIDC library. On top of phase 2:
   `oidc:key:generate` writes a new key (0600). The test keys are in `tests/Support/oidc`, set by
   `phpunit.dist.xml`.
 - **Scopes**: `OidcScope` (`openid`, `profile`, `email`), accepted by `OAuthRepositories` only
-  while a key is set, and listed in the metadata and the registration's answer then. Every token
-  still implies `records:read`, as before.
+  while a key is set, and listed in the metadata and the registration's answer then. A token of an
+  API scope implies `records:read`, as before; one of OpenID Connect's alone calls no API (see the
+  review fix below).
 - **The nonce**: the authorization page passes it (255 characters at most) to
   `completeAuthorization()`; `OidcExchange`, a request-scoped holder, carries it through
   league/oauth2-server to `persistNewAuthCode`, which keeps it in `core.oauth_auth_code.nonce`
@@ -491,7 +492,7 @@ another Symfony application, a SPA with an OIDC library. On top of phase 2:
   `sub` a member's user id or a portal identity's id; `name` the member's first and last name, or
   **the record's label** for a portal user (not "fields chosen in the portal object's settings":
   the label is how the workspace names a record already, and it needs no new setting);
-  `email_verified` true for a member, the identity's verified date for a portal user; `auth_time`
+  `email_verified` false for a member (see the review fix below), the identity's verified date for a portal user; `auth_time`
   the identity's last sign-in, none for a member (not in their profile; required only with
   `max_age`, unsupported). Five minutes of validity.
 - **Endpoints** (`OidcController`): `/.well-known/openid-configuration`, `/oauth/jwks`,
@@ -505,6 +506,11 @@ another Symfony application, a SPA with an OIDC library. On top of phase 2:
 - **Contracts**: `PortalIdentityView` gained `emailVerified` and `lastLoginAt`;
   `PortalIdentitiesInterface::name()` reads the record's label; `OAuthApps::known()` finds an
   application without fetching a metadata document.
+- **Security review fix** (branch `fix_oidc_review`, 2026-12-23): a token of OpenID Connect's
+  scopes alone got `records:read` added after the consent page, which hadn't listed it; now only
+  an API scope implies it, and the API's door (`ApiKeyHandler`) refuses an application token
+  holding no API scope. A member's `email_verified` was always true, though an account made with
+  an admin's password proved no address: now false, until the accounts record a verification.
 - **Not done**: `prompt`, `max_age`, `acr_values`, the `claims` parameter, pairwise subjects,
   front- or back-channel logout; a member's `auth_time`.
 

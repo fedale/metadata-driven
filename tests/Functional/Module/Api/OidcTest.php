@@ -97,7 +97,8 @@ final class OidcTest extends WebTestCase
         self::assertSame([$clientId, $clientId], [$claims['aud'], $claims['azp']]);
         self::assertSame('n-0S6_WzA2Mj', $claims['nonce']);
         self::assertSame(['Ada Lovelace', 'Ada', 'Lovelace'], [$claims['name'], $claims['given_name'], $claims['family_name']]);
-        self::assertSame([self::MEMBER, true], [$claims['email'], $claims['email_verified']]);
+        // A member's address is never said to be verified: no trace of a link followed is kept.
+        self::assertSame([self::MEMBER, false], [$claims['email'], $claims['email_verified']]);
         self::assertIsInt($claims['exp']);
         self::assertIsInt($claims['iat']);
         self::assertSame(300, $claims['exp'] - $claims['iat']);
@@ -105,7 +106,7 @@ final class OidcTest extends WebTestCase
         // User info, as the scopes allow.
         $this->client->request('GET', '/oauth/userinfo', server: ['HTTP_AUTHORIZATION' => 'Bearer '.$tokens['access_token']]);
         self::assertResponseIsSuccessful();
-        self::assertSame(['sub' => $profile->userId, 'name' => 'Ada Lovelace', 'given_name' => 'Ada', 'family_name' => 'Lovelace', 'email' => self::MEMBER, 'email_verified' => true], $this->decoded());
+        self::assertSame(['sub' => $profile->userId, 'name' => 'Ada Lovelace', 'given_name' => 'Ada', 'family_name' => 'Lovelace', 'email' => self::MEMBER, 'email_verified' => false], $this->decoded());
 
         // A refresh brings no ID token.
         $refreshed = $this->token(['grant_type' => 'refresh_token', 'refresh_token' => $tokens['refresh_token'], 'client_id' => $clientId]);
@@ -145,6 +146,13 @@ final class OidcTest extends WebTestCase
         self::assertArrayNotHasKey('email', $claims);
         self::assertArrayNotHasKey('name', $claims);
         self::assertArrayNotHasKey('nonce', $claims);
+
+        // It signs its user in, and reads nothing: no records:read implied, the API refuses it.
+        $this->client->request('GET', '/oauth/userinfo', server: ['HTTP_AUTHORIZATION' => 'Bearer '.$tokens['access_token']]);
+        self::assertResponseIsSuccessful();
+        $this->client->request('GET', '/api/v1/me', server: ['HTTP_AUTHORIZATION' => 'Bearer '.$tokens['access_token']]);
+        self::assertResponseStatusCodeSame(401);
+        self::assertStringContainsString('only OpenID Connect', (string) $this->client->getResponse()->getContent());
     }
 
     public function testATooLongNonceIsRefused(): void
