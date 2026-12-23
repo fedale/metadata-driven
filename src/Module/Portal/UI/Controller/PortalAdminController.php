@@ -12,7 +12,9 @@ use App\Module\Metadata\Contract\MetadataRegistryInterface;
 use App\Module\Portal\Application\PortalAccess;
 use App\Module\Portal\Application\PortalLinks;
 use App\Module\Portal\Application\PortalObjects;
+use App\Module\Portal\Application\PortalSignups;
 use App\Module\Portal\Domain\Exception\PortalRefused;
+use App\Module\Portal\Domain\Model\PortalObject;
 use App\Module\Record\Contract\FieldAccessInterface;
 use App\Module\Record\Contract\RecordFinderInterface;
 use App\Shared\Mail\MailNotSent;
@@ -21,8 +23,10 @@ use Psr\Log\LoggerInterface;
 use Symfony\Bundle\FrameworkBundle\Controller\AbstractController;
 use Symfony\Component\Form\Extension\Core\Type\ChoiceType;
 use Symfony\Component\Form\Extension\Core\Type\FormType;
+use Symfony\Component\Form\Extension\Core\Type\TextareaType;
 use Symfony\Component\Form\FormError;
 use Symfony\Component\Form\FormFactoryInterface;
+use Symfony\Component\Form\FormInterface;
 use Symfony\Component\HttpFoundation\Request;
 use Symfony\Component\HttpFoundation\Response;
 use Symfony\Component\Routing\Attribute\Route;
@@ -40,7 +44,8 @@ use Symfony\Contracts\Translation\TranslatorInterface;
  *   its message in it;
  * - the portal settings of an object (/admin/objects/<object>/portal): whether its records sign
  *   in to their portal, its email field, the fields they sign in with, and the portal role each
- *   is given with its access.
+ *   is given with its access; and its sign-up (PortalSignups): the form strangers fill, the
+ *   role they are given, the email domains they must be of.
  *
  * A portal role is granted, as a default role or to an identity, only by whoever could grant it
  * to a member (AccessCheckerInterface::canGrant()): admin.portal alone gives no records.
@@ -67,6 +72,7 @@ final class PortalAdminController extends AbstractController
         private readonly FormFactoryInterface $forms,
         private readonly RecordFinderInterface $records,
         private readonly FieldAccessInterface $fields,
+        private readonly PortalSignups $signups,
     ) {
     }
 
@@ -131,6 +137,26 @@ final class PortalAdminController extends AbstractController
             }
         }
 
+        $signup = null === $portalObject ? null : $this->signupForm($portalObject)->handleRequest($request);
+        if (null !== $signup && $signup->isSubmitted() && $signup->isValid()) {
+            $form = $signup->get('form')->getData();
+            $role = $signup->get('role')->getData();
+            $domains = $signup->get('domains')->getData();
+            try {
+                $this->signups->configure(
+                    $object,
+                    \is_string($form) && '' !== $form ? $form : null,
+                    \is_string($role) && '' !== $role ? $role : null,
+                    preg_split('/[\s,;]+/', \is_string($domains) ? $domains : '', -1, \PREG_SPLIT_NO_EMPTY) ?: [],
+                );
+                $this->addFlash('success', $this->translator->trans('portal.signup.saved'));
+
+                return $this->redirectToRoute('portal_admin_object', ['object' => $object], Response::HTTP_SEE_OTHER);
+            } catch (PortalRefused $refused) {
+                $signup->addError(new FormError($this->messages->trans($refused->text)));
+            }
+        }
+
         $disable = $this->forms->createNamedBuilder('portal_object_disable', FormType::class)->getForm()->handleRequest($request);
         if (null !== $portalObject && $disable->isSubmitted() && $disable->isValid()) {
             try {
@@ -148,9 +174,55 @@ final class PortalAdminController extends AbstractController
             'current' => 'portal',
             'portal_object' => $portalObject,
             'settings_form' => $settings,
+            'signup_form' => $signup,
+            // Open, but its form changed since and no longer fit: closed until fixed.
+            'signup_broken' => null !== $portalObject && $portalObject->isSignupOpen() && null === $this->signups->form($portalObject),
             'disable_form' => $disable,
             'identities' => null === $portalObject ? 0 : \count($this->portal->all($object)),
-        ], new Response(status: $settings->isSubmitted() && !$settings->isValid() ? Response::HTTP_UNPROCESSABLE_ENTITY : Response::HTTP_OK));
+        ], new Response(status: ($settings->isSubmitted() && !$settings->isValid()) || (null !== $signup && $signup->isSubmitted() && !$signup->isValid()) ? Response::HTTP_UNPROCESSABLE_ENTITY : Response::HTTP_OK));
+    }
+
+    /**
+     * The sign-up's settings: its form among the fit ones (none: closed), the portal role it
+     * gives among those the member could grant (and the current one, kept), its email domains.
+     *
+     * @return FormInterface<mixed>
+     */
+    private function signupForm(PortalObject $portalObject): FormInterface
+    {
+        $forms = $this->signups->fitForms($portalObject);
+        // The current one, unfit since, stays a choice: saving it says why it no longer fits.
+        if (null !== $portalObject->signupForm && !\array_key_exists($portalObject->signupForm, $forms)) {
+            $forms[$portalObject->signupForm] = $portalObject->signupForm;
+        }
+        $roles = $this->grantableRoles(null === $portalObject->signupRole ? [] : [$portalObject->signupRole]);
+
+        return $this->forms->createNamedBuilder('portal_signup_settings', FormType::class, [
+            'form' => $portalObject->signupForm,
+            'role' => $portalObject->signupRole,
+            'domains' => implode("\n", $portalObject->signupDomains),
+        ])
+            ->add('form', ChoiceType::class, [
+                'label' => 'portal.signup.form',
+                'help' => 'portal.signup.form_help',
+                'choices' => array_flip($forms),
+                'placeholder' => 'portal.signup.closed_choice',
+                'required' => false,
+            ])
+            ->add('role', ChoiceType::class, [
+                'label' => 'portal.signup.role',
+                'help' => 'portal.signup.role_help',
+                'choices' => array_combine($roles, $roles),
+                'placeholder' => 'portal.object.no_default_role',
+                'required' => false,
+            ])
+            ->add('domains', TextareaType::class, [
+                'label' => 'portal.signup.domains',
+                'help' => 'portal.signup.domains_help',
+                'required' => false,
+                'attr' => ['rows' => 3, 'placeholder' => 'acme.com'],
+            ])
+            ->getForm();
     }
 
     #[Route('/admin/portal/records/{object}/{id}', name: 'portal_admin_record', requirements: ['id' => KeyType::ROUTE_REQUIREMENT], methods: ['GET'])]

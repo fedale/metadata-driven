@@ -6,6 +6,7 @@
 50 3 * * * php bin/console workspace:run --all -- notifications:gc --no-interaction
 52 3 * * * php bin/console workspace:run --all -- record-activity:gc --no-interaction
 55 3 * * * php bin/console workspace:run --all -- oauth:gc --no-interaction
+57 3 * * * php bin/console workspace:run --all -- portal:gc --no-interaction
 55 3 * * * php bin/console system-log:gc --no-interaction
 55 3 * * * php bin/console user:sessions:gc --no-interaction
 30 4 * * * php bin/console workspace:domain:check --quiet

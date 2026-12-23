@@ -1,0 +1,24 @@
+{% extends 'portal/_layout.html.twig' %}
+
+{#
+  A portal's sign-up (PortalSignupController::register()): the controls of the portal object's
+  sign-up form (sheet, the Record module's HTML, its sections framed inside it), then the
+  password, in one HTML form posting both; its CSRF token is the password form's.
+#}
+
+{% block title %}{{ 'portal.signup.title'|trans({'%portal%': portal_name}) }}{% endblock %}
+
+{% block portal %}
+    <h1>{{ 'portal.signup.title'|trans({'%portal%': portal_name}) }}</h1>
+    {% if description %}<p>{{ description }}</p>{% endif %}
+
+    {{ form_start(password_form, {attr: {class: 'md-form', novalidate: 'novalidate'}}) }}
+        {{ sheet|raw }}
+        {{ form_errors(password_form) }}
+        {{ form_widget(password_form) }}
+        <div class="md-login__actions">
+            <button type="submit" class="gv-btn gv-btn-primary">{{ 'portal.signup.submit'|trans }}</button>
+            <a href="{{ path('portal_login', {object: object}) }}" class="md-login__forgot">{{ 'portal.signup.have_account'|trans }}</a>
+        </div>
+    {{ form_end(password_form) }}
+{% endblock %}

@@ -578,6 +578,18 @@ portal:
         too_short: 'La password deve avere almeno %min% caratteri.'
         too_many_tries: 'Troppi tentativi con questa password: aspetta un quarto d''ora.'
         wrong_current: 'La password attuale è sbagliata.'
+    signup:
+        closed: 'La registrazione a questo portale è chiusa.'
+        domain_refused: 'Possono registrarsi solo gli indirizzi di %domains%.'
+        email_required: 'Per registrarti serve il tuo indirizzo email.'
+        form_field_unfit: 'Chi si registra non può compilare da solo "%field%" (un campo relazione, molti-a-molti o file): toglilo dal form di registrazione.'
+        form_not_creatable: 'Registrarsi con questo form crea record che tu non puoi creare.'
+        form_not_of_object: 'Il form di registrazione deve essere uno dei form di questo oggetto: "%form%" non lo è.'
+        form_without_email: 'Il form di registrazione deve chiedere il campo email: "%form%" non lo fa.'
+        no_form: 'Il form "%form%" non esiste.'
+        no_longer_valid: 'Quello che hai compilato non è più accettato (il form è cambiato, o un valore è stato preso nel frattempo): registrati di nuovo.'
+        not_a_domain: '"%domain%" non è un dominio (acme.com).'
+        taken_meanwhile: 'Questo indirizzo accede già a questo portale: usa "Password dimenticata?".'
     sync:
         email_needs_portal: 'Questo record accede al portale: cambiarne l''email sposta il suo accesso, e servono il permesso admin.portal e il diritto di assegnare i suoi ruoli del portale.'
         email_required: 'Questo record accede al portale: la sua email non si può svuotare. Togli prima il suo accesso al portale.'

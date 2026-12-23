@@ -1,0 +1,7 @@
+{% import 'form/_node.html.twig' as nodes %}
+{#
+    The controls of a form's sheet, for a page of another module (FormSheets): the root's fields,
+    its sections framed inside it, in the page's own <form> tag.
+#}
+{{ nodes.node(form, root, true) }}
+{% do form.setRendered %}

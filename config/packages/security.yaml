@@ -120,12 +120,12 @@ security:
         # before anyone signs in here; a members' asks its member to sign in itself
         # (OAuthAuthorizeController).
         - { path: ^/oauth/authorize$, roles: PUBLIC_ACCESS }
-        # The portals' sign-in and "Forgot your password?", the list of portals, and the links (an
-        # invitation, a reset, a verification: their token is the credential,
-        # PortalPasswordController).
+        # The portals' sign-in, "Forgot your password?" and sign-up, the list of portals, and the
+        # links (an invitation, a reset, a verification, a sign-up's confirmation: their token is
+        # the credential, PortalPasswordController, PortalSignupController).
         - { path: ^/portal(/login)?$, roles: PUBLIC_ACCESS }
         - { path: ^/portal/link/, roles: PUBLIC_ACCESS }
-        - { path: ^/portal/[^/]+/(login|logout|password/forgot)$, roles: PUBLIC_ACCESS }
+        - { path: '^/portal/[^/]+/(login|logout|password/forgot|register(/[A-Za-z0-9_-]{43})?)$', roles: PUBLIC_ACCESS }
         # The rest of the portal: its own users (PortalUser), never a member.
         - { path: ^/portal(/|$), roles: ROLE_PORTAL }
         # Signing out stays possible while the second factor is asked for.

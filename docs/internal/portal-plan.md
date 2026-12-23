@@ -396,6 +396,53 @@ password**, as for members (docs/internal/user-creation-plan.md).
 - Docs: portal.md, forms.md (a form used for registration); the tests (a sign-up, an unverified
   one collected, a domain refused, a taken email).
 
+### Phase 3 as delivered (branch `portal_signup`, 2026-12-23)
+
+- **Nothing is made before the address is confirmed** (the plan made the record and an inactive
+  identity at once, deleted after 7 days if never verified): the form's data waits as posted in
+  `portal_signup` (data schema; the password's hash, the SHA-256 of the link's token, unique per
+  object and email, expiring after a day), and confirming saves the form and makes the identity,
+  active and verified, in one transaction. So an address never confirmed leaves no record in the
+  grids, takes no unique value and runs no workflow; the `portal.registered` event the plan gave
+  the workflows is the record's own `created` workflows, run on confirmation. `portal:gc` deletes
+  the expired sign-ups (in `docker/crontab`). Signing up again replaces the one waiting.
+- **Migration `Version20261228100000`** (the same `DO` loop, quoting its `DEFAULT '[]'` for
+  `format()`): `portal_object.signup_form`, `signup_role` (followed on a role renamed or deleted,
+  as `default_role`), `signup_domains` (JSONB list) and `portal_signup`; in
+  `WorkspaceProvisioner::PORTAL_DDL` and `DataSchema::SYSTEM_TABLES`.
+- **The form is saved as the system** (no one signed in: no record permission, no field
+  restriction), the form being what the workspace lets strangers fill. Hence, in
+  `PortalSignups`: a sign-up form is rooted at the portal object, asks for its email field (the
+  identity's address is the record's: the page adds no email box, only the password twice), and
+  holds no relation, many-to-many or file field in any node (a stranger would pick among records
+  they may not see, or upload); opening the sign-up with it needs the member to hold the create
+  permission on every object of the form, and a sign-up role they change must be grantable
+  (`canGrant()`), both checked server-side. A form changed since and no longer fit closes the
+  sign-up (the settings page warns); forms have no rename or delete event to follow.
+- **A sign-up role of its own** (the plan's "the role given"), not the default role: strangers
+  usually get less than the accesses the back office gives.
+- **Two Record contracts**, to keep the Portal module off the Record module's UI:
+  `FormRecordManagerInterface::check()` (the save's validation, writing nothing) and
+  `FormSheetsInterface` (`input()`: the posted data through the sheet's controls; `render()`: the
+  controls as HTML, with the errors). It returns HTML rather than a Symfony form: a contract may
+  not depend on the framework (deptrac). The sheet has no CSRF token of its own (the page's
+  password form carries it), so the data stored can be submitted again on confirmation.
+- **Taken addresses**: an identity of the portal with the address, or a record holding it in a
+  unique email field (whose uniqueness error would otherwise tell), get a mail
+  (`portal_signup_taken`, the way to "Forgot your password?") and the same answer as a new one.
+  A username or another unique value already taken is still reported on the page, as a form's
+  error: it says a record has it, not that an account does.
+- **Limits**: `portal_signup_email` (three a quarter of an hour per portal and address) and
+  `portal_signup_ip` (ten an hour), both taken before anything is looked up, once the password
+  form is valid.
+- **Through an application**: the portal's sign-in page links to the sign-up when it is open;
+  confirming signs the identity in with `PortalLoginAuthenticator`, whose answer goes on to the
+  target path the portal firewall saved (the authorization waiting), in the same browser. The sign-up
+  pages are public routes of `PortalRequestGuard` (someone signed in to another portal may sign up
+  here).
+- **Not done**: no console command for the sign-up settings; the sign-up pages use the portal's
+  narrow card (a long form scrolls); no captcha (decision 6).
+
 ## Phase 4: OpenID Connect
 
 An application that wants to **sign its user in** (not only call the API) expects OpenID Connect:

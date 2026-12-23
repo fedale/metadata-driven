@@ -34,7 +34,7 @@ final class PortalWorkspacesAndConsoleTest extends KernelTestCase
 
         $globex = self::createWorkspace($container, 'globex', 'Globex');
         $tables = $container->get(Connection::class)->fetchFirstColumn('SELECT table_name FROM information_schema.tables WHERE table_schema = ? AND table_name LIKE ? ORDER BY table_name', [$globex->dataSchema, 'portal\_%']);
-        self::assertSame(['portal_identity', 'portal_login_field', 'portal_object', 'portal_password_link'], $tables);
+        self::assertSame(['portal_identity', 'portal_login_field', 'portal_object', 'portal_password_link', 'portal_signup'], $tables);
 
         self::useWorkspace($container, $globex);
         self::assertNull($container->get(PortalAccess::class)->byEmail('customer', 'mario@example.com'));

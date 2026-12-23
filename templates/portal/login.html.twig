@@ -2,7 +2,8 @@
 
 {#
   A portal object's sign-in (PortalLoginAuthenticator reads the fields): the value typed is
-  looked up in the object's sign-in fields, whose labels the box shows (login_label).
+  looked up in the object's sign-in fields, whose labels the box shows (login_label). With a
+  sign-up open (signup_open), a link to it: also on the way of an application's authorization.
 #}
 
 {% block title %}{{ 'portal.login.title'|trans({'%portal%': portal_name}) }}{% endblock %}
@@ -33,4 +34,7 @@
             <a href="{{ path('portal_password_forgot', {object: object}) }}" class="md-login__forgot">{{ 'login.forgot'|trans }}</a>
         </div>
     </form>
+    {% if signup_open %}
+        <p class="md-login__note">{{ 'portal.signup.no_account'|trans }} <a href="{{ path('portal_signup', {object: object}) }}">{{ 'portal.signup.link'|trans }}</a></p>
+    {% endif %}
 {% endblock %}

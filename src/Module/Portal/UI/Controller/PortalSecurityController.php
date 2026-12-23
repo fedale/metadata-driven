@@ -7,6 +7,7 @@ namespace App\Module\Portal\UI\Controller;
 use App\Module\Metadata\Contract\MetadataRegistryInterface;
 use App\Module\Portal\Application\PortalAccess;
 use App\Module\Portal\Application\PortalObjects;
+use App\Module\Portal\Application\PortalSignups;
 use App\Module\Portal\Application\Security\PortalUser;
 use App\Module\Portal\Contract\PortalIdentitiesInterface;
 use App\Module\Portal\Domain\Exception\PortalRefused;
@@ -46,6 +47,7 @@ final class PortalSecurityController extends AbstractController
         private readonly PortalObjects $objects,
         private readonly MetadataRegistryInterface $metadata,
         private readonly TranslatorInterface $translator,
+        private readonly PortalSignups $signups,
     ) {
     }
 
@@ -89,6 +91,7 @@ final class PortalSecurityController extends AbstractController
             'error' => $authentication->getLastAuthenticationError(),
             // Signed in to another portal: signing in here signs out of it (one session).
             'other_portal' => $user instanceof PortalUser && $this->metadata->hasObject($user->getObject()) ? $this->metadata->getObject($user->getObject())->labelPlural : null,
+            'signup_open' => null !== $this->signups->form($portalObject),
         ]);
     }
 

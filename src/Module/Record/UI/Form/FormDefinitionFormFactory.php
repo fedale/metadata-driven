@@ -41,12 +41,13 @@ final class FormDefinitionFormFactory
     /**
      * @return FormInterface<array<string, mixed>>
      */
-    public function create(FormDefinitionDto $form, ?FormRecord $record, bool $readOnly = false): FormInterface
+    public function create(FormDefinitionDto $form, ?FormRecord $record, bool $readOnly = false, bool $csrf = true): FormInterface
     {
         return $this->formFactory->createNamed('form', FormNodeType::class, $this->data($form->root, $record), [
             'node' => $form->root,
             'label' => false,
             'disabled' => $readOnly,
+            'csrf_protection' => $csrf,
         ]);
     }
 

@@ -53,6 +53,7 @@ symfony console <command> --help        # the same reference, from the command i
 | [`mail:test`](#mailtest) | Send a test email, to check `MAILER_DSN` and `MAILER_FROM` |
 | [`notifications:gc`](#notificationsgc) | Delete the notifications older than the days they are kept |
 | [`oauth:gc`](#oauthgc) | Delete the applications' expired OAuth codes and tokens, and the unused applications that came by themselves |
+| [`portal:gc`](#portalgc) | Delete the portal sign-ups whose confirmation link expired |
 | [`record-activity:gc`](#record-activitygc) | Delete the lines of the records' activity older than the days they are kept |
 | [`system-log:gc`](#system-loggc) | Delete the lines of the system admins' log older than the days they are kept |
 | [`workspace:create`](#workspacecreate), [`workspace:list`](#workspacelist), [`workspace:rename`](#workspacerename), [`workspace:suspend`, `workspace:resume`](#workspacesuspend-workspaceresume), [`workspace:reset`](#workspacereset), [`workspace:delete`](#workspacedelete), [`workspace:plan`](#workspaceplan), [`workspace:domain:*`](#workspacedomainset-verify-remove-check), [`workspace:run`](#workspacerun) | Create, list, rename, suspend, resume, reset and delete workspaces, put one on a plan, give one a domain of its own; run a command for several of them |
@@ -1079,6 +1080,22 @@ Run it on a schedule, for every workspace:
 
 ```
 55 3 * * * cd /srv/app && php bin/console workspace:run --all -- oauth:gc --no-interaction
+```
+
+## `portal:gc`
+
+Delete the [portal sign-ups](portal.md#signing-up--portalobjectregister) whose confirmation link
+expired (a day after the sign-up), never confirmed: the form's data and the password's hash they
+held. Nothing else was made for them. For the command's workspace.
+
+```
+portal:gc
+```
+
+Run it on a schedule, for every workspace:
+
+```
+57 3 * * * cd /srv/app && php bin/console workspace:run --all -- portal:gc --no-interaction
 ```
 
 ## `record-activity:gc`

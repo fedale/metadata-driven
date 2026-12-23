@@ -1,0 +1,7 @@
+{% extends 'email/base.txt.twig' %}
+
+{% block content %}{{ 'portal_signup.body'|trans({'%email%': portal_email, '%workspace%': sender_name}, 'email') }}
+
+{{ 'portal_signup.action'|trans({}, 'email') }}: {{ link }}
+
+{{ 'portal_signup.expires'|trans({'%date%': expires_at|md_datetime(formats), '%zone%': formats.timezone}, 'email') }}{% endblock %}

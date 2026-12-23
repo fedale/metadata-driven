@@ -1,0 +1,7 @@
+{% extends 'email/base.txt.twig' %}
+
+{% block content %}{{ 'portal_signup_taken.body'|trans({'%email%': portal_email, '%workspace%': sender_name}, 'email') }}
+
+{{ 'portal_signup_taken.link'|trans({}, 'email') }} {{ link }}
+
+{{ 'portal_signup_taken.expires'|trans({'%workspace%': sender_name}, 'email') }}{% endblock %}
