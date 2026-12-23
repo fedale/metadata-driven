@@ -605,7 +605,10 @@ Things that are not obvious from a single file, and that are easy to break.
   their sessions only. Phase 4 (OpenID Connect) done on branch `portal_oidc`, migration
   `Version20261229100000` (see portal-plan.md, "Phase 4 as delivered"): ID tokens signed RS256
   with ext-openssl, the key in `OIDC_SIGNING_KEY`, discovery, JWKS, user info, RP-initiated
-  sign-out. Then phase 5 (CORS, the portal's look, the recipes).
+  sign-out; with a security review fix (`fix_oidc_review`: OpenID Connect's scopes alone call no
+  API, a member's `email_verified` false). Phase 5 in parts: CORS done on branch `portal_cors`
+  (origins of the portal applications' redirect URIs); then the portal's look, the recipes, the
+  plans' `portal_users` limit.
 
 - **FrankenPHP's worker mode** (asked 2026-12-20, the user chose the full mode with an audit over
   the kernel reset per request: measured on /login 85 req/s classic, 92 with

@@ -31,6 +31,14 @@ interface OAuthStorage
      */
     public function clients(): array;
 
+    /**
+     * The redirect URIs of the workspace's live portal applications: where the browsers that may
+     * call the API from another origin come from (ApiCors).
+     *
+     * @return list<string>
+     */
+    public function portalRedirectUris(): array;
+
     /** Revokes it, and every token it holds. */
     public function revokeClient(string $id, \DateTimeImmutable $at): bool;
 

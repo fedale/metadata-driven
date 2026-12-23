@@ -192,6 +192,33 @@ final readonly class OAuthApps
     }
 
     /**
+     * The origins whose browsers may call the API and the token endpoint (CORS): those of the
+     * redirect URIs of the workspace's live portal applications, an admin's choice each. Not the
+     * members' applications: anyone may register one by itself (RFC 7591), and its address would
+     * open the API to any site. An address of an app's own scheme (a mobile app's) has no origin.
+     * None while the applications are off.
+     *
+     * @return list<string> scheme://host[:port], lower-case
+     */
+    public function corsOrigins(): array
+    {
+        if (!$this->enabled()) {
+            return [];
+        }
+        $origins = [];
+        foreach ($this->storage->portalRedirectUris() as $uri) {
+            $parts = parse_url($uri);
+            $scheme = strtolower((string) ($parts['scheme'] ?? ''));
+            if (!\in_array($scheme, ['https', 'http'], true) || !isset($parts['host'])) {
+                continue;
+            }
+            $origins[] = $scheme.'://'.strtolower($parts['host']).(isset($parts['port']) ? ':'.$parts['port'] : '');
+        }
+
+        return array_values(array_unique($origins));
+    }
+
+    /**
      * The portal objects an application may be registered for.
      *
      * @return array<string, string> name => label

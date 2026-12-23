@@ -578,6 +578,27 @@ Every error comes back as `application/problem+json` ([RFC 9457](https://www.rfc
 | 429 | Too many requests: see below |
 | 500 | An error of the application. Its message appears only in debug. |
 
+## CORS
+
+A [portal application](#portal-applications) running in the browser, on its own origin (your
+customers' frontend at `https://shop.example`), calls the API, `/oauth/token` and `/oauth/revoke`
+directly. The origins allowed are those of the **redirect URIs of the workspace's portal
+applications**: register the application, and its origin is allowed; revoke it, and it no longer
+is. There's no list to keep by hand, and never `*`.
+
+- Only the portals' applications open an origin: a members' application may register itself, and
+  its address would open the API to any site. An address of an app's own scheme
+  (`com.example.shop:/callback`, a mobile app) has no origin and needs none.
+- No credentials: the API takes a Bearer token, never a cookie, so there's no
+  `Access-Control-Allow-Credentials`.
+- Allowed: `GET`, `POST`, `PATCH`, `DELETE`, with `Authorization` and `Content-Type`. A script reads
+  `WWW-Authenticate`, `Retry-After`, `RateLimit-Limit`, `RateLimit-Remaining`, `Location` and
+  `Content-Disposition`. A preflight is kept 10 minutes.
+- With the applications off, no origin is allowed.
+
+The metadata and OpenID Connect's discovery, keys and user info answer any origin (`*`): they're
+public, or need a token.
+
 ## Limits
 
 - **Requests**: each key, each personal token, and each application for each member, makes `app.api.rate_limit` requests a minute, 600 by default, the [MCP server's](mcp.md) included

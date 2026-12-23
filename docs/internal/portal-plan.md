@@ -529,6 +529,18 @@ another Symfony application, a SPA with an OIDC library. On top of phase 2:
 - Docs: portal.md, workspaces.md (the plans); agents.md if a coding agent needs to know the portal
   exists.
 
+### Phase 5 as delivered, CORS (branch `portal_cors`, 2026-12-23)
+
+- `ApiCors` (Api, Infrastructure/Http): the preflight answered at priority 33 (after the workspace
+  from the host, 40; before the router, 32, whose routes take no OPTIONS, and the firewall, 8),
+  any origin a 204, the allowed ones with the CORS headers; the answers of `/api/`,
+  `/oauth/token` and `/oauth/revoke` get `Access-Control-Allow-Origin` (the origin itself) and
+  `Vary: Origin`. Not `/mcp`: its clients aren't browsers.
+- `OAuthApps::corsOrigins()`: the origins of the redirect URIs of the live **portal** applications
+  (`OAuthStorage::portalRedirectUris()`), one query per request that needs it; none with the
+  applications off. The members' applications open none (anyone may register one).
+- Docs: api.md, "CORS". Tests in `PortalOAuthTest`.
+
 ## Decided (the user, 2026-12-22, as recommended)
 
 1. **Where the link lives**: **(Recommended)** on the identity (`object`, `record_id`), with the
