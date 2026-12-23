@@ -10,7 +10,7 @@ use PHPUnit\Framework\TestCase;
 
 final class ConfiguredPlansTest extends TestCase
 {
-    private const array PLANS = ['starter' => ['label' => 'Starter', 'workflow_steps_per_month' => 5000, 'assistant_tokens_per_month' => 1000], 'unlimited' => ['label' => 'Unlimited', 'workflow_steps_per_month' => null]];
+    private const array PLANS = ['starter' => ['label' => 'Starter', 'workflow_steps_per_month' => 5000, 'assistant_tokens_per_month' => 1000, 'portal_users' => 500], 'unlimited' => ['label' => 'Unlimited', 'workflow_steps_per_month' => null]];
 
     public function testAWorkspaceIsOnItsPlanElseTheDefaultOne(): void
     {
@@ -21,6 +21,8 @@ final class ConfiguredPlansTest extends TestCase
         self::assertSame(1000, $plans->of(self::workspace('starter'))->assistantTokensPerMonth);
         // Not configured: no limit.
         self::assertNull($plans->of(self::workspace(null))->assistantTokensPerMonth);
+        self::assertSame(500, $plans->of(self::workspace('starter'))->portalUsers);
+        self::assertNull($plans->of(self::workspace(null))->portalUsers);
         self::assertSame('unlimited', $plans->of(self::workspace(null))->name);
         // A plan no longer configured: the default one.
         self::assertSame('unlimited', $plans->of(self::workspace('gold'))->name);
@@ -42,6 +44,12 @@ final class ConfiguredPlansTest extends TestCase
     {
         $this->expectExceptionMessage('assistant_tokens_per_month');
         (new ConfiguredPlans(['starter' => ['label' => 'Starter', 'workflow_steps_per_month' => 1, 'assistant_tokens_per_month' => -1]], 'starter'))->all();
+    }
+
+    public function testPortalUsersAreANumberOrNone(): void
+    {
+        $this->expectExceptionMessage('portal_users');
+        (new ConfiguredPlans(['starter' => ['label' => 'Starter', 'portal_users' => 'many']], 'starter'))->all();
     }
 
     private static function workspace(?string $plan): Workspace

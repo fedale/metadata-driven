@@ -567,6 +567,22 @@ another Symfony application, a SPA with an OIDC library. On top of phase 2:
   accepted by `RedirectUris`. A note in api.md's CORS said otherwise, corrected (a loopback
   address does open its origin, port included).
 
+### Phase 5 as delivered, the plans' portal users (branch `portal_users_limit`, 2026-12-23)
+
+- `Plan::$portalUsers` (`portal_users` in plans.yaml, `~` in every shipped plan: decision 9's
+  "unlimited by default"), read by `ConfiguredPlans`. There was no members' limit to keep them
+  apart from: the members are simply never counted.
+- `PortalUserLimit` counts every identity (`PortalIdentityRepository::count()`), invited, active
+  or deactivated: a deactivated one may be activated again without a check. Checked in
+  `PortalAccess::give()` (`portal.access.plan_full`, the limit named), and in
+  `PortalSignups::register()` and `confirm()`, told as `portal.signup.closed` (a stranger has no
+  business with the plan). Not atomic: two identities made at once may pass it by one.
+- Shown on the Portal page of a portal object when there's a limit (a warning once reached).
+  Not in the console's workspace page (it counts across workspaces), nor in `workspace:plan`.
+- Docs: workspaces.md (Plans), portal.md. Tests: `PortalUserLimitTest`, `PortalSignupTest`,
+  `ConfiguredPlansTest`.
+- **Phase 5 is done**: CORS, the look, the recipes, the plans.
+
 ## Decided (the user, 2026-12-22, as recommended)
 
 1. **Where the link lives**: **(Recommended)** on the identity (`object`, `record_id`), with the

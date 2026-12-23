@@ -244,8 +244,9 @@ parameters:
             workflow_steps_per_month: 5000   # ~ for no limit
             emails_per_month: 1000
             assistant_tokens_per_month: 2000000
-        business: { label: Business, workflow_steps_per_month: 100000, emails_per_month: 20000, assistant_tokens_per_month: 20000000 }
-        unlimited: { label: Unlimited, workflow_steps_per_month: ~, emails_per_month: ~, assistant_tokens_per_month: ~ }
+            portal_users: ~
+        business: { label: Business, workflow_steps_per_month: 100000, emails_per_month: 20000, assistant_tokens_per_month: 20000000, portal_users: ~ }
+        unlimited: { label: Unlimited, workflow_steps_per_month: ~, emails_per_month: ~, assistant_tokens_per_month: ~, portal_users: ~ }
 ```
 
 - **Workflow steps a month**: the steps its workflows run in a calendar month (the database's
@@ -260,6 +261,12 @@ parameters:
   use in a calendar month, for all the members, every token of its requests counted. Once spent,
   it answers no more until the next month. Its admins see the month's tokens on
   `/admin/settings/assistant`.
+- **Portal users**: the [portal](portal.md) users it may have, every portal object's together:
+  its portal identities, invited, active or deactivated (a deactivated one keeps its place;
+  removing an access frees it). The members are never counted. Once reached, no access is given
+  (the admin is told why) and no sign-up goes on: the sign-up page says it's closed, and a link
+  already mailed no longer confirms. The Portal page of a portal object shows how many there are
+  against the limit. No limit in the plans shipped: give one to the plans that need it.
 - **Choosing one**: in the console, on the workspace's page; `workspace:create --plan=…`;
   `workspace:plan <slug> <plan>`. A workspace whose plan is no longer configured is on the
   default one.

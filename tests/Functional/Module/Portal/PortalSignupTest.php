@@ -19,6 +19,7 @@ use App\Module\Portal\Application\PortalSignups;
 use App\Module\Portal\Domain\Exception\PortalRefused;
 use App\Module\Record\Contract\Dto\RecordOutput;
 use App\Module\Record\Contract\RecordFinderInterface;
+use App\Shared\Infrastructure\Workspace\ConfiguredPlans;
 use App\Tests\Support\CreatesPortalCustomers;
 use App\Tests\Support\SignsIn;
 use Doctrine\DBAL\Connection;
@@ -108,6 +109,32 @@ final class PortalSignupTest extends WebTestCase
         // The link works once.
         $this->client->request('GET', '/portal/customer/register/'.$token);
         self::assertResponseStatusCodeSame(404);
+    }
+
+    public function testThePlansPortalUsersCloseTheSignUp(): void
+    {
+        // A plan of one portal user, kept from one request to the next.
+        $this->client->disableReboot();
+        self::getContainer()->set(ConfiguredPlans::class, new ConfiguredPlans(['small' => ['label' => 'Small', 'portal_users' => 1]], 'small'));
+        $this->openSignup();
+        $this->signUp('Mario Rossi', 'mario@example.com');
+        $token = $this->signupToken();
+
+        // Meanwhile an admin gives the only place away.
+        $container = self::getContainer();
+        $container->get(PortalAccess::class)->give('customer', self::createCustomer($container, 'Lucia Bianchi', 'lucia@example.com'), self::PORTAL_PASSWORD);
+
+        $this->client->request('GET', '/portal/customer/register/'.$token);
+        $this->choosePassword(self::PORTAL_PASSWORD);
+        self::assertResponseStatusCodeSame(422);
+        self::assertSelectorTextContains('.md-login__card', 'Signing up to this portal is closed.');
+        self::assertNull($container->get(PortalAccess::class)->byEmail('customer', 'mario@example.com'));
+
+        // No new link mailed either: told closed.
+        $container->get('mailer.message_logger_listener')->reset();
+        $this->signUp('Anna Verdi', 'anna@example.com');
+        self::assertSelectorTextContains('.md-login__card', 'Signing up to this portal is closed.');
+        self::assertEmailCount(0);
     }
 
     public function testAConfirmedSignUpGoesOnWhereTheSignInWasAsked(): void

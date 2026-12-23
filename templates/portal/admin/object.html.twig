@@ -13,6 +13,9 @@
 
     {% if portal_object %}
         <p class="md-flash md-flash--success" role="status">{{ 'portal.object.is_portal_object'|trans({'%count%': identities}) }}</p>
+        {% if portal_users.limit is not null %}
+            <p class="{{ portal_users.used >= portal_users.limit ? 'md-flash md-flash--warning' : 'gv-muted' }}">{{ 'portal.object.plan_usage'|trans({'%used%': portal_users.used, '%limit%': portal_users.limit}) }}</p>
+        {% endif %}
         <p>{{ 'portal.object.address'|trans }} <a href="{{ url('portal_login', {object: object.name}) }}">{{ url('portal_login', {object: object.name}) }}</a></p>
         {% if portal_object.emailField is null %}
             <p class="md-flash md-flash--error" role="alert">{{ 'portal.object.email_field_gone'|trans }}</p>

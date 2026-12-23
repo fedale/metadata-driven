@@ -610,8 +610,8 @@ Things that are not obvious from a single file, and that are easy to break.
   (origins of the portal applications' redirect URIs), the portal's look on branch `portal_look`
   (the workspace's branding was there; the sign-in's picture and note added, the colour in the
   emails), a hint under For on the applications page (`oauth_app_for_hint`), the recipes on
-  branch `portal_recipes` (`docs/portal-recipes.md`: Symfony, SPA, mobile); then the plans'
-  `portal_users` limit.
+  branch `portal_recipes` (`docs/portal-recipes.md`: Symfony, SPA, mobile), the plans' `portal_users` on branch
+  `portal_users_limit`. Phase 5 done: the portal plan is complete.
 
 - **FrankenPHP's worker mode** (asked 2026-12-20, the user chose the full mode with an audit over
   the kernel reset per request: measured on /login 85 req/s classic, 92 with

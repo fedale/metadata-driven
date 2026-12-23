@@ -554,6 +554,7 @@ package_format:
 portal:
     access:
         already_given: 'Questo record ha già l''accesso al portale.'
+        plan_full: 'Il piano del workspace consente %limit% utenti del portale, e li ha tutti: rimuovi prima un accesso, o scegli un altro piano.'
         deactivated: 'Attiva prima questo accesso.'
         email_taken: 'Un altro record accede già a questo portale con %email%.'
         no_email: 'Il record non ha un indirizzo email valido a cui mandare l''invito.'

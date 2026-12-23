@@ -13,6 +13,7 @@ use App\Module\Portal\Application\PortalAccess;
 use App\Module\Portal\Application\PortalLinks;
 use App\Module\Portal\Application\PortalObjects;
 use App\Module\Portal\Application\PortalSignups;
+use App\Module\Portal\Application\PortalUserLimit;
 use App\Module\Portal\Domain\Exception\PortalRefused;
 use App\Module\Portal\Domain\Model\PortalObject;
 use App\Module\Record\Contract\FieldAccessInterface;
@@ -73,6 +74,7 @@ final class PortalAdminController extends AbstractController
         private readonly RecordFinderInterface $records,
         private readonly FieldAccessInterface $fields,
         private readonly PortalSignups $signups,
+        private readonly PortalUserLimit $limit,
     ) {
     }
 
@@ -179,6 +181,8 @@ final class PortalAdminController extends AbstractController
             'signup_broken' => null !== $portalObject && $portalObject->isSignupOpen() && null === $this->signups->form($portalObject),
             'disable_form' => $disable,
             'identities' => null === $portalObject ? 0 : \count($this->portal->all($object)),
+            // Every portal object's, against the plan's portal_users (shown when there's a limit).
+            'portal_users' => $this->limit->usage(),
         ], new Response(status: ($settings->isSubmitted() && !$settings->isValid()) || (null !== $signup && $signup->isSubmitted() && !$signup->isValid()) ? Response::HTTP_UNPROCESSABLE_ENTITY : Response::HTTP_OK));
     }
 

@@ -72,6 +72,13 @@ final class DbalPortalIdentityRepository implements PortalIdentityRepository
         return is_numeric($count) ? (int) $count : 0;
     }
 
+    public function count(): int
+    {
+        $count = $this->connection->fetchOne('SELECT COUNT(*) FROM '.self::TABLE);
+
+        return is_numeric($count) ? (int) $count : 0;
+    }
+
     public function save(PortalIdentity $identity): void
     {
         $this->connection->executeStatement(

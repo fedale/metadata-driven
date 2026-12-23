@@ -38,6 +38,9 @@ interface PortalIdentityRepository
 
     public function countOf(string $object): int;
 
+    /** Every portal object's, whatever their status: what the plan's portal_users counts. */
+    public function count(): int;
+
     /** Inserts or updates it. */
     public function save(PortalIdentity $identity): void;
 

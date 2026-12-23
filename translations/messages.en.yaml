@@ -2054,6 +2054,7 @@ portal:
         nav: Portal
         title: Portal
         intro: 'The records of a portal object are people who sign in to the workspace''s portal, each with their own access: an email and a password, never a member''s account. Give or take a record''s access from its page.'
+        plan_usage: 'Portal users, every portal object''s: %used% of the %limit% the workspace''s plan allows. Past them, no access is given and no sign-up confirmed.'
         is_portal_object: '{0} Its records may sign in to the portal; none has access yet.|{1} Its records may sign in to the portal; one has access.|]1,Inf[ Its records may sign in to the portal; %count% have access.'
         email_field: Email field
         email_field_help: 'Where a record''s access takes its address from, and follows it when it changes.'

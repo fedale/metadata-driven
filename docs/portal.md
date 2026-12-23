@@ -130,6 +130,13 @@ symfony console portal:identity:list --object=customer --workspace=acme
 symfony console portal:identity:deactivate customer mario@example.com --workspace=acme  # --activate to undo
 ```
 
+### How many
+
+The workspace's [plan](workspaces.md#plans) may limit its portal users (`portal_users`), every
+portal object's together, whatever their status. Once reached, giving access is refused, and the
+sign-up closes; removing an access frees a place. The Portal page shows how many there are
+against the limit.
+
 ## Portal roles
 
 What a portal user may read and write is given by **portal roles**, never by a member's role. A
