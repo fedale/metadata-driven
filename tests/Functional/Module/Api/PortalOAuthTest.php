@@ -22,11 +22,16 @@ use App\Module\Portal\Application\PortalObjects;
 use App\Module\Record\Contract\Dto\RecordInput;
 use App\Module\Record\Contract\RecordManagerInterface;
 use App\Module\Rule\Contract\RuleJson;
+use App\Module\User\Contract\UserManagerInterface;
+use App\Module\User\Infrastructure\Security\UserProvider;
 use App\Tests\Support\CreatesPortalCustomers;
 use App\Tests\Support\SignsIn;
+use Fedale\RbacBundle\Contract\RbacManagerInterface;
 use Psr\Cache\CacheItemPoolInterface;
 use Symfony\Bundle\FrameworkBundle\KernelBrowser;
 use Symfony\Bundle\FrameworkBundle\Test\WebTestCase;
+use Symfony\Component\Security\Core\Authentication\Token\Storage\TokenStorageInterface;
+use Symfony\Component\Security\Core\Authentication\Token\UsernamePasswordToken;
 
 /**
  * A portal's applications (phase 2 of docs/internal/portal-plan.md): registered for a portal
@@ -184,24 +189,74 @@ final class PortalOAuthTest extends WebTestCase
         $crawler = $this->client->request('GET', '/admin/api-apps');
         self::assertCount(1, $crawler->filter('select[name="api_app[portal_object]"][disabled]'));
 
+        // The workspace's own application, allowed without its people seeing it: super admins only.
         self::signIn($this->client, 'portal.admin@example.com', [Permissions::API, Permissions::PORTAL]);
-        $this->client->request('GET', '/admin/api-apps');
+        $crawler = $this->client->request('GET', '/admin/api-apps');
+        self::assertCount(1, $crawler->filter('input[name="api_app[first_party]"][disabled]'));
         $this->client->submitForm('Register', [
             'api_app[name]' => 'Shop',
             'api_app[redirect_uris]' => self::REDIRECT,
             'api_app[portal_object]' => 'customer',
-            'api_app[first_party]' => true,
         ]);
         self::assertResponseRedirects('/admin/api-apps', 303);
         $registered = array_values(array_filter($apps->clients(), static fn ($client): bool => 'Shop' === $client->name));
         self::assertCount(1, $registered);
         self::assertSame('customer', $registered[0]->portalObject);
-        self::assertTrue($registered[0]->firstParty);
+        self::assertFalse($registered[0]->firstParty);
+        try {
+            $apps->register('Own shop', [self::REDIRECT], false, 'portal.admin@example.com', 'customer', true);
+            self::fail('No one signed in may grant the super admin role.');
+        } catch (\InvalidArgumentException $e) {
+            self::assertStringContainsString('super admin', $e->getMessage());
+        }
+
+        self::signInAsSuperAdmin($this->client);
+        $this->client->request('GET', '/admin/api-apps');
+        $this->client->submitForm('Register', [
+            'api_app[name]' => 'Own shop',
+            'api_app[redirect_uris]' => self::REDIRECT,
+            'api_app[portal_object]' => 'customer',
+            'api_app[first_party]' => true,
+        ]);
+        self::assertResponseRedirects('/admin/api-apps', 303);
+        $own = array_values(array_filter($apps->clients(), static fn ($client): bool => 'Own shop' === $client->name));
+        self::assertCount(1, $own);
+        self::assertTrue($own[0]->firstParty);
     }
 
+    public function testANewPasswordRevokesWhatTheOldOneAllowed(): void
+    {
+        $clientId = $this->registerApp(firstParty: false);
+        $this->signInToThePortal();
+        $crawler = $this->client->request('GET', '/portal/customer/oauth/authorize?'.http_build_query($this->authorization($clientId)));
+        $this->client->submit($crawler->selectButton('Allow')->form());
+        $token = $this->exchange($clientId);
+
+        $access = self::getContainer()->get(PortalAccess::class);
+        $identity = $access->ofRecord('customer', $this->mario);
+        self::assertNotNull($identity);
+        $access->setPassword($identity, 'a password the admin gave');
+
+        $this->api($token, '/api/v1/me');
+        self::assertResponseStatusCodeSame(401);
+    }
+
+    /**
+     * Registered as a super admin would (the only one who may mark it as the workspace's own).
+     */
     private function registerApp(bool $firstParty): string
     {
-        return self::getContainer()->get(OAuthApps::class)->register('Shop', [self::REDIRECT], false, 'admin@example.com', 'customer', $firstParty)->client->clientId;
+        $container = self::getContainer();
+        $container->get(UserManagerInterface::class)->createUser('owner@example.com', 'correct horse battery staple', 'Olivia', 'Owner');
+        $container->get(RbacManagerInterface::class)->assign('owner@example.com', Permissions::SUPER_ADMIN_ROLE);
+        $user = $container->get(UserProvider::class)->loadUserByIdentifier('owner@example.com');
+        $tokens = $container->get(TokenStorageInterface::class);
+        $tokens->setToken(new UsernamePasswordToken($user, 'main', $user->getRoles()));
+        try {
+            return $container->get(OAuthApps::class)->register('Shop', [self::REDIRECT], false, 'owner@example.com', 'customer', $firstParty)->client->clientId;
+        } finally {
+            $tokens->setToken(null);
+        }
     }
 
     private function activeIdentity(string $recordId, string $object = 'customer'): void

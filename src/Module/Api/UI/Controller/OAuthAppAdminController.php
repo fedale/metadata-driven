@@ -64,7 +64,8 @@ final class OAuthAppAdminController extends AbstractController
                 'required' => false,
                 'disabled' => [] === $portals,
             ])
-            ->add('first_party', CheckboxType::class, ['label' => 'admin.api_app.first_party', 'help' => 'admin.api_app.first_party_help', 'required' => false, 'disabled' => [] === $portals])
+            // Only a super admin, who could grant every portal role (OAuthApps::register()).
+            ->add('first_party', CheckboxType::class, ['label' => 'admin.api_app.first_party', 'help' => 'admin.api_app.first_party_help', 'required' => false, 'disabled' => [] === $portals || !$this->access->canGrant(Permissions::SUPER_ADMIN_ROLE)])
             ->getForm()
             ->handleRequest($request);
         if ($form->isSubmitted() && $form->isValid()) {

@@ -45,8 +45,7 @@
             }},
             members: {route: 'admin_member_index', label: 'admin.members.title', permission: 'admin.members', icon: '<circle cx="9" cy="8" r="4"/><path d="M2 21a7 7 0 0 1 14 0M16 4a4 4 0 0 1 0 8M22 21a7 7 0 0 0-4-6.3"/>', children: {
                 members: {routes: ['admin_member_index'], label: 'admin.members.title', default: true},
-                invitations: {routes: ['admin_member_invitations'], label: 'admin.members.invitations_page'},
-                invite: {routes: ['admin_member_invite', 'admin_member_add'], label: 'admin.members.invite'},
+                invitations: {routes: ['admin_member_invite', 'admin_member_add', 'admin_member_invitations'], label: 'admin.members.invitations_page'},
                 create: {routes: ['admin_member_create'], label: 'admin.members.create'},
             }},
             roles: {route: 'admin_role_index', label: 'admin.roles.nav', permission: 'admin.roles', icon: '<path d="M12 3l8 3v6c0 5-3.5 8-8 9-4.5-1-8-4-8-9V6z"/>', children: {
@@ -59,7 +58,10 @@
                 secrets: {routes: ['admin_workflow_secret_index'], label: 'admin.workflow.secrets'},
             }},
             history: {route: 'admin_history', label: 'nav.history', permission: 'admin.history', icon: '<circle cx="12" cy="12" r="9"/><path d="M12 7v5l3 2"/>'},
-            api: {route: 'admin_api_key_index', label: 'nav.api_keys', permission: 'admin.api', icon: '<circle cx="8" cy="15" r="4"/><path d="M11 12l9-9M17 6l3 3M14 9l2 2"/>'},
+            api: {route: 'admin_api_key_index', label: 'nav.api_keys', permission: 'admin.api', icon: '<circle cx="8" cy="15" r="4"/><path d="M11 12l9-9M17 6l3 3M14 9l2 2"/>', children: {
+                keys: {routes: ['admin_api_key_index'], label: 'admin.api_key.title', default: true},
+                apps: {routes: ['admin_api_app_index'], label: 'admin.api_app.title'},
+            }},
             settings: {route: 'admin_settings', label: 'nav.workspace_settings', permission: 'admin.settings', icon: '<circle cx="12" cy="12" r="3"/><path d="M19.4 15a1.7 1.7 0 0 0 .3 1.8l.1.1a2 2 0 1 1-2.8 2.8l-.1-.1a1.7 1.7 0 0 0-1.8-.3 1.7 1.7 0 0 0-1 1.5V21a2 2 0 1 1-4 0v-.1a1.7 1.7 0 0 0-1.1-1.5 1.7 1.7 0 0 0-1.8.3l-.1.1a2 2 0 1 1-2.8-2.8l.1-.1a1.7 1.7 0 0 0 .3-1.8 1.7 1.7 0 0 0-1.5-1H3a2 2 0 1 1 0-4h.1a1.7 1.7 0 0 0 1.5-1.1 1.7 1.7 0 0 0-.3-1.8l-.1-.1a2 2 0 1 1 2.8-2.8l.1.1a1.7 1.7 0 0 0 1.8.3H9a1.7 1.7 0 0 0 1-1.5V3a2 2 0 1 1 4 0v.1a1.7 1.7 0 0 0 1 1.5 1.7 1.7 0 0 0 1.8-.3l.1-.1a2 2 0 1 1 2.8 2.8l-.1.1a1.7 1.7 0 0 0-.3 1.8V9a1.7 1.7 0 0 0 1.5 1H21a2 2 0 1 1 0 4h-.1a1.7 1.7 0 0 0-1.5 1z"/>', children: {
                 general: {routes: ['admin_settings'], label: 'preference.general', default: true},
                 branding: {routes: ['admin_settings_branding'], label: 'branding.title'},

@@ -58,8 +58,8 @@ final class AdminMemberControllerTest extends WebTestCase
         self::signInAsSuperAdmin($this->client);
 
         $crawler = $this->client->request('GET', '/admin/members');
-        self::assertSame(['Members', 'Invitations', 'Invite', 'Create account'], $crawler->filter('details.md-side-nav__group[open] .md-side-nav__child')->each(static fn ($link): string => trim($link->text())));
-        foreach (['/admin/members' => 'Members', '/admin/members/invitations' => 'Invitations', '/admin/members/invite' => 'Invite', '/admin/members/create' => 'Create account'] as $url => $current) {
+        self::assertSame(['Members', 'Invitations', 'Create account'], $crawler->filter('details.md-side-nav__group[open] .md-side-nav__child')->each(static fn ($link): string => trim($link->text())));
+        foreach (['/admin/members' => 'Members', '/admin/members/invitations' => 'Invitations', '/admin/members/create' => 'Create account'] as $url => $current) {
             $this->client->request('GET', $url);
             self::assertResponseIsSuccessful($url);
             self::assertSelectorTextSame('.md-side-nav__child[aria-current="page"]', $current, $url);
@@ -67,13 +67,16 @@ final class AdminMemberControllerTest extends WebTestCase
         // None waiting: said so.
         $this->client->request('GET', '/admin/members/invitations');
         self::assertSelectorTextContains('main', 'No invitation waiting.');
-        // A refused invitation comes back to Invite, saying why.
+        // The invitation form's former page leads to the invitations, whose form comes first.
         $this->client->request('GET', '/admin/members/invite');
+        self::assertResponseRedirects('/admin/members/invitations', 301);
+        // A refused invitation comes back to Invitations, saying why.
+        $this->client->request('GET', '/admin/members/invitations');
         $this->client->submitForm('Invite', ['add_member[email]' => 'not an email']);
-        self::assertResponseRedirects('/admin/members/invite', 303);
+        self::assertResponseRedirects('/admin/members/invitations', 303);
         $this->client->followRedirect();
         self::assertSelectorExists('.md-flash--error');
-        self::assertSelectorTextSame('.md-side-nav__child[aria-current="page"]', 'Invite');
+        self::assertSelectorTextSame('.md-side-nav__child[aria-current="page"]', 'Invitations');
     }
 
     public function testListsTheMembersOfTheWorkspaceOnly(): void
@@ -130,7 +133,7 @@ final class AdminMemberControllerTest extends WebTestCase
 
         $emails = [];
         foreach (['carla@example.com', 'dora@example.com'] as $address) {
-            $this->client->request('GET', '/admin/members/invite');
+            $this->client->request('GET', '/admin/members/invitations');
             $this->client->submitForm('Invite', ['add_member[email]' => $address]);
             self::assertEmailCount(1);
             $email = self::getMailerMessage();
@@ -163,7 +166,7 @@ final class AdminMemberControllerTest extends WebTestCase
         self::signInAsSuperAdmin($this->client);
         $this->client->setServerParameter('HTTP_HOST', 'localhost:6666');
 
-        $this->client->request('GET', '/admin/members/invite');
+        $this->client->request('GET', '/admin/members/invitations');
         $this->client->submitForm('Invite', ['add_member[email]' => 'dora@example.com']);
 
         $link = (string) $this->client->followRedirect()->filter('input[readonly]')->attr('value');
@@ -177,7 +180,7 @@ final class AdminMemberControllerTest extends WebTestCase
             $this->invite(\sprintf('guest%d@example.com', $i));
         }
 
-        $this->client->request('GET', '/admin/members/invite');
+        $this->client->request('GET', '/admin/members/invitations');
         $this->client->submitForm('Invite', ['add_member[email]' => 'one.more@example.com']);
         self::assertEmailCount(0);
         $this->client->followRedirect();
@@ -292,7 +295,7 @@ final class AdminMemberControllerTest extends WebTestCase
         $rbac->addChild('ROLE_HR', Permissions::MEMBERS);
         self::signIn($this->client, 'hr@example.com', ['ROLE_HR']);
 
-        $this->client->request('GET', '/admin/members/invite');
+        $this->client->request('GET', '/admin/members/invitations');
         $this->client->submitForm('Invite', ['add_member[email]' => 'dora@example.com']);
         $this->client->followRedirect();
 
@@ -309,7 +312,7 @@ final class AdminMemberControllerTest extends WebTestCase
         self::signInAsSuperAdmin($this->client);
         self::createUser('bruno@example.com');
 
-        $this->client->request('GET', '/admin/members/invite');
+        $this->client->request('GET', '/admin/members/invitations');
         $this->client->submitForm('Invite', ['add_member[email]' => 'Bruno@example.com']);
         $this->client->followRedirect();
 
@@ -573,7 +576,7 @@ final class AdminMemberControllerTest extends WebTestCase
      */
     private function invite(string $email): string
     {
-        $this->client->request('GET', '/admin/members/invite');
+        $this->client->request('GET', '/admin/members/invitations');
         $this->client->submitForm('Invite', ['add_member[email]' => $email]);
         // Among the invitations, with its link.
         self::assertResponseRedirects('/admin/members/invitations', 303);

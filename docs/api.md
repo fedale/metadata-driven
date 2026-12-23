@@ -20,7 +20,7 @@ as an assistant like claude.ai, to call it for them through OAuth 2: see
 
 ## API keys — `/admin/api-keys`
 
-**API**, in the admin's sidebar, opens the keys page. You need the `admin.api` permission to see it.
+**API**, in the admin's sidebar, opens to two pages: **API keys** (this one) and **Applications**. You need the `admin.api` permission to see them.
 Each row shows:
 
 - the key's name and the role it acts as;
@@ -99,8 +99,8 @@ in to the workspace, sees what the application asks, and allows it or not. The a
 calls the API **as the member**, as a personal token does: their roles, their restricted fields,
 their name in the [history](history.md) ("by the application Claude", with the member as author).
 
-**Applications are off** until an admin turns them on, per workspace: **Applications**, from the
-keys page (`/admin/api-apps`, permission `admin.api`). Turned off, no member may allow one, the
+**Applications are off** until an admin turns them on, per workspace: **Applications**, under
+**API** in the admin's sidebar (`/admin/api-apps`, permission `admin.api`). Turned off, no member may allow one, the
 endpoints below answer 404, and every token already given stops working (they work again once the
 applications are back on, until they expire).
 
@@ -189,8 +189,9 @@ no member ever does.
 
 - **Registering one.** On the applications page, **For**: a portal object instead of **The
   members**. It needs `admin.portal` on top of `admin.api`. **The workspace's own** (a portal's
-  application only) skips the consent page: its people sign in, and it's allowed at once. Tick it
-  for your own frontend, never someone else's. Applications that register themselves, or are known
+  application only, registered by a super admin) skips the consent page: its people sign in, and
+  it's allowed at once. Tick it for your own frontend, never someone else's: it acts with every
+  portal role its people hold, so only someone who could grant them all may register it. Applications that register themselves, or are known
   by their metadata's address, are always the members'.
 - **Signing in.** The application sends its user to the usual `GET /oauth/authorize`, which sends
   the request on to `/portal/<object>/oauth/authorize`: the portal's sign-in, then its consent
@@ -202,8 +203,9 @@ no member ever does.
   members' one, and one portal's people never another portal's: refused when allowing, at every
   refresh and on every request.
 - **Taking it back.** The person: **Applications**, on their portal, lists what they allowed and
-  takes it back. Deactivating or removing their access, or deleting their record, deletes their
-  tokens at once.
+  takes it back. Deactivating or removing their access, deleting their record, or a new password
+  (set by an admin, changed, or reset through a link) deletes their tokens at once: they allow
+  their applications again.
 
 ### The endpoints
 

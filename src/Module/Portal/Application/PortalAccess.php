@@ -8,6 +8,7 @@ use App\Module\Access\Contract\AccessCheckerInterface;
 use App\Module\Access\Contract\WorkspaceRolesInterface;
 use App\Module\Metadata\Contract\Event\ObjectDefinitionPurged;
 use App\Module\Portal\Contract\Event\PortalAccessEnded;
+use App\Module\Portal\Contract\Event\PortalPasswordChanged;
 use App\Module\Portal\Domain\Exception\PortalRefused;
 use App\Module\Portal\Domain\Model\PortalIdentity;
 use App\Module\Portal\Domain\Model\PortalIdentityStatus;
@@ -151,6 +152,7 @@ final class PortalAccess
         }
         $identity->givePassword($this->links->hash($password));
         $this->identities->save($identity);
+        $this->events->dispatch(new PortalPasswordChanged($identity->rbacId()));
     }
 
     /**
@@ -173,6 +175,7 @@ final class PortalAccess
         }
         $identity->changePassword($this->links->hash($new));
         $this->identities->save($identity);
+        $this->events->dispatch(new PortalPasswordChanged($identity->rbacId()));
     }
 
     public function deactivate(PortalIdentity $identity): void
