@@ -325,7 +325,7 @@ use Symfony\Component\Config\Loader\ParamConfigurator as Param;
  *             domains?: list<scalar|Param|null>,
  *             locales?: list<scalar|Param|null>,
  *         }>,
- *         globals?: array<Param|string|array{ // Default: []
+ *         globals?: array<Param|int|string|array{ // Default: []
  *             value?: mixed,
  *             message?: string|Param,
  *             parameters?: array<scalar|Param|null>,
@@ -419,7 +419,7 @@ use Symfony\Component\Config\Loader\ParamConfigurator as Param;
  *         enabled?: bool|Param, // Default: false
  *     },
  *     lock?: Param|bool|string|array{ // Lock configuration
- *         enabled?: bool|Param, // Default: false
+ *         enabled?: bool|Param, // Default: true
  *         resources?: Param|string|array<Param|string|list<scalar|Param|null>>,
  *     },
  *     semaphore?: Param|bool|string|array{ // Semaphore configuration
@@ -1496,6 +1496,7 @@ use Symfony\Component\Config\Loader\ParamConfigurator as Param;
  *             csrf_token_id?: scalar|Param|null, // Default: "two_factor"
  *             csrf_header?: scalar|Param|null, // Default: null
  *             csrf_token_manager?: scalar|Param|null, // Default: "scheb_two_factor.csrf_token_manager"
+ *             time_limit?: scalar|Param|null, // Default: 300
  *             provider?: scalar|Param|null, // Default: null
  *         },
  *     }>,
@@ -1532,6 +1533,9 @@ use Symfony\Component\Config\Loader\ParamConfigurator as Param;
  * }
  * @psalm-type TwigExtraConfig = array{
  *     cache?: bool|array{
+ *         enabled?: bool|Param, // Default: false
+ *     },
+ *     clock?: bool|array{
  *         enabled?: bool|Param, // Default: false
  *     },
  *     html?: bool|array{

@@ -1462,6 +1462,8 @@ fieldset.md-role-includes-field { min-inline-size: 0; max-inline-size: 56rem; }
 .md-wf-field > :is(input, select, textarea) { width: 100%; }
 .md-wf textarea { resize: vertical; }
 .md-wf-yaml textarea { width: 100%; }
+/* The form theme's .gv-form-control resets the font with a scoped, heavier selector. */
+.md-wf-yaml textarea.md-code-input { font-family: ui-monospace, SFMono-Regular, Menlo, monospace; font-size: .85rem; }
 @media (max-width: 40rem) {
     .md-wf-fields { grid-template-columns: minmax(0, 1fr); }
 }
@@ -1478,7 +1480,7 @@ fieldset.md-role-includes-field { min-inline-size: 0; max-inline-size: 56rem; }
 .md-wf-step { border: 1px solid var(--gv-color-border); border-radius: calc(var(--gv-radius) * 2); background: var(--gv-color-bg); }
 .md-wf-step:not(.md-wf-step--folded):focus-within { border-color: var(--gv-color-primary); }
 .md-wf-step > .md-problems { margin: .75rem 1.25rem 0; }
-.md-wf-step__head { display: flex; align-items: center; gap: .6rem; padding: .8rem 1.25rem; }
+.md-wf-step__head { display: flex; align-items: center; flex-wrap: wrap; gap: .6rem; padding: .8rem 1.25rem; }
 .md-wf-step:not(.md-wf-step--folded) > .md-wf-step__head { border-block-end: 1px solid var(--gv-color-border); }
 .md-wf-step__icon { display: inline-flex; padding: .35rem; border-radius: var(--gv-radius); background: var(--gv-color-highlight-bg); color: var(--gv-color-highlight-txt); }
 .md-wf-step__icon--record { background: var(--gv-accent-bg); color: var(--gv-accent-color); }

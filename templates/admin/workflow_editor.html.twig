@@ -501,7 +501,7 @@
                 <span class="md-wf-trigger__icon">{{ editor.icon('trigger') }}</span>
                 {% if on_record %}
                     <span>{{ 'admin.workflow.sentence_when_a'|trans }}</span>
-                    <select data-model="model.trigger.object" aria-label="{{ 'admin.workflow.object'|trans }}" class="md-code-input">
+                    <select data-model="model.trigger.object" aria-label="{{ 'admin.workflow.object'|trans }}">
                         <option value="">—</option>
                         {% for object in this.objects %}<option value="{{ object.name }}" {{ model.trigger.object == object.name ? 'selected' }}>{{ object.name }}</option>{% endfor %}
                     </select>

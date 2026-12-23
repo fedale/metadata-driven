@@ -56,7 +56,7 @@
         {{ component('WorkflowEditor', {workflowId: workflow.id.toRfc4122, console: wf_console}) }}
     {% else %}
         {% if workflow and mode == 'unreadable' %}<p class="md-problems">{{ 'admin.workflow.yaml_unreadable'|trans }}</p>{% endif %}
-        {{ form_start(form, {attr: {class: 'md-form md-wf-yaml', id: 'md-workflow-form', novalidate: 'novalidate'}}) }}
+        {{ form_start(form, {attr: {class: 'md-form md-form--wide md-wf-yaml', id: 'md-workflow-form', novalidate: 'novalidate'}}) }}
             {{ form_errors(form) }}
             <section class="md-wf-section">
                 <h2 class="md-wf-section__title">{{ 'admin.workflow.general'|trans }}</h2>
@@ -114,10 +114,14 @@
                 {% if form.test is defined %}
                     <section class="md-wf-section">
                         <h2 class="md-wf-section__title">{{ 'admin.workflow.test_section'|trans }}</h2>
+                        {# The help goes under the row, so that the button lines up with the select. #}
+                        {{ form_label(form.test_record) }}
                         <div class="md-workflow-test">
-                            {{ form_row(form.test_record) }}
+                            <div class="md-wf-test__record">{{ form_widget(form.test_record) }}</div>
                             {{ form_widget(form.test, {attr: {class: 'gv-btn'}}) }}
                         </div>
+                        {{ form_help(form.test_record) }}
+                        {{ form_errors(form.test_record) }}
                     </section>
                 {% endif %}
             {% else %}
