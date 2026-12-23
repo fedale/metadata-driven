@@ -642,6 +642,7 @@ admin:
         portal_roles_help: 'Un''applicazione del portale: solo le persone con uno di questi ruoli la autorizzano e la usano. Nessuno spuntato: tutte le persone del suo portale.'
         kept_to: 'Solo per: %roles%'
         missing_roles: 'Ruoli eliminati nel frattempo, che nessuno ha: %roles%'
+        everyone: 'Tutte le persone del suo portale (i ruoli spuntati vengono ignorati)'
         change_roles: 'Chi può usarla'
         save_roles: 'Salva i ruoli'
         roles_saved: 'Chi può usare %name% è salvato.'

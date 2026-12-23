@@ -646,6 +646,7 @@ admin:
         portal_roles_help: 'A portal''s application: only the people holding one of these roles allow it and use it. None ticked: every person of its portal.'
         kept_to: 'Only for: %roles%'
         missing_roles: 'Roles deleted since, held by no one: %roles%'
+        everyone: 'Every person of its portal (the roles ticked are ignored)'
         change_roles: 'Who may use it'
         save_roles: 'Save the roles'
         roles_saved: 'Who may use %name% is saved.'

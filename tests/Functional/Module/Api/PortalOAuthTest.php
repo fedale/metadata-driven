@@ -226,16 +226,59 @@ final class PortalOAuthTest extends WebTestCase
         $apps = self::getContainer()->get(OAuthApps::class)->clients();
         self::assertSame(['ROLE_VIP'], $apps[0]->portalRoles);
 
-        // Widened again: every person of the portal.
+        $id = $apps[0]->id;
+        $name = 'api_app_roles_'.str_replace('-', '', $id);
+
+        // No box ticked is no way to open it to everyone: refused, the roles kept.
         $crawler = $this->client->request('GET', '/admin/api-apps');
-        self::assertSelectorTextContains('[data-api-app="'.$apps[0]->id.'"]', 'Only for: ROLE_VIP');
-        $roles = $crawler->filter('[data-api-app="'.$apps[0]->id.'"]')->selectButton('Save the roles')->form();
-        foreach (self::boxes($roles, 'api_app_roles_'.str_replace('-', '', $apps[0]->id).'[portal_roles]') as $box) {
+        self::assertSelectorTextContains('[data-api-app="'.$id.'"]', 'Only for: ROLE_VIP');
+        $roles = $crawler->filter('[data-api-app="'.$id.'"]')->selectButton('Save the roles')->form();
+        foreach (self::boxes($roles, $name.'[portal_roles]') as $box) {
             $box->untick();
         }
         $this->client->submit($roles);
+        self::assertSame(['ROLE_VIP'], self::getContainer()->get(OAuthApps::class)->find($id)?->portalRoles);
+
+        // A role deleted since stays, whatever is saved: it matches no one.
+        $container = self::getContainer();
+        $container->get(WorkspaceRolesInterface::class)->createRole('ROLE_GOLD', 'VIP', [], RoleAudience::Portal);
+        $container->get(OAuthApps::class)->keepToRoles($id, ['ROLE_VIP', 'ROLE_GOLD']);
+        $container->get(WorkspaceRolesInterface::class)->deleteRole('ROLE_VIP');
+        $crawler = $this->client->request('GET', '/admin/api-apps');
+        self::assertSelectorTextContains('[data-api-app="'.$id.'"]', 'Roles deleted since, held by no one: ROLE_VIP');
+        // Two roles of the same description, one box each.
+        self::assertSelectorTextContains('[data-api-app="'.$id.'"]', 'VIP (ROLE_GOLD)');
+        $roles = $crawler->filter('[data-api-app="'.$id.'"]')->selectButton('Save the roles')->form();
+        foreach (self::boxes($roles, $name.'[portal_roles]') as $box) {
+            $box->untick();
+        }
+        $this->client->submit($roles);
+        self::assertSame(['ROLE_VIP'], self::getContainer()->get(OAuthApps::class)->find($id)?->portalRoles);
+
+        // Said so: every person of the portal.
+        $crawler = $this->client->request('GET', '/admin/api-apps');
+        $roles = $crawler->filter('[data-api-app="'.$id.'"]')->selectButton('Save the roles')->form();
+        foreach (self::boxes($roles, $name.'[everyone]') as $box) {
+            $box->tick();
+        }
+        $this->client->submit($roles);
         self::assertResponseRedirects('/admin/api-apps');
-        self::assertSame([], self::getContainer()->get(OAuthApps::class)->find($apps[0]->id)?->portalRoles);
+        self::assertSame([], self::getContainer()->get(OAuthApps::class)->find($id)?->portalRoles);
+    }
+
+    public function testOnlyASuperAdminChangesWhoUsesTheWorkspacesOwnApplication(): void
+    {
+        $container = self::getContainer();
+        $container->get(WorkspaceRolesInterface::class)->createRole('ROLE_VIP', 'VIP', [], RoleAudience::Portal);
+        $clientId = $this->registerApp(firstParty: true, portalRoles: ['ROLE_VIP']);
+        $id = self::getContainer()->get(OAuthApps::class)->known($clientId)?->id;
+        self::assertIsString($id);
+
+        self::signIn($this->client, 'paula@example.com', [Permissions::API, Permissions::PORTAL]);
+        $this->client->request('GET', '/admin/api-apps');
+        self::assertSelectorNotExists('[data-api-app="'.$id.'"] details');
+        $this->expectException(\InvalidArgumentException::class);
+        self::getContainer()->get(OAuthApps::class)->keepToRoles($id, [], true);
     }
 
     public function testOnlyAPortalAdminRegistersAPortalsApplication(): void

@@ -600,6 +600,12 @@ applications; now an application may be kept to some of its portal roles.
   list and matches no one (the row warns): dropping it could leave the list empty, which means
   everyone.
 - Docs: api.md, "Portal applications". Tests in `PortalOAuthTest`.
+- **Security review fix** (branch `fix_portal_app_roles_review`, 2026-12-23): saving the row's
+  form dropped a deleted role (the form can't show it), and with it alone the list became empty,
+  which is everyone; now the deleted roles stay whatever is saved, and opening the application to
+  everyone is a checkbox of its own (no role ticked without it is refused). The boxes were keyed
+  by the roles' descriptions, which may repeat: now by name, the description as the label. The
+  workspace's own application's roles are a super admin's to change, as registering it.
 
 ## Decided (the user, 2026-12-22, as recommended)
 
