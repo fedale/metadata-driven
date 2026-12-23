@@ -44,8 +44,8 @@ final class DbalPortalObjectRepository implements PortalObjectRepository
     public function save(PortalObject $object): void
     {
         $this->connection->executeStatement(
-            'INSERT INTO '.self::TABLE.' (object, email_field, created_at) VALUES (:object, :field, :created) ON CONFLICT (object) DO UPDATE SET email_field = EXCLUDED.email_field',
-            ['object' => $object->object, 'field' => $object->emailField, 'created' => $object->createdAt],
+            'INSERT INTO '.self::TABLE.' (object, email_field, default_role, created_at) VALUES (:object, :field, :role, :created) ON CONFLICT (object) DO UPDATE SET email_field = EXCLUDED.email_field, default_role = EXCLUDED.default_role',
+            ['object' => $object->object, 'field' => $object->emailField, 'role' => $object->defaultRole, 'created' => $object->createdAt],
             ['created' => Types::DATETIME_IMMUTABLE],
         );
         $this->connection->executeStatement('DELETE FROM '.self::LOGIN_FIELDS.' WHERE object = ?', [$object->object]);
@@ -71,6 +71,11 @@ final class DbalPortalObjectRepository implements PortalObjectRepository
         null === $newName
             ? $this->connection->executeStatement('DELETE FROM '.self::LOGIN_FIELDS.' WHERE object = ? AND field = ?', [$object, $field])
             : $this->connection->executeStatement('UPDATE '.self::LOGIN_FIELDS.' SET field = ? WHERE object = ? AND field = ?', [$newName, $object, $field]);
+    }
+
+    public function renameRole(string $role, ?string $newName): void
+    {
+        $this->connection->executeStatement('UPDATE '.self::TABLE.' SET default_role = ? WHERE default_role = ?', [$newName, $role]);
     }
 
     /**
@@ -106,6 +111,7 @@ final class DbalPortalObjectRepository implements PortalObjectRepository
             \is_string($row['email_field']) ? $row['email_field'] : null,
             new \DateTimeImmutable($row['created_at']),
             $loginFields,
+            \is_string($row['default_role']) ? $row['default_role'] : null,
         );
     }
 }

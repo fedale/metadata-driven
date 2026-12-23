@@ -123,7 +123,7 @@ final class AdminRolePolicyController extends AbstractController
         if (!$this->access->canManageRoles()) {
             throw $this->createAccessDeniedException('No permission to manage the roles.');
         }
-        if (!\array_key_exists($role, $this->roles->roles())) {
+        if (!\array_key_exists($role, $this->roles->roles(null))) {
             throw $this->createNotFoundException(\sprintf('No role "%s".', $role));
         }
         if (!$this->metadata->hasObject($object)) {

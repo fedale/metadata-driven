@@ -35,10 +35,15 @@ use Symfony\Contracts\Translation\TranslatorInterface;
  * - the Portal access card of a portal object's record (a Turbo frame on the record's page,
  *   PortalRecordPanels), with its actions: give access (by an invitation mailed, or with a
  *   password the admin types or generates, to change at the first sign-in), resend the
- *   invitation, set a password, deactivate, activate, send a password reset, remove the access.
- *   Each posts inside the frame and is answered with the card again, its message in it;
+ *   invitation, set a password, deactivate, activate, send a password reset, remove the access,
+ *   choose its portal roles. Each posts inside the frame and is answered with the card again,
+ *   its message in it;
  * - the portal settings of an object (/admin/objects/<object>/portal): whether its records sign
- *   in to their portal, its email field, and the fields they sign in with.
+ *   in to their portal, its email field, the fields they sign in with, and the portal role each
+ *   is given with its access.
+ *
+ * A portal role is granted, as a default role or to an identity, only by whoever could grant it
+ * to a member (AccessCheckerInterface::canGrant()): admin.portal alone gives no records.
  */
 final class PortalAdminController extends AbstractController
 {
@@ -78,11 +83,13 @@ final class PortalAdminController extends AbstractController
         $portalObject = $this->objects->find($object);
         $emailFields = $this->objects->emailFields($object);
         $loginFields = $this->objects->loginFields($object);
+        $defaultRoles = $this->grantableRoles(null === $portalObject?->defaultRole ? [] : [$portalObject->defaultRole]);
 
         $settings = $this->forms->createNamedBuilder('portal_object', FormType::class, [
             'email_field' => $portalObject?->emailField,
             // None ticked signs in with the email field (PortalObject::signInFields()).
             'login_fields' => $portalObject->loginFields ?? [],
+            'default_role' => $portalObject?->defaultRole,
         ])
             ->add('email_field', ChoiceType::class, [
                 'label' => 'portal.object.email_field',
@@ -99,13 +106,23 @@ final class PortalAdminController extends AbstractController
                 'expanded' => true,
                 'required' => false,
             ])
+            ->add('default_role', ChoiceType::class, [
+                'label' => 'portal.object.default_role',
+                'help' => 'portal.object.default_role_help',
+                'choices' => array_combine($defaultRoles, $defaultRoles),
+                'placeholder' => 'portal.object.no_default_role',
+                'required' => false,
+            ])
             ->getForm()
             ->handleRequest($request);
         if ($settings->isSubmitted() && $settings->isValid()) {
             $field = $settings->get('email_field')->getData();
             $chosen = $settings->get('login_fields')->getData();
+            $role = $settings->get('default_role')->getData();
             try {
                 $this->objects->enable($object, \is_string($field) ? $field : '', \is_array($chosen) ? array_values(array_filter($chosen, \is_string(...))) : []);
+                // The choices are the roles the member may grant, and the current one: kept, not re-checked.
+                $this->objects->setDefaultRole($object, \is_string($role) && '' !== $role ? $role : null);
                 $this->addFlash('success', $this->translator->trans(null === $portalObject ? 'portal.object.enabled' : 'portal.object.saved'));
 
                 return $this->redirectToRoute('portal_admin_object', ['object' => $object], Response::HTTP_SEE_OTHER);
@@ -148,6 +165,7 @@ final class PortalAdminController extends AbstractController
             'identity' => $identity,
             'status' => $identity?->status()->value ?? 'none',
             'pending_invitation' => null !== $identity && $this->links->hasPendingInvitation($identity),
+            'roles' => null === $identity ? [] : $this->roleChoices($this->portal->rolesOf($identity)),
             'email_field' => $this->objects->find($object)?->emailField,
             'frame_id' => 'record-panel-'.self::PANEL_ID,
         ]);
@@ -178,6 +196,28 @@ final class PortalAdminController extends AbstractController
         $this->checkToken($request);
         $password = $request->request->getString('password');
         $this->attempt(fn () => $this->portal->setPassword($found, $password), 'portal.panel.password_set');
+
+        return $this->backToCard($found->object, $found->recordId);
+    }
+
+    /**
+     * The identity's portal roles, as ticked: a role the member may not grant keeps its state
+     * whatever was posted, held or not, as the members page does.
+     */
+    #[Route('/admin/portal/identities/{identity}/roles', name: 'portal_admin_roles', methods: ['POST'])]
+    public function roles(string $identity, Request $request): Response
+    {
+        $found = $this->portal->find($identity) ?? throw $this->createNotFoundException('There is no such portal access.');
+        $this->denyUnlessPortalRecord($found->object, $found->recordId);
+        $this->checkToken($request);
+        $held = $this->portal->rolesOf($found);
+        $ticked = array_values(array_filter($request->request->all('roles'), \is_string(...)));
+        $grantable = $this->grantableRoles([]);
+        $roles = array_values(array_unique([
+            ...array_intersect($ticked, $grantable),
+            ...array_diff($held, $grantable),
+        ]));
+        $this->attempt(fn () => $this->portal->setRoles($found, $roles), 'portal.panel.roles_saved');
 
         return $this->backToCard($found->object, $found->recordId);
     }
@@ -246,6 +286,44 @@ final class PortalAdminController extends AbstractController
         if (null === $this->records->find($object, $id) || !$definition->hasField($emailField) || !$this->fields->canRead($definition, $definition->field($emailField))) {
             throw $this->createNotFoundException('There is no such record.');
         }
+    }
+
+    /**
+     * The portal roles the member may grant, by name, and those given ($kept) whatever they are,
+     * so that a form shows them.
+     *
+     * @param list<string> $kept
+     *
+     * @return list<string>
+     */
+    private function grantableRoles(array $kept): array
+    {
+        $roles = [];
+        foreach (array_keys($this->objects->portalRoles()) as $role) {
+            if (\in_array($role, $kept, true) || $this->access->canGrant($role)) {
+                $roles[] = $role;
+            }
+        }
+
+        return $roles;
+    }
+
+    /**
+     * The card's portal roles: each with its description, whether the identity holds it, and
+     * whether the member may change that.
+     *
+     * @param list<string> $held
+     *
+     * @return list<array{name: string, description: string|null, held: bool, grantable: bool}>
+     */
+    private function roleChoices(array $held): array
+    {
+        $choices = [];
+        foreach ($this->objects->portalRoles() as $role => $description) {
+            $choices[] = ['name' => $role, 'description' => $description, 'held' => \in_array($role, $held, true), 'grantable' => $this->access->canGrant($role)];
+        }
+
+        return $choices;
     }
 
     private function checkToken(Request $request): void

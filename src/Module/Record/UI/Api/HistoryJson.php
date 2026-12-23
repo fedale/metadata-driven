@@ -26,6 +26,7 @@ final class HistoryJson
             'action' => $activity->action->value,
             'at' => $activity->changedAt->format(\DATE_ATOM),
             'actor' => $activity->actor,
+            'actorLabel' => $entry->actor,
             'path' => $activity->path->value,
             'pathLabel' => $entry->pathLabel,
             'changes' => array_map(static fn (HistoryChange $change): array => array_filter([

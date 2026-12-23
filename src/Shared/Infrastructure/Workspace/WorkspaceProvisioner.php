@@ -69,6 +69,9 @@ final class WorkspaceProvisioner implements WorkspaceAdministration
     private const array POLICY_DDL = [
         'CREATE TABLE %1$s.auth_record_policy (role VARCHAR(64) NOT NULL, object VARCHAR(64) NOT NULL, action VARCHAR(16) NOT NULL, item_rule JSON DEFAULT NULL, fields JSON DEFAULT NULL, validation JSON DEFAULT NULL, presets JSON DEFAULT \'{}\' NOT NULL, updated_at TIMESTAMP(0) WITHOUT TIME ZONE NOT NULL, PRIMARY KEY (role, object, action))',
         'CREATE INDEX idx_auth_record_policy_object ON %1$s.auth_record_policy (object, action)',
+        // The roles that are not the members' (App\Module\Access\Contract\RoleAudience).
+        'CREATE TABLE %1$s.auth_role_audience (role VARCHAR(64) NOT NULL, audience VARCHAR(16) NOT NULL, PRIMARY KEY (role))',
+        'ALTER TABLE %1$s.auth_role_audience ADD CONSTRAINT fk_auth_role_audience_role FOREIGN KEY (role) REFERENCES %1$s.auth_item (name) ON DELETE CASCADE',
     ];
 
     /**
@@ -78,7 +81,7 @@ final class WorkspaceProvisioner implements WorkspaceAdministration
      * deleted or reset, and no query can mix two workspaces' portal users.
      */
     private const array PORTAL_DDL = [
-        'CREATE TABLE %1$s.portal_object (object VARCHAR(64) NOT NULL, email_field VARCHAR(64) DEFAULT NULL, created_at TIMESTAMP(0) WITHOUT TIME ZONE NOT NULL, PRIMARY KEY (object))',
+        'CREATE TABLE %1$s.portal_object (object VARCHAR(64) NOT NULL, email_field VARCHAR(64) DEFAULT NULL, created_at TIMESTAMP(0) WITHOUT TIME ZONE NOT NULL, default_role VARCHAR(64) DEFAULT NULL, PRIMARY KEY (object))',
         'CREATE TABLE %1$s.portal_identity (id UUID NOT NULL, email VARCHAR(180) NOT NULL, password_hash VARCHAR(255) DEFAULT NULL, active BOOLEAN DEFAULT TRUE NOT NULL, email_verified_at TIMESTAMP(0) WITHOUT TIME ZONE DEFAULT NULL, object VARCHAR(64) NOT NULL, record_id VARCHAR(64) NOT NULL, created_at TIMESTAMP(0) WITHOUT TIME ZONE NOT NULL, last_login_at TIMESTAMP(0) WITHOUT TIME ZONE DEFAULT NULL, password_change_required BOOLEAN DEFAULT FALSE NOT NULL, PRIMARY KEY (id))',
         'CREATE UNIQUE INDEX uniq_portal_identity_email ON %1$s.portal_identity (object, email)',
         'CREATE UNIQUE INDEX uniq_portal_identity_record ON %1$s.portal_identity (object, record_id)',

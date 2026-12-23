@@ -8,6 +8,7 @@ use App\Module\Access\Contract\AccessCheckerInterface;
 use App\Module\Access\Contract\Permissions;
 use App\Module\Access\Contract\Policy\RecordPoliciesInterface;
 use App\Module\Access\Contract\RecordAction;
+use App\Module\Access\Contract\RoleAudience;
 use App\Module\Access\Contract\WorkspaceRolesInterface;
 use App\Module\Admin\UI\PolicySummary;
 use App\Module\Admin\UI\RoleEditability;
@@ -74,8 +75,21 @@ final class AdminRoleController extends AbstractController implements ResetInter
     public function index(): Response
     {
         $this->denyUnlessAllowed();
+
+        // The portals' roles apart (RoleAudience): they're given to portal users, never members.
+        return $this->render('admin/roles.html.twig', [
+            'rows' => $this->rows(RoleAudience::Members),
+            'portal_rows' => $this->rows(RoleAudience::Portal),
+        ]);
+    }
+
+    /**
+     * @return list<array<string, mixed>>
+     */
+    private function rows(RoleAudience $audience): array
+    {
         $rows = [];
-        foreach ($this->roles->roles() as $role => $description) {
+        foreach ($this->roles->roles($audience) as $role => $description) {
             $editable = $this->editability->isEditable($role);
             $rows[] = [
                 'name' => $role,
@@ -88,7 +102,7 @@ final class AdminRoleController extends AbstractController implements ResetInter
             ];
         }
 
-        return $this->render('admin/roles.html.twig', ['rows' => $rows]);
+        return $rows;
     }
 
     /**
@@ -100,7 +114,7 @@ final class AdminRoleController extends AbstractController implements ResetInter
     {
         $this->denyUnlessAllowed();
         $givenBy = [];
-        foreach (array_keys($this->roles->roles()) as $role) {
+        foreach (array_keys($this->roles->roles(null)) as $role) {
             foreach ($this->roles->permissionsOf($role) as $permission) {
                 $givenBy[$permission][] = $role;
             }
@@ -121,18 +135,20 @@ final class AdminRoleController extends AbstractController implements ResetInter
 
     /**
      * A new role: its name, its description, the roles it includes and its permissions, among those
-     * you could give.
+     * you could give. ?audience=portal makes a portal role (RoleAudience), whose permissions are
+     * records and fields only, and whose included roles are portal roles.
      */
     #[Route('/new', name: 'new', methods: ['GET', 'POST'])]
     public function new(Request $request): Response
     {
         $this->denyUnlessAllowed();
+        $audience = RoleAudience::Portal->value === $request->query->get('audience') ? RoleAudience::Portal : RoleAudience::Members;
         $new = $this->forms->createNamedBuilder('new_role', FormType::class)
             // The name without its ROLE_, which the page shows fixed before the input.
             ->add('name', TextType::class, ['label' => 'admin.roles.name', 'help' => 'admin.roles.name_help', 'attr' => ['maxlength' => 59, 'autocapitalize' => 'characters', 'spellcheck' => 'false']])
             ->add('description', TextType::class, ['label' => 'admin.roles.description', 'required' => false])
-            ->add('roles', ChoiceType::class, $this->roleChoices(null))
-            ->add('permissions', ChoiceType::class, $this->permissionChoices(null))
+            ->add('roles', ChoiceType::class, $this->roleChoices(null, $audience))
+            ->add('permissions', ChoiceType::class, $this->permissionChoices(null, $audience))
             ->addEventListener(FormEvents::PRE_SUBMIT, static function (FormEvent $event): void {
                 // In capitals, and without a ROLE_ typed or pasted anyway: the form shows it back
                 // so, a name to correct included.
@@ -147,7 +163,7 @@ final class AdminRoleController extends AbstractController implements ResetInter
         if ($new->isSubmitted() && $new->isValid()) {
             $name = 'ROLE_'.self::text($new, 'name');
             try {
-                $this->roles->createRole($name, self::text($new, 'description') ?: null, self::list($new, 'permissions'));
+                $this->roles->createRole($name, self::text($new, 'description') ?: null, self::list($new, 'permissions'), $audience);
                 $this->roles->setChildRoles($name, self::list($new, 'roles'));
                 $this->addFlash('success', $this->translator->trans('admin.roles.created', ['%name%' => $name]));
 
@@ -159,8 +175,9 @@ final class AdminRoleController extends AbstractController implements ResetInter
 
         return $this->render('admin/role_new.html.twig', [
             'new_form' => $new->createView(),
-            'matrix' => $this->permissionMatrix(),
-            'includes' => $this->includes([], self::list($new, 'roles')),
+            'portal' => RoleAudience::Portal === $audience,
+            'matrix' => $this->permissionMatrix(null, $audience),
+            'includes' => $this->includes([], self::list($new, 'roles'), $audience),
             // A form submitted and still here (a successful one redirected) is one to correct.
         ], new Response(status: $new->isSubmitted() ? Response::HTTP_UNPROCESSABLE_ENTITY : Response::HTTP_OK));
     }
@@ -171,13 +188,14 @@ final class AdminRoleController extends AbstractController implements ResetInter
         $this->denyUnlessAllowed();
         $this->roleOr404($role);
         $this->denyUnlessEditable($role);
+        $audience = $this->roles->audienceOf($role);
         $kept = $this->inclusions->keptIn($role);
         $form = $this->forms->createNamedBuilder('role', FormType::class, [
             'roles' => array_values(array_diff($this->roles->childRolesOf($role), $kept)),
             'permissions' => $this->roles->permissionsOf($role),
         ])
-            ->add('roles', ChoiceType::class, $this->roleChoices($role))
-            ->add('permissions', ChoiceType::class, $this->permissionChoices($role))
+            ->add('roles', ChoiceType::class, $this->roleChoices($role, $audience))
+            ->add('permissions', ChoiceType::class, $this->permissionChoices($role, $audience))
             // The custom cells turned to plain allow from their menu (role_matrix_controller.js):
             // "<object>.<action>" each, space separated.
             ->add('plain', HiddenType::class, ['required' => false])
@@ -202,9 +220,10 @@ final class AdminRoleController extends AbstractController implements ResetInter
 
         return $this->render('admin/role_edit.html.twig', [
             'role' => $role,
+            'portal' => RoleAudience::Portal === $audience,
             'form' => $form->createView(),
-            'matrix' => $this->permissionMatrix($role),
-            'includes' => $this->includes($kept, self::list($form, 'roles')),
+            'matrix' => $this->permissionMatrix($role, $audience),
+            'includes' => $this->includes($kept, self::list($form, 'roles'), $audience),
         ], new Response(status: $form->isSubmitted() ? Response::HTTP_UNPROCESSABLE_ENTITY : Response::HTTP_OK));
     }
 
@@ -231,9 +250,9 @@ final class AdminRoleController extends AbstractController implements ResetInter
      *
      * @return array<string, mixed> the options of a ChoiceType
      */
-    private function roleChoices(?string $role): array
+    private function roleChoices(?string $role, RoleAudience $audience): array
     {
-        $offered = $this->inclusions->offeredTo($role);
+        $offered = $this->inclusions->offeredTo($role, $audience);
 
         return [
             'label' => 'admin.roles.included',
@@ -255,9 +274,9 @@ final class AdminRoleController extends AbstractController implements ResetInter
      *
      * @return array{kept: list<string>, descriptions: array<string, string|null>, gives: array<string, array<string, bool>>, inherited: array<string, array{roles: list<string>, conditional: bool}>}
      */
-    private function includes(array $kept, array $ticked): array
+    private function includes(array $kept, array $ticked, RoleAudience $audience): array
     {
-        $descriptions = $this->roles->roles();
+        $descriptions = $this->roles->roles($audience);
         $gives = [];
         foreach (array_keys($descriptions) as $role) {
             $gives[$role] = $this->inclusions->givenBy($role);
@@ -277,16 +296,17 @@ final class AdminRoleController extends AbstractController implements ResetInter
     /**
      * The permissions you hold, the only ones a role gets here, grouped by object. A record
      * action you hold only with conditions is no choice either: giving it would give it plain,
-     * more than you have. A role holding it already keeps it as a choice, to take it away.
+     * more than you have. A role holding it already keeps it as a choice, to take it away. A
+     * portal role is offered records and fields only (RoleAudience::allows()).
      *
      * @return array<string, mixed> the options of a ChoiceType
      */
-    private function permissionChoices(?string $role): array
+    private function permissionChoices(?string $role, RoleAudience $audience): array
     {
         $choices = [];
         $current = null === $role ? [] : $this->roles->permissionsOf($role);
         foreach (array_keys($this->roles->permissions()) as $permission) {
-            if ($this->isOffered($permission, $current)) {
+            if ($audience->allows($permission) && $this->isOffered($permission, $current)) {
                 $choices[$this->permissionGroup($permission)][$this->permissionLabel($permission)] = $permission;
             }
         }
@@ -313,7 +333,7 @@ final class AdminRoleController extends AbstractController implements ResetInter
      *
      * @return array{objects: list<array{label: string, cells: array<string, array{permission: string, label: string, policy: array{summary: string, invalid: bool}|null, conditional: bool, custom_url: string|null}>}>, groups: array<string, list<string>>}
      */
-    private function permissionMatrix(?string $role = null): array
+    private function permissionMatrix(?string $role, RoleAudience $audience): array
     {
         $policies = [];
         foreach (null === $role ? [] : $this->policies->ofRole($role) as $policy) {
@@ -322,6 +342,9 @@ final class AdminRoleController extends AbstractController implements ResetInter
         $objects = [];
         $groups = [];
         foreach (array_keys($this->roles->permissions()) as $permission) {
+            if (!$audience->allows($permission)) {
+                continue;
+            }
             $object = self::objectOf($permission);
             if (null === $object) {
                 if ($this->access->holds($permission)) {
@@ -447,7 +470,7 @@ final class AdminRoleController extends AbstractController implements ResetInter
 
     private function roleOr404(string $role): void
     {
-        if (!\array_key_exists($role, $this->roles->roles())) {
+        if (!\array_key_exists($role, $this->roles->roles(null))) {
             throw $this->createNotFoundException(\sprintf('No role "%s".', $role));
         }
     }

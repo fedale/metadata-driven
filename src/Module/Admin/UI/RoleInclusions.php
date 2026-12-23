@@ -7,6 +7,7 @@ namespace App\Module\Admin\UI;
 use App\Module\Access\Contract\AccessCheckerInterface;
 use App\Module\Access\Contract\Permissions;
 use App\Module\Access\Contract\Policy\RecordPoliciesInterface;
+use App\Module\Access\Contract\RoleAudience;
 use App\Module\Access\Contract\WorkspaceRolesInterface;
 
 /**
@@ -27,16 +28,19 @@ final class RoleInclusions
      * the role itself or one containing it (a circle), nor the super admin role, which would make
      * a super admin of everyone holding this one.
      *
+     * Roles of the role's own audience only: a portal role includes portal roles, a member's
+     * role members' roles.
+     *
      * @param string|null $role null: a role not created yet
      *
      * @return list<string>
      */
-    public function offeredTo(?string $role): array
+    public function offeredTo(?string $role, RoleAudience $audience = RoleAudience::Members): array
     {
         $excluded = [Permissions::SUPER_ADMIN_ROLE, ...(null === $role ? [] : [$role, ...$this->roles->rolesContaining($role)])];
 
         return array_values(array_filter(
-            array_diff(array_keys($this->roles->roles()), $excluded),
+            array_diff(array_keys($this->roles->roles($audience)), $excluded),
             $this->access->canGrant(...),
         ));
     }
@@ -48,7 +52,7 @@ final class RoleInclusions
      */
     public function keptIn(string $role): array
     {
-        return array_values(array_diff($this->roles->childRolesOf($role), $this->offeredTo($role)));
+        return array_values(array_diff($this->roles->childRolesOf($role), $this->offeredTo($role, $this->roles->audienceOf($role))));
     }
 
     /**

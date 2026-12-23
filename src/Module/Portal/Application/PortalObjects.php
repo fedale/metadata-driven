@@ -4,6 +4,10 @@ declare(strict_types=1);
 
 namespace App\Module\Portal\Application;
 
+use App\Module\Access\Contract\Event\RoleDeleted;
+use App\Module\Access\Contract\Event\RoleRenamed;
+use App\Module\Access\Contract\RoleAudience;
+use App\Module\Access\Contract\WorkspaceRolesInterface;
 use App\Module\Metadata\Contract\Event\FieldDefinitionPurged;
 use App\Module\Metadata\Contract\Event\FieldDefinitionRenamed;
 use App\Module\Metadata\Contract\Event\ObjectDefinitionPurged;
@@ -38,6 +42,7 @@ final class PortalObjects
         private readonly PortalObjectRepository $objects,
         private readonly PortalIdentityRepository $identities,
         private readonly MetadataRegistryInterface $metadata,
+        private readonly WorkspaceRolesInterface $roles,
     ) {
     }
 
@@ -85,10 +90,42 @@ final class PortalObjects
                 throw new PortalRefused(new Message('portal.object.not_a_login_field', 'People sign in with a unique field of the object, of the text, email, phone or number type: "%field%" is not one.', ['field' => $loginField]));
             }
         }
-        $portalObject = new PortalObject($object, $emailField, $this->objects->find($object)->createdAt ?? new \DateTimeImmutable(), $loginFields);
+        $current = $this->objects->find($object);
+        $portalObject = new PortalObject($object, $emailField, $current->createdAt ?? new \DateTimeImmutable(), $loginFields, $current?->defaultRole);
         $this->objects->save($portalObject);
 
         return $portalObject;
+    }
+
+    /**
+     * The role each identity of the portal object is given as access is given (null: none), one
+     * of the workspace's portal roles. Identities given access already keep the roles they have.
+     *
+     * @throws PortalRefused not a portal object, or not a portal role
+     */
+    public function setDefaultRole(string $object, ?string $role): PortalObject
+    {
+        $current = $this->objects->find($object);
+        if (null === $current) {
+            throw new PortalRefused(new Message('portal.object.not_a_portal', '"%object%" is not a portal object.', ['object' => $object]));
+        }
+        if (null !== $role && !\array_key_exists($role, $this->roles->roles(RoleAudience::Portal))) {
+            throw new PortalRefused(new Message('portal.object.not_a_portal_role', '"%role%" is not a portal role.', ['role' => $role]));
+        }
+        $portalObject = new PortalObject($object, $current->emailField, $current->createdAt, $current->loginFields, $role);
+        $this->objects->save($portalObject);
+
+        return $portalObject;
+    }
+
+    /**
+     * The workspace's portal roles, offered as a default role.
+     *
+     * @return array<string, string|null> role => description
+     */
+    public function portalRoles(): array
+    {
+        return $this->roles->roles(RoleAudience::Portal);
     }
 
     /**
@@ -142,6 +179,18 @@ final class PortalObjects
         }
 
         return $fields;
+    }
+
+    #[AsEventListener]
+    public function onRoleRenamed(RoleRenamed $event): void
+    {
+        $this->objects->renameRole($event->role, $event->newName);
+    }
+
+    #[AsEventListener]
+    public function onRoleDeleted(RoleDeleted $event): void
+    {
+        $this->objects->renameRole($event->role, null);
     }
 
     #[AsEventListener]

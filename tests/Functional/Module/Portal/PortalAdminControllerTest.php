@@ -9,6 +9,7 @@ use App\Module\Access\Contract\Permissions;
 use App\Module\Access\Contract\Policy\RecordPoliciesInterface;
 use App\Module\Access\Contract\Policy\RecordPolicy;
 use App\Module\Access\Contract\RecordAction;
+use App\Module\Access\Contract\RoleAudience;
 use App\Module\Access\Contract\WorkspaceRolesInterface;
 use App\Module\Metadata\Application\Command\CreateFieldCommand;
 use App\Module\Metadata\Application\Handler\CreateFieldHandler;
@@ -16,12 +17,14 @@ use App\Module\Metadata\Contract\Dto\FieldRestriction;
 use App\Module\Metadata\Contract\MetadataManagerInterface;
 use App\Module\Portal\Application\PortalAccess;
 use App\Module\Portal\Application\PortalObjects;
+use App\Module\Portal\Domain\Model\PortalIdentity;
 use App\Module\Portal\Domain\Model\PortalIdentityStatus;
 use App\Module\Rule\Contract\RuleJson;
 use App\Tests\Support\CreatesPortalCustomers;
 use App\Tests\Support\SignsIn;
 use Symfony\Bundle\FrameworkBundle\KernelBrowser;
 use Symfony\Bundle\FrameworkBundle\Test\WebTestCase;
+use Symfony\Component\DomCrawler\Crawler;
 
 /**
  * The back office's side of the portal: an object's portal settings, the Portal access card on
@@ -222,5 +225,84 @@ final class PortalAdminControllerTest extends WebTestCase
         self::assertSame(['email', 'username'], $container->get(PortalObjects::class)->find('customer')?->signInFields());
         $this->client->followRedirect();
         self::assertSelectorExists('a[href="http://localhost/portal/customer/login"]');
+    }
+
+    public function testChoosesTheDefaultRoleAndTheRolesOfAnAccess(): void
+    {
+        self::signInAsSuperAdmin($this->client);
+        self::createCustomers(self::getContainer());
+        $roles = self::getContainer()->get(WorkspaceRolesInterface::class);
+        $roles->createRole('ROLE_CUSTOMER', null, [], RoleAudience::Portal);
+        $roles->createRole('ROLE_GOLD', null, [], RoleAudience::Portal);
+        $roles->createRole('ROLE_CLERK', null, []);
+        $id = self::createCustomer(self::getContainer(), 'Mario Rossi', 'mario@example.com');
+
+        $crawler = $this->client->request('GET', '/admin/objects/customer/portal');
+        $offered = $crawler->filter('select[name="portal_object[default_role]"] option')->each(static fn ($option): string => (string) $option->attr('value'));
+        self::assertSame(['', 'ROLE_CUSTOMER', 'ROLE_GOLD'], $offered, 'Portal roles only.');
+        $this->client->submitForm('Save', ['portal_object[email_field]' => 'email', 'portal_object[default_role]' => 'ROLE_CUSTOMER']);
+        self::assertResponseRedirects('/admin/objects/customer/portal', 303);
+        self::assertSame('ROLE_CUSTOMER', self::getContainer()->get(PortalObjects::class)->find('customer')?->defaultRole);
+
+        $this->client->request('GET', '/admin/portal/records/customer/'.$id);
+        $this->client->submitForm('Give access');
+        $access = self::getContainer()->get(PortalAccess::class);
+        $identity = $access->ofRecord('customer', $id);
+        self::assertNotNull($identity);
+        self::assertSame(['ROLE_CUSTOMER'], self::portalRoles($identity));
+
+        $crawler = $this->client->followRedirect();
+        self::assertSelectorExists('turbo-frame#record-panel-portal input[name="roles[]"][value="ROLE_CUSTOMER"][checked]');
+        self::assertCount(0, $crawler->filter('input[name="roles[]"][value="ROLE_CLERK"]'));
+        $this->postRoles($crawler, ['ROLE_GOLD']);
+        self::assertResponseRedirects('/admin/portal/records/customer/'.$id, 303);
+        self::assertSame(['ROLE_GOLD'], self::portalRoles($identity));
+
+        // A member's role posted by hand is never given: the member may grant it, but it is no portal role.
+        $this->postRoles($this->client->request('GET', '/admin/portal/records/customer/'.$id), ['ROLE_GOLD', 'ROLE_CLERK']);
+        self::assertSame(['ROLE_GOLD'], self::portalRoles($identity));
+    }
+
+    public function testARoleTheMemberMayNotGrantKeepsItsState(): void
+    {
+        self::createCustomers(self::getContainer());
+        $roles = self::getContainer()->get(WorkspaceRolesInterface::class);
+        self::getContainer()->get(PermissionSynchronizer::class)->syncAll();
+        $roles->createRole('ROLE_CUSTOMER', null, [Permissions::record('customer', RecordAction::Read)], RoleAudience::Portal);
+        $roles->createRole('ROLE_GOLD', null, [Permissions::record('customer', RecordAction::Update)], RoleAudience::Portal);
+        self::signIn($this->client, 'clerk@example.com', [
+            Permissions::PORTAL,
+            Permissions::record('customer', RecordAction::Read),
+        ]);
+        $id = self::createCustomer(self::getContainer(), 'Mario Rossi', 'mario@example.com');
+        $access = self::getContainer()->get(PortalAccess::class);
+        $identity = $access->give('customer', $id, 'a portal passphrase');
+        $access->setRoles($identity, ['ROLE_GOLD']);
+
+        $crawler = $this->client->request('GET', '/admin/portal/records/customer/'.$id);
+        self::assertSelectorExists('input[name="roles[]"][value="ROLE_GOLD"][disabled]');
+        // As a browser posts it: ROLE_GOLD, disabled, not sent.
+        $this->postRoles($crawler, ['ROLE_CUSTOMER']);
+
+        self::assertEqualsCanonicalizing(['ROLE_CUSTOMER', 'ROLE_GOLD'], self::portalRoles($identity), 'ROLE_GOLD, not grantable, stays held.');
+    }
+
+    /**
+     * The card's roles form, posted with these roles ticked.
+     *
+     * @param list<string> $roles
+     */
+    private function postRoles(Crawler $card, array $roles): void
+    {
+        $form = $card->filter('form.md-portal-access__roles');
+        $this->client->request('POST', (string) $form->attr('action'), ['_token' => (string) $form->filter('input[name="_token"]')->attr('value'), 'roles' => $roles]);
+    }
+
+    /**
+     * @return list<string>
+     */
+    private static function portalRoles(PortalIdentity $identity): array
+    {
+        return self::getContainer()->get(PortalAccess::class)->rolesOf($identity);
     }
 }

@@ -5,18 +5,29 @@ declare(strict_types=1);
 namespace App\Module\Access\Contract;
 
 /**
- * The roles of the current workspace (its RBAC tables), and who holds them: for the members page.
- * Users are named by their email, as the RBAC assignments are.
+ * The roles of the current workspace (its RBAC tables), and who holds them: for the members page
+ * and the portal's. Members are named by their email, as the RBAC assignments are; portal
+ * identities by "portal:<uuid>".
+ *
+ * Each role has an audience (RoleAudience), set when it's made: the members' roles are what
+ * every caller that asks for roles() meets, the portal's are asked for by name.
  */
 interface WorkspaceRolesInterface
 {
     /**
+     * @param RoleAudience|null $audience whose roles; null for every role of the workspace
+     *
      * @return array<string, string|null> role name => description, by name
      */
-    public function roles(): array;
+    public function roles(?RoleAudience $audience = RoleAudience::Members): array;
 
     /**
-     * @return list<string> the roles assigned to the user directly, by name
+     * @throws \InvalidArgumentException no such role
+     */
+    public function audienceOf(string $role): RoleAudience;
+
+    /**
+     * @return list<string> the roles of the user's audience assigned to them directly, by name
      */
     public function rolesOf(string $email): array;
 
@@ -30,9 +41,9 @@ interface WorkspaceRolesInterface
      * Gives the user exactly these roles of the workspace, assigning and revoking what differs.
      * Permissions assigned directly (rbac:assign) are left alone.
      *
-     * @param list<string> $roles
+     * @param list<string> $roles of the user's audience (RoleAudience::of())
      *
-     * @throws \InvalidArgumentException a name that is no role of the workspace
+     * @throws \InvalidArgumentException a name that is no role of the workspace, or of another audience
      */
     public function setRoles(string $email, array $roles): void;
 
@@ -72,16 +83,16 @@ interface WorkspaceRolesInterface
     /**
      * @param list<string> $permissions
      *
-     * @throws \InvalidArgumentException a malformed or taken name, an unknown permission
+     * @throws \InvalidArgumentException a malformed or taken name, an unknown permission, or one the audience may not have
      */
-    public function createRole(string $name, ?string $description, array $permissions): void;
+    public function createRole(string $name, ?string $description, array $permissions, RoleAudience $audience = RoleAudience::Members): void;
 
     /**
      * Gives the role exactly these permissions; the roles it contains are left alone.
      *
      * @param list<string> $permissions
      *
-     * @throws \InvalidArgumentException no such role, an unknown permission
+     * @throws \InvalidArgumentException no such role, an unknown permission, or one its audience may not have
      */
     public function setPermissions(string $role, array $permissions): void;
 
@@ -90,8 +101,8 @@ interface WorkspaceRolesInterface
      *
      * @param list<string> $roles
      *
-     * @throws \InvalidArgumentException no such role, a child that is no role, or a child that
-     *                                   contains the role (a circle)
+     * @throws \InvalidArgumentException no such role, a child that is no role or one of another
+     *                                   audience, or a child that contains the role (a circle)
      */
     public function setChildRoles(string $role, array $roles): void;
 

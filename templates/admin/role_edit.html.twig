@@ -4,6 +4,7 @@
 
 {% block body %}
     <h1><code>{{ role }}</code></h1>
+    {% if portal %}<p class="md-flash md-flash--warning" role="note">{{ 'admin.roles.portal_role_note'|trans }}</p>{% endif %}
     {{ form_start(form, {attr: {class: 'md-form md-form--wide', novalidate: 'novalidate', 'data-controller': 'included-roles', 'data-included-roles-plain-value': 'admin.roles.inherited'|trans, 'data-included-roles-conditional-value': 'admin.roles.inherited_conditional'|trans}}) }}
         {{ form_errors(form) }}
         {{ include('admin/_role_includes.html.twig', {field: form.roles, includes: includes}) }}

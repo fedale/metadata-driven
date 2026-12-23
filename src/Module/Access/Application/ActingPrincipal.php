@@ -5,6 +5,7 @@ declare(strict_types=1);
 namespace App\Module\Access\Application;
 
 use App\Module\Access\Contract\PrincipalRolesInterface;
+use App\Module\Access\Contract\RoleAudience;
 use Fedale\RbacBundle\Contract\AssignmentStorageInterface;
 use Symfony\Bundle\SecurityBundle\Security;
 use Symfony\Component\DependencyInjection\Attribute\AutowireIterator;
@@ -52,12 +53,12 @@ final class ActingPrincipal
     }
 
     /**
-     * A member signed in, not another principal acting as roles.
+     * A member signed in, not another principal acting as roles, nor a portal user.
      */
     public function isMember(): bool
     {
         $identifier = $this->identifier();
-        if (null === $identifier) {
+        if (null === $identifier || RoleAudience::Portal === RoleAudience::of($identifier)) {
             return false;
         }
         foreach ($this->principals as $principals) {

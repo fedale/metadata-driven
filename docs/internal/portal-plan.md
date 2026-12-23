@@ -267,6 +267,45 @@ password**, as for members (docs/internal/user-creation-plan.md).
 - Docs: access.md (conditional permissions, the variable), history.md; the tests (a portal user
   reading their payslips only, a rule naming `$MY_RECORD` failing for a member).
 
+### Phase 1 as delivered (branch `portal_roles`, 2026-12-23)
+
+- **The audience of a role**: `RoleAudience` (Access contract), Members or Portal, set at
+  creation and never changed. Stored in the module's own table `auth_role_audience` (one row
+  per portal role, FK to `auth_item` with ON DELETE CASCADE; no row means a members' role), not in
+  `auth_item.data`: fedale/rbac-bundle caches its items, its cache invalidation is private, and it
+  has no writer for an item's data. Migration `Version20261226100000` (the same `DO` loop) adds it
+  and `portal_object.default_role`; in `WorkspaceProvisioner` and `DataSchema::SYSTEM_TABLES`.
+- **`WorkspaceRoles`**: `roles()` stays the members' roles (every existing caller keeps its
+  meaning: the members page, packages, MCP, workflows, API keys); `roles(RoleAudience::Portal)`
+  and `roles(null)` (all) are new, with `audienceOf()`. A portal role refuses any permission that
+  isn't a record's or a field's (`RoleAudience::allows()`); child roles and `setRoles()` stay
+  within one audience, the user's being `RoleAudience::of($identifier)` (`portal:` prefix).
+  `ActingPrincipal::isMember()` is false for a portal identifier. A rename and a delete dispatch
+  `RoleRenamed` / `RoleDeleted` (Access contract events) inside the transaction; `PortalObjects`
+  follows them on `default_role`.
+- **Packages** make members' roles only (`createRole()` defaults to Members): nothing to refuse.
+- **Default role and roles of an access**: on the object's portal settings and on the Portal
+  access card; both offer the portal roles the member could grant (`canGrant()`), and keep one
+  they couldn't as it is, as the members page does. `PortalAccess::give()` gives the default role
+  (skipped if it is no portal role any longer), `remove()` revokes everything of the identity.
+- **`$MY_RECORD.<object>`**, one variable per portal object, instead of a single `$MY_RECORD`:
+  record ids are unique per object only (integer keys repeat), so a single variable would let an
+  employee whose id is a customer's read that customer's rows. Offered by the rule editor on
+  every object (`RecordRuleSchema` offers every variable everywhere), not only on those with a
+  relation to the portal object as planned. Its value is `PortalUser::getRecordId()` (new) when
+  the user signed in to that object's portal, else null (the rule fails). The list depends on the
+  workspace: `RuleVariables` no longer gathers once per service, it asks the providers on each
+  call; `PortalUserVariables` keeps its list per workspace and resets per request.
+- **The history** names a portal user by their record (`RecordActorLabelInterface`, a new Record
+  contract, tagged; `RecordActors` asks the providers; `PortalActorLabels` implements it), through
+  `RecordLookupInterface::labels()`, so only within the reader's read scope. Used by the History
+  panel, the workspace's history grid (its filter still matches the identifier) and the API
+  (`actorLabel`, next to `actor`). **`created_by` is not written** by anything today, so nothing
+  was done there.
+- **Not done**: no console option for the default role or the roles of an access; a portal object
+  renamed leaves the conditions naming `$MY_RECORD.<old name>` failing (no listener rewrites
+  rules). The roles have no effect yet: a portal user reaches no data until phase 2.
+
 ## Phase 2: OAuth for portal users
 
 - **An application's audience**: `core.oauth_client.portal_object`, null for members' (today's)

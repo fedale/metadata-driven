@@ -8,6 +8,7 @@ use App\Module\Access\Contract\Permissions;
 use App\Module\Access\Contract\Policy\RecordPoliciesInterface;
 use App\Module\Access\Contract\Policy\RecordPolicy;
 use App\Module\Access\Contract\RecordAction;
+use App\Module\Access\Contract\RoleAudience;
 use App\Module\Access\Contract\WorkspaceRolesInterface;
 use App\Module\Metadata\Contract\MetadataManagerInterface;
 use App\Tests\Support\SignsIn;
@@ -336,6 +337,38 @@ final class AdminRoleControllerTest extends WebTestCase
         }
         self::assertArrayNotHasKey('ROLE_SNEAKY', $this->roles()->roles());
         self::assertSame([], $this->roles()->childRolesOf('ROLE_READER'));
+    }
+
+    /**
+     * A portal role, apart on the page: created from its own button, offered records and fields
+     * only, and portal roles only to include.
+     */
+    public function testAPortalRoleIsMadeApartAndGivesRecordsOnly(): void
+    {
+        $this->roles()->createRole('ROLE_CLERK', null, []);
+        $this->roles()->createRole('ROLE_CUSTOMER', null, [], RoleAudience::Portal);
+        self::signInAsSuperAdmin($this->client);
+
+        $crawler = $this->client->request('GET', '/admin/roles');
+        self::assertSelectorTextContains('#portal-roles', 'Portal roles');
+        $tables = $crawler->filter('table.md-table');
+        self::assertCount(2, $tables);
+        self::assertCount(0, $tables->first()->filter('a[href="/admin/roles/ROLE_CUSTOMER"]'));
+        self::assertCount(1, $tables->last()->filter('a[href="/admin/roles/ROLE_CUSTOMER"]'));
+        $this->client->clickLink('Add portal role');
+        self::assertSelectorTextContains('[role="note"]', 'A portal role');
+        $crawler = $this->client->getCrawler();
+        self::assertSame(['ROLE_CUSTOMER'], $this->included($crawler), 'Portal roles only.');
+        self::assertCount(0, $crawler->filter(\sprintf('input[value="%s"]', Permissions::ROLES)));
+        self::assertCount(1, $crawler->filter(\sprintf('input[value="%s"]', Permissions::record('pet', RecordAction::Read))));
+
+        $this->submitPermissions('Create', ['new_role[name]' => 'PET_OWNER'], [Permissions::record('pet', RecordAction::Read), 'ROLE_CUSTOMER']);
+        self::assertSame(RoleAudience::Portal, $this->roles()->audienceOf('ROLE_PET_OWNER'));
+        self::assertSame(['ROLE_CUSTOMER'], $this->roles()->childRolesOf('ROLE_PET_OWNER'));
+        self::assertArrayNotHasKey('ROLE_PET_OWNER', $this->roles()->roles());
+
+        $crawler = $this->client->request('GET', '/admin/roles/ROLE_CLERK');
+        self::assertNotContains('ROLE_CUSTOMER', $this->included($crawler), 'A member\'s role includes no portal role.');
     }
 
     /**

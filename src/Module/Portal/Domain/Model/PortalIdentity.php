@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 namespace App\Module\Portal\Domain\Model;
 
+use App\Module\Access\Contract\RoleAudience;
 use Symfony\Component\Uid\Uuid;
 
 /**
@@ -19,7 +20,8 @@ use Symfony\Component\Uid\Uuid;
 final class PortalIdentity
 {
     /** The prefix of the RBAC ids, and of the identifiers the security layer gives them. */
-    public const string RBAC_PREFIX = 'portal:';
+    // The prefix that makes the identifier a portal user's to the Access module: portal roles only.
+    public const string RBAC_PREFIX = RoleAudience::PORTAL_PREFIX;
 
     public function __construct(
         public readonly Uuid $id,

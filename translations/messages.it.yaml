@@ -742,6 +742,11 @@ admin:
     packages: Pacchetti
     roles:
         title: Ruoli
+        portal_title: Ruoli del portale
+        add_portal: Aggiungi ruolo del portale
+        portal_intro: "Ruoli per chi accede a un portale, mai per i membri. Danno solo record e campi, di solito ristretti da una condizione come customer = $MY_RECORD.customer."
+        portal_none: Nessun ruolo del portale.
+        portal_role_note: "Un ruolo del portale: dà solo record e campi, include solo ruoli del portale e va agli utenti del portale, mai ai membri."
         nav: Ruoli e permessi
         permissions_page: Permessi
         permissions_intro: "Ogni permesso di questo spazio di lavoro, con i ruoli che lo danno. Un ruolo dà un permesso dalla sua pagina; un ruolo incluso in un altro conta qui solo per quello che dà lui stesso."
@@ -1905,6 +1910,12 @@ assistant:
         used: '%used% di %limit%'
         used_unlimited: '%used% (nessun limite)'
 portal:
+    actor:
+        named: '%record% · portale %object%'
+        unnamed: 'Un utente del portale %object%'
+        removed: 'Un utente del portale, rimosso'
+    variable:
+        my_record: 'Il record della persona entrata in questo portale'
     index:
         title: Portali
     login:
@@ -1941,6 +1952,10 @@ portal:
         active: Attivo
         deactivated: Disattivato
     panel:
+        roles: Ruoli del portale
+        no_roles: 'Nessun ruolo del portale: aggiungine uno in Ruoli e permessi.'
+        save_roles: Salva i ruoli
+        roles_saved: 'Ruoli salvati.'
         title: Accesso al portale
         none: 'Questo record non ha accesso al portale.'
         no_email_field: 'Scegli il campo email dell''oggetto nelle sue impostazioni del portale per dare l''accesso.'
@@ -1975,6 +1990,9 @@ portal:
         done_remove: 'Accesso tolto.'
         mail_failed: 'Fatto, ma l''email non è partita: prova a inviarla di nuovo.'
     object:
+        default_role: Ruolo predefinito
+        default_role_help: "Il ruolo del portale dato a ogni record insieme al suo accesso: cosa legge e scrive tramite l'API. I record che hanno già l'accesso tengono i loro ruoli."
+        no_default_role: Nessuno
         nav: Portale
         title: Portale
         intro: 'I record di un oggetto del portale sono persone che accedono al portale del workspace, ognuna con il suo accesso: un''email e una password, mai l''account di un membro. Dai o togli l''accesso di un record dalla sua pagina.'

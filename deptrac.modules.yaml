@@ -260,5 +260,5 @@ deptrac:
 
     # The portal (docs/portal.md): identities linked to records, the back office's card and
     # column on them through the Record module's extension points.
-    Portal: [PortalContract, MetadataContract, RecordContract, AccessContract, PreferenceContract, Shared]
+    Portal: [PortalContract, MetadataContract, RecordContract, AccessContract, PreferenceContract, RuleContract, Shared]
     PortalContract: [Shared]

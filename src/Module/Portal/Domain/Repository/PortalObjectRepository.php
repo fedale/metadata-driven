@@ -18,7 +18,7 @@ interface PortalObjectRepository
      */
     public function all(): array;
 
-    /** Inserts it, or changes its email field and its login fields. */
+    /** Inserts it, or changes its email field, its login fields and its default role. */
     public function save(PortalObject $object): void;
 
     /** Deletes it, with its identities and their links (the foreign keys cascade). */
@@ -31,4 +31,7 @@ interface PortalObjectRepository
      * portal object follow, a login field gone leaving the list.
      */
     public function renameField(string $object, string $field, ?string $newName): void;
+
+    /** The role renamed ($newName) or deleted (null): the portal objects' default role follows. */
+    public function renameRole(string $role, ?string $newName): void;
 }

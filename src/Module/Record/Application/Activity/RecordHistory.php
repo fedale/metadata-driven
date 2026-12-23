@@ -31,6 +31,7 @@ final class RecordHistory
         private readonly FieldAccess $fields,
         private readonly AccessCheckerInterface $access,
         private readonly RecordLookupInterface $lookup,
+        private readonly RecordActors $actors,
     ) {
     }
 
@@ -79,7 +80,7 @@ final class RecordHistory
             fn (array $entry): HistoryEntry => new HistoryEntry($entry[0], array_map(
                 fn (array $change): HistoryChange => $this->change($change[0], $change[1], $labels),
                 $entry[1],
-            ), $this->pathLabel($entry[0])),
+            ), $this->pathLabel($entry[0]), $this->actors->label($entry[0]->actor)),
             $kept,
         ), $next);
     }
