@@ -1,0 +1,33 @@
+{% extends 'portal/_layout.html.twig' %}
+
+{#
+  Allowing a portal's application to act for the person signed in to the portal
+  (OAuthAuthorizeController::portal()), in the portal's look: its name, where it sends them back,
+  what it asks. A first-party application never shows it. The answer posts to the same address,
+  outside Turbo: the redirect leaves for the application. client, scopes, redirect_host, csrf,
+  object, email.
+#}
+
+{% block title %}{{ 'oauth.authorize.title'|trans({'%name%': client.name}) }}{% endblock %}
+
+{% block portal %}
+    <h1>{{ 'oauth.authorize.title'|trans({'%name%': client.name}) }}</h1>
+    <p>{{ 'oauth.authorize.portal_intro'|trans({'%name%': client.name, '%email%': email}) }}</p>
+    <p class="gv-muted">{{ 'oauth.authorize.redirect'|trans({'%host%': redirect_host}) }}</p>
+
+    <h2>{{ 'oauth.authorize.scopes'|trans }}</h2>
+    <ul>
+        {% for scope in scopes %}
+            <li>{{ ('oauth.scopes.' ~ scope)|trans }}</li>
+        {% endfor %}
+    </ul>
+    <p class="gv-muted">{{ 'oauth.authorize.portal_limits'|trans }}</p>
+
+    <form method="post" action="{{ app.request.requestUri }}" class="md-form" data-turbo="false">
+        <input type="hidden" name="_token" value="{{ csrf_token(csrf) }}">
+        <div class="md-login__actions">
+            <button type="submit" name="decision" value="allow" class="gv-btn gv-btn-primary">{{ 'oauth.authorize.allow'|trans }}</button>
+            <button type="submit" name="decision" value="deny" class="gv-btn">{{ 'oauth.authorize.deny'|trans }}</button>
+        </div>
+    </form>
+{% endblock %}

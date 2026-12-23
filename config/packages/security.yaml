@@ -30,7 +30,8 @@ security:
         # The authorization server's endpoints that an application calls itself (OAuth 2, docs/api.md):
         # its metadata, the token endpoint, registration, revocation. The client authenticates in
         # the request (OAuthEndpointsController); no session, no one signed in. Its authorization
-        # page is the main firewall's: a member signs in to allow an application.
+        # page is the main firewall's: a member signs in to allow an application; a portal's
+        # application is allowed on /portal/<object>/oauth/authorize, the portal firewall's.
         oauth:
             pattern: ^/(oauth/(token|register|revoke)$|\.well-known/oauth-)
             stateless: true
@@ -115,6 +116,10 @@ security:
     # permissions, checked by the controllers (App\Module\Access).
     access_control:
         - { path: ^/login$, roles: PUBLIC_ACCESS }
+        # The authorization page: open, so a portal's application is sent on to its portal's own page
+        # before anyone signs in here; a members' asks its member to sign in itself
+        # (OAuthAuthorizeController).
+        - { path: ^/oauth/authorize$, roles: PUBLIC_ACCESS }
         # The portals' sign-in and "Forgot your password?", the list of portals, and the links (an
         # invitation, a reset, a verification: their token is the credential,
         # PortalPasswordController).

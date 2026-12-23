@@ -641,6 +641,13 @@ admin:
         workflow: Add workflow
         api_key: Add key
     api_app:
+        portal_object: For
+        portal_object_help: 'Members, or the people of a portal object: they sign in through their portal and allow it, never a member. Needs the admin.portal permission.'
+        members: The members
+        first_party: The workspace's own
+        first_party_help: 'A portal''s application only: its people sign in and it''s allowed at once, without the consent page. Tick it for your own frontend, never someone else''s.'
+        portal_of: 'Portal of %object%'
+        first_party_short: the workspace's own
         title: Applications
         link: 'Applications (OAuth): let members connect assistants such as claude.ai'
         intro: 'Applications a member may allow to act for them (OAuth 2), such as claude.ai, Claude Code or another MCP client: each reads, and writes if allowed, only what that member may. Registering one here is optional: an application may register itself, or be known by the address of its metadata; the members then see it marked as unverified.'
@@ -1650,6 +1657,8 @@ oauth:
         'records:write': 'Create, change and delete the records you may'
         'model:write': 'Change the workspace''s model (objects, fields, forms, roles), if you may'
     authorize:
+        portal_intro: '%name% asks to act for you (%email%) in this portal.'
+        portal_limits: 'Never more than you may yourself. Take the permission back at any time from your portal, Applications.'
         title: 'Allow %name%?'
         intro: '%name% asks to act for you (%email%) in this workspace.'
         unverified:
@@ -1661,6 +1670,7 @@ oauth:
         allow: Allow
         deny: 'Don''t allow'
         error:
+            portal_home: 'Back to the portal'
             title: 'This application cannot connect'
             unknown_client: 'This workspace does not know the application, or it was revoked.'
             invalid_request: 'The application''s request is not valid.'
@@ -1917,6 +1927,15 @@ assistant:
         used: '%used% of %limit%'
         used_unlimited: '%used% (no limit)'
 portal:
+    apps:
+        title: Applications
+        intro: 'The applications you allowed to act for you: what each may do, since and until when.'
+        empty: 'You haven''t allowed any application.'
+        since: 'Since %since%, until %until%'
+        revoke: Take back
+        revoke_confirm: 'Take back the permission of %name%? It will ask you to sign in again.'
+        revoked: '%name% may no longer act for you.'
+        back: Back
     actor:
         named: '%record% · %object% portal'
         unnamed: 'A %object% portal user'
@@ -1930,6 +1949,7 @@ portal:
         fields: '%fields% or %last%'
         other_portal: 'You are signed in to another portal, %portal%: signing in here signs you out of it.'
     home:
+        applications: Applications
         title: Portal
         signed_in: 'You are signed in to the portal as %email%.'
         change_password: Change your password

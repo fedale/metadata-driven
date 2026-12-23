@@ -5,6 +5,7 @@ declare(strict_types=1);
 namespace App\Module\Portal\Application\Security;
 
 use App\Module\Portal\Application\PortalLinks;
+use App\Module\Portal\Contract\PortalPrincipalInterface;
 use App\Module\Portal\Domain\Model\PortalIdentity;
 use Symfony\Component\PasswordHasher\Hasher\PasswordHasherAwareInterface;
 use Symfony\Component\Security\Core\User\EquatableInterface;
@@ -20,7 +21,7 @@ use Symfony\Component\Security\Core\User\UserInterface;
  * same address would otherwise lend it their roles. The sign-in form takes a login value instead
  * (PortalUserProvider loads by either).
  */
-final class PortalUser implements UserInterface, PasswordAuthenticatedUserInterface, PasswordHasherAwareInterface, EquatableInterface
+final class PortalUser implements PortalPrincipalInterface, UserInterface, PasswordAuthenticatedUserInterface, PasswordHasherAwareInterface, EquatableInterface
 {
     /** What every portal user holds, and what the portal's pages ask for (security.yaml). */
     public const string ROLE = 'ROLE_PORTAL';
@@ -55,6 +56,16 @@ final class PortalUser implements UserInterface, PasswordAuthenticatedUserInterf
 
     /** The id of its record, of getObject(): what $MY_RECORD.<object> stands for in a rule. */
     public function getRecordId(): string
+    {
+        return $this->recordId;
+    }
+
+    public function portalObject(): string
+    {
+        return $this->object;
+    }
+
+    public function portalRecordId(): string
     {
         return $this->recordId;
     }

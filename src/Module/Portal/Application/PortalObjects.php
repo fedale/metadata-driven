@@ -13,12 +13,14 @@ use App\Module\Metadata\Contract\Event\FieldDefinitionRenamed;
 use App\Module\Metadata\Contract\Event\ObjectDefinitionPurged;
 use App\Module\Metadata\Contract\Event\ObjectDefinitionRenamed;
 use App\Module\Metadata\Contract\MetadataRegistryInterface;
+use App\Module\Portal\Contract\Event\PortalObjectRenamed;
 use App\Module\Portal\Domain\Exception\PortalRefused;
 use App\Module\Portal\Domain\Model\PortalObject;
 use App\Module\Portal\Domain\Repository\PortalIdentityRepository;
 use App\Module\Portal\Domain\Repository\PortalObjectRepository;
 use App\Shared\Message\Message;
 use Symfony\Component\EventDispatcher\Attribute\AsEventListener;
+use Symfony\Contracts\EventDispatcher\EventDispatcherInterface;
 
 /**
  * Which objects of the workspace are portal objects, and their email field; kept in step with
@@ -43,6 +45,7 @@ final class PortalObjects
         private readonly PortalIdentityRepository $identities,
         private readonly MetadataRegistryInterface $metadata,
         private readonly WorkspaceRolesInterface $roles,
+        private readonly EventDispatcherInterface $events,
     ) {
     }
 
@@ -196,7 +199,11 @@ final class PortalObjects
     #[AsEventListener]
     public function onObjectRenamed(ObjectDefinitionRenamed $event): void
     {
+        if (null === $this->objects->find($event->before->name)) {
+            return;
+        }
         $this->objects->rename($event->before->name, $event->newName);
+        $this->events->dispatch(new PortalObjectRenamed($event->before->name, $event->newName));
     }
 
     /**

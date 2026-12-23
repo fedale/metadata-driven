@@ -181,13 +181,37 @@ missing scope (`error="insufficient_scope", scope="records:write"`).
 The expired codes and tokens, and the applications that came by themselves and went unused for 30
 days (`app.oauth.unused_client_days`), are deleted by [`oauth:gc`](console.md#oauthgc).
 
+### Portal applications
+
+An application can be registered for a [portal](portal.md) instead of the members: the frontend
+of your customers, of your employees. Its people sign in through **their portal** and allow it;
+no member ever does.
+
+- **Registering one.** On the applications page, **For**: a portal object instead of **The
+  members**. It needs `admin.portal` on top of `admin.api`. **The workspace's own** (a portal's
+  application only) skips the consent page: its people sign in, and it's allowed at once. Tick it
+  for your own frontend, never someone else's. Applications that register themselves, or are known
+  by their metadata's address, are always the members'.
+- **Signing in.** The application sends its user to the usual `GET /oauth/authorize`, which sends
+  the request on to `/portal/<object>/oauth/authorize`: the portal's sign-in, then its consent
+  page in the portal's look. The password never reaches the application.
+- **What it may do.** Its tokens act as the portal user: their [portal roles](portal.md#portal-roles)
+  (records and fields only) and `$MY_RECORD.<object>` in the conditions. `model:write` is never
+  given, and the MCP server refuses its tokens: a portal application calls the REST API.
+- **Who allows what.** A member never allows a portal's application, a portal user never a
+  members' one, and one portal's people never another portal's: refused when allowing, at every
+  refresh and on every request.
+- **Taking it back.** The person: **Applications**, on their portal, lists what they allowed and
+  takes it back. Deactivating or removing their access, or deleting their record, deletes their
+  tokens at once.
+
 ### The endpoints
 
 | Address | What |
 |---|---|
 | `GET /.well-known/oauth-protected-resource/api` | The API's metadata (RFC 9728) |
 | `GET /.well-known/oauth-authorization-server` | The authorization server's metadata (RFC 8414) |
-| `GET /oauth/authorize` | The member's authorization page (signed in) |
+| `GET /oauth/authorize` | The member's authorization page (signed in); a portal's application is sent on to `/portal/<object>/oauth/authorize` |
 | `POST /oauth/token` | A code or a refresh token for an access token, `application/x-www-form-urlencoded`; 60 requests a minute per address |
 | `POST /oauth/register` | An application registering itself (JSON) |
 | `POST /oauth/revoke` | Token revocation |
@@ -209,7 +233,9 @@ to the API.
 Who you are: the key, the role it acts as and the workspace. Call it to check a key. For a
 personal token, `role` is null, `member` is your email, and `key.personal` and `key.scope` say
 what it is. For an application, `app` replaces `key`, with its `id`, `clientId`, `name`, the
-`scopes` it was given and when its token expires.
+`scopes` it was given and when its token expires. For a [portal application](#portal-applications),
+`member` is null and `portal` gives the portal object, the identity's `id` and `email`, and their
+record's `id` and `href` (read it there, as their portal roles let them).
 
 ```json
 {

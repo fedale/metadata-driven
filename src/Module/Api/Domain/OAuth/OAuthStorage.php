@@ -73,6 +73,9 @@ interface OAuthStorage
     /** Deletes the member's tokens and codes, every application's: an account deleted. */
     public function forgetMember(string $member): int;
 
+    /** The portal object renamed: the applications registered for its portal follow. */
+    public function renamePortalObject(string $object, string $newName): void;
+
     /**
      * Deletes the codes and tokens expired before $expiredBefore, and the applications that
      * registered themselves or were known by their document, unused since $unusedSince and holding

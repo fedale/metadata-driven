@@ -4,7 +4,7 @@ declare(strict_types=1);
 
 namespace App\Module\Portal\Application;
 
-use App\Module\Portal\Application\Security\PortalUser;
+use App\Module\Portal\Contract\PortalPrincipalInterface;
 use App\Module\Rule\Contract\ValueType;
 use App\Module\Rule\Contract\VariableDefinition;
 use App\Module\Rule\Contract\VariableProviderInterface;
@@ -15,7 +15,8 @@ use Symfony\Contracts\Service\ResetInterface;
 
 /**
  * The rules' $MY_RECORD.<object>, one per portal object of the workspace: the id of the record
- * the portal user signed in is, when they signed in to that object's portal. A portal role's
+ * the portal user is, when they signed in to that object's portal or an application they allowed
+ * acts for them (PortalPrincipalInterface). A portal role's
  * condition such as customer = $MY_RECORD.customer gives a customer the orders that are theirs.
  *
  * One variable per portal object, never a single $MY_RECORD: record ids are only unique within an
@@ -57,11 +58,11 @@ final class PortalUserVariables implements VariableProviderInterface, ResetInter
     public function value(string $name): mixed
     {
         $user = $this->security->getUser();
-        if (!$user instanceof PortalUser || self::PREFIX.$user->getObject() !== $name) {
+        if (!$user instanceof PortalPrincipalInterface || self::PREFIX.$user->portalObject() !== $name) {
             return null;
         }
 
-        return $user->getRecordId();
+        return $user->portalRecordId();
     }
 
     public function reset(): void

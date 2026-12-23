@@ -245,7 +245,7 @@ deptrac:
     Notification: [NotificationContract, UserContract, Shared]
     NotificationContract: [Shared]
 
-    Api: [ApiContract, AccessContract, UserContract, Shared]
+    Api: [ApiContract, AccessContract, UserContract, PortalContract, Shared]
     ApiContract: [Shared]
 
     # The assistant in the application (docs/assistant.md): the MCP tools through Shared\Mcp,

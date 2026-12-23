@@ -637,6 +637,13 @@ admin:
         workflow: Aggiungi workflow
         api_key: Aggiungi chiave
     api_app:
+        portal_object: Per
+        portal_object_help: "I membri, o le persone di un oggetto del portale: accedono dal loro portale e la autorizzano, mai un membro. Serve il permesso admin.portal."
+        members: I membri
+        first_party: Dello spazio di lavoro
+        first_party_help: "Solo per un'applicazione di un portale: le sue persone accedono ed è autorizzata subito, senza la pagina di consenso. Spuntalo per il tuo frontend, mai per quello di altri."
+        portal_of: 'Portale di %object%'
+        first_party_short: dello spazio di lavoro
         title: Applicazioni
         link: 'Applicazioni (OAuth): permetti ai membri di collegare assistenti come claude.ai'
         intro: 'Applicazioni che un membro può autorizzare ad agire per sé (OAuth 2), come claude.ai, Claude Code o un altro client MCP: ognuna legge, e scrive se autorizzata, solo ciò che può quel membro. Registrarle qui è facoltativo: un''applicazione può registrarsi da sé, o essere riconosciuta dall''indirizzo dei suoi metadati; i membri la vedono allora segnata come non verificata.'
@@ -1646,6 +1653,8 @@ oauth:
         'records:write': 'Creare, modificare ed eliminare i record che puoi'
         'model:write': 'Modificare il modello del workspace (oggetti, campi, form, ruoli), se puoi'
     authorize:
+        portal_intro: '%name% chiede di agire per te (%email%) in questo portale.'
+        portal_limits: "Mai più di quanto puoi tu. Ritira il permesso quando vuoi dal tuo portale, Applicazioni."
         title: 'Autorizzare %name%?'
         intro: '%name% chiede di agire per te (%email%) in questo workspace.'
         unverified:
@@ -1657,6 +1666,7 @@ oauth:
         allow: Autorizza
         deny: 'Non autorizzare'
         error:
+            portal_home: 'Torna al portale'
             title: 'Questa applicazione non può collegarsi'
             unknown_client: 'Questo workspace non conosce l''applicazione, oppure è stata revocata.'
             invalid_request: 'La richiesta dell''applicazione non è valida.'
@@ -1910,6 +1920,15 @@ assistant:
         used: '%used% di %limit%'
         used_unlimited: '%used% (nessun limite)'
 portal:
+    apps:
+        title: Applicazioni
+        intro: "Le applicazioni che hai autorizzato ad agire per te: cosa può fare ognuna, da quando e fino a quando."
+        empty: 'Non hai autorizzato nessuna applicazione.'
+        since: 'Dal %since% al %until%'
+        revoke: Ritira
+        revoke_confirm: 'Ritirare il permesso di %name%? Ti chiederà di accedere di nuovo.'
+        revoked: '%name% non può più agire per te.'
+        back: Indietro
     actor:
         named: '%record% · portale %object%'
         unnamed: 'Un utente del portale %object%'
@@ -1923,6 +1942,7 @@ portal:
         fields: '%fields% o %last%'
         other_portal: 'Hai effettuato l''accesso a un altro portale, %portal%: accedendo qui ne esci.'
     home:
+        applications: Applicazioni
         title: Portale
         signed_in: 'Hai effettuato l''accesso al portale come %email%.'
         change_password: Cambia la password

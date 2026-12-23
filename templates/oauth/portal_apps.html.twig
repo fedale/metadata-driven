@@ -1,0 +1,33 @@
+{% extends 'portal/_layout.html.twig' %}
+
+{#
+  The applications the person signed in to the portal allowed (PortalAppsController): what each
+  may do, since and until when, and taking the permission back. object, apps (AllowedApp), csrf.
+#}
+
+{% block title %}{{ 'portal.apps.title'|trans }}{% endblock %}
+
+{% block portal %}
+    <h1>{{ 'portal.apps.title'|trans }}</h1>
+    <p class="gv-muted">{{ 'portal.apps.intro'|trans }}</p>
+    {% if apps is empty %}
+        <p class="gv-muted">{{ 'portal.apps.empty'|trans }}</p>
+    {% else %}
+        <ul class="md-portal-apps">
+            {% for allowed in apps %}
+                {% set client = allowed.client %}
+                <li data-allowed-app="{{ client.id }}">
+                    <strong>{{ client.name }}</strong> <span class="gv-muted">· {{ client.redirectHost }}</span><br>
+                    {{ allowed.scopes|map(scope => ('oauth.scopes.' ~ scope)|trans)|join(', ') }}<br>
+                    <span class="gv-muted">{{ 'portal.apps.since'|trans({'%since%': allowed.since|md_datetime, '%until%': allowed.until|md_datetime}) }}</span>
+                    <form method="post" action="{{ path('portal_apps_revoke', {object: object, id: client.id}) }}" class="md-inline-form"
+                          data-turbo-confirm="{{ 'portal.apps.revoke_confirm'|trans({'%name%': client.name}) }}">
+                        <input type="hidden" name="_token" value="{{ csrf_token(csrf) }}">
+                        <button type="submit" class="gv-btn gv-btn-sm gv-btn-danger">{{ 'portal.apps.revoke'|trans }}</button>
+                    </form>
+                </li>
+            {% endfor %}
+        </ul>
+    {% endif %}
+    <p><a href="{{ path('portal_home', {object: object}) }}">{{ 'portal.apps.back'|trans }}</a></p>
+{% endblock %}

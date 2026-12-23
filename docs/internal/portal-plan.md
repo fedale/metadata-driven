@@ -312,7 +312,7 @@ password**, as for members (docs/internal/user-creation-plan.md).
   directly (`assignmentsOf()`), a permission given with `rbac:assign` included, not its roles only.
 - **Not done**: no console option for the default role or the roles of an access; a portal object
   renamed leaves the conditions naming `$MY_RECORD.<old name>` failing (no listener rewrites
-  rules). The roles have no effect yet: a portal user reaches no data until phase 2.
+  rules). The roles had no effect until phase 2.
 
 ## Phase 2: OAuth for portal users
 
@@ -334,6 +334,41 @@ password**, as for members (docs/internal/user-creation-plan.md).
   email, their password, their applications).
 - Docs: api.md (a section "Portal applications"); the tests (a portal token refused by a member
   application's checks and the reverse, the first-party skip, revocation).
+
+### Phase 2 as delivered (branch `portal_oauth`, 2026-12-23)
+
+- **Migration `Version20261227100000`**: `core.oauth_client.portal_object` (by name, no foreign
+  key can reach the data schema; followed on rename through `PortalObjectRenamed`, a Portal
+  contract event) and `first_party`. Only an admin's registered application can be a portal's
+  (`OAuthApps::register()`); registering one needs `admin.portal` on top of `admin.api`;
+  first-party is refused for a members' application (they keep their consent page).
+- **A Portal contract** (new): `PortalIdentitiesInterface` (`active()`, `objects()`,
+  `OBJECT_REQUIREMENT`), `PortalIdentityView`, `PortalPrincipalInterface` (implemented by
+  `PortalUser` and `ApiPortalUser`; `PortalUserVariables` reads it, so `$MY_RECORD` works over the
+  API), events `PortalAccessEnded` (deactivated, removed, record or object deleted) and
+  `PortalObjectRenamed`. Api depends on PortalContract.
+- **The authorization page**: `/oauth/authorize` is now `PUBLIC_ACCESS`. It looks the client up
+  in the database only (never fetching a metadata document for an anonymous request) and sends a
+  portal's application on to `/portal/<object>/oauth/authorize` (portal firewall, so its sign-in
+  and its target path); otherwise it denies until `ROLE_USER` (the main entry point, or the second
+  factor). The portal page shows the consent in the portal layout, or completes at once for a
+  first-party client.
+- **Who may allow**: `OAuthMembers::allowed(identifier, ?client)`: a portal identifier needs an
+  active identity of the client's portal object; a member, a members' client. Checked at consent,
+  code exchange and refresh (`finalizeScopes`, which also drops `model:write` for a portal client)
+  and on every request (`OAuthApps::authenticate`).
+- **The principal**: `ApiPortalUser` (identifier `portal:<uuid>`, roles `rolesOf()`, so portal
+  roles; `changesModel()` false). `ApiKeyHandler` builds it for a portal client's token. The MCP
+  endpoint refuses it (403): the tools are the back office's.
+- **Not as planned**: the identity must be active, not also verified (as the portal's own sign-in);
+  `/api/v1/me` gives the record's id and its `href` rather than the record read (the Api module
+  doesn't depend on the Record module; the frontend reads it through the records API); "My account"
+  is an **Applications** page on the portal (`/portal/<object>/applications`), the email and the
+  password being on the portal's home already. A sign-in that first has to change a given
+  password lands on the portal's home afterwards, not back on the authorization request.
+- **Also fixed on the way**: a record deleted now removes its identity through
+  `PortalAccess::remove()` (its roles revoked, its tokens deleted), and an object purged removes
+  its identities one by one first; before, the rows went and the RBAC assignments stayed.
 
 ## Phase 3: self-registration
 

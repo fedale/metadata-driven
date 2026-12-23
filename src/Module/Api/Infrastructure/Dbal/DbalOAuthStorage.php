@@ -11,6 +11,7 @@ use App\Module\Api\Domain\OAuth\OAuthClientKind;
 use App\Module\Api\Domain\OAuth\OAuthStorage;
 use App\Shared\Database\WorkspaceScope;
 use Doctrine\DBAL\Connection;
+use Doctrine\DBAL\ParameterType;
 use Symfony\Component\DependencyInjection\Attribute\AsAlias;
 
 /**
@@ -22,7 +23,7 @@ final readonly class DbalOAuthStorage implements OAuthStorage
 {
     private const string TIME_FORMAT = 'Y-m-d H:i:s';
 
-    private const string CLIENT_COLUMNS = 'c.id, c.client_id, c.name, c.kind, c.redirect_uris, c.secret_hash, c.created_by, c.created_at, c.metadata_fetched_at, c.last_used_at, c.revoked_at';
+    private const string CLIENT_COLUMNS = 'c.id, c.client_id, c.name, c.kind, c.redirect_uris, c.secret_hash, c.created_by, c.created_at, c.metadata_fetched_at, c.last_used_at, c.revoked_at, c.portal_object, c.first_party';
 
     public function __construct(
         private Connection $connection,
@@ -41,7 +42,9 @@ final readonly class DbalOAuthStorage implements OAuthStorage
             'created_by' => $client->createdBy,
             'created_at' => $client->createdAt->format(self::TIME_FORMAT),
             'metadata_fetched_at' => $client->metadataFetchedAt?->format(self::TIME_FORMAT),
-        ]);
+            'portal_object' => $client->portalObject,
+            'first_party' => $client->firstParty,
+        ], ['first_party' => ParameterType::BOOLEAN]);
     }
 
     public function refreshClient(string $id, string $name, array $redirectUris, \DateTimeImmutable $at): void
@@ -236,6 +239,11 @@ final readonly class DbalOAuthStorage implements OAuthStorage
         return $count;
     }
 
+    public function renamePortalObject(string $object, string $newName): void
+    {
+        $this->connection->executeStatement(\sprintf('UPDATE core.oauth_client SET portal_object = ? WHERE workspace_id = %s AND portal_object = ?', WorkspaceScope::CURRENT), [$newName, $object]);
+    }
+
     public function forgetMember(string $member): int
     {
         $count = 0;
@@ -303,6 +311,8 @@ final readonly class DbalOAuthStorage implements OAuthStorage
             self::time($row['metadata_fetched_at']),
             self::time($row['last_used_at']),
             self::time($row['revoked_at']),
+            self::nullable($row['portal_object']),
+            true === $row['first_party'],
         );
     }
 
