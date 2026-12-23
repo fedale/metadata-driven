@@ -563,6 +563,7 @@ portal:
         not_invited: 'Questo accesso non sta più aspettando la sua password.'
         not_portal_roles: 'Un utente del portale ha solo ruoli del portale.'
         record_not_found: 'Questo record non esiste.'
+        role_not_grantable: 'Questo accesso dà ruoli del portale che non potresti assegnare: chiedi a chi può.'
     link:
         not_found: 'Questo link non è più valido: chiedine uno nuovo.'
     object:
@@ -578,9 +579,9 @@ portal:
         too_many_tries: 'Troppi tentativi con questa password: aspetta un quarto d''ora.'
         wrong_current: 'La password attuale è sbagliata.'
     sync:
-        email_needs_portal: 'Questo record accede al portale: cambiarne l''email sposta il suo accesso, e serve il permesso admin.portal.'
+        email_needs_portal: 'Questo record accede al portale: cambiarne l''email sposta il suo accesso, e servono il permesso admin.portal e il diritto di assegnare i suoi ruoli del portale.'
         email_required: 'Questo record accede al portale: la sua email non si può svuotare. Togli prima il suo accesso al portale.'
-        login_needs_portal: 'Questo record accede al portale con %field%: cambiarlo richiede il permesso admin.portal.'
+        login_needs_portal: 'Questo record accede al portale con %field%: cambiarlo richiede il permesso admin.portal e il diritto di assegnare i suoi ruoli del portale.'
 record:
     delete_restricted: 'Questo record non si può eliminare: %count% %records% vi fanno ancora riferimento.'
     delete_policy: 'Il tuo ruolo non può eliminare questo record.'

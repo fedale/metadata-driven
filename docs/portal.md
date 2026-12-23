@@ -152,6 +152,12 @@ Both offer the roles you could give a member (you hold the role, or every permis
 as the members page does. A role you couldn't give stays as it is, ticked or not. Removing a
 record's access takes its roles too.
 
+`admin.portal` alone is no way to records: whoever knows a portal user's password reads what
+their roles give. So you can't give access to a record whose object's default role you couldn't
+grant, set a password for an access holding such a role, or change the email or a login field of
+its record (the sign-in would move to an address of yours). Ask someone who could grant those
+roles. The console isn't limited: whoever runs it decided.
+
 ### `$MY_RECORD.<object>` — what is theirs
 
 A portal role usually gives a person **their own** records only: a customer reads their orders,

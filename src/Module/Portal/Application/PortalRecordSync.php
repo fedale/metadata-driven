@@ -32,6 +32,8 @@ use Symfony\Component\EventDispatcher\Attribute\AsEventListener;
  * tax code): what the person signs in with is the portal's, and a value set equal to another
  * record's would sign that person out of reach (a value naming two records signs no one in). A
  * member who may edit the record but not its portal access is refused, a workflow run before the write included: its steps run in their request.
+ * So is one holding admin.portal whom the access's portal roles exceed (PortalAccess::mayHandOver()):
+ * the new mailbox would give them those roles' records.
  * With no one signed in (a command, a workflow run queued after a write) the change goes
  * through, as no record permission is checked either: the workflow's author, who could give its
  * steps the permissions, decided it. The user is read per write, never
@@ -80,8 +82,8 @@ final class PortalRecordSync
 
                 return;
             }
-            if (PortalIdentity::normalize($email) !== $identity->email() && !$this->maySetSignIn()) {
-                $event->refuse(new Message('portal.sync.email_needs_portal', 'This record signs in to the portal: changing its email moves its sign-in, which needs the admin.portal permission.'));
+            if (PortalIdentity::normalize($email) !== $identity->email() && !$this->maySetSignIn($identity)) {
+                $event->refuse(new Message('portal.sync.email_needs_portal', 'This record signs in to the portal: changing its email moves its sign-in, which needs the admin.portal permission and the right to grant its portal roles.'));
 
                 return;
             }
@@ -94,8 +96,8 @@ final class PortalRecordSync
             }
         }
         foreach ($portalObject->signInFields() as $field) {
-            if ($field !== $emailField && \array_key_exists($field, $values) && !self::same($values[$field], $event->current?->get($field)) && !$this->maySetSignIn()) {
-                $event->refuse(new Message('portal.sync.login_needs_portal', 'This record signs in to the portal with %field%: changing it needs the admin.portal permission.', ['field' => $field]));
+            if ($field !== $emailField && \array_key_exists($field, $values) && !self::same($values[$field], $event->current?->get($field)) && !$this->maySetSignIn($identity)) {
+                $event->refuse(new Message('portal.sync.login_needs_portal', 'This record signs in to the portal with %field%: changing it needs the admin.portal permission and the right to grant its portal roles.', ['field' => $field]));
 
                 return;
             }
@@ -103,12 +105,14 @@ final class PortalRecordSync
     }
 
     /**
-     * Whoever writes may change what a record signs in with: admin.portal, or no one signed in
-     * (a command, a workflow run queued after a write).
+     * Whoever writes may change what a record signs in with: admin.portal and every portal role
+     * of the access grantable, or no one signed in (a command, a workflow run queued after a
+     * write).
      */
-    private function maySetSignIn(): bool
+    private function maySetSignIn(PortalIdentity $identity): bool
     {
-        return null === $this->security->getUser() || $this->permissions->holds(Permissions::PORTAL);
+        return null === $this->security->getUser()
+            || ($this->permissions->holds(Permissions::PORTAL) && $this->access->mayHandOver($this->access->rolesOf($identity)));
     }
 
     /** The value given is the stored one, compared as text (a form posts numbers as strings). */
