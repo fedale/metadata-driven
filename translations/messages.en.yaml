@@ -643,6 +643,8 @@ admin:
     api_app:
         portal_object: For
         portal_object_help: 'Members, or the people of a portal object: they sign in through their portal and allow it, never a member. Needs the admin.portal permission.'
+        portal_object_none: 'Only the members for now: no object is a portal object yet. To register an application for the people of an object (users, customers), open the object among the <a href="%objects%">objects</a>, then its Portal page, and let its records sign in.'
+        portal_object_no_permission: 'Only the members: an application for the people of a portal object needs the admin.portal permission too.'
         members: The members
         first_party: The workspace's own
         first_party_help: 'A portal''s application only: its people sign in and it''s allowed at once, without the consent page. Tick it for your own frontend, never someone else''s. Super admins only.'
