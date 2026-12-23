@@ -18,6 +18,11 @@ interface EmailChangeRepository
     public function replace(Uuid $userId, string $newEmail, string $tokenHash, \DateTimeImmutable $createdAt, \DateTimeImmutable $expiresAt): void;
 
     /**
+     * Drops the account's pending request, if any: a new password, the account deactivated.
+     */
+    public function cancel(Uuid $userId): void;
+
+    /**
      * The account's current email and the new one of a pending request (not used, not expired).
      * Null otherwise.
      *

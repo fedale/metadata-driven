@@ -295,12 +295,15 @@ other on a narrow screen). A form saved comes back to its own page.
 - **Security**: the email, the password, [two-factor authentication](#two-factor-authentication)
   and, while it is on, the trusted devices.
 - **Email**: **Change email** asks for the new address and your current password, and mails a
-  link to the new address; it works a day, once, and nothing changes until it's followed. The
-  answer is the same when another account has the address (no link is sent then): the page tells
-  no one who else has an account. The link's page changes the email with its button (opening the
+  link to the new address; it works a day, once, and nothing changes until it's followed. The old
+  address is told of the request at once: changing the password (or resetting it) cancels a
+  pending change, and so does a new request or the account deactivated. The answer is the same
+  when another account has the address (no link is sent then, the notice still is): the page
+  tells no one who else has an account. The link's page changes the email with its button (opening the
   link alone changes nothing, as a mail scanner opens links). Then:
   - the account signs in with the new address, verified (OpenID Connect's `email_verified`);
   - every session and "keep me signed in" cookie ends, and the trusted devices are forgotten;
+  - a password reset or welcome link still pending stops working: it went to the old address;
   - what the account had by its email follows it, in every workspace: its roles and permissions,
     personal tokens, the workspace keys and applications it made, notifications, assistant
     conversations, package drafts, background imports, the workflows it activated or triggered,

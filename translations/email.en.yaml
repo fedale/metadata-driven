@@ -37,6 +37,10 @@ email_change:
     action: 'Confirm my new email'
     link: 'Or open this address:'
     expires: 'The link works once, until %date% (%zone%). If you did not ask for it, ignore this email: nothing changes.'
+email_change_requested:
+    subject: 'A change of your email was asked'
+    body: 'Someone signed in to your account asked to change its email from %email% to %new_email%. Nothing changes until the link mailed to the new address is followed.'
+    not_you: 'If it was not you, change your password now: it cancels the change, and ends every session of the account.'
 email_changed:
     subject: 'The email of your account changed'
     body: 'The email of your account changed from %email% to %new_email%: you now sign in with the new one, and the emails go there.'

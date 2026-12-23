@@ -34,6 +34,11 @@ final class DbalPasswordResetRepository implements PasswordResetRepository
         });
     }
 
+    public function cancel(Uuid $userId): void
+    {
+        $this->connection->executeStatement('DELETE FROM core.app_user_password_reset WHERE user_id = ? AND used_at IS NULL', [$userId->toRfc4122()]);
+    }
+
     public function pending(string $tokenHash, \DateTimeImmutable $now): ?array
     {
         $row = $this->connection->fetchAssociative(

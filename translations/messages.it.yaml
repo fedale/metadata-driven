@@ -249,7 +249,6 @@ account:
         submit: Invia il link
         invalid: 'Scrivi la nuova email e la tua password attuale.'
         sent: "Se %email% si può usare, sta arrivando lì un link per confermarla: vale un giorno. La tua email resta la stessa finché non lo segui."
-        not_sent: "Non è stato possibile inviare l'email con il link: riprova più tardi."
         done: 'La tua email ora è %email%: accedi con quella.'
     two_factor:
         title: Autenticazione a due fattori

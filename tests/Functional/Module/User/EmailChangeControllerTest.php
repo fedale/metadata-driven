@@ -102,7 +102,9 @@ final class EmailChangeControllerTest extends WebTestCase
 
         $this->client->submitForm('Send the link', ['email_change[new_email]' => 'marco@example.com', 'email_change[password]' => self::PASSWORD]);
 
-        self::assertEmailCount(0);
+        // The notice to the old address only, as for a free address: no link.
+        self::assertEmailCount(1);
+        self::assertSame([self::EMAIL], self::recipients(0));
         self::assertResponseRedirects('/account/security#email', 303);
         $this->client->followRedirect();
         self::assertSelectorTextContains('.md-flash--success', 'If marco@example.com can be used');
@@ -135,6 +137,58 @@ final class EmailChangeControllerTest extends WebTestCase
         self::assertSame(self::EMAIL, self::getContainer()->get(UserManagerInterface::class)->profile(self::EMAIL)->email);
     }
 
+    public function testANewPasswordCancelsAPendingChange(): void
+    {
+        self::signIn($this->client, self::EMAIL);
+        $this->client->request('GET', '/account/security');
+        $path = $this->ask(self::NEW_EMAIL);
+
+        self::getContainer()->get(UserManagerInterface::class)->changePassword(self::EMAIL, self::PASSWORD, 'a brand new passphrase');
+
+        $this->client->request('GET', $path);
+        self::assertResponseStatusCodeSame(404);
+    }
+
+    public function testAnotherRequestCancelsThePendingOneWhateverTheAddress(): void
+    {
+        self::createUser('marco@example.com');
+        self::signIn($this->client, self::EMAIL);
+        $this->client->request('GET', '/account/security');
+        $path = $this->ask(self::NEW_EMAIL);
+
+        $this->client->submitForm('Send the link', ['email_change[new_email]' => 'marco@example.com', 'email_change[password]' => self::PASSWORD]);
+
+        $this->client->request('GET', $path);
+        self::assertResponseStatusCodeSame(404, 'Taken or not, the address asked for after cancels the link of before.');
+    }
+
+    public function testAPasswordLinkMailedToTheOldAddressNoLongerWorks(): void
+    {
+        self::signIn($this->client, self::EMAIL);
+        $this->client->request('GET', '/account/security');
+        $path = $this->ask(self::NEW_EMAIL);
+        $reset = self::getContainer()->get(UserManagerInterface::class)->requestPasswordReset(self::EMAIL);
+        self::assertNotNull($reset);
+
+        $this->client->request('GET', $path);
+        $this->client->submitForm('Change my email');
+        self::assertResponseRedirects('/login', 303);
+
+        $this->client->request('GET', '/password/reset/'.$reset->token);
+        self::assertResponseStatusCodeSame(404);
+    }
+
+    /**
+     * @return list<string> the addresses the request's mail $index went to
+     */
+    private static function recipients(int $index): array
+    {
+        $message = self::getMailerMessage($index);
+        self::assertInstanceOf(Email::class, $message);
+
+        return array_values(array_map(static fn (Address $to): string => $to->getAddress(), $message->getTo()));
+    }
+
     /**
      * Asks for the change from the security page, and returns the path of the link the email to
      * the new address carries.
@@ -143,10 +197,12 @@ final class EmailChangeControllerTest extends WebTestCase
     {
         $this->client->submitForm('Send the link', ['email_change[new_email]' => $newEmail, 'email_change[password]' => self::PASSWORD]);
         self::assertResponseRedirects('/account/security#email', 303);
-        self::assertEmailCount(1);
-        $message = self::getMailerMessage();
+        // The link to the new address, and a notice to the old one.
+        self::assertEmailCount(2);
+        $message = self::getMailerMessage(0);
         self::assertInstanceOf(Email::class, $message);
-        self::assertSame([self::NEW_EMAIL], array_map(static fn (Address $to): string => $to->getAddress(), $message->getTo()));
+        self::assertSame([self::NEW_EMAIL], self::recipients(0));
+        self::assertSame([self::EMAIL], self::recipients(1));
         if (1 !== preg_match('~https?://\S+(/email/change/[A-Za-z0-9_-]{43})~', (string) $message->getTextBody(), $match)) {
             self::fail('The email carries no link.');
         }

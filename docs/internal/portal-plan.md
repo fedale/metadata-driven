@@ -205,6 +205,15 @@ password**, as for members (docs/internal/user-creation-plan.md).
 - Left as they are: emails typed in workflow definitions, record values copied from
   `$CURRENT_USER.email`, the system admins' log (an audit), messages already queued.
 - Not done: a change made by an admin or at the console.
+- **Security review fix** (branch `fix_member_email_change_review`, 2026-12-23): a pending
+  request outlived a new password, so whoever had typed the password could still take the
+  account by their link after its owner changed it; now a password changed or reset, the account
+  deactivated, or a new request cancel it, and the old address is told of every request. The
+  confirmation cancels the password links pending (mailed to the old address). Whether the address
+  was taken no longer shows: the previous request goes either way, the same mails go to the old
+  address, a mail failure is logged and the answer is the same. The confirmation page asks for no
+  sign-in: the request did (session and password), and asking again would stop no one who had
+  both.
 
 ## Decided (the user, 2026-12-22)
 

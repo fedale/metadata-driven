@@ -325,6 +325,9 @@ final class UserManager implements UserManagerInterface
         // A trusted device skips the code, not the password: a new password asks for both again.
         $user->forgetTrustedDevices();
         $this->users->save($user);
+        // A change of email asked with the old password goes: a new password takes the account
+        // back from whoever knew it.
+        $this->emailChanges->cancel($user->getId());
         // Every session ends (the password hash differs, isEqualTo()), and leaves the list; the
         // one that changed it is signed in again by its controller, a session of its own.
         $this->sessions->revokeAll($user->getId()->toRfc4122());
@@ -390,6 +393,8 @@ final class UserManager implements UserManagerInterface
             $user->verifyEmail(new \DateTimeImmutable());
         }
         $this->users->save($user);
+        // A change of email asked with the old password goes, as for a password changed.
+        $this->emailChanges->cancel($user->getId());
         $this->sessions->revokeAll($user->getId()->toRfc4122());
         $this->events->dispatch(new AccountPasswordChanged($user->getEmail(), $user->getId()->toRfc4122(), reset: true));
 
@@ -421,6 +426,8 @@ final class UserManager implements UserManagerInterface
         }
         $user->deactivate();
         $this->users->save($user);
+        // Activated again, the account must not find a change of email waiting.
+        $this->emailChanges->cancel($user->getId());
         // Its sessions would end at their next request anyway (UserProvider): out of the registry
         // now, with every "keep me signed in" token, the ones of no registered session too.
         $this->sessions->revokeAll($user->getId()->toRfc4122());
@@ -546,6 +553,9 @@ final class UserManager implements UserManagerInterface
         if ($newEmail === $user->getEmail()) {
             throw InvalidUser::sameEmail();
         }
+        // The request pending before goes either way: whether its link still works tells nothing
+        // of the new address.
+        $this->emailChanges->cancel($user->getId());
         // Taken: no link, and the same answer, so that the page tells no member who has an account.
         if (null !== $this->users->findByEmail($newEmail)) {
             return null;
@@ -589,6 +599,8 @@ final class UserManager implements UserManagerInterface
             // signs in with the new one.
             $this->sessions->revokeAll($userId);
             $this->rememberMeTokens->deleteFor($pending['email']);
+            // A reset or welcome link went to the old address: whoever reads it now can't use it.
+            $this->passwordResets->cancel($user->getId());
             $this->events->dispatch(new AccountEmailChanged($pending['email'], $user->getEmail(), $userId));
 
             return new ChangedEmail($pending['email'], $user->getEmail(), self::mailLocale($user->getLocale()));

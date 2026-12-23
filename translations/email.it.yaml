@@ -37,6 +37,10 @@ email_change:
     action: 'Conferma la nuova email'
     link: 'Oppure apri questo indirizzo:'
     expires: "Il link vale una volta, fino al %date% (%zone%). Se non l'hai chiesto tu, ignora questa email: non cambia niente."
+email_change_requested:
+    subject: 'È stato chiesto di cambiare la tua email'
+    body: "Qualcuno collegato al tuo account ha chiesto di cambiarne l'email da %email% a %new_email%. Non cambia niente finché non viene seguito il link inviato al nuovo indirizzo."
+    not_you: "Se non sei stato tu, cambia subito la password: annulla il cambio e chiude tutte le sessioni dell'account."
 email_changed:
     subject: "L'email del tuo account è cambiata"
     body: "L'email del tuo account è cambiata da %email% a %new_email%: ora accedi con la nuova, e le email arrivano lì."
