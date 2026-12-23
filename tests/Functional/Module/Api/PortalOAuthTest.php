@@ -289,6 +289,53 @@ final class PortalOAuthTest extends WebTestCase
         self::assertResponseStatusCodeSame(400);
     }
 
+    public function testThePortalsFrontendCallsTheApiFromItsOrigin(): void
+    {
+        $clientId = $this->registerApp(firstParty: true);
+        // A members' application registering itself opens no origin.
+        $this->client->request('POST', '/oauth/register', server: ['CONTENT_TYPE' => 'application/json'], content: json_encode(['client_name' => 'Elsewhere', 'redirect_uris' => ['https://elsewhere.example/callback'], 'token_endpoint_auth_method' => 'none'], \JSON_THROW_ON_ERROR));
+        self::assertResponseStatusCodeSame(201);
+
+        $preflight = ['HTTP_ORIGIN' => 'https://shop.example', 'HTTP_ACCESS_CONTROL_REQUEST_METHOD' => 'GET', 'HTTP_ACCESS_CONTROL_REQUEST_HEADERS' => 'authorization'];
+        $this->client->request('OPTIONS', '/api/v1/me', server: $preflight);
+        self::assertResponseStatusCodeSame(204);
+        $headers = $this->client->getResponse()->headers;
+        self::assertSame('https://shop.example', $headers->get('Access-Control-Allow-Origin'));
+        self::assertStringContainsString('Authorization', (string) $headers->get('Access-Control-Allow-Headers'));
+        self::assertStringContainsString('PATCH', (string) $headers->get('Access-Control-Allow-Methods'));
+        self::assertNull($headers->get('Access-Control-Allow-Credentials'));
+
+        foreach (['https://elsewhere.example', 'https://evil.example', 'http://shop.example'] as $origin) {
+            $this->client->request('OPTIONS', '/api/v1/me', server: ['HTTP_ORIGIN' => $origin] + $preflight);
+            self::assertResponseStatusCodeSame(204);
+            self::assertNull($this->client->getResponse()->headers->get('Access-Control-Allow-Origin'), $origin);
+        }
+
+        // The token endpoint, then the API, from the frontend's origin.
+        $this->signInToThePortal();
+        $this->client->request('GET', '/portal/customer/oauth/authorize?'.http_build_query($this->authorization($clientId)));
+        self::assertResponseStatusCodeSame(302);
+        parse_str((string) parse_url((string) $this->client->getResponse()->headers->get('Location'), \PHP_URL_QUERY), $query);
+        self::assertIsString($query['code'] ?? null);
+        $this->client->request('POST', '/oauth/token', ['grant_type' => 'authorization_code', 'code' => $query['code'], 'redirect_uri' => self::REDIRECT, 'client_id' => $clientId, 'code_verifier' => self::VERIFIER], server: ['HTTP_ORIGIN' => 'https://shop.example']);
+        self::assertResponseIsSuccessful();
+        self::assertSame('https://shop.example', $this->client->getResponse()->headers->get('Access-Control-Allow-Origin'));
+        $token = $this->decoded()['access_token'] ?? null;
+        self::assertIsString($token);
+
+        $this->client->request('GET', '/api/v1/me', server: ['HTTP_AUTHORIZATION' => 'Bearer '.$token, 'HTTP_ORIGIN' => 'https://shop.example']);
+        self::assertResponseIsSuccessful();
+        $headers = $this->client->getResponse()->headers;
+        self::assertSame('https://shop.example', $headers->get('Access-Control-Allow-Origin'));
+        self::assertStringContainsString('RateLimit-Remaining', (string) $headers->get('Access-Control-Expose-Headers'));
+        self::assertContains('Origin', $this->client->getResponse()->getVary());
+
+        // The applications turned off: no origin any more.
+        self::getContainer()->get(OAuthApps::class)->enable(false);
+        $this->client->request('OPTIONS', '/api/v1/me', server: $preflight);
+        self::assertNull($this->client->getResponse()->headers->get('Access-Control-Allow-Origin'));
+    }
+
     private function identityId(): string
     {
         $id = self::getContainer()->get('doctrine.dbal.default_connection')->fetchOne('SELECT id FROM portal_identity WHERE record_id = ?', [$this->mario]);

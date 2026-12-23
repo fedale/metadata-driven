@@ -86,6 +86,16 @@ final readonly class DbalOAuthStorage implements OAuthStorage
         return array_map(self::client(...), $rows);
     }
 
+    public function portalRedirectUris(): array
+    {
+        $uris = [];
+        foreach ($this->connection->fetchFirstColumn(\sprintf('SELECT redirect_uris FROM core.oauth_client WHERE workspace_id = %s AND portal_object IS NOT NULL AND revoked_at IS NULL', WorkspaceScope::CURRENT)) as $json) {
+            array_push($uris, ...self::list($json));
+        }
+
+        return $uris;
+    }
+
     public function revokeClient(string $id, \DateTimeImmutable $at): bool
     {
         $revoked = 1 === $this->connection->executeStatement(
