@@ -140,7 +140,7 @@ final class PortalAccess
      */
     public function setPassword(PortalIdentity $identity, string $password): void
     {
-        $this->assertMayHandOver($this->rolesOf($identity));
+        $this->assertMayHandOver($this->assignmentsOf($identity));
         if (!$identity->isActive()) {
             throw new PortalRefused(new Message('portal.access.deactivated', 'Activate this access first.'));
         }
@@ -203,6 +203,17 @@ final class PortalAccess
     }
 
     /**
+     * Everything assigned to the identity directly, its portal roles and any permission given
+     * with rbac:assign: what handing it over gives (mayHandOver()).
+     *
+     * @return list<string>
+     */
+    public function assignmentsOf(PortalIdentity $identity): array
+    {
+        return $this->roles->assignmentsOf($identity->rbacId());
+    }
+
+    /**
      * The identity's portal roles, exactly these: the caller checks it may grant each one it adds
      * or takes away.
      *
@@ -230,13 +241,13 @@ final class PortalAccess
     }
 
     /**
-     * Whoever acts may hand over an access holding these roles: a password they know, or the
-     * sign-in moved to an address of theirs, would give them the roles' records. So they could
-     * grant each role to a member (AccessCheckerInterface::canGrant()), admin.portal alone being
+     * Whoever acts may hand over an access holding these items (roles, or permissions assigned
+     * directly): a password they know, or the sign-in moved to an address of theirs, would give
+     * them the items' records. So they could grant each item to a member (AccessCheckerInterface::canGrant()), admin.portal alone being
      * no way to records. With no one signed in (a console command, a workflow run queued after a
      * write), whoever runs it decided.
      *
-     * @param list<string> $roles
+     * @param list<string> $roles roles and permissions
      */
     public function mayHandOver(array $roles): bool
     {

@@ -308,6 +308,8 @@ password**, as for members (docs/internal/user-creation-plan.md).
   (`PortalAccess::mayHandOver()`, `canGrant()`); no one signed in (console, a queued workflow) is
   exempt. Without it, a member holding `admin.portal` reached the records of a richer default role
   through a password they typed.
+  A second fix (`fix_portal_handover_items`) counts everything assigned to the identity
+  directly (`assignmentsOf()`), a permission given with `rbac:assign` included, not its roles only.
 - **Not done**: no console option for the default role or the roles of an access; a portal object
   renamed leaves the conditions naming `$MY_RECORD.<old name>` failing (no listener rewrites
   rules). The roles have no effect yet: a portal user reaches no data until phase 2.
