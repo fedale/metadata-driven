@@ -2047,6 +2047,7 @@ portal:
         nav: Portale
         title: Portale
         intro: 'I record di un oggetto del portale sono persone che accedono al portale del workspace, ognuna con il suo accesso: un''email e una password, mai l''account di un membro. Dai o togli l''accesso di un record dalla sua pagina.'
+        plan_usage: 'Utenti del portale, di tutti gli oggetti del portale: %used% dei %limit% che il piano del workspace consente. Oltre, nessun accesso viene dato e nessuna registrazione confermata.'
         is_portal_object: '{0} I suoi record possono accedere al portale; nessuno ha ancora un accesso.|{1} I suoi record possono accedere al portale; uno ha un accesso.|]1,Inf[ I suoi record possono accedere al portale; %count% hanno un accesso.'
         email_field: Campo email
         email_field_help: 'Da dove l''accesso di un record prende il suo indirizzo, e lo segue quando cambia.'

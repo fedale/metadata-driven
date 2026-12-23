@@ -42,6 +42,7 @@ final class PortalAccess
         private readonly AccessCheckerInterface $permissions,
         private readonly Security $security,
         private readonly EventDispatcherInterface $events,
+        private readonly PortalUserLimit $limit,
     ) {
     }
 
@@ -74,7 +75,7 @@ final class PortalAccess
      * it, no mail sent, the password to change at the first sign-in. The portal object's default
      * role, if any, is given to it: refused to a member who could not grant it.
      *
-     * @throws PortalRefused not a portal object, a default role the member could not grant, no email field, no such record, access already given, no valid or a taken email, a password too short
+     * @throws PortalRefused not a portal object, a default role the member could not grant, no email field, no such record, access already given, no valid or a taken email, a password too short, the plan's portal users all there
      * @throws MailNotSent   the access is given all the same: resend the invitation
      */
     public function give(string $object, string $recordId, ?string $password = null): PortalIdentity
@@ -94,6 +95,9 @@ final class PortalAccess
             throw new PortalRefused(new Message('portal.access.no_email', 'The record has no valid email address to invite.'));
         }
         $this->assertEmailFree($object, $email);
+        if ($this->limit->isFull()) {
+            throw new PortalRefused(new Message('portal.access.plan_full', 'The workspace\'s plan allows %limit% portal users, and has them all: remove an access first, or choose another plan.', ['limit' => (string) $this->limit->usage()['limit']]));
+        }
         // The default role as give() gives it: only while it still is a portal role.
         $this->assertMayHandOver(null !== $portalObject->defaultRole && \array_key_exists($portalObject->defaultRole, $this->objects->portalRoles()) ? [$portalObject->defaultRole] : []);
         if (null !== $password) {

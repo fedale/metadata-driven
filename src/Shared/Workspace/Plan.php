@@ -21,6 +21,12 @@ final readonly class Plan
          * workspace's members, read and written (docs/assistant.md); null for no limit.
          */
         public ?int $assistantTokensPerMonth = null,
+        /**
+         * The portal users the workspace may have, every portal object's together (docs/portal.md):
+         * its portal identities, invited, active or deactivated; null for no limit. Apart from the
+         * members, whom no plan counts.
+         */
+        public ?int $portalUsers = null,
     ) {
     }
 }

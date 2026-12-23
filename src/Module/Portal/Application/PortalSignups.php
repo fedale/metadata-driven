@@ -72,6 +72,7 @@ final class PortalSignups
         private readonly AccessCheckerInterface $access,
         private readonly Security $security,
         private readonly TransactionRunner $transactions,
+        private readonly PortalUserLimit $limit,
     ) {
     }
 
@@ -189,6 +190,11 @@ final class PortalSignups
             $this->formRecords->check($form->name, $input);
             throw new FormValidationFailed([$emailPath => [new Message('portal.signup.email_required', 'Your email address is needed to sign up.')]]);
         }
+        // The plan's portal users all there: no link mailed for a sign-up that couldn't be
+        // confirmed. Told as closed: a stranger has no business with the workspace's plan.
+        if ($this->limit->isFull()) {
+            throw self::closed();
+        }
         if (!$portalObject->allowsSignupOf($email)) {
             throw new FormValidationFailed([$emailPath => [new Message('portal.signup.domain_refused', 'Only the addresses of %domains% may sign up.', ['domains' => implode(', ', $portalObject->signupDomains)])]]);
         }
@@ -231,7 +237,7 @@ final class PortalSignups
      * sections), the identity made with that password, active and verified, given the sign-up
      * role; in one transaction.
      *
-     * @throws PortalRefused the link no longer works, the password too short, the sign-up closed, the address taken meanwhile, or the form refusing what was filled (changed, or a value taken meanwhile)
+     * @throws PortalRefused the link no longer works, the password too short, the sign-up closed (the plan's portal users all there too), the address taken meanwhile, or the form refusing what was filled (changed, or a value taken meanwhile)
      */
     public function confirm(string $token, string $password): PortalIdentity
     {
@@ -247,6 +253,9 @@ final class PortalSignups
             // Taken first, in one statement: of two requests with the same link, one only goes on.
             if (!$this->signups->take($signup)) {
                 throw self::linkNotFound();
+            }
+            if ($this->limit->isFull()) {
+                throw self::closed();
             }
             if (null !== $this->identities->findByEmail($signup->object, $signup->email)) {
                 throw new PortalRefused(new Message('portal.signup.taken_meanwhile', 'This address signs in to this portal already: use "Forgot your password?".'));

@@ -15,13 +15,19 @@ parameters:
             # members, read and written (cached ones included): past them, it answers no more until
             # the next month. Turned on per workspace by its admin (docs/assistant.md).
             assistant_tokens_per_month: 2000000
+            # The portal users it may have, every portal object's together (docs/portal.md): its
+            # portal identities, invited, active or deactivated. Past them, no access is given and
+            # no sign-up confirmed. The members are never counted.
+            portal_users: ~
         business:
             label: Business
             workflow_steps_per_month: 100000
             emails_per_month: 20000
             assistant_tokens_per_month: 20000000
+            portal_users: ~
         unlimited:
             label: Unlimited
             workflow_steps_per_month: ~
             emails_per_month: ~
             assistant_tokens_per_month: ~
+            portal_users: ~
