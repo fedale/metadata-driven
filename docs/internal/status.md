@@ -598,7 +598,11 @@ Things that are not obvious from a single file, and that are easy to break.
   2026-12-23 with a security review fix (first-party applications for super admins, a new
   password revoking the grants), and pushed. Phase 3 (self-registration) done on branch
   `portal_signup`, migration `Version20261228100000` (see portal-plan.md, "Phase 3 as
-  delivered"), waiting for the user's review. Then phase 4 (OpenID Connect).
+  delivered"), merged and pushed on 2026-12-23 with a security review fix
+  (`fix_portal_signup_review`: the password chosen on the confirmation page). On the way, a
+  member's new password (changed or reset) now deletes the grants they gave applications, in
+  every workspace (`fix_member_password_revocation`, `AccountPasswordChanged`); before, it ended
+  their sessions only. Then phase 4 (OpenID Connect).
 
 - **FrankenPHP's worker mode** (asked 2026-12-20, the user chose the full mode with an audit over
   the kernel reset per request: measured on /login 85 req/s classic, 92 with

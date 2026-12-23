@@ -259,7 +259,7 @@ final readonly class OAuthApps
         return null !== $this->storage->findClient($id) && $this->storage->revokeGrants($member, $id, $this->now()) > 0;
     }
 
-    /** A deleted account: its grants, every application's, deleted. */
+    /** A deleted account, or a member's new password: its grants, every application's, deleted. */
     public function forgetAccount(string $email): void
     {
         $this->storage->forgetMember($email);

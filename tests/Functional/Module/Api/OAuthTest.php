@@ -449,6 +449,31 @@ final class OAuthTest extends WebTestCase
         self::assertResponseStatusCodeSame(401);
     }
 
+    public function testANewPasswordDeletesTheGrants(): void
+    {
+        $this->enable();
+        $this->member();
+        $tokens = $this->allow($this->register(), 'records:read');
+        $users = self::getContainer()->get(UserManagerInterface::class);
+        $users->changePassword(self::MEMBER, self::PASSWORD, 'a brand new passphrase');
+        self::assertSame([], self::getContainer()->get(OAuthApps::class)->allowedBy(self::MEMBER));
+        $this->api('GET', $tokens['access_token'], '/api/v1/me');
+        self::assertResponseStatusCodeSame(401);
+    }
+
+    public function testAPasswordResetDeletesTheGrants(): void
+    {
+        $this->enable();
+        $this->member();
+        $tokens = $this->allow($this->register(), 'records:read');
+        $users = self::getContainer()->get(UserManagerInterface::class);
+        $reset = $users->requestPasswordReset(self::MEMBER);
+        self::assertNotNull($reset);
+        $users->resetPassword($reset->token, 'another brand new passphrase');
+        $this->api('GET', $tokens['access_token'], '/api/v1/me');
+        self::assertResponseStatusCodeSame(401);
+    }
+
     private function enable(): void
     {
         self::getContainer()->get(OAuthApps::class)->enable(true);
