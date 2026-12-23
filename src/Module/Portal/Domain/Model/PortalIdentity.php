@@ -52,6 +52,15 @@ final class PortalIdentity
         return new self(Uuid::v7(), self::normalize($email), $hash, true, null, $object, $recordId, $now, null, true);
     }
 
+    /**
+     * Someone who signed up and followed the link mailed to the address (PortalSignups): active,
+     * verified, with the password they chose.
+     */
+    public static function signedUp(string $email, string $object, string $recordId, string $hash, \DateTimeImmutable $now): self
+    {
+        return new self(Uuid::v7(), self::normalize($email), $hash, true, $now, $object, $recordId, $now);
+    }
+
     /** Emails are compared lowercase and stored so, as the members' are. */
     public static function normalize(string $email): string
     {

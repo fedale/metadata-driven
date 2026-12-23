@@ -262,6 +262,15 @@ Without the save permissions an existing form opens read-only. The **Forms** pag
 (`/forms`, see [the home page](getting-started.md#the-home-page)) lists the forms the user may
 fill in.
 
+## A portal's sign-up
+
+A form rooted at a [portal object](portal.md) can be its **sign-up form**: strangers fill it on
+`/portal/<object>/register` and become one of its records once they confirm their address (see
+[Signing up](portal.md#signing-up--portalobjectregister)). It's saved with no record permission
+checked, so it must ask for the object's email field and hold no relation, many-to-many or file
+field, in any section. A form changed afterwards so that it no longer fits closes the sign-up
+until it's fixed.
+
 ## Admin UI and console
 
 From the admin: **Manage → Forms** lists the forms; **New form** offers an example to start from.

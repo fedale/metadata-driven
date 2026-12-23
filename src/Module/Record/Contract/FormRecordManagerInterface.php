@@ -31,6 +31,15 @@ interface FormRecordManagerInterface
     public function save(string $formName, ?string $rootId, FormNodeInput $input): string;
 
     /**
+     * Validates the input of a new root record as save() would, writing nothing: for an input
+     * saved later (a portal's sign-up, saved once its address is confirmed).
+     *
+     * @throws FormDefinitionNotFound
+     * @throws FormValidationFailed
+     */
+    public function check(string $formName, FormNodeInput $input): void;
+
+    /**
      * @throws FormDefinitionNotFound
      */
     public function read(string $formName, string $rootId): ?FormRecord;

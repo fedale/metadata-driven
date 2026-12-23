@@ -195,7 +195,10 @@ no member ever does.
   by their metadata's address, are always the members'.
 - **Signing in.** The application sends its user to the usual `GET /oauth/authorize`, which sends
   the request on to `/portal/<object>/oauth/authorize`: the portal's sign-in, then its consent
-  page in the portal's look. The password never reaches the application.
+  page in the portal's look. The password never reaches the application. When the portal object
+  takes [sign-ups](portal.md#signing-up--portalobjectregister), the sign-in page offers **Sign
+  up**: once the new user confirms their address in the same browser, they're back on the
+  authorization.
 - **What it may do.** Its tokens act as the portal user: their [portal roles](portal.md#portal-roles)
   (records and fields only) and `$MY_RECORD.<object>` in the conditions. `model:write` is never
   given, and the MCP server refuses its tokens: a portal application calls the REST API.

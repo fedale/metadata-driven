@@ -594,8 +594,11 @@ Things that are not obvious from a single file, and that are easy to break.
   "Phase 1 as delivered"), merged into `main` on 2026-12-23 with two security review fixes
   (`fix_portal_role_grant`, `fix_portal_handover_items`: handing over an access needs its roles
   grantable). Phase 2 (OAuth for portal users) done on branch `portal_oauth`, migration
-  `Version20261227100000` (see portal-plan.md, "Phase 2 as delivered"), waiting for the user's
-  review. Then phase 3 (self-registration).
+  `Version20261227100000` (see portal-plan.md, "Phase 2 as delivered"), merged into `main` on
+  2026-12-23 with a security review fix (first-party applications for super admins, a new
+  password revoking the grants), and pushed. Phase 3 (self-registration) done on branch
+  `portal_signup`, migration `Version20261228100000` (see portal-plan.md, "Phase 3 as
+  delivered"), waiting for the user's review. Then phase 4 (OpenID Connect).
 
 - **FrankenPHP's worker mode** (asked 2026-12-20, the user chose the full mode with an audit over
   the kernel reset per request: measured on /login 85 req/s classic, 92 with

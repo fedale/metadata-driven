@@ -68,6 +68,15 @@ final class FormRecordManager implements FormRecordManagerInterface
         });
     }
 
+    public function check(string $formName, FormNodeInput $input): void
+    {
+        $errors = [];
+        $this->plan($this->metadata->getForm($formName)->root, $input, null, '', $errors);
+        if ([] !== $errors) {
+            throw new FormValidationFailed($errors);
+        }
+    }
+
     public function read(string $formName, string $rootId): ?FormRecord
     {
         $root = $this->metadata->getForm($formName)->root;

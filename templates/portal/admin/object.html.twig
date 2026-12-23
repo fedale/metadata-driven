@@ -4,7 +4,7 @@
   An object's portal settings (PortalAdminController::objectSettings()): whether its records sign
   in to their portal (/portal/<object>/login, shown once enabled), the email field their
   identities take their address from, the fields they sign in with, and the portal role each is
-  given with its access (docs/portal.md#portal-roles).
+  given with its access (docs/portal.md#portal-roles); then its sign-up (docs/portal.md#signing-up).
 #}
 
 {% block section %}
@@ -24,6 +24,21 @@
         {{ form_rest(settings_form) }}
         <button type="submit" class="gv-btn gv-btn-primary">{{ (portal_object ? 'portal.object.save' : 'portal.object.enable')|trans }}</button>
     {{ form_end(settings_form) }}
+
+    {% if signup_form %}
+        <h3 id="portal-signup">{{ 'portal.signup.settings_title'|trans }}</h3>
+        <p>{{ 'portal.signup.settings_intro'|trans }}</p>
+        {% if signup_broken %}
+            <p class="md-flash md-flash--error" role="alert">{{ 'portal.signup.form_unfit_now'|trans }}</p>
+        {% elseif portal_object.signupOpen %}
+            <p>{{ 'portal.signup.address'|trans }} <a href="{{ url('portal_signup', {object: object.name}) }}">{{ url('portal_signup', {object: object.name}) }}</a></p>
+        {% endif %}
+        {{ form_start(signup_form, {attr: {class: 'md-form', novalidate: 'novalidate'}}) }}
+            {{ form_errors(signup_form) }}
+            {{ form_rest(signup_form) }}
+            <button type="submit" class="gv-btn gv-btn-primary">{{ 'portal.signup.save'|trans }}</button>
+        {{ form_end(signup_form) }}
+    {% endif %}
 
     {% if portal_object %}
         <h3>{{ 'portal.object.disable_title'|trans }}</h3>

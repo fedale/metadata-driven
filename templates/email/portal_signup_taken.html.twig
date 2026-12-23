@@ -1,0 +1,11 @@
+{% extends 'email/base.html.twig' %}
+
+{# A portal sign-up with an address known there already (PortalMails::sendSignupTaken()): no link of its own, the forgotten password's page. #}
+{% block content %}
+    <p style="margin: 0 0 16px;">{{ 'portal_signup_taken.body'|trans({'%email%': portal_email, '%workspace%': sender_name}, 'email') }}</p>
+    <p style="margin: 0 0 12px; font-size: 13px; color: #52606d;">{{ 'portal_signup_taken.link'|trans({}, 'email') }}</p>
+    <p style="margin: 0 0 20px;">
+        <a href="{{ link }}" style="display: inline-block; padding: 10px 18px; border-radius: 6px; background-color: #2563eb; color: #ffffff; text-decoration: none; font-weight: 600;">{{ 'portal_signup_taken.action'|trans({}, 'email') }}</a>
+    </p>
+    <p style="margin: 0; font-size: 13px; color: #52606d;">{{ 'portal_signup_taken.expires'|trans({'%workspace%': sender_name}, 'email') }}</p>
+{% endblock %}

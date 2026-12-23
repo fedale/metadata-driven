@@ -94,7 +94,7 @@ final class PortalObjects
             }
         }
         $current = $this->objects->find($object);
-        $portalObject = new PortalObject($object, $emailField, $current->createdAt ?? new \DateTimeImmutable(), $loginFields, $current?->defaultRole);
+        $portalObject = new PortalObject($object, $emailField, $current->createdAt ?? new \DateTimeImmutable(), $loginFields, $current?->defaultRole, $current?->signupForm, $current?->signupRole, $current->signupDomains ?? []);
         $this->objects->save($portalObject);
 
         return $portalObject;
@@ -115,7 +115,7 @@ final class PortalObjects
         if (null !== $role && !\array_key_exists($role, $this->roles->roles(RoleAudience::Portal))) {
             throw new PortalRefused(new Message('portal.object.not_a_portal_role', '"%role%" is not a portal role.', ['role' => $role]));
         }
-        $portalObject = new PortalObject($object, $current->emailField, $current->createdAt, $current->loginFields, $role);
+        $portalObject = new PortalObject($object, $current->emailField, $current->createdAt, $current->loginFields, $role, $current->signupForm, $current->signupRole, $current->signupDomains);
         $this->objects->save($portalObject);
 
         return $portalObject;

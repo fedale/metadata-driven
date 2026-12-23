@@ -47,6 +47,18 @@ portal_reset:
     action: 'Choose a new password'
     link: 'Or open this address:'
     expires: 'The link works once, until %date% (%zone%). If you did not ask, ignore this email: your password stays as it is.'
+portal_signup:
+    subject: 'Confirm your sign-up'
+    body: 'Someone signed up to the portal of %workspace% as %email%. If it was you, confirm the address: your account is made then, and you are signed in.'
+    action: 'Confirm and sign in'
+    link: 'Or open this address:'
+    expires: 'The link works once, until %date% (%zone%). If you did not sign up, ignore this email: nothing was made.'
+portal_signup_taken:
+    subject: 'You have an account already'
+    body: 'Someone tried to sign up to the portal of %workspace% as %email%, but this address is known there already: no new account was made.'
+    action: 'Forgot your password?'
+    link: 'If it was you and you have forgotten your password, choose a new one at this address:'
+    expires: 'If you have no access yet, ask %workspace% for it. If you did not try to sign up, ignore this email.'
 portal_verification:
     subject: 'Confirm your email address'
     body: 'The portal of %workspace% now signs you in as %email%. Confirm that this address is yours.'

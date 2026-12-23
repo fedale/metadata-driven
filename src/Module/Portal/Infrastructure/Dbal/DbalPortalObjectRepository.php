@@ -44,9 +44,10 @@ final class DbalPortalObjectRepository implements PortalObjectRepository
     public function save(PortalObject $object): void
     {
         $this->connection->executeStatement(
-            'INSERT INTO '.self::TABLE.' (object, email_field, default_role, created_at) VALUES (:object, :field, :role, :created) ON CONFLICT (object) DO UPDATE SET email_field = EXCLUDED.email_field, default_role = EXCLUDED.default_role',
-            ['object' => $object->object, 'field' => $object->emailField, 'role' => $object->defaultRole, 'created' => $object->createdAt],
-            ['created' => Types::DATETIME_IMMUTABLE],
+            'INSERT INTO '.self::TABLE.' (object, email_field, default_role, signup_form, signup_role, signup_domains, created_at) VALUES (:object, :field, :role, :form, :signupRole, :domains, :created)'
+            .' ON CONFLICT (object) DO UPDATE SET email_field = EXCLUDED.email_field, default_role = EXCLUDED.default_role, signup_form = EXCLUDED.signup_form, signup_role = EXCLUDED.signup_role, signup_domains = EXCLUDED.signup_domains',
+            ['object' => $object->object, 'field' => $object->emailField, 'role' => $object->defaultRole, 'form' => $object->signupForm, 'signupRole' => $object->signupRole, 'domains' => $object->signupDomains, 'created' => $object->createdAt],
+            ['created' => Types::DATETIME_IMMUTABLE, 'domains' => Types::JSON],
         );
         $this->connection->executeStatement('DELETE FROM '.self::LOGIN_FIELDS.' WHERE object = ?', [$object->object]);
         foreach ($object->loginFields as $position => $field) {
@@ -76,6 +77,7 @@ final class DbalPortalObjectRepository implements PortalObjectRepository
     public function renameRole(string $role, ?string $newName): void
     {
         $this->connection->executeStatement('UPDATE '.self::TABLE.' SET default_role = ? WHERE default_role = ?', [$newName, $role]);
+        $this->connection->executeStatement('UPDATE '.self::TABLE.' SET signup_role = ? WHERE signup_role = ?', [$newName, $role]);
     }
 
     /**
@@ -112,6 +114,19 @@ final class DbalPortalObjectRepository implements PortalObjectRepository
             new \DateTimeImmutable($row['created_at']),
             $loginFields,
             \is_string($row['default_role']) ? $row['default_role'] : null,
+            \is_string($row['signup_form']) ? $row['signup_form'] : null,
+            \is_string($row['signup_role']) ? $row['signup_role'] : null,
+            self::domains($row['signup_domains']),
         );
+    }
+
+    /**
+     * @return list<string>
+     */
+    private static function domains(mixed $json): array
+    {
+        $domains = \is_string($json) ? json_decode($json, true) : null;
+
+        return \is_array($domains) ? array_values(array_filter($domains, \is_string(...))) : [];
     }
 }

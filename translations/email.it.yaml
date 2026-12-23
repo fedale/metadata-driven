@@ -47,6 +47,18 @@ portal_reset:
     action: 'Scegli una nuova password'
     link: 'Oppure apri questo indirizzo:'
     expires: 'Il link funziona una volta sola, fino al %date% (%zone%). Se non l''hai chiesto tu, ignora questa email: la password resta quella di prima.'
+portal_signup:
+    subject: 'Conferma la tua registrazione'
+    body: 'Qualcuno si è registrato al portale di %workspace% come %email%. Se sei stato tu, conferma l''indirizzo: il tuo account viene creato allora, e accedi subito.'
+    action: 'Conferma e accedi'
+    link: 'Oppure apri questo indirizzo:'
+    expires: 'Il link funziona una volta sola, fino al %date% (%zone%). Se non ti sei registrato, ignora questa email: non è stato creato nulla.'
+portal_signup_taken:
+    subject: 'Hai già un account'
+    body: 'Qualcuno ha provato a registrarsi al portale di %workspace% come %email%, ma questo indirizzo è già noto: non è stato creato nessun nuovo account.'
+    action: 'Password dimenticata?'
+    link: 'Se sei stato tu e hai dimenticato la password, scegline una nuova a questo indirizzo:'
+    expires: 'Se non hai ancora accesso, chiedilo a %workspace%. Se non hai provato a registrarti, ignora questa email.'
 portal_verification:
     subject: 'Conferma il tuo indirizzo email'
     body: 'Il portale di %workspace% ora ti riconosce come %email%. Conferma che questo indirizzo è tuo.'
