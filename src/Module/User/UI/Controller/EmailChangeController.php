@@ -5,6 +5,7 @@ declare(strict_types=1);
 namespace App\Module\User\UI\Controller;
 
 use App\Module\Preference\Contract\FormatsInterface;
+use App\Module\User\Contract\Dto\Profile;
 use App\Module\User\Contract\Exception\UserException;
 use App\Module\User\Contract\UserManagerInterface;
 use App\Shared\Mail\Mail;
@@ -85,30 +86,31 @@ final class EmailChangeController extends AbstractController
 
             return $back;
         }
+        $email = $this->getUser()?->getUserIdentifier() ?? '';
+        $newEmail = mb_strtolower(trim($newEmail));
+        $locale = $this->users->profile($email)->locale;
+        $locale = null === $locale || Profile::AUTO_LOCALE === $locale ? $request->getLocale() : $locale;
+        // Whatever the new address, the same mails to the old one and the same answer: a failure
+        // is the operator's to see in the log (the mails are queued), never a different page.
         if (null !== $change) {
-            $locale = $change->locale ?? $request->getLocale();
-            try {
-                $this->mailer->send(new Mail(
-                    $change->newEmail,
-                    'email_change',
-                    'email_change.subject',
-                    context: [
-                        'link' => $this->urls->ofCurrent($this->generateUrl('email_change_confirm', ['token' => $change->token])),
-                        'old_email' => $change->email,
-                        'new_email' => $change->newEmail,
-                        'expires_at' => $change->expiresAt,
-                        'formats' => $this->formats->forAccount($change->formats, $locale),
-                    ],
-                    locale: $locale,
-                ));
-            } catch (MailNotSent $e) {
-                $this->logger->error('The email confirming a change of email could not be sent: {message}', ['message' => $e->getMessage()]);
-                $this->addFlash('error', $this->translator->trans('account.email_change.not_sent'));
-
-                return $back;
-            }
+            $this->send(new Mail(
+                $change->newEmail,
+                'email_change',
+                'email_change.subject',
+                context: [
+                    'link' => $this->urls->ofCurrent($this->generateUrl('email_change_confirm', ['token' => $change->token])),
+                    'old_email' => $change->email,
+                    'new_email' => $change->newEmail,
+                    'expires_at' => $change->expiresAt,
+                    'formats' => $this->formats->forAccount($change->formats, $locale),
+                ],
+                locale: $locale,
+            ));
         }
-        $this->addFlash('success', $this->translator->trans('account.email_change.sent', ['%email%' => mb_strtolower(trim($newEmail))]));
+        // The old address learns of the request at once: if the password was someone else's to
+        // type, its owner changes it, and the request goes (UserManager::changePassword()).
+        $this->send(new Mail($email, 'email_change_requested', 'email_change_requested.subject', context: ['old_email' => $email, 'new_email' => $newEmail], locale: $locale));
+        $this->addFlash('success', $this->translator->trans('account.email_change.sent', ['%email%' => $newEmail]));
 
         return $back;
     }
@@ -159,6 +161,15 @@ final class EmailChangeController extends AbstractController
         } catch (MailNotSent $e) {
             // The change is made all the same: the notice is a courtesy, the operator finds it here.
             $this->logger->error('The notice of a change of email could not be sent to the old address: {message}', ['message' => $e->getMessage()]);
+        }
+    }
+
+    private function send(Mail $mail): void
+    {
+        try {
+            $this->mailer->send($mail);
+        } catch (MailNotSent $e) {
+            $this->logger->error('An email of a change of email ({template}) could not be sent: {message}', ['template' => $mail->template, 'message' => $e->getMessage()]);
         }
     }
 

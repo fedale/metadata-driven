@@ -20,6 +20,12 @@ interface PasswordResetRepository
     public function replace(Uuid $userId, string $tokenHash, \DateTimeImmutable $createdAt, \DateTimeImmutable $expiresAt, PasswordLinkKind $kind = PasswordLinkKind::Reset): void;
 
     /**
+     * Drops the account's pending links, of either kind: they were mailed to an address it no
+     * longer has.
+     */
+    public function cancel(Uuid $userId): void;
+
+    /**
      * The email of the account a pending link is for (not used, not expired), and its kind. Null
      * otherwise.
      *

@@ -33,6 +33,11 @@ final class DbalEmailChangeRepository implements EmailChangeRepository
         });
     }
 
+    public function cancel(Uuid $userId): void
+    {
+        $this->connection->executeStatement('DELETE FROM core.app_user_email_change WHERE user_id = ? AND used_at IS NULL', [$userId->toRfc4122()]);
+    }
+
     public function pending(string $tokenHash, \DateTimeImmutable $now): ?array
     {
         $row = $this->connection->fetchAssociative(

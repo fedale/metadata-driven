@@ -1,0 +1,7 @@
+{% extends 'email/base.html.twig' %}
+
+{# The notice to the old address when a change of a member's email is asked (EmailChangeController). #}
+{% block content %}
+    <p style="margin: 0 0 16px;">{{ 'email_change_requested.body'|trans({'%email%': old_email, '%new_email%': new_email}, 'email') }}</p>
+    <p style="margin: 0; font-size: 13px; color: #52606d;">{{ 'email_change_requested.not_you'|trans({}, 'email') }}</p>
+{% endblock %}

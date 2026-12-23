@@ -250,7 +250,6 @@ account:
         submit: Send the link
         invalid: 'Enter the new email and your current password.'
         sent: 'If %email% can be used, a link to confirm it is on its way there: it works for a day. Your email stays the same until you follow it.'
-        not_sent: 'The email with the link could not be sent: try again later.'
         done: 'Your email is now %email%: sign in with it.'
     two_factor:
         title: Two-factor authentication
