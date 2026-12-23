@@ -87,6 +87,16 @@ interface OAuthStorage
     /** Deletes the member's tokens and codes, every application's: an account deleted. */
     public function forgetMember(string $member): int;
 
+    /**
+     * The portal roles a portal application is kept to; none: every person of its portal.
+     *
+     * @param list<string> $roles
+     */
+    public function changePortalRoles(string $id, array $roles): void;
+
+    /** A portal role renamed: the applications kept to it follow. */
+    public function renamePortalRole(string $role, string $newName): void;
+
     /** The portal object renamed: the applications registered for its portal follow. */
     public function renamePortalObject(string $object, string $newName): void;
 

@@ -583,6 +583,24 @@ another Symfony application, a SPA with an OIDC library. On top of phase 2:
   `ConfiguredPlansTest`.
 - **Phase 5 is done**: CORS, the look, the recipes, the plans.
 
+## After the plan
+
+### A portal's application kept to some portal roles (branch `portal_app_roles`, 2026-12-23)
+
+Asked by the user once the phases were done: every person of a portal could allow its
+applications; now an application may be kept to some of its portal roles.
+
+- `core.oauth_client.portal_roles` (JSONB, `[]` for everyone; `Version20261230100000`),
+  `OAuthClient::$portalRoles` and `admitsRoles()`. Checked in `OAuthMembers::allowed()`, so at
+  the consent, every refresh and every request: losing the last role stops the tokens at once.
+- Set when registering (**Only for the portal roles**), changed on the application's row (**Who
+  may use it**, `admin_api_app_roles`), both needing `admin.portal`. `OAuthApps::keepToRoles()`
+  refuses a members' application and a role that isn't a portal one.
+- A role renamed is followed (`RoleRenamed`, `renamePortalRole()`); a role deleted is kept in the
+  list and matches no one (the row warns): dropping it could leave the list empty, which means
+  everyone.
+- Docs: api.md, "Portal applications". Tests in `PortalOAuthTest`.
+
 ## Decided (the user, 2026-12-22, as recommended)
 
 1. **Where the link lives**: **(Recommended)** on the identity (`object`, `record_id`), with the

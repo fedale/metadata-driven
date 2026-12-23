@@ -209,6 +209,12 @@ no member ever does.
 - **What it may do.** Its tokens act as the portal user: their [portal roles](portal.md#portal-roles)
   (records and fields only) and `$MY_RECORD.<object>` in the conditions. `model:write` is never
   given, and the MCP server refuses its tokens: a portal application calls the REST API.
+- **Only some of its people.** **Only for the portal roles**, when registering it, or **Who may
+  use it** on its row later: tick roles, and only the people holding one of them allow it and
+  use it; none ticked, every person of its portal. It's checked when they allow it, at every
+  refresh and on every request, so taking the last of those roles from someone stops their tokens
+  at once. A role renamed is followed; a role deleted stays listed, held by no one (the row warns),
+  so deleting a role never opens the application to everyone. Changing it needs `admin.portal`.
 - **Who allows what.** A member never allows a portal's application, a portal user never a
   members' one, and one portal's people never another portal's: refused when allowing, at every
   refresh and on every request.

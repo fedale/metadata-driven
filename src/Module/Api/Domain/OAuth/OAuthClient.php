@@ -10,12 +10,14 @@ namespace App\Module\Api\Domain\OAuth;
  *
  * Registered for a portal object ($portalObject), it is that portal's instead: its people sign in
  * through their portal and allow it, never a member. A first-party one, the workspace's own
- * frontend, is allowed without its consent page.
+ * frontend, is allowed without its consent page. Kept to some portal roles ($portalRoles), only
+ * the people holding one of them allow it and use it.
  */
 final readonly class OAuthClient
 {
     /**
      * @param list<string> $redirectUris
+     * @param list<string> $portalRoles  a portal's application's: none, every person of the portal
      */
     public function __construct(
         public string $id,
@@ -31,7 +33,20 @@ final readonly class OAuthClient
         public ?\DateTimeImmutable $revokedAt = null,
         public ?string $portalObject = null,
         public bool $firstParty = false,
+        public array $portalRoles = [],
     ) {
+    }
+
+    /**
+     * Whether a person of its portal holding these roles may allow it and use it: any, unless it
+     * is kept to some roles. A role deleted stays in the list and matches no one: deleting one
+     * never opens the application to everyone.
+     *
+     * @param list<string> $roles
+     */
+    public function admitsRoles(array $roles): bool
+    {
+        return [] === $this->portalRoles || [] !== array_intersect($this->portalRoles, $roles);
     }
 
     /** A portal's application: its people allow it, never a member. */

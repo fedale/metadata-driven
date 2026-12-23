@@ -5,7 +5,10 @@ declare(strict_types=1);
 namespace App\Module\Api\Application\OAuth;
 
 use App\Module\Access\Contract\AccessCheckerInterface;
+use App\Module\Access\Contract\Event\RoleRenamed;
 use App\Module\Access\Contract\Permissions;
+use App\Module\Access\Contract\RoleAudience;
+use App\Module\Access\Contract\WorkspaceRolesInterface;
 use App\Module\Api\Application\ApiKeyRefused;
 use App\Module\Api\Domain\OAuth\AllowedApp;
 use App\Module\Api\Domain\OAuth\ClientMetadataSource;
@@ -53,6 +56,7 @@ final readonly class OAuthApps
         private int $unusedClientDays,
         private PortalIdentitiesInterface $portal,
         private AccessCheckerInterface $access,
+        private WorkspaceRolesInterface $roles,
     ) {
     }
 
@@ -69,14 +73,16 @@ final readonly class OAuthApps
     /**
      * An application an admin registers, confidential (a secret, shown once) or public; for a
      * portal object's people ($portalObject), and then perhaps the workspace's own ($firstParty:
-     * allowed without the consent page).
+     * allowed without the consent page), kept to some of the portal roles ($portalRoles) or not.
      *
      * @param list<string> $redirectUris
+     * @param list<string> $portalRoles
      *
-     * @throws \InvalidArgumentException a blank or long name, redirect URIs not acceptable, no such portal object, a members' application marked first-party
+     * @throws \InvalidArgumentException a blank or long name, redirect URIs not acceptable, no such portal object, a members' application marked first-party or kept to roles, no such portal role
      */
-    public function register(string $name, array $redirectUris, bool $confidential, string $createdBy, ?string $portalObject = null, bool $firstParty = false): RegisteredApp
+    public function register(string $name, array $redirectUris, bool $confidential, string $createdBy, ?string $portalObject = null, bool $firstParty = false, array $portalRoles = []): RegisteredApp
     {
+        $this->assertPortalRoles($portalObject, $portalRoles);
         if (null !== $portalObject && !\array_key_exists($portalObject, $this->portal->objects())) {
             throw new \InvalidArgumentException(\sprintf('"%s" is not a portal object.', $portalObject));
         }
@@ -96,7 +102,64 @@ final readonly class OAuthApps
         }
         $uris = RedirectUris::parse($redirectUris) ?? throw new \InvalidArgumentException(\sprintf('From 1 to %d redirect URIs, https or http on localhost, without a fragment.', RedirectUris::MAX));
 
-        return $this->add($name, OAuthClientKind::Registered, $uris, $confidential, $createdBy, $portalObject, $firstParty);
+        return $this->add($name, OAuthClientKind::Registered, $uris, $confidential, $createdBy, $portalObject, $firstParty, $portalRoles);
+    }
+
+    /**
+     * Keeps a portal's application to some of the portal roles (none: every person of its
+     * portal). Those who no longer hold one stop at their next request.
+     *
+     * @param list<string> $roles
+     *
+     * @throws \InvalidArgumentException no such application, a members' one, a revoked one, no such portal role
+     */
+    public function keepToRoles(string $id, array $roles): void
+    {
+        $client = $this->storage->findClient($id);
+        if (null === $client || $client->isRevoked()) {
+            throw new \InvalidArgumentException('No such application.');
+        }
+        $this->assertPortalRoles($client->portalObject, $roles);
+        $this->storage->changePortalRoles($id, $roles);
+    }
+
+    /**
+     * The portal roles an application may be kept to.
+     *
+     * @return array<string, string> name => description (the name when it has none)
+     */
+    public function portalRoles(): array
+    {
+        $roles = [];
+        foreach ($this->roles->roles(RoleAudience::Portal) as $name => $description) {
+            $roles[$name] = $description ?? $name;
+        }
+
+        return $roles;
+    }
+
+    #[AsEventListener]
+    public function onRoleRenamed(RoleRenamed $event): void
+    {
+        $this->storage->renamePortalRole($event->role, $event->newName);
+    }
+
+    /**
+     * @param list<string> $roles
+     */
+    private function assertPortalRoles(?string $portalObject, array $roles): void
+    {
+        if ([] === $roles) {
+            return;
+        }
+        if (null === $portalObject) {
+            throw new \InvalidArgumentException('Only a portal\'s application is kept to portal roles.');
+        }
+        foreach ($roles as $role) {
+            if (!\array_key_exists($role, $this->roles->roles(RoleAudience::Portal))) {
+                throw new \InvalidArgumentException(\sprintf('"%s" is not a portal role.', $role));
+            }
+        }
     }
 
     /**
@@ -343,8 +406,9 @@ final readonly class OAuthApps
 
     /**
      * @param list<string> $redirectUris
+     * @param list<string> $portalRoles
      */
-    private function add(string $name, OAuthClientKind $kind, array $redirectUris, bool $confidential, ?string $createdBy, ?string $portalObject = null, bool $firstParty = false): RegisteredApp
+    private function add(string $name, OAuthClientKind $kind, array $redirectUris, bool $confidential, ?string $createdBy, ?string $portalObject = null, bool $firstParty = false, array $portalRoles = []): RegisteredApp
     {
         $secret = $confidential ? 'mdos_'.bin2hex(random_bytes(32)) : null;
         $client = new OAuthClient(
@@ -358,6 +422,7 @@ final readonly class OAuthApps
             $this->now(),
             portalObject: $portalObject,
             firstParty: $firstParty,
+            portalRoles: array_values(array_unique($portalRoles)),
         );
         $this->storage->addClient($client, null === $secret ? null : hash('sha256', $secret));
 

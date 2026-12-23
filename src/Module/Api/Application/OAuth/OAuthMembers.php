@@ -7,6 +7,7 @@ namespace App\Module\Api\Application\OAuth;
 use App\Module\Access\Contract\AccessCheckerInterface;
 use App\Module\Access\Contract\Permissions;
 use App\Module\Access\Contract\RoleAudience;
+use App\Module\Access\Contract\WorkspaceRolesInterface;
 use App\Module\Api\Domain\OAuth\OAuthClient;
 use App\Module\Portal\Contract\PortalIdentitiesInterface;
 use App\Module\User\Contract\UserManagerInterface;
@@ -19,7 +20,8 @@ use App\Shared\Workspace\CurrentWorkspace;
  * Checked when they allow it, at every refresh and on every request.
  *
  * A member never allows a portal's application, nor a portal user a members' one, nor one
- * portal's people another portal's.
+ * portal's people another portal's. A portal's application kept to some portal roles, its people
+ * holding none of them neither: losing the last one stops it at the next request.
  */
 final readonly class OAuthMembers
 {
@@ -28,6 +30,7 @@ final readonly class OAuthMembers
         private AccessCheckerInterface $access,
         private CurrentWorkspace $workspace,
         private PortalIdentitiesInterface $portal,
+        private WorkspaceRolesInterface $roles,
     ) {
     }
 
@@ -40,7 +43,7 @@ final readonly class OAuthMembers
         if (RoleAudience::Portal === RoleAudience::of($identifier)) {
             $identity = $this->portal->active($identifier);
 
-            return null !== $identity && (null === $client || $identity->object === $client->portalObject);
+            return null !== $identity && (null === $client || ($identity->object === $client->portalObject && $client->admitsRoles($this->roles->rolesOf($identifier))));
         }
 
         return (null === $client || !$client->isPortal())

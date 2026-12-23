@@ -642,6 +642,13 @@ admin:
         api_key: Add key
     api_app:
         portal_object: For
+        portal_roles: 'Only for the portal roles'
+        portal_roles_help: 'A portal''s application: only the people holding one of these roles allow it and use it. None ticked: every person of its portal.'
+        kept_to: 'Only for: %roles%'
+        missing_roles: 'Roles deleted since, held by no one: %roles%'
+        change_roles: 'Who may use it'
+        save_roles: 'Save the roles'
+        roles_saved: 'Who may use %name% is saved.'
         portal_object_help: 'Members, or the people of a portal object: they sign in through their portal and allow it, never a member. Needs the admin.portal permission.'
         portal_object_none: 'Only the members for now: no object is a portal object yet. To register an application for the people of an object (users, customers), open the object among the <a href="%objects%">objects</a>, then its Portal page, and let its records sign in.'
         portal_object_no_permission: 'Only the members: an application for the people of a portal object needs the admin.portal permission too.'
