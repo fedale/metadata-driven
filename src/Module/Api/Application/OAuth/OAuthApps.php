@@ -4,6 +4,8 @@ declare(strict_types=1);
 
 namespace App\Module\Api\Application\OAuth;
 
+use App\Module\Access\Contract\AccessCheckerInterface;
+use App\Module\Access\Contract\Permissions;
 use App\Module\Api\Application\ApiKeyRefused;
 use App\Module\Api\Domain\OAuth\AllowedApp;
 use App\Module\Api\Domain\OAuth\ClientMetadataSource;
@@ -14,6 +16,7 @@ use App\Module\Api\Domain\OAuth\OAuthStorage;
 use App\Module\Api\Domain\OAuth\RedirectUris;
 use App\Module\Portal\Contract\Event\PortalAccessEnded;
 use App\Module\Portal\Contract\Event\PortalObjectRenamed;
+use App\Module\Portal\Contract\Event\PortalPasswordChanged;
 use App\Module\Portal\Contract\PortalIdentitiesInterface;
 use Fedale\SettingBundle\Contract\SettingsManagerInterface;
 use Psr\Clock\ClockInterface;
@@ -49,6 +52,7 @@ final readonly class OAuthApps
         #[Autowire(param: 'app.oauth.unused_client_days')]
         private int $unusedClientDays,
         private PortalIdentitiesInterface $portal,
+        private AccessCheckerInterface $access,
     ) {
     }
 
@@ -80,6 +84,11 @@ final readonly class OAuthApps
         // workspace's own frontend.
         if ($firstParty && null === $portalObject) {
             throw new \InvalidArgumentException('Only a portal\'s application can be the workspace\'s own.');
+        }
+        // Allowed without its people seeing it, it acts with every portal role they hold, today's
+        // and tomorrow's: only a super admin, who could grant any of them, registers one.
+        if ($firstParty && !$this->access->canGrant(Permissions::SUPER_ADMIN_ROLE)) {
+            throw new \InvalidArgumentException('Only a super admin registers the workspace\'s own application.');
         }
         $name = trim($name);
         if ('' === $name || mb_strlen($name) > self::NAME_MAX_LENGTH) {
@@ -189,6 +198,16 @@ final readonly class OAuthApps
      */
     #[AsEventListener]
     public function onPortalAccessEnded(PortalAccessEnded $event): void
+    {
+        $this->storage->forgetMember($event->identifier);
+    }
+
+    /**
+     * A portal identity's password set, changed or reset: what it allowed goes, as a reset is
+     * how an account is taken back from whoever held it. The person allows them again.
+     */
+    #[AsEventListener]
+    public function onPortalPasswordChanged(PortalPasswordChanged $event): void
     {
         $this->storage->forgetMember($event->identifier);
     }

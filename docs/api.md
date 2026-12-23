@@ -189,8 +189,9 @@ no member ever does.
 
 - **Registering one.** On the applications page, **For**: a portal object instead of **The
   members**. It needs `admin.portal` on top of `admin.api`. **The workspace's own** (a portal's
-  application only) skips the consent page: its people sign in, and it's allowed at once. Tick it
-  for your own frontend, never someone else's. Applications that register themselves, or are known
+  application only, registered by a super admin) skips the consent page: its people sign in, and
+  it's allowed at once. Tick it for your own frontend, never someone else's: it acts with every
+  portal role its people hold, so only someone who could grant them all may register it. Applications that register themselves, or are known
   by their metadata's address, are always the members'.
 - **Signing in.** The application sends its user to the usual `GET /oauth/authorize`, which sends
   the request on to `/portal/<object>/oauth/authorize`: the portal's sign-in, then its consent
@@ -202,8 +203,9 @@ no member ever does.
   members' one, and one portal's people never another portal's: refused when allowing, at every
   refresh and on every request.
 - **Taking it back.** The person: **Applications**, on their portal, lists what they allowed and
-  takes it back. Deactivating or removing their access, or deleting their record, deletes their
-  tokens at once.
+  takes it back. Deactivating or removing their access, deleting their record, or a new password
+  (set by an admin, changed, or reset through a link) deletes their tokens at once: they allow
+  their applications again.
 
 ### The endpoints
 

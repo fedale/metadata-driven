@@ -645,7 +645,7 @@ admin:
         portal_object_help: 'Members, or the people of a portal object: they sign in through their portal and allow it, never a member. Needs the admin.portal permission.'
         members: The members
         first_party: The workspace's own
-        first_party_help: 'A portal''s application only: its people sign in and it''s allowed at once, without the consent page. Tick it for your own frontend, never someone else''s.'
+        first_party_help: 'A portal''s application only: its people sign in and it''s allowed at once, without the consent page. Tick it for your own frontend, never someone else''s. Super admins only.'
         portal_of: 'Portal of %object%'
         first_party_short: the workspace's own
         title: Applications

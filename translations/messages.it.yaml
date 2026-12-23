@@ -641,7 +641,7 @@ admin:
         portal_object_help: "I membri, o le persone di un oggetto del portale: accedono dal loro portale e la autorizzano, mai un membro. Serve il permesso admin.portal."
         members: I membri
         first_party: Dello spazio di lavoro
-        first_party_help: "Solo per un'applicazione di un portale: le sue persone accedono ed è autorizzata subito, senza la pagina di consenso. Spuntalo per il tuo frontend, mai per quello di altri."
+        first_party_help: "Solo per un'applicazione di un portale: le sue persone accedono ed è autorizzata subito, senza la pagina di consenso. Spuntalo per il tuo frontend, mai per quello di altri. Solo per i super admin."
         portal_of: 'Portale di %object%'
         first_party_short: dello spazio di lavoro
         title: Applicazioni

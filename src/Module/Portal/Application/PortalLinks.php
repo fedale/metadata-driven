@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 namespace App\Module\Portal\Application;
 
+use App\Module\Portal\Contract\Event\PortalPasswordChanged;
 use App\Module\Portal\Domain\Exception\PortalRefused;
 use App\Module\Portal\Domain\Model\PortalIdentity;
 use App\Module\Portal\Domain\Model\PortalLinkKind;
@@ -12,6 +13,7 @@ use App\Module\Portal\Domain\Repository\PortalLinkRepository;
 use App\Shared\Mail\MailNotSent;
 use App\Shared\Message\Message;
 use Symfony\Component\PasswordHasher\Hasher\PasswordHasherFactoryInterface;
+use Symfony\Contracts\EventDispatcher\EventDispatcherInterface;
 
 /**
  * The links mailed to portal identities: issued (and mailed), opened, followed. A token is 32
@@ -31,6 +33,7 @@ final class PortalLinks
         private readonly PortalIdentityRepository $identities,
         private readonly PortalMails $mails,
         private readonly PasswordHasherFactoryInterface $hashers,
+        private readonly EventDispatcherInterface $events,
     ) {
     }
 
@@ -84,6 +87,7 @@ final class PortalLinks
         $identity = $link['identity'];
         $identity->choosePassword($hash, new \DateTimeImmutable());
         $this->identities->save($identity);
+        $this->events->dispatch(new PortalPasswordChanged($identity->rbacId()));
 
         return $identity;
     }

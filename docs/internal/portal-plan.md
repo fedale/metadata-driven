@@ -366,6 +366,11 @@ password**, as for members (docs/internal/user-creation-plan.md).
   is an **Applications** page on the portal (`/portal/<object>/applications`), the email and the
   password being on the portal's home already. A sign-in that first has to change a given
   password lands on the portal's home afterwards, not back on the authorization request.
+- **Security review fix** (branch `fix_portal_oauth_review`, 2026-12-23): marking an application
+  as the workspace's own needs a super admin (`canGrant(ROLE_SUPER_ADMIN)`, in `OAuthApps::register()`):
+  allowed without consent, it acts with every portal role its people hold. And a new password (set by
+  an admin, changed, chosen through a link) deletes the identity's grants (`PortalPasswordChanged`,
+  a Portal contract event), as a reset is how an account is taken back.
 - **Also fixed on the way**: a record deleted now removes its identity through
   `PortalAccess::remove()` (its roles revoked, its tokens deleted), and an object purged removes
   its identities one by one first; before, the rows went and the RBAC assignments stayed.
