@@ -17,7 +17,9 @@ use Symfony\Component\EventDispatcher\Attribute\AsEventListener;
  * would otherwise keep acting for it. The member allows them again. As a portal identity's new
  * password does (OAuthApps::onPortalPasswordChanged()).
  *
- * Their personal API tokens stay: each is listed on their account page, made on purpose, and
+ * A reset through a link revokes their personal API tokens too: whoever held the account may
+ * have made one, and it would go on acting for the member. A password changed after the current
+ * one keeps them: the member was signed in, each token is listed on their account page and
  * revoked there one by one.
  */
 #[AsEventListener]
@@ -25,6 +27,7 @@ final class ForgetGrantsOnNewPassword
 {
     public function __construct(
         private readonly OAuthApps $apps,
+        private readonly ApiKeyManager $keys,
         private readonly Workspaces $workspaces,
         private readonly WorkspaceSessions $sessions,
     ) {
@@ -35,6 +38,9 @@ final class ForgetGrantsOnNewPassword
         foreach ($this->workspaces->all() as $workspace) {
             $this->sessions->within($workspace, function () use ($event): void {
                 $this->apps->forgetAccount($event->email);
+                if ($event->reset) {
+                    $this->keys->revokeOwnedBy($event->email);
+                }
             });
         }
     }

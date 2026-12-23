@@ -14,6 +14,8 @@ final readonly class AccountPasswordChanged
     public function __construct(
         public string $email,
         public string $userId,
+        /** Reset through a link mailed to the address, not changed after the current password. */
+        public bool $reset = false,
     ) {
     }
 }

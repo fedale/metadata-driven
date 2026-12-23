@@ -34,6 +34,14 @@ interface ApiKeyStorage
     public function deleteOfOwner(string $owner): int;
 
     /**
+     * Revokes a member's personal tokens that are not revoked already (still listed, on their
+     * account page).
+     *
+     * @return int how many
+     */
+    public function revokeOfOwner(string $owner, \DateTimeImmutable $at): int;
+
+    /**
      * Revokes the workspace keys $maker made that are not revoked already.
      *
      * @return int how many

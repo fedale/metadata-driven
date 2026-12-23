@@ -83,7 +83,9 @@ tokens there; the admins see them all, with their owner, on the keys page, and m
 
 A token stops working when its member loses `api.tokens`, leaves the workspace or has their account
 deactivated. Deleting the account deletes its tokens, in every workspace: an address signing up
-again never gets the old ones back. It reads and writes no more than they may at the time of each
+again never gets the old ones back. Resetting the password through a link revokes them, in every
+workspace: a reset is how an account is taken back, and whoever held it may have made one. A
+password changed after the current one keeps them. It reads and writes no more than they may at the time of each
 request: a role taken away is taken from the token too.
 
 Use a workspace key for a system of the workspace (a shop, a sync): it acts as a role, not as a
@@ -181,7 +183,9 @@ missing scope (`error="insufficient_scope", scope="records:write"`).
   never deletes it, so it is never known again.
 - Deleting an account deletes what it allowed, in every workspace, and so does a new password
   (changed, or reset through a link): a reset is how an account is taken back, so the member
-  allows their applications again. Their personal tokens stay, listed on their account page.
+  allows their applications again. A reset through a link also revokes their personal tokens,
+  in every workspace (still listed on their account page, revoked): whoever held the account may
+  have made one. A password changed after the current one keeps them.
 
 The expired codes and tokens, and the applications that came by themselves and went unused for 30
 days (`app.oauth.unused_client_days`), are deleted by [`oauth:gc`](console.md#oauthgc).

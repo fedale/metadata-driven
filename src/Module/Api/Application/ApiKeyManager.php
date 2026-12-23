@@ -145,6 +145,14 @@ final readonly class ApiKeyManager
     }
 
     /**
+     * A member's personal tokens in the current workspace, revoked: their password was reset.
+     */
+    public function revokeOwnedBy(string $owner): int
+    {
+        return $this->keys->revokeOfOwner($owner, $this->now());
+    }
+
+    /**
      * A deleted account, in the current workspace: its personal tokens deleted, the workspace keys
      * it made revoked (still listed, for the admins). Both name it by email: left as they were,
      * they would act again once the address signs up and gets the rights back.
