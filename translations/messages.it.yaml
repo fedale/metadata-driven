@@ -1650,6 +1650,9 @@ admin:
         upgrade_done: '%name% aggiornato dalla %from% alla %to%.'
 oauth:
     scopes:
+        openid: 'Sapere chi sei quando accedi'
+        profile: 'Conoscere il tuo nome'
+        email: 'Conoscere il tuo indirizzo email'
         'records:read': 'Leggere i record che puoi leggere'
         'records:write': 'Creare, modificare ed eliminare i record che puoi'
         'model:write': 'Modificare il modello del workspace (oggetti, campi, form, ruoli), se puoi'

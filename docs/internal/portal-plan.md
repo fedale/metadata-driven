@@ -470,6 +470,44 @@ another Symfony application, a SPA with an OIDC library. On top of phase 2:
 - Docs: api.md (OpenID Connect); the tests (an ID token verified against the JWKS, its claims,
   signing out).
 
+### Phase 4 as delivered (branch `portal_oidc`, 2026-12-23)
+
+- **Keys**: `OIDC_SIGNING_KEY` and `OIDC_PUBLISHED_KEY` (a PEM, or a PEM file's path; `env(...)`
+  parameters defaulting to empty, so OpenID Connect is off until a key is set). `IdTokenSigner`
+  (Application) and `OpensslIdTokenSigner` sign RS256 with ext-openssl: no JWT library added
+  (`lcobucci/jwt` is only a transitive dependency). The `kid` is the JWK thumbprint (RFC 7638).
+  `oidc:key:generate` writes a new key (0600). The test keys are in `tests/Support/oidc`, set by
+  `phpunit.dist.xml`.
+- **Scopes**: `OidcScope` (`openid`, `profile`, `email`), accepted by `OAuthRepositories` only
+  while a key is set, and listed in the metadata and the registration's answer then. Every token
+  still implies `records:read`, as before.
+- **The nonce**: the authorization page passes it (255 characters at most) to
+  `completeAuthorization()`; `OidcExchange`, a request-scoped holder, carries it through
+  league/oauth2-server to `persistNewAuthCode`, which keeps it in `core.oauth_auth_code.nonce`
+  (`Version20261229100000`). At the exchange, `finalizeScopes()` (given the code's id) notes the
+  exchange and its nonce.
+- **The ID token**: `IdTokenResponse` (league's `BearerTokenResponse`, its `getExtraParams()`)
+  adds `id_token` to a code's exchange with `openid`, never to a refresh. `OidcClaims` builds it:
+  `sub` a member's user id or a portal identity's id; `name` the member's first and last name, or
+  **the record's label** for a portal user (not "fields chosen in the portal object's settings":
+  the label is how the workspace names a record already, and it needs no new setting);
+  `email_verified` true for a member, the identity's verified date for a portal user; `auth_time`
+  the identity's last sign-in, none for a member (not in their profile; required only with
+  `max_age`, unsupported). Five minutes of validity.
+- **Endpoints** (`OidcController`): `/.well-known/openid-configuration`, `/oauth/jwks`,
+  `/oauth/userinfo` (in the `oauth` firewall; user info goes through `AuthorizationServer::
+  userInfo()`, which checks the token as the API's door does), and `/oauth/logout` (main
+  firewall, public) sending a portal's application on to `/portal/<object>/oauth/logout` (portal
+  firewall, public, and a public route of `PortalRequestGuard`) with a 307. The hint is checked
+  against the published keys and the issuer, its expiry ignored; the person is signed out
+  (`Security::logout(false)`) only when its `sub` is theirs; `post_logout_redirect_uri` must be
+  one of the application's redirect URIs.
+- **Contracts**: `PortalIdentityView` gained `emailVerified` and `lastLoginAt`;
+  `PortalIdentitiesInterface::name()` reads the record's label; `OAuthApps::known()` finds an
+  application without fetching a metadata document.
+- **Not done**: `prompt`, `max_age`, `acr_values`, the `claims` parameter, pairwise subjects,
+  front- or back-channel logout; a member's `auth_time`.
+
 ## Phase 5: CORS, the portal's look, the recipes
 
 - **CORS** for `/api/` and `/oauth/token`: the origins of the redirect URIs of the workspace's

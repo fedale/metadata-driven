@@ -10,6 +10,7 @@ use App\Module\Portal\Contract\PortalIdentitiesInterface;
 use App\Module\Portal\Domain\Model\PortalIdentity;
 use App\Module\Portal\Domain\Model\PortalIdentityStatus;
 use App\Module\Portal\Domain\Repository\PortalIdentityRepository;
+use App\Module\Record\Contract\RecordLookupInterface;
 use Symfony\Component\DependencyInjection\Attribute\Target;
 use Symfony\Component\Uid\Uuid;
 
@@ -21,6 +22,7 @@ final readonly class PortalIdentities implements PortalIdentitiesInterface
         // The labels in the reader's language.
         #[Target('localizedMetadata')]
         private MetadataRegistryInterface $metadata,
+        private RecordLookupInterface $records,
     ) {
     }
 
@@ -35,7 +37,17 @@ final readonly class PortalIdentities implements PortalIdentitiesInterface
             return null;
         }
 
-        return new PortalIdentityView($identity->rbacId(), $identity->id->toRfc4122(), $identity->email(), $identity->object, $identity->recordId);
+        return new PortalIdentityView($identity->rbacId(), $identity->id->toRfc4122(), $identity->email(), $identity->object, $identity->recordId, null !== $identity->emailVerifiedAt(), $identity->lastLoginAt());
+    }
+
+    public function name(PortalIdentityView $identity): ?string
+    {
+        if (!$this->metadata->hasObject($identity->object)) {
+            return null;
+        }
+        $label = $this->records->labels($identity->object, [$identity->recordId])[$identity->recordId] ?? null;
+
+        return null === $label || '' === trim($label) ? null : $label;
     }
 
     public function objects(): array

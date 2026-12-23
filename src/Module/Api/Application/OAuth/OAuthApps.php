@@ -177,9 +177,18 @@ final readonly class OAuthApps
      */
     public function portalObjectOf(string $clientId): ?string
     {
+        return $this->known($clientId)?->portalObject;
+    }
+
+    /**
+     * A registered application of the workspace, live, by its client_id: never fetching a
+     * metadata document. Null for none, or one revoked.
+     */
+    public function known(string $clientId): ?OAuthClient
+    {
         $client = '' === $clientId ? null : $this->storage->findClientByClientId($clientId);
 
-        return null === $client || $client->isRevoked() ? null : $client->portalObject;
+        return null === $client || $client->isRevoked() ? null : $client;
     }
 
     /**

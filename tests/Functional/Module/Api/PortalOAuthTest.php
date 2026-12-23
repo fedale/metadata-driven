@@ -19,6 +19,7 @@ use App\Module\Metadata\Application\Handler\CreateFieldHandler;
 use App\Module\Metadata\Application\Handler\CreateObjectHandler;
 use App\Module\Portal\Application\PortalAccess;
 use App\Module\Portal\Application\PortalObjects;
+use App\Module\Portal\Contract\PortalIdentitiesInterface;
 use App\Module\Record\Contract\Dto\RecordInput;
 use App\Module\Record\Contract\RecordManagerInterface;
 use App\Module\Rule\Contract\RuleJson;
@@ -244,6 +245,73 @@ final class PortalOAuthTest extends WebTestCase
     /**
      * Registered as a super admin would (the only one who may mark it as the workspace's own).
      */
+    public function testTheIdTokenNamesThePortalUserByTheirRecord(): void
+    {
+        $clientId = $this->registerApp(firstParty: true);
+        $this->signInToThePortal();
+
+        $this->client->request('GET', '/portal/customer/oauth/authorize?'.http_build_query($this->authorization($clientId, 'openid profile email') + ['nonce' => 'portal-nonce']));
+        $tokens = $this->exchangeForTokens($clientId);
+        self::assertIsString($tokens['id_token'] ?? null);
+        $claims = json_decode((string) base64_decode(strtr(explode('.', $tokens['id_token'])[1], '-_', '+/'), true), true);
+        self::assertIsArray($claims);
+        $identity = self::getContainer()->get(PortalIdentitiesInterface::class)->active('portal:'.$this->identityId());
+        self::assertNotNull($identity);
+        self::assertSame($identity->id, $claims['sub']);
+        self::assertSame(['Mario Rossi', 'mario@example.com', true, 'portal-nonce'], [$claims['name'], $claims['email'], $claims['email_verified'], $claims['nonce']]);
+        self::assertIsInt($claims['auth_time']);
+        self::assertArrayNotHasKey('given_name', $claims);
+        self::assertIsString($tokens['access_token'] ?? null);
+
+        $this->client->request('GET', '/oauth/userinfo', server: ['HTTP_AUTHORIZATION' => 'Bearer '.$tokens['access_token']]);
+        self::assertResponseIsSuccessful();
+        self::assertSame(['sub' => $identity->id, 'name' => 'Mario Rossi', 'email' => 'mario@example.com', 'email_verified' => true], $this->decoded());
+    }
+
+    public function testThePortalsApplicationSignsItsPortalUserOut(): void
+    {
+        $clientId = $this->registerApp(firstParty: true);
+        $this->signInToThePortal();
+        $this->client->request('GET', '/portal/customer/oauth/authorize?'.http_build_query($this->authorization($clientId, 'openid')));
+        $idToken = $this->exchangeForTokens($clientId)['id_token'] ?? null;
+        self::assertIsString($idToken);
+
+        // The workspace's sign-out endpoint sends it on to the portal's.
+        $query = http_build_query(['id_token_hint' => $idToken, 'post_logout_redirect_uri' => self::REDIRECT, 'state' => 'bye']);
+        $this->client->request('GET', '/oauth/logout?'.$query);
+        self::assertResponseRedirects('/portal/customer/oauth/logout?'.$query, 307);
+        $this->client->followRedirect();
+        self::assertResponseRedirects(self::REDIRECT.'?state=bye', 303);
+        $this->client->request('GET', '/portal/customer');
+        self::assertResponseRedirects('/portal/customer/login');
+        // Another portal's sign-out is not this application's.
+        $this->client->request('GET', '/portal/supplier/oauth/logout?'.$query);
+        self::assertResponseStatusCodeSame(400);
+    }
+
+    private function identityId(): string
+    {
+        $id = self::getContainer()->get('doctrine.dbal.default_connection')->fetchOne('SELECT id FROM portal_identity WHERE record_id = ?', [$this->mario]);
+        self::assertIsString($id);
+
+        return $id;
+    }
+
+    /**
+     * The redirect back to the application, its code exchanged: every token.
+     *
+     * @return array<string, mixed>
+     */
+    private function exchangeForTokens(string $clientId): array
+    {
+        self::assertResponseStatusCodeSame(302);
+        parse_str((string) parse_url((string) $this->client->getResponse()->headers->get('Location'), \PHP_URL_QUERY), $query);
+        self::assertIsString($query['code'] ?? null);
+        $this->client->request('POST', '/oauth/token', ['grant_type' => 'authorization_code', 'code' => $query['code'], 'redirect_uri' => self::REDIRECT, 'client_id' => $clientId, 'code_verifier' => self::VERIFIER]);
+
+        return $this->decoded();
+    }
+
     private function registerApp(bool $firstParty): string
     {
         $container = self::getContainer();

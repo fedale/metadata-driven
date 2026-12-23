@@ -53,6 +53,7 @@ symfony console <command> --help        # the same reference, from the command i
 | [`mail:test`](#mailtest) | Send a test email, to check `MAILER_DSN` and `MAILER_FROM` |
 | [`notifications:gc`](#notificationsgc) | Delete the notifications older than the days they are kept |
 | [`oauth:gc`](#oauthgc) | Delete the applications' expired OAuth codes and tokens, and the unused applications that came by themselves |
+| [`oidc:key:generate`](#oidckeygenerate) | Generate an RSA private key for signing OpenID Connect ID tokens |
 | [`portal:gc`](#portalgc) | Delete the portal sign-ups whose confirmation link expired |
 | [`record-activity:gc`](#record-activitygc) | Delete the lines of the records' activity older than the days they are kept |
 | [`system-log:gc`](#system-loggc) | Delete the lines of the system admins' log older than the days they are kept |
@@ -1080,6 +1081,18 @@ Run it on a schedule, for every workspace:
 
 ```
 55 3 * * * cd /srv/app && php bin/console workspace:run --all -- oauth:gc --no-interaction
+```
+
+## `oidc:key:generate`
+
+Generate an RSA private key for signing the ID tokens of [OpenID Connect](api.md#openid-connect),
+in PEM: written to the file named, readable by its owner only (an existing file is never
+overwritten), or printed. `--bits` sets its size, 3072 by default, 2048 at least. Then set it in
+`OIDC_SIGNING_KEY`, or publish it first when rotating (see
+[Deploying](deployment.md#openid-connect)).
+
+```
+oidc:key:generate var/oidc/signing_key.pem
 ```
 
 ## `portal:gc`

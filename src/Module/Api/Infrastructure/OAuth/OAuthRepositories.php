@@ -4,9 +4,11 @@ declare(strict_types=1);
 
 namespace App\Module\Api\Infrastructure\OAuth;
 
+use App\Module\Api\Application\OAuth\IdTokenSigner;
 use App\Module\Api\Application\OAuth\OAuthMembers;
 use App\Module\Api\Domain\OAuth\OAuthScope;
 use App\Module\Api\Domain\OAuth\OAuthStorage;
+use App\Module\Api\Domain\OAuth\OidcScope;
 use App\Module\Api\Infrastructure\OAuth\Entity\AccessTokenEntity;
 use App\Module\Api\Infrastructure\OAuth\Entity\AuthCodeEntity;
 use App\Module\Api\Infrastructure\OAuth\Entity\ClientEntity;
@@ -36,6 +38,8 @@ final readonly class OAuthRepositories implements ClientRepositoryInterface, Acc
         private OAuthStorage $storage,
         private OAuthMembers $members,
         private ClockInterface $clock,
+        private IdTokenSigner $signer,
+        private OidcExchange $oidc,
     ) {
     }
 
@@ -110,6 +114,7 @@ final readonly class OAuthRepositories implements ClientRepositoryInterface, Acc
             self::client($authCodeEntity->getClient()),
             (string) $authCodeEntity->getUserIdentifier(),
             $authCodeEntity->getExpiryDateTime(),
+            $this->oidc->authorizationNonce(),
         );
     }
 
@@ -153,7 +158,9 @@ final readonly class OAuthRepositories implements ClientRepositoryInterface, Acc
 
     public function getScopeEntityByIdentifier(string $identifier): ?ScopeEntityInterface
     {
-        $scope = OAuthScope::tryFrom($identifier);
+        $scope = OAuthScope::tryFrom($identifier)
+            // OpenID Connect's only while the installation has a signing key: no ID token to give.
+            ?? ($this->signer->enabled() ? OidcScope::tryFrom($identifier) : null);
 
         return null === $scope ? null : new ScopeEntity($scope->value);
     }
@@ -163,12 +170,18 @@ final readonly class OAuthRepositories implements ClientRepositoryInterface, Acc
      * more (they left, were deactivated, lost api.tokens): it would issue a token they can't use.
      * So is one of a portal user whose access was deactivated or removed. A portal's application
      * never changes the model: model:write is dropped (its people's roles give records only).
+     *
+     * A code's exchange ($authCodeId) is noted, with the nonce kept with the code: its access
+     * token comes with an ID token (IdTokenResponse).
      */
     public function finalizeScopes(array $scopes, string $grantType, ClientEntityInterface $clientEntity, ?string $userIdentifier = null, ?string $authCodeId = null): array
     {
         $client = self::entity($clientEntity)->client;
         if (null === $userIdentifier || !$this->members->allowed($userIdentifier, $client)) {
             throw OAuthServerException::invalidGrant('The member may no longer allow applications in this workspace.');
+        }
+        if (null !== $authCodeId) {
+            $this->oidc->codeExchanged($this->storage->authCodeNonce($authCodeId));
         }
         if ($client->isPortal()) {
             $scopes = array_values(array_filter($scopes, static fn (ScopeEntityInterface $scope): bool => OAuthScope::ModelWrite->value !== $scope->getIdentifier()));

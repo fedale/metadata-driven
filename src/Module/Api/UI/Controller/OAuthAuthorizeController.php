@@ -32,6 +32,9 @@ final class OAuthAuthorizeController extends AbstractController
 {
     private const string CSRF = 'oauth-authorize';
 
+    /** As long as the column keeping it with the code. */
+    private const int NONCE_MAX_LENGTH = 255;
+
     public function __construct(
         private readonly OAuthApps $apps,
         private readonly AuthorizationServer $server,
@@ -123,15 +126,21 @@ final class OAuthAuthorizeController extends AbstractController
         if (!$this->targetsThisWorkspace($request)) {
             return $this->server->error(self::invalidTarget($authorization), $issuer);
         }
+        // OpenID Connect's nonce, kept with the code and put in its ID token, against replays.
+        $nonce = $request->query->all()['nonce'] ?? null;
+        if (null !== $nonce && (!\is_string($nonce) || \strlen($nonce) > self::NONCE_MAX_LENGTH)) {
+            return $this->refused('oauth.authorize.error.invalid_request', Response::HTTP_BAD_REQUEST, \sprintf('The nonce is a string of %d characters at most.', self::NONCE_MAX_LENGTH), $refusedTemplate, $extra);
+        }
+        $nonce = '' === $nonce ? null : $nonce;
         if ($client->firstParty) {
-            return $this->server->completeAuthorization($authorization, $identifier, true, $issuer);
+            return $this->server->completeAuthorization($authorization, $identifier, true, $issuer, $nonce);
         }
         if ($request->isMethod('POST')) {
             if (!$this->isCsrfTokenValid(self::CSRF, $request->request->getString('_token'))) {
                 return $this->refused('oauth.authorize.error.expired', Response::HTTP_BAD_REQUEST, template: $refusedTemplate, extra: $extra);
             }
 
-            return $this->server->completeAuthorization($authorization, $identifier, 'allow' === $request->request->getString('decision'), $issuer);
+            return $this->server->completeAuthorization($authorization, $identifier, 'allow' === $request->request->getString('decision'), $issuer, $nonce);
         }
 
         return $this->render($template, [

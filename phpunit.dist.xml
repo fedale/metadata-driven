@@ -21,6 +21,9 @@
         <server name="DEFAULT_URI" value="http://localhost" force="true" />
         <!-- The tests' own key for the TOTP keys of two-factor authentication: never an installation's. -->
         <server name="SECURITY_TOTP_KEY" value="dGVzdC10b3RwLWtleS10ZXN0LXRvdHAta2V5LTMyYiE=" force="true" />
+        <!-- OpenID Connect's keys: test keys, never an installation's. -->
+        <server name="OIDC_SIGNING_KEY" value="tests/Support/oidc/signing_key.pem" force="true" />
+        <server name="OIDC_PUBLISHED_KEY" value="tests/Support/oidc/published_key.pem" force="true" />
     </php>
 
     <testsuites>

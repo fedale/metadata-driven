@@ -164,6 +164,9 @@ a browser could read its host otherwise than the workspace does.
 | `records:write` | Create, change and delete the records the member may (implies `records:read`) |
 | `model:write` | Build the workspace's model through the [MCP server](mcp.md#building-the-model): draft, preview and install packages, and [change it in place](mcp.md#changing-the-model-in-place) (objects, fields, forms, views, navigation), if the member holds `admin.metadata`; the roles' record permissions, if they hold `admin.roles` (implies `records:read`) |
 
+The scopes of [OpenID Connect](#openid-connect), `openid`, `profile` and `email`, tell the
+application who signed in.
+
 Without `records:write`, any request but a `GET` is a 403 whose `WWW-Authenticate` names the
 missing scope (`error="insufficient_scope", scope="records:write"`).
 
@@ -212,6 +215,52 @@ no member ever does.
   (set by an admin, changed, or reset through a link) deletes their tokens at once: they allow
   their applications again.
 
+### OpenID Connect
+
+An application that wants to **sign its user in**, not only call the API, speaks OpenID Connect:
+another web application, a SPA with an OIDC library. It works for the members' applications and
+the portals' alike, on top of the flow above: the same authorization endpoint, the same code with
+PKCE, the same token endpoint.
+
+**It's on** when the applications are, and the installation has a signing key
+(`OIDC_SIGNING_KEY`, see [Deploying](deployment.md#openid-connect)). Without one, the scopes below
+are refused and the endpoints below answer 404.
+
+| Scope | What the application learns |
+|---|---|
+| `openid` | Who signed in: an **ID token** comes with the first access token, and `/oauth/userinfo` answers |
+| `profile` | Their name |
+| `email` | Their email address, and whether it was verified |
+
+Any token still reads the records the person may read, as every scope implies `records:read`.
+
+**The ID token** is a JWT signed with RS256, checked against `/oauth/jwks`. It's good for five
+minutes, comes only with the exchange of a code (never with a refresh), and holds:
+
+| Claim | Value |
+|---|---|
+| `iss` | The workspace's address, `https://<workspace host>` |
+| `sub` | Stable, never the email: a member's user id, a portal user's identity id |
+| `aud`, `azp` | The application's `client_id` |
+| `iat`, `exp` | When it was issued, and when it expires |
+| `nonce` | The `nonce` of the authorization request, when it sent one (255 characters at most) |
+| `auth_time` | A portal user's last sign-in to their portal; a member's isn't given |
+| `name`, `given_name`, `family_name` | With `profile`. A member's first and last name; a portal user's `name` is their record's label |
+| `email`, `email_verified` | With `email`. A member's address was verified when they joined; a portal user's when they followed a link mailed to it |
+
+`/oauth/userinfo` answers the same claims of the person's (`sub` and those of the scopes), for an
+access token granted `openid`, sent as `Authorization: Bearer mdo_…`.
+
+**Signing out** from the application (RP-Initiated Logout): it sends its user to
+`/oauth/logout` with `id_token_hint` (an ID token it got, expired or not), and optionally
+`post_logout_redirect_uri` (exactly one of its redirect URIs) and `state`. A portal's application
+is sent on to `/portal/<object>/oauth/logout`. The person is signed out only when the ID token is
+theirs: an application never signs anyone else out. Then they're sent to the address given, with
+`state`, or to the sign-in page.
+
+Not supported: the implicit and hybrid flows (`response_type` is `code` only), `prompt`, `max_age`,
+`acr_values`, requesting claims one by one, and pairwise subjects.
+
 ### The endpoints
 
 | Address | What |
@@ -222,6 +271,10 @@ no member ever does.
 | `POST /oauth/token` | A code or a refresh token for an access token, `application/x-www-form-urlencoded`; 60 requests a minute per address |
 | `POST /oauth/register` | An application registering itself (JSON) |
 | `POST /oauth/revoke` | Token revocation |
+| `GET /.well-known/openid-configuration` | [OpenID Connect](#openid-connect)'s discovery document |
+| `GET /oauth/jwks` | The public keys of the ID tokens (JWK Set) |
+| `GET`, `POST /oauth/userinfo` | The claims of the person an access token acts for |
+| `GET`, `POST /oauth/logout` | Signing out from the application; a portal's application is sent on to `/portal/<object>/oauth/logout` |
 
 ## Calling the API
 
