@@ -211,10 +211,13 @@ no member ever does.
   given, and the MCP server refuses its tokens: a portal application calls the REST API.
 - **Only some of its people.** **Only for the portal roles**, when registering it, or **Who may
   use it** on its row later: tick roles, and only the people holding one of them allow it and
-  use it; none ticked, every person of its portal. It's checked when they allow it, at every
-  refresh and on every request, so taking the last of those roles from someone stops their tokens
-  at once. A role renamed is followed; a role deleted stays listed, held by no one (the row warns),
-  so deleting a role never opens the application to everyone. Changing it needs `admin.portal`.
+  use it; none ticked when registering it, every person of its portal. Later, opening it to
+  everyone again takes ticking **Every person of its portal**: unticking every role is refused,
+  so a slip never opens it. It's checked when they allow it, at every refresh and on every
+  request, so taking the last of those roles from someone stops their tokens at once. A role
+  renamed is followed; a role deleted stays listed, held by no one (the row warns), whatever is
+  saved after. Changing it needs `admin.portal`, and for the workspace's own application a super
+  admin, as registering it.
 - **Who allows what.** A member never allows a portal's application, a portal user never a
   members' one, and one portal's people never another portal's: refused when allowing, at every
   refresh and on every request.

@@ -77,7 +77,9 @@ final class OAuthAppAdminController extends AbstractController
             ->add('portal_roles', ChoiceType::class, [
                 'label' => 'admin.api_app.portal_roles',
                 'help' => 'admin.api_app.portal_roles_help',
-                'choices' => array_flip($portalRoles),
+                // By name: descriptions may repeat, and would fold two roles into one box.
+                'choices' => array_keys($portalRoles),
+                'choice_label' => static fn (string $name): string => self::roleLabel($name, $portalRoles),
                 'multiple' => true,
                 'expanded' => true,
                 'required' => false,
@@ -121,7 +123,8 @@ final class OAuthAppAdminController extends AbstractController
                 'client' => $client,
                 'revoke' => $client->isRevoked() ? null : $this->revokeForm($client->id)->createView(),
                 // Who of its portal may use it: changed by whoever manages the portal.
-                'roles' => $client->isRevoked() || !$client->isPortal() || !$managesPortal || [] === $portalRoles ? null : $this->rolesForm($client->id, $client->portalRoles, $portalRoles)->createView(),
+                // The workspace's own one: a super admin's, as registering it (OAuthApps::keepToRoles()).
+                'roles' => $client->isRevoked() || !$client->isPortal() || !$managesPortal || [] === $portalRoles || ($client->firstParty && !$this->access->canGrant(Permissions::SUPER_ADMIN_ROLE)) ? null : $this->rolesForm($client->id, $client->portalRoles, $portalRoles)->createView(),
                 'missing_roles' => array_values(array_diff($client->portalRoles, array_keys($this->apps->portalRoles()))),
             ], $this->apps->clients()),
         ], new Response(null, $form->isSubmitted() ? Response::HTTP_UNPROCESSABLE_ENTITY : Response::HTTP_OK));
@@ -166,7 +169,7 @@ final class OAuthAppAdminController extends AbstractController
         $form = $this->rolesForm($id, $client->portalRoles, $this->apps->portalRoles())->handleRequest($request);
         if ($form->isSubmitted() && $form->isValid()) {
             try {
-                $this->apps->keepToRoles($id, self::strings($form->get('portal_roles')->getData()));
+                $this->apps->keepToRoles($id, self::strings($form->get('portal_roles')->getData()), true === $form->get('everyone')->getData());
                 $this->addFlash('success', $this->translator->trans('admin.api_app.roles_saved', ['%name%' => $client->name]));
             } catch (\InvalidArgumentException $e) {
                 $this->addFlash('error', $e->getMessage());
@@ -224,15 +227,32 @@ final class OAuthAppAdminController extends AbstractController
      */
     private function rolesForm(string $id, array $current, array $roles): FormInterface
     {
-        return $this->forms->createNamedBuilder('api_app_roles_'.str_replace('-', '', $id), FormType::class, ['portal_roles' => array_values(array_intersect($current, array_keys($roles)))], [
+        return $this->forms->createNamedBuilder('api_app_roles_'.str_replace('-', '', $id), FormType::class, ['portal_roles' => array_values(array_intersect($current, array_keys($roles))), 'everyone' => [] === $current], [
             'action' => $this->generateUrl('admin_api_app_roles', ['id' => $id]),
         ])->add('portal_roles', ChoiceType::class, [
             'label' => 'admin.api_app.portal_roles',
-            'choices' => array_flip($roles),
+            'choices' => array_keys($roles),
+            'choice_label' => static fn (string $name): string => self::roleLabel($name, $roles),
             'multiple' => true,
             'expanded' => true,
             'required' => false,
+        ])->add('everyone', CheckboxType::class, [
+            // Said so, rather than read from no box ticked: a slip must not open it to all.
+            'label' => 'admin.api_app.everyone',
+            'required' => false,
         ])->getForm();
+    }
+
+    /**
+     * A role's box: its description, and its name when they differ (two may share one).
+     *
+     * @param array<string, string> $roles name => description
+     */
+    private static function roleLabel(string $name, array $roles): string
+    {
+        $description = $roles[$name] ?? $name;
+
+        return $description === $name ? $name : \sprintf('%s (%s)', $description, $name);
     }
 
     /**

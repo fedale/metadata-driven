@@ -70,6 +70,7 @@
                                         <summary>{{ 'admin.api_app.change_roles'|trans }}</summary>
                                         {{ form_start(row.roles, {attr: {class: 'md-form'}}) }}
                                             {{ form_widget(row.roles.portal_roles) }}
+                                            {{ form_row(row.roles.everyone) }}
                                             {{ form_rest(row.roles) }}
                                             <button type="submit" class="gv-btn gv-btn-sm">{{ 'admin.api_app.save_roles'|trans }}</button>
                                         {{ form_end(row.roles) }}

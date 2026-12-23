@@ -106,21 +106,43 @@ final readonly class OAuthApps
     }
 
     /**
-     * Keeps a portal's application to some of the portal roles (none: every person of its
-     * portal). Those who no longer hold one stop at their next request.
+     * Keeps a portal's application to some of the portal roles, or opens it to every person of
+     * its portal ($everyone, said so: an empty list ticked by mistake must not open it). Those
+     * who no longer hold one stop at their next request.
+     *
+     * The roles deleted since stay in the list, whatever is ticked: a form can't show them, and
+     * dropping them could leave the list empty, which is everyone. Only $everyone clears them.
+     *
+     * The workspace's own application (first-party, allowed without its consent page) is a super
+     * admin's, as when it was registered.
      *
      * @param list<string> $roles
      *
-     * @throws \InvalidArgumentException no such application, a members' one, a revoked one, no such portal role
+     * @throws \InvalidArgumentException no such application, a members' one, a revoked one, the workspace's own one for whoever isn't a super admin, no such portal role, no role and not everyone
      */
-    public function keepToRoles(string $id, array $roles): void
+    public function keepToRoles(string $id, array $roles, bool $everyone = false): void
     {
         $client = $this->storage->findClient($id);
         if (null === $client || $client->isRevoked()) {
             throw new \InvalidArgumentException('No such application.');
         }
+        if ($client->firstParty && !$this->access->canGrant(Permissions::SUPER_ADMIN_ROLE)) {
+            throw new \InvalidArgumentException('Only a super admin changes who uses the workspace\'s own application.');
+        }
+        if (null === $client->portalObject) {
+            throw new \InvalidArgumentException('Only a portal\'s application is kept to portal roles.');
+        }
+        if ($everyone) {
+            $this->storage->changePortalRoles($id, []);
+
+            return;
+        }
         $this->assertPortalRoles($client->portalObject, $roles);
-        $this->storage->changePortalRoles($id, $roles);
+        $kept = array_values(array_unique([...$roles, ...array_diff($client->portalRoles, array_keys($this->roles->roles(RoleAudience::Portal)))]));
+        if ([] === $kept) {
+            throw new \InvalidArgumentException('Tick a role, or open the application to every person of its portal.');
+        }
+        $this->storage->changePortalRoles($id, $kept);
     }
 
     /**
