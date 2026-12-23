@@ -292,8 +292,25 @@ other on a narrow screen). A form saved comes back to its own page.
     in use is not the device's, **Use it** chooses the device's. See [Settings](settings.md#the-settings).
   - **Notifications**: **Also by email** sends every [notification](notifications.md) of every
     workspace to your email too, not only to the bell (off by default).
-- **Security**: the password, [two-factor authentication](#two-factor-authentication) and, while
-  it is on, the trusted devices.
+- **Security**: the email, the password, [two-factor authentication](#two-factor-authentication)
+  and, while it is on, the trusted devices.
+- **Email**: **Change email** asks for the new address and your current password, and mails a
+  link to the new address; it works a day, once, and nothing changes until it's followed. The
+  answer is the same when another account has the address (no link is sent then): the page tells
+  no one who else has an account. The link's page changes the email with its button (opening the
+  link alone changes nothing, as a mail scanner opens links). Then:
+  - the account signs in with the new address, verified (OpenID Connect's `email_verified`);
+  - every session and "keep me signed in" cookie ends, and the trusted devices are forgotten;
+  - what the account had by its email follows it, in every workspace: its roles and permissions,
+    personal tokens, the workspace keys and applications it made, notifications, assistant
+    conversations, package drafts, background imports, the workflows it activated or triggered,
+    the invitations it sent or had pending, and the records' history;
+  - the applications it allowed must be allowed again (their tokens name the old address);
+  - a notice goes to the old address, so its owner learns of a change they didn't make.
+
+  An email typed by hand somewhere (a workflow notifying a member by address, a record field
+  filled from `$CURRENT_USER.email`) stays as it was: edit it. Five tries of the password a quarter
+  of an hour, shared with **Change password**.
 - **Password**: **Change password** opens its form: the current one, then the new one twice (12
   characters at least). Five wrong
   current passwords a quarter of an hour, then it waits: a session left open is no way to guess

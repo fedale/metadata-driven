@@ -242,6 +242,16 @@ account:
     choose_password: Choose your password
     choose_password_intro: 'The account %email% was created for you with a password someone else knows: choose your own before you go on.'
     save_password: Save my password
+    email_change:
+        title: Email
+        intro: 'You sign in with %email%, and the emails reach you there. A new address takes effect once you follow the link mailed to it.'
+        open: 'Change email'
+        new: New email
+        submit: Send the link
+        invalid: 'Enter the new email and your current password.'
+        sent: 'If %email% can be used, a link to confirm it is on its way there: it works for a day. Your email stays the same until you follow it.'
+        not_sent: 'The email with the link could not be sent: try again later.'
+        done: 'Your email is now %email%: sign in with it.'
     two_factor:
         title: Two-factor authentication
         intro: 'Ask for a code of an authenticator app on your phone too, after your password: someone who learns the password still cannot sign in.'
@@ -364,6 +374,10 @@ invitation:
     last_name: Last name
     submit: Join
     welcome: Welcome.
+email_change:
+    title: Change your email
+    confirm: 'Change the email of the account %email% to %new_email%? You will sign in with the new one, and your sessions end.'
+    submit: Change my email
 password_reset:
     title: Reset your password
     intro: 'Enter the email of your account: if an account has it, you get a link to choose a new password.'

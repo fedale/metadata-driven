@@ -118,6 +118,16 @@ final class InvalidUser extends UserException
         return new self(new Message('user.password_reset_not_found', 'This link to reset the password is no longer valid: ask for another one.'));
     }
 
+    public static function sameEmail(): self
+    {
+        return new self(new Message('user.same_email', 'This is the account\'s email already.'));
+    }
+
+    public static function emailChangeNotFound(): self
+    {
+        return new self(new Message('user.email_change_not_found', 'This link to change the email is no longer valid: ask for another one.'));
+    }
+
     public static function notFound(string $email): self
     {
         return new self(new Message('user.not_found', 'No user has the email "%email%".', ['email' => $email]));

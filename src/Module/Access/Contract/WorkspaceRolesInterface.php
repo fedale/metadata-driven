@@ -53,6 +53,12 @@ interface WorkspaceRolesInterface
     public function revokeAll(string $email): void;
 
     /**
+     * Moves everything assigned to the user directly in the workspace, roles and permissions, to
+     * their new email: the account's address changed.
+     */
+    public function moveAssignments(string $email, string $newEmail): void;
+
+    /**
      * @return array<string, string|null> permission name => description, by name
      */
     public function permissions(): array;

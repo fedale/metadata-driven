@@ -1,8 +1,9 @@
 {% extends 'account/_layout.html.twig' %}
 
 {#
-  The account's security (/account/security): the password, the second factor (#two-factor, where
-  its pages come back to) and the devices it trusts.
+  The account's security (/account/security): the email (#email, a link to the new address), the
+  password, the second factor (#two-factor, where its pages come back to) and the devices it
+  trusts.
 #}
 
 {% block title %}{{ 'account.security'|trans }} · {{ 'account.title'|trans }}{% endblock %}
@@ -11,6 +12,25 @@
     <section class="md-account__section" id="security" aria-labelledby="security-title">
         <h1 id="security-title">{{ 'account.security'|trans }}</h1>
         <div class="md-account__card">
+            {# The email: changed when the link mailed to the new address is followed (EmailChangeController). #}
+            <div class="md-setting" id="email">
+                <div class="md-setting__label">
+                    <span class="md-setting__title">{{ 'account.email_change.title'|trans }}</span>
+                    <p class="md-setting__description">{{ 'account.email_change.intro'|trans({'%email%': email}) }}</p>
+                </div>
+                <details class="md-setting__controls md-disclosure">
+                    <summary class="gv-btn">
+                        <span class="md-disclosure__closed">{{ 'account.email_change.open'|trans }}</span>
+                        <span class="md-disclosure__open">{{ 'account.password_cancel'|trans }}</span>
+                    </summary>
+                    {{ form_start(email_form, {attr: {class: 'md-form md-disclosure__body', novalidate: 'novalidate'}}) }}
+                        {{ form_errors(email_form) }}
+                        {{ form_rest(email_form) }}
+                        <button type="submit" class="gv-btn gv-btn-primary">{{ 'account.email_change.submit'|trans }}</button>
+                    {{ form_end(email_form) }}
+                </details>
+            </div>
+
             {# The password: its form opens on demand, and stays open when it comes back refused. #}
             <div class="md-setting" id="password">
                 <div class="md-setting__label">

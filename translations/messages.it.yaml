@@ -241,6 +241,16 @@ account:
     choose_password: Scegli la tua password
     choose_password_intro: "L'account %email% è stato creato per te con una password che conosce anche qualcun altro: scegline una tua prima di continuare."
     save_password: Salva la mia password
+    email_change:
+        title: Email
+        intro: "Accedi con %email%, e lì ti arrivano le email. Un nuovo indirizzo vale da quando segui il link che gli inviamo."
+        open: 'Cambia email'
+        new: Nuova email
+        submit: Invia il link
+        invalid: 'Scrivi la nuova email e la tua password attuale.'
+        sent: "Se %email% si può usare, sta arrivando lì un link per confermarla: vale un giorno. La tua email resta la stessa finché non lo segui."
+        not_sent: "Non è stato possibile inviare l'email con il link: riprova più tardi."
+        done: 'La tua email ora è %email%: accedi con quella.'
     two_factor:
         title: Autenticazione a due fattori
         intro: "Dopo la password, chiedi anche un codice di un'app di autenticazione sul telefono: chi scopre la password non riesce comunque ad accedere."
@@ -363,6 +373,10 @@ invitation:
     last_name: Cognome
     submit: Entra
     welcome: Benvenuto.
+email_change:
+    title: Cambia la tua email
+    confirm: "Cambiare l'email dell'account %email% in %new_email%? Accederai con la nuova, e le tue sessioni si chiudono."
+    submit: Cambia la mia email
 password_reset:
     title: Reimposta la password
     intro: 'Inserisci l''email del tuo account: se un account ce l''ha, ricevi un link per scegliere una nuova password.'

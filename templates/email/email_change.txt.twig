@@ -1,0 +1,7 @@
+{% extends 'email/base.txt.twig' %}
+
+{% block content %}{{ 'email_change.body'|trans({'%email%': old_email, '%new_email%': new_email}, 'email') }}
+
+{{ 'email_change.action'|trans({}, 'email') }}: {{ link }}
+
+{{ 'email_change.expires'|trans({'%date%': expires_at|md_datetime(formats), '%zone%': formats.timezone}, 'email') }}{% endblock %}

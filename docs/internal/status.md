@@ -618,7 +618,9 @@ Things that are not obvious from a single file, and that are easy to break.
   migration `Version20261231100000`: set on following a password reset's link, the only one
   mailed alone, after the review fix `fix_member_email_verified_review`, migration
   `Version20261231110000`; OpenID Connect's `email_verified` reads it). A portal object renamed
-  renames its `$MY_RECORD.<object>` in the roles' rules (branch `rename_portal_variable`).
+  renames its `$MY_RECORD.<object>` in the roles' rules (branch `rename_portal_variable`). A
+  member changes their email from the security page (branch `member_email_change`, migration
+  `Version20261231120000`): a link to the new address, then everything kept by email moves.
 
 - **FrankenPHP's worker mode** (asked 2026-12-20, the user chose the full mode with an audit over
   the kernel reset per request: measured on /login 85 req/s classic, 92 with

@@ -31,6 +31,16 @@ notification:
     account: 'change it there'
 workflow_email:
     subject: '%subject%'
+email_change:
+    subject: 'Confirm your new email'
+    body: 'You asked to change the email of your account from %email% to %new_email%. Confirm it: you will then sign in with %new_email%.'
+    action: 'Confirm my new email'
+    link: 'Or open this address:'
+    expires: 'The link works once, until %date% (%zone%). If you did not ask for it, ignore this email: nothing changes.'
+email_changed:
+    subject: 'The email of your account changed'
+    body: 'The email of your account changed from %email% to %new_email%: you now sign in with the new one, and the emails go there.'
+    not_you: 'If you did not ask for it, answer this email at once.'
 account_deleted:
     subject: 'Your account was deleted'
     body: 'Your account was deleted: its profile, photo, sessions and roles in every workspace are gone, and you can no longer sign in with this address. The records you created stay in their workspaces.'

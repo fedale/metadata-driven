@@ -11,13 +11,16 @@ use App\Module\User\Application\Session\RememberMeTokens;
 use App\Module\User\Application\Session\UserSessions;
 use App\Module\User\Contract\Dto\Account;
 use App\Module\User\Contract\Dto\AccountList;
+use App\Module\User\Contract\Dto\ChangedEmail;
 use App\Module\User\Contract\Dto\CreatedAccount;
+use App\Module\User\Contract\Dto\EmailChange;
 use App\Module\User\Contract\Dto\Invitation;
 use App\Module\User\Contract\Dto\Member;
 use App\Module\User\Contract\Dto\NewAccount;
 use App\Module\User\Contract\Dto\PasswordLink;
 use App\Module\User\Contract\Dto\PasswordReset;
 use App\Module\User\Contract\Dto\Profile;
+use App\Module\User\Contract\Event\AccountEmailChanged;
 use App\Module\User\Contract\Event\AccountPasswordChanged;
 use App\Module\User\Contract\Event\MemberAdded;
 use App\Module\User\Contract\Event\UserCreated;
@@ -26,6 +29,7 @@ use App\Module\User\Domain\Exception\InvalidUser;
 use App\Module\User\Domain\Model\PasswordLinkKind;
 use App\Module\User\Domain\Model\User;
 use App\Module\User\Domain\Model\UserProfile;
+use App\Module\User\Domain\Repository\EmailChangeRepository;
 use App\Module\User\Domain\Repository\InvitationRepository;
 use App\Module\User\Domain\Repository\MembershipRepository;
 use App\Module\User\Domain\Repository\PasswordResetRepository;
@@ -45,6 +49,8 @@ final class UserManager implements UserManagerInterface
 
     /** How long an invitation lasts. */
     private const string INVITATION_LIFETIME = '+7 days';
+    /** A day: the person asked now, and reads the new mailbox soon. */
+    private const string EMAIL_CHANGE_LIFETIME = '+1 day';
 
     /** Wrong passwords that burn an invitation: guessing, or probing for an account, is costly. */
     public const int INVITATION_MAX_FAILURES = 5;
@@ -72,6 +78,7 @@ final class UserManager implements UserManagerInterface
         private readonly RememberMeTokens $rememberMeTokens,
         private readonly PreferencesInterface $preferences,
         private readonly TransactionRunner $transactions,
+        private readonly EmailChangeRepository $emailChanges,
     ) {
     }
 
@@ -525,6 +532,69 @@ final class UserManager implements UserManagerInterface
      * The language of the emails to an account: the one it chose; null (the sender's choice) when
      * it inherits, or wants its browser's, which an email has not.
      */
+    public function requestEmailChange(string $email, #[\SensitiveParameter] string $password, string $newEmail): ?EmailChange
+    {
+        $user = $this->user($email);
+        // The try taken before the check, as for a new password: the same limit, the same guess.
+        if (!$this->passwordChangeLimiter->create($user->getEmail())->consume()->isAccepted()) {
+            throw InvalidUser::tooManyTries();
+        }
+        if (!$this->hashers->getPasswordHasher(PasswordAuthenticatedUserInterface::class)->verify($user->getPasswordHash(), $password)) {
+            throw InvalidUser::wrongPassword();
+        }
+        $newEmail = User::normalizeEmail($newEmail);
+        if ($newEmail === $user->getEmail()) {
+            throw InvalidUser::sameEmail();
+        }
+        // Taken: no link, and the same answer, so that the page tells no member who has an account.
+        if (null !== $this->users->findByEmail($newEmail)) {
+            return null;
+        }
+        $token = rtrim(strtr(base64_encode(random_bytes(32)), '+/', '-_'), '=');
+        $now = new \DateTimeImmutable();
+        $expiresAt = $now->modify(self::EMAIL_CHANGE_LIFETIME);
+        $this->emailChanges->replace($user->getId(), $newEmail, hash('sha256', $token), $now, $expiresAt);
+
+        return new EmailChange($user->getEmail(), $newEmail, $token, $expiresAt, self::mailLocale($user->getLocale()), $user->getFormats());
+    }
+
+    public function openEmailChange(string $token): ?array
+    {
+        $pending = $this->emailChanges->pending(hash('sha256', $token), new \DateTimeImmutable());
+        $user = null === $pending ? null : $this->users->findByEmail($pending['email']);
+
+        return null !== $pending && null !== $user && $user->isActive() ? $pending : null;
+    }
+
+    public function confirmEmailChange(string $token): ChangedEmail
+    {
+        $pending = $this->openEmailChange($token) ?? throw InvalidUser::emailChangeNotFound();
+
+        return $this->transactions->run(function () use ($token, $pending): ChangedEmail {
+            // Used first: of two requests with the same link, one only goes on.
+            if (!$this->emailChanges->use(hash('sha256', $token), new \DateTimeImmutable())) {
+                throw InvalidUser::emailChangeNotFound();
+            }
+            // Taken since the request (an account made, another change confirmed).
+            if (null !== $this->users->findByEmail($pending['new_email'])) {
+                throw InvalidUser::emailTaken($pending['new_email']);
+            }
+            $user = $this->user($pending['email']);
+            $user->changeEmail($pending['new_email'], new \DateTimeImmutable());
+            // A trusted device is remembered by the address: asked for the code again.
+            $user->forgetTrustedDevices();
+            $this->users->save($user);
+            $userId = $user->getId()->toRfc4122();
+            // The sessions and remember-me cookies name the old address: they end; the member
+            // signs in with the new one.
+            $this->sessions->revokeAll($userId);
+            $this->rememberMeTokens->deleteFor($pending['email']);
+            $this->events->dispatch(new AccountEmailChanged($pending['email'], $user->getEmail(), $userId));
+
+            return new ChangedEmail($pending['email'], $user->getEmail(), self::mailLocale($user->getLocale()));
+        });
+    }
+
     private static function mailLocale(?string $locale): ?string
     {
         return Profile::AUTO_LOCALE === $locale ? null : $locale;

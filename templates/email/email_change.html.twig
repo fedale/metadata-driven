@@ -1,0 +1,11 @@
+{% extends 'email/base.html.twig' %}
+
+{# The link of a member's change of email, mailed to the new address (EmailChangeController). #}
+{% block content %}
+    <p style="margin: 0 0 16px;">{{ 'email_change.body'|trans({'%email%': old_email, '%new_email%': new_email}, 'email') }}</p>
+    <p style="margin: 0 0 20px;">
+        {{ include('email/_button.html.twig', {link: link, label: 'email_change.action'|trans({}, 'email')}) }}
+    </p>
+    <p style="margin: 0 0 12px; font-size: 13px; color: #52606d;">{{ 'email_change.link'|trans({}, 'email') }}<br><a href="{{ link }}" style="color: #2563eb; word-break: break-all;">{{ link }}</a></p>
+    <p style="margin: 0; font-size: 13px; color: #52606d;">{{ 'email_change.expires'|trans({'%date%': expires_at|md_datetime(formats), '%zone%': formats.timezone}, 'email') }}</p>
+{% endblock %}
