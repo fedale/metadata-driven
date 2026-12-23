@@ -44,6 +44,11 @@ final readonly class Profile
          * @var array<string, string|null>
          */
         public array $formats = [],
+        /**
+         * Whether its owner followed a link mailed to the address (an invitation, the welcome
+         * link, a reset); an account made with a password someone typed proved nothing.
+         */
+        public bool $emailVerified = false,
     ) {
     }
 }

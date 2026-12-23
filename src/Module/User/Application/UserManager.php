@@ -265,7 +265,7 @@ final class UserManager implements UserManagerInterface
     {
         $user = $this->user($email);
 
-        return new Profile($user->getEmail(), $user->getProfile()?->getFirstName(), $user->getProfile()?->getLastName(), $user->getProfile()?->notifiesByEmail() ?? false, $user->getTheme(), $user->getId()->toRfc4122(), $user->getPhoto(), $user->getLocale(), $user->getFormats());
+        return new Profile($user->getEmail(), $user->getProfile()?->getFirstName(), $user->getProfile()?->getLastName(), $user->getProfile()?->notifiesByEmail() ?? false, $user->getTheme(), $user->getId()->toRfc4122(), $user->getPhoto(), $user->getLocale(), $user->getFormats(), null !== $user->getEmailVerifiedAt());
     }
 
     public function changePhoto(string $email, string $path): void
@@ -376,6 +376,8 @@ final class UserManager implements UserManagerInterface
         // (SecurityUser::isEqualTo(), the cookie's signature).
         $user->choosePassword($this->hashers->getPasswordHasher(PasswordAuthenticatedUserInterface::class)->hash($newPassword));
         $user->forgetTrustedDevices();
+        // A reset's or the welcome link, mailed to the address: followed, it's theirs.
+        $user->verifyEmail(new \DateTimeImmutable());
         $this->users->save($user);
         $this->sessions->revokeAll($user->getId()->toRfc4122());
         $this->events->dispatch(new AccountPasswordChanged($user->getEmail(), $user->getId()->toRfc4122()));
@@ -499,6 +501,9 @@ final class UserManager implements UserManagerInterface
                 $invitation = new Invitation($invitation->id, $invitation->email, $invitation->invitedBy, $invitation->createdAt, $invitation->expiresAt, true);
             }
         }
+        // The invitation's link, mailed to the address, was followed.
+        $user->verifyEmail(new \DateTimeImmutable());
+        $this->users->save($user);
         $this->join($workspaceId, $user);
         $this->invitations->markAccepted($invitation->id, new \DateTimeImmutable());
 

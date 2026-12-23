@@ -111,6 +111,64 @@ final class UserManagerTest extends KernelTestCase
         self::assertSame('grace@example.com', $provider->loadUserByIdentifier('grace@example.com')->getUserIdentifier());
     }
 
+    public function testAnAddressIsVerifiedOnceALinkMailedToItIsFollowed(): void
+    {
+        $users = self::getContainer()->get(UserManagerInterface::class);
+        $users->createUser('grace@example.com', self::PASSWORD);
+        self::assertFalse($users->profile('grace@example.com')->emailVerified, 'A password typed proves no address.');
+
+        $reset = $users->requestPasswordReset('grace@example.com');
+        self::assertNotNull($reset);
+        $users->resetPassword($reset->token, 'another horse battery staple');
+        $verifiedAt = self::getContainer()->get(UserRepository::class)->findByEmail('grace@example.com')?->getEmailVerifiedAt();
+        self::assertNotNull($verifiedAt);
+        self::assertTrue($users->profile('grace@example.com')->emailVerified);
+
+        // The first time is kept.
+        $again = $users->requestPasswordReset('grace@example.com');
+        self::assertNotNull($again);
+        $users->resetPassword($again->token, self::PASSWORD);
+        self::assertEquals($verifiedAt, self::getContainer()->get(UserRepository::class)->findByEmail('grace@example.com')?->getEmailVerifiedAt());
+    }
+
+    public function testTheWelcomeLinkVerifiesTheAddress(): void
+    {
+        $users = self::getContainer()->get(UserManagerInterface::class);
+        $users->createUser('grace@example.com', self::PASSWORD);
+        // As an account an admin made: its password to be chosen.
+        $repository = self::getContainer()->get(UserRepository::class);
+        $user = $repository->findByEmail('grace@example.com');
+        self::assertNotNull($user);
+        $user->requirePasswordChange();
+        $repository->save($user);
+        $welcome = $users->requestWelcomeLink('grace@example.com');
+        self::assertNotNull($welcome);
+
+        $users->resetPassword($welcome->token, 'another horse battery staple');
+
+        self::assertTrue($users->profile('grace@example.com')->emailVerified);
+    }
+
+    public function testAnAcceptedInvitationVerifiesTheAddress(): void
+    {
+        $users = self::getContainer()->get(UserManagerInterface::class);
+        $workspace = self::getContainer()->get(Workspaces::class)->bySlug('default');
+        self::assertNotNull($workspace);
+
+        // A new account, made by the invitation.
+        $token = $users->invite('linus@example.com', $workspace->id, 'olga@example.com', true);
+        $users->acceptInvitation($workspace->id, $token, self::PASSWORD);
+        self::assertTrue($users->profile('linus@example.com')->emailVerified);
+
+        // An existing one, made with a password typed.
+        $users->createUser('grace@example.com', self::PASSWORD);
+        $users->removeFromWorkspace('grace@example.com', $workspace->id);
+        self::assertFalse($users->profile('grace@example.com')->emailVerified);
+        $token = $users->invite('grace@example.com', $workspace->id, 'olga@example.com', true);
+        $users->acceptInvitation($workspace->id, $token, self::PASSWORD);
+        self::assertTrue($users->profile('grace@example.com')->emailVerified);
+    }
+
     public function testADeactivatedAccountAcceptsNoInvitation(): void
     {
         $users = self::getContainer()->get(UserManagerInterface::class);
