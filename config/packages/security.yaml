@@ -143,6 +143,8 @@ security:
         # "Forgot your password?", and the link it sends: its token is the credential
         # (PasswordResetController).
         - { path: ^/password/, roles: PUBLIC_ACCESS }
+        # The link mailed to a member's new address: its token is the credential (EmailChangeController).
+        - { path: ^/email/change/, roles: PUBLIC_ACCESS }
         # The files of a workspace's branding: its sign-in page shows them (BrandingController).
         - { path: ^/branding/, roles: PUBLIC_ACCESS }
         # The system console, on its own host (HostWorkspaceListener): its system admins.

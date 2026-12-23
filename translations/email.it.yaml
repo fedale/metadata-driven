@@ -31,6 +31,16 @@ notification:
     account: 'cambialo lì'
 workflow_email:
     subject: '%subject%'
+email_change:
+    subject: 'Conferma la tua nuova email'
+    body: "Hai chiesto di cambiare l'email del tuo account da %email% a %new_email%. Confermala: poi accederai con %new_email%."
+    action: 'Conferma la nuova email'
+    link: 'Oppure apri questo indirizzo:'
+    expires: "Il link vale una volta, fino al %date% (%zone%). Se non l'hai chiesto tu, ignora questa email: non cambia niente."
+email_changed:
+    subject: "L'email del tuo account è cambiata"
+    body: "L'email del tuo account è cambiata da %email% a %new_email%: ora accedi con la nuova, e le email arrivano lì."
+    not_you: "Se non l'hai chiesto tu, rispondi subito a questa email."
 account_deleted:
     subject: 'Il tuo account è stato eliminato'
     body: "Il tuo account è stato eliminato: profilo, foto, sessioni e ruoli in ogni workspace non ci sono più, e con questo indirizzo non puoi più accedere. I record che hai creato restano nei loro workspace."

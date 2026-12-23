@@ -93,6 +93,15 @@ final class WorkspaceRoles implements WorkspaceRolesInterface
         }
     }
 
+    public function moveAssignments(string $email, string $newEmail): void
+    {
+        // Through the RBAC manager, not the table: its memoized assignments stay right.
+        foreach ($this->assignmentsOf($email) as $item) {
+            $this->rbac->assign($newEmail, $item);
+            $this->rbac->revoke($email, $item);
+        }
+    }
+
     public function permissions(): array
     {
         $permissions = [];

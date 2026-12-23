@@ -251,6 +251,8 @@ final class AccountController extends AbstractController
 
         return $this->render('account/security.html.twig', [
             'password_form' => $password->createView(),
+            'email' => $email,
+            'email_form' => EmailChangeController::form($this->forms, $this->generateUrl('app_account_email'))->createView(),
             'two_factor' => $this->twoFactor->status($email),
         ], new Response(status: $password->isSubmitted() ? Response::HTTP_UNPROCESSABLE_ENTITY : Response::HTTP_OK));
     }

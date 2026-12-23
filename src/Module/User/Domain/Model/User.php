@@ -150,6 +150,15 @@ class User
         $this->emailVerifiedAt ??= $at;
     }
 
+    /**
+     * A new address, proved by the link mailed to it: verified from now.
+     */
+    public function changeEmail(string $email, \DateTimeImmutable $at): void
+    {
+        $this->email = self::normalizeEmail($email);
+        $this->emailVerifiedAt = $at;
+    }
+
     public function getEmailVerifiedAt(): ?\DateTimeImmutable
     {
         return $this->emailVerifiedAt;

@@ -1,0 +1,5 @@
+{% extends 'email/base.txt.twig' %}
+
+{% block content %}{{ 'email_changed.body'|trans({'%email%': old_email, '%new_email%': new_email}, 'email') }}
+
+{{ 'email_changed.not_you'|trans({}, 'email') }}{% endblock %}

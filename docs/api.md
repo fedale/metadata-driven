@@ -83,7 +83,8 @@ tokens there; the admins see them all, with their owner, on the keys page, and m
 
 A token stops working when its member loses `api.tokens`, leaves the workspace or has their account
 deactivated. Deleting the account deletes its tokens, in every workspace: an address signing up
-again never gets the old ones back. Resetting the password through a link revokes them, in every
+again never gets the old ones back. A change of the account's email moves them to the new
+address. Resetting the password through a link revokes them, in every
 workspace: a reset is how an account is taken back, and whoever held it may have made one. A
 password changed after the current one keeps them. It reads and writes no more than they may at the time of each
 request: a role taken away is taken from the token too.

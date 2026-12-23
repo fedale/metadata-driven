@@ -5,7 +5,9 @@ declare(strict_types=1);
 namespace App\Module\User\Contract;
 
 use App\Module\User\Contract\Dto\AccountList;
+use App\Module\User\Contract\Dto\ChangedEmail;
 use App\Module\User\Contract\Dto\CreatedAccount;
+use App\Module\User\Contract\Dto\EmailChange;
 use App\Module\User\Contract\Dto\Invitation;
 use App\Module\User\Contract\Dto\Member;
 use App\Module\User\Contract\Dto\NewAccount;
@@ -189,6 +191,31 @@ interface UserManagerInterface
      * @throws UserException the link is no longer valid, the password is too short
      */
     public function resetPassword(string $token, string $newPassword): string;
+
+    /**
+     * A change of the account's email, asked for with its password: the link for the new address
+     * to carry, working a day, in place of any request pending. Null when another account has the
+     * address: say the same to the person either way (no link, nothing told).
+     *
+     * @throws UserException wrong password, too many tries, an invalid address, the same address
+     */
+    public function requestEmailChange(string $email, #[\SensitiveParameter] string $password, string $newEmail): ?EmailChange;
+
+    /**
+     * A pending change of email: not used, not expired, the account active. Null otherwise.
+     *
+     * @return array{email: string, new_email: string}|null
+     */
+    public function openEmailChange(string $token): ?array;
+
+    /**
+     * Follows the link mailed to the new address: the account takes it, verified; its sessions
+     * and remember-me cookies end; every module moves what it keeps by the old email
+     * (AccountEmailChanged).
+     *
+     * @throws UserException the link is no longer valid, or the address was taken since
+     */
+    public function confirmEmailChange(string $token): ChangedEmail;
 
     public function setSystemAdmin(string $email, bool $systemAdmin): void;
 

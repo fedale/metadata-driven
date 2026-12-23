@@ -167,8 +167,7 @@ password**, as for members (docs/internal/user-creation-plan.md).
   (`app_user_password_reset.kind = 'reset'`).
 - `Profile::$emailVerified` carries it to the Api module; `OidcClaims` uses it for a member's
   `email_verified` (it was always `false`).
-- No email change for members yet: when one comes, it must clear the date until the new address
-  is proved.
+- The change of email (below) sets the date to the change's: the link went to the new address.
 
 ### Personal tokens revoked on a password reset (branch `revoke_tokens_on_reset`, 2026-12-23)
 
@@ -186,6 +185,26 @@ password**, as for members (docs/internal/user-creation-plan.md).
   row condition, the validation and the presets. `RuleVariableNames` (Rule contract) renames a
   variable in a rule, as a subject or a value; a field or a literal of the same text stays.
 - In the rename's transaction: a condition never names a variable the portal no longer defines.
+
+### A member's change of email (branch `member_email_change`, 2026-12-23)
+
+- On the account's security page: the new address and the current password
+  (`UserManager::requestEmailChange()`, the password change's limiter), a link mailed to the new
+  address (`core.app_user_email_change`, migration `Version20261231120000`, a day, once), the
+  same answer when the address is taken (no link). The link's page posts to change
+  (`confirmEmailChange()`): the email changes, verified; sessions, remember-me cookies and trusted
+  devices end; `AccountEmailChanged` is dispatched in the transaction; a notice goes to the old
+  address.
+- Listeners moving what is kept by email, in every workspace: the RBAC assignments
+  (`MoveAssignmentsToNewEmail`, Admin, through the RBAC manager), the core tables with one UPDATE
+  each in the system session (`Move*ToNewEmail` in Api, Package, Assistant, Notification, Record,
+  Workflow, User: keys and personal tokens, OAuth clients' maker, drafts, conversations,
+  notifications, record history and imports, workflow versions, runs, workflows, secrets,
+  webhooks, invitations). The OAuth grants are forgotten (`ForgetGrantsOnNewEmail`): their tokens
+  carry the old address, inside the encrypted refresh tokens too.
+- Left as they are: emails typed in workflow definitions, record values copied from
+  `$CURRENT_USER.email`, the system admins' log (an audit), messages already queued.
+- Not done: a change made by an admin or at the console.
 
 ## Decided (the user, 2026-12-22)
 

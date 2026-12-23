@@ -1,0 +1,22 @@
+{% extends 'base.html.twig' %}
+
+{#
+  The page of the link mailed to a member's new address: the change is made by its button, never
+  by opening the link (a mail scanner opens links).
+#}
+
+{% block title %}{{ 'email_change.title'|trans }}{% endblock %}
+
+{% block body %}
+    <div class="md-login">
+        <h1>{{ 'email_change.title'|trans }}</h1>
+        <p>{{ 'email_change.confirm'|trans({'%email%': email, '%new_email%': new_email}) }}</p>
+        {% if error %}
+            <p class="md-form-error" role="alert">{{ error }}</p>
+        {% endif %}
+        <form method="post" class="md-form">
+            <input type="hidden" name="_token" value="{{ csrf_token('email_change') }}">
+            <button type="submit" class="gv-btn gv-btn-primary">{{ 'email_change.submit'|trans }}</button>
+        </form>
+    </div>
+{% endblock %}
