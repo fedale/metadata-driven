@@ -589,8 +589,9 @@ applications**: register the application, and its origin is allowed; revoke it, 
 is. There's no list to keep by hand, and never `*`.
 
 - Only the portals' applications open an origin: a members' application may register itself, and
-  its address would open the API to any site. An address of an app's own scheme
-  (`com.example.shop:/callback`, a mobile app) has no origin and needs none.
+  its address would open the API to any site. A loopback address opens its origin as registered,
+  its port included: `http://localhost:5173/callback`, a frontend on the developer's machine,
+  opens `http://localhost:5173`.
 - No credentials: the API takes a Bearer token, never a cookie, so there's no
   `Access-Control-Allow-Credentials`.
 - Allowed: `GET`, `POST`, `PATCH`, `DELETE`, with `Authorization` and `Content-Type`. A script reads

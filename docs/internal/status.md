@@ -609,7 +609,9 @@ Things that are not obvious from a single file, and that are easy to break.
   API, a member's `email_verified` false). Phase 5 in parts: CORS done on branch `portal_cors`
   (origins of the portal applications' redirect URIs), the portal's look on branch `portal_look`
   (the workspace's branding was there; the sign-in's picture and note added, the colour in the
-  emails); then the recipes, the plans' `portal_users` limit.
+  emails), a hint under For on the applications page (`oauth_app_for_hint`), the recipes on
+  branch `portal_recipes` (`docs/portal-recipes.md`: Symfony, SPA, mobile); then the plans'
+  `portal_users` limit.
 
 - **FrankenPHP's worker mode** (asked 2026-12-20, the user chose the full mode with an audit over
   the kernel reset per request: measured on /login 85 req/s classic, 92 with

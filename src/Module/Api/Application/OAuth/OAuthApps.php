@@ -195,8 +195,7 @@ final readonly class OAuthApps
      * The origins whose browsers may call the API and the token endpoint (CORS): those of the
      * redirect URIs of the workspace's live portal applications, an admin's choice each. Not the
      * members' applications: anyone may register one by itself (RFC 7591), and its address would
-     * open the API to any site. An address of an app's own scheme (a mobile app's) has no origin.
-     * None while the applications are off.
+     * open the API to any site. None while the applications are off.
      *
      * @return list<string> scheme://host[:port], lower-case
      */

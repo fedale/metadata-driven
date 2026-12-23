@@ -553,6 +553,20 @@ another Symfony application, a SPA with an OIDC library. On top of phase 2:
   emails: the layout carries no image (clients block them, and the files are served per host).
 - Docs: settings.md (Branding), portal.md. Test: `PortalLookTest`.
 
+### Phase 5 as delivered, the recipes (branch `portal_recipes`, 2026-12-23)
+
+- In a file of their own, `docs/portal-recipes.md` (portal.md is the reference; the recipes are
+  long), linked from portal.md and docs/README.md.
+- **Symfony**: `league/oauth2-client`'s `GenericProvider` with PKCE S256 rather than
+  `knpuniversity/oauth2-client-bundle` (one dependency less, the same provider underneath), a
+  custom authenticator on the callback, the user from `/oauth/userinfo` (the code exchanged over
+  TLS by the server: no signature to check), the token in the session and refreshed by one
+  service, the sign-out through `/oauth/logout`.
+- **SPA**: `oidc-client-ts`, tokens in memory, the refresh's single use across tabs, CORS.
+- **Mobile**: AppAuth, https redirect URIs (Universal Links, App Links): custom schemes aren't
+  accepted by `RedirectUris`. A note in api.md's CORS said otherwise, corrected (a loopback
+  address does open its origin, port included).
+
 ## Decided (the user, 2026-12-22, as recommended)
 
 1. **Where the link lives**: **(Recommended)** on the identity (`object`, `record_id`), with the
