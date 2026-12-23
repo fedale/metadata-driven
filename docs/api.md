@@ -193,7 +193,9 @@ of your customers, of your employees. Its people sign in through **their portal*
 no member ever does.
 
 - **Registering one.** On the applications page, **For**: a portal object instead of **The
-  members**. It needs `admin.portal` on top of `admin.api`. **The workspace's own** (a portal's
+  members**. It needs `admin.portal` on top of `admin.api`, and the object made a portal object
+  first ([its **Portal** page](portal.md#making-an-object-a-portal-object--adminobjectsobjectportal)):
+  until then **For** offers the members only, and says why under the field. **The workspace's own** (a portal's
   application only, registered by a super admin) skips the consent page: its people sign in, and
   it's allowed at once. Tick it for your own frontend, never someone else's: it acts with every
   portal role its people hold, so only someone who could grant them all may register it. Applications that register themselves, or are known

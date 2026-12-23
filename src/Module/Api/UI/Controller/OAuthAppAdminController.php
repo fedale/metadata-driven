@@ -51,14 +51,23 @@ final class OAuthAppAdminController extends AbstractController
         $this->denyUnlessAllowed();
         // A portal's application signs a portal's people in, the workspace's own one without asking
         // them: offered to whoever also manages the portal (admin.portal).
-        $portals = $this->access->holds(Permissions::PORTAL) ? $this->apps->portalObjects() : [];
+        $managesPortal = $this->access->holds(Permissions::PORTAL);
+        $portals = $managesPortal ? $this->apps->portalObjects() : [];
+        // Only the members to choose: why, said under the field, rather than a list that looks short.
+        $portalHelp = match (true) {
+            !$managesPortal => 'admin.api_app.portal_object_no_permission',
+            [] === $portals => 'admin.api_app.portal_object_none',
+            default => 'admin.api_app.portal_object_help',
+        };
         $form = $this->forms->createNamedBuilder('api_app', FormType::class)
             ->add('name', TextType::class, ['label' => 'admin.api_app.name', 'help' => 'admin.api_app.name_help', 'constraints' => [new NotBlank(), new Length(max: OAuthApps::NAME_MAX_LENGTH)]])
             ->add('redirect_uris', TextareaType::class, ['label' => 'admin.api_app.redirect_uris', 'help' => 'admin.api_app.redirect_uris_help', 'constraints' => [new NotBlank()]])
             ->add('confidential', CheckboxType::class, ['label' => 'admin.api_app.confidential', 'help' => 'admin.api_app.confidential_help', 'required' => false])
             ->add('portal_object', ChoiceType::class, [
                 'label' => 'admin.api_app.portal_object',
-                'help' => 'admin.api_app.portal_object_help',
+                'help' => $portalHelp,
+                'help_html' => true,
+                'help_translation_parameters' => ['%objects%' => $this->generateUrl('admin_index')],
                 'choices' => array_flip($portals),
                 'placeholder' => 'admin.api_app.members',
                 'required' => false,

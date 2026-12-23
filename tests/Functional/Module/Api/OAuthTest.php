@@ -333,6 +333,21 @@ final class OAuthTest extends WebTestCase
         self::assertResponseStatusCodeSame(401);
     }
 
+    public function testTheFormSaysWhyOnlyTheMembersAreOffered(): void
+    {
+        // An admin of the API who doesn't manage the portal.
+        self::signIn($this->client, 'api.admin@example.com', [Permissions::API]);
+        $crawler = $this->client->request('GET', '/admin/api-apps');
+        self::assertResponseIsSuccessful();
+        self::assertStringContainsString('needs the admin.portal permission too', $crawler->filter('#api_app_portal_object_help')->text());
+
+        // A super admin, in a workspace with no portal object: where to make one.
+        self::signInAsSuperAdmin($this->client);
+        $crawler = $this->client->request('GET', '/admin/api-apps');
+        self::assertStringContainsString('no object is a portal object yet', $crawler->filter('#api_app_portal_object_help')->text());
+        self::assertSame('/admin/objects/list', $crawler->filter('#api_app_portal_object_help a')->attr('href'));
+    }
+
     public function testAnAdminRegistersAConfidentialApplication(): void
     {
         $this->enable();
