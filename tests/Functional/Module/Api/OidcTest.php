@@ -11,6 +11,7 @@ use App\Module\Access\Contract\WorkspaceRolesInterface;
 use App\Module\Api\Application\OAuth\OAuthApps;
 use App\Module\Metadata\Contract\MetadataManagerInterface;
 use App\Module\User\Contract\UserManagerInterface;
+use App\Module\User\Infrastructure\Security\UserProvider;
 use App\Tests\Support\SignsIn;
 use Psr\Cache\CacheItemPoolInterface;
 use Symfony\Bundle\FrameworkBundle\KernelBrowser;
@@ -97,7 +98,7 @@ final class OidcTest extends WebTestCase
         self::assertSame([$clientId, $clientId], [$claims['aud'], $claims['azp']]);
         self::assertSame('n-0S6_WzA2Mj', $claims['nonce']);
         self::assertSame(['Ada Lovelace', 'Ada', 'Lovelace'], [$claims['name'], $claims['given_name'], $claims['family_name']]);
-        // A member's address is never said to be verified: no trace of a link followed is kept.
+        // Made with a password typed, the member never followed a link mailed to the address.
         self::assertSame([self::MEMBER, false], [$claims['email'], $claims['email_verified']]);
         self::assertIsInt($claims['exp']);
         self::assertIsInt($claims['iat']);
@@ -153,6 +154,26 @@ final class OidcTest extends WebTestCase
         $this->client->request('GET', '/api/v1/me', server: ['HTTP_AUTHORIZATION' => 'Bearer '.$tokens['access_token']]);
         self::assertResponseStatusCodeSame(401);
         self::assertStringContainsString('only OpenID Connect', (string) $this->client->getResponse()->getContent());
+    }
+
+    public function testAMembersAddressIsVerifiedOnceALinkMailedToItWasFollowed(): void
+    {
+        $this->enable();
+        $this->member();
+        $users = self::getContainer()->get(UserManagerInterface::class);
+        $reset = $users->requestPasswordReset(self::MEMBER);
+        self::assertNotNull($reset);
+        $users->resetPassword($reset->token, 'another horse battery staple');
+        // The reset signed every session out: in again.
+        $this->client->loginUser(self::getContainer()->get(UserProvider::class)->loadUserByIdentifier(self::MEMBER));
+        $clientId = $this->register();
+
+        $this->client->request('GET', '/oauth/authorize?'.http_build_query($this->authorization($clientId, 'openid email')));
+        $this->client->submit($this->client->getCrawler()->selectButton('Allow')->form());
+        $tokens = $this->exchange($clientId);
+        self::assertIsString($tokens['id_token']);
+
+        self::assertTrue($this->verified($tokens['id_token'])['email_verified']);
     }
 
     public function testATooLongNonceIsRefused(): void

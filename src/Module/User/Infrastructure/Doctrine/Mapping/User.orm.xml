@@ -25,6 +25,7 @@
         </field>
         <field name="createdAt" type="datetime_immutable"/>
         <field name="lastLoginAt" type="datetime_immutable" nullable="true"/>
+        <field name="emailVerifiedAt" type="datetime_immutable" nullable="true"/>
         <field name="totpSecret" type="text" nullable="true"/>
         <field name="totpEnabledAt" type="datetime_immutable" nullable="true"/>
         <field name="trustedDeviceVersion" type="integer">

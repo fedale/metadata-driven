@@ -21,6 +21,8 @@ class User
     private ?UserProfile $profile = null;
     private \DateTimeImmutable $createdAt;
     private ?\DateTimeImmutable $lastLoginAt = null;
+    /** When its owner first followed a link mailed to the address: proved theirs. */
+    private ?\DateTimeImmutable $emailVerifiedAt = null;
 
     /** Two-factor authentication: the TOTP key, encrypted (never in clear here); null: off. */
     private ?string $totpSecret = null;
@@ -137,6 +139,20 @@ class User
     public function getTrustedDeviceVersion(): int
     {
         return $this->trustedDeviceVersion;
+    }
+
+    /**
+     * A link mailed to the address was followed (an invitation, the welcome link, a reset): the
+     * address is the owner's. The first time is kept.
+     */
+    public function verifyEmail(\DateTimeImmutable $at): void
+    {
+        $this->emailVerifiedAt ??= $at;
+    }
+
+    public function getEmailVerifiedAt(): ?\DateTimeImmutable
+    {
+        return $this->emailVerifiedAt;
     }
 
     public function recordLogin(\DateTimeImmutable $at): void

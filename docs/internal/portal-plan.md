@@ -154,7 +154,21 @@ Asked by the user on 2026-12-22, after phase 0: the people of several objects ("
 their record (a username, a phone, a tax code, the email); and an admin may **type their first
 password**, as for members (docs/internal/user-creation-plan.md).
 
-### Decided (the user, 2026-12-22)
+#### A member's verified address (branch `member_email_verified`, 2026-12-23)
+
+- `core.app_user.email_verified_at` (migration `Version20261231100000`): the first time the
+  member followed a link mailed to the address. Set by `UserManager::resetPassword()` (the reset
+  and the welcome links) and `acceptInvitation()` (a new account or an existing one). An account
+  made with a password typed, by an admin or at the console, stays unverified until then.
+- The migration fills it from what the tables kept: the earliest password link used
+  (`app_user_password_reset.used_at`) and invitation accepted for the address
+  (`workspace_invitation.accepted_at`).
+- `Profile::$emailVerified` carries it to the Api module; `OidcClaims` uses it for a member's
+  `email_verified` (it was always `false`).
+- No email change for members yet: when one comes, it must clear the date until the new address
+  is proved.
+
+## Decided (the user, 2026-12-22)
 
 1. **One portal per portal object, always** (no shared sign-in across objects): its own pages,
    its own login fields, its own uniqueness. The same person may be a customer and an employee,

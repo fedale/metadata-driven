@@ -613,7 +613,9 @@ Things that are not obvious from a single file, and that are easy to break.
   branch `portal_recipes` (`docs/portal-recipes.md`: Symfony, SPA, mobile), the plans' `portal_users` on branch
   `portal_users_limit`. Phase 5 done: the portal plan is complete. After it, a portal's
   application kept to some portal roles (branch `portal_app_roles`, migration
-  `Version20261230100000`).
+  `Version20261230100000`), and a member's verified address (branch `member_email_verified`,
+  migration `Version20261231100000`: set on following an invitation, welcome or reset link;
+  OpenID Connect's `email_verified` reads it).
 
 - **FrankenPHP's worker mode** (asked 2026-12-20, the user chose the full mode with an audit over
   the kernel reset per request: measured on /login 85 req/s classic, 92 with
