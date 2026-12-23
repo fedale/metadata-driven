@@ -45,8 +45,8 @@ final readonly class Profile
          */
         public array $formats = [],
         /**
-         * Whether its owner followed a link mailed to the address (an invitation, the welcome
-         * link, a reset); an account made with a password someone typed proved nothing.
+         * Whether its owner followed a link only mailed to the address (a password reset). An
+         * invitation or the welcome link proves nothing: an admin sees them too.
          */
         public bool $emailVerified = false,
     ) {

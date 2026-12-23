@@ -259,7 +259,7 @@ minutes, comes only with the exchange of a code (never with a refresh), and hold
 | `nonce` | The `nonce` of the authorization request, when it sent one (255 characters at most) |
 | `auth_time` | A portal user's last sign-in to their portal; a member's isn't given |
 | `name`, `given_name`, `family_name` | With `profile`. A member's first and last name; a portal user's `name` is their record's label |
-| `email`, `email_verified` | With `email`. A portal user's address is verified once they followed a link mailed to it. A member's is verified once they followed a link mailed to it: an invitation they accepted, the welcome link, a password reset. An account made with a password someone typed (an admin, the console) is `false` until then |
+| `email`, `email_verified` | With `email`. A portal user's address is verified once they followed a link mailed to it. A member's is verified once they followed a password reset's link, which goes to the address alone. Their invitation and welcome links don't count: the admin who made them is shown them too |
 
 `/oauth/userinfo` answers the same claims of the person's (`sub` and those of the scopes), for an
 access token granted `openid`, sent as `Authorization: Bearer mdo_…`.

@@ -21,7 +21,7 @@ class User
     private ?UserProfile $profile = null;
     private \DateTimeImmutable $createdAt;
     private ?\DateTimeImmutable $lastLoginAt = null;
-    /** When its owner first followed a link mailed to the address: proved theirs. */
+    /** When its owner first followed a link only mailed to the address (a reset): proved theirs. */
     private ?\DateTimeImmutable $emailVerifiedAt = null;
 
     /** Two-factor authentication: the TOTP key, encrypted (never in clear here); null: off. */
@@ -142,8 +142,8 @@ class User
     }
 
     /**
-     * A link mailed to the address was followed (an invitation, the welcome link, a reset): the
-     * address is the owner's. The first time is kept.
+     * A link only mailed to the address was followed (a reset; not an invitation nor the welcome
+     * link, shown to an admin too): the address is the owner's. The first time is kept.
      */
     public function verifyEmail(\DateTimeImmutable $at): void
     {
