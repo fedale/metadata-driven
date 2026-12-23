@@ -1,0 +1,275 @@
+<?php
+
+declare(strict_types=1);
+
+namespace App\Tests\Functional\Module\Api;
+
+use App\Module\Access\Application\PermissionSynchronizer;
+use App\Module\Access\Contract\Permissions;
+use App\Module\Access\Contract\Policy\RecordPoliciesInterface;
+use App\Module\Access\Contract\Policy\RecordPolicy;
+use App\Module\Access\Contract\RecordAction;
+use App\Module\Access\Contract\RoleAudience;
+use App\Module\Access\Contract\WorkspaceRolesInterface;
+use App\Module\Api\Application\Mcp\McpSwitch;
+use App\Module\Api\Application\OAuth\OAuthApps;
+use App\Module\Metadata\Application\Command\CreateFieldCommand;
+use App\Module\Metadata\Application\Command\CreateObjectCommand;
+use App\Module\Metadata\Application\Handler\CreateFieldHandler;
+use App\Module\Metadata\Application\Handler\CreateObjectHandler;
+use App\Module\Portal\Application\PortalAccess;
+use App\Module\Portal\Application\PortalObjects;
+use App\Module\Record\Contract\Dto\RecordInput;
+use App\Module\Record\Contract\RecordManagerInterface;
+use App\Module\Rule\Contract\RuleJson;
+use App\Tests\Support\CreatesPortalCustomers;
+use App\Tests\Support\SignsIn;
+use Psr\Cache\CacheItemPoolInterface;
+use Symfony\Bundle\FrameworkBundle\KernelBrowser;
+use Symfony\Bundle\FrameworkBundle\Test\WebTestCase;
+
+/**
+ * A portal's applications (phase 2 of docs/internal/portal-plan.md): registered for a portal
+ * object, allowed by its people through their portal, acting for them through the API with their
+ * portal roles and $MY_RECORD.<object>; a first-party one allowed at sign-in; never a member's,
+ * nor another portal's; its tokens gone with the access.
+ */
+final class PortalOAuthTest extends WebTestCase
+{
+    use CreatesPortalCustomers;
+    use SignsIn;
+
+    private const string REDIRECT = 'https://shop.example/callback';
+    private const string PORTAL_PASSWORD = 'a portal passphrase';
+    private const string VERIFIER = 'verifierverifierverifierverifierverifierverifierverifierverifier';
+
+    private KernelBrowser $client;
+    private string $mario;
+
+    protected function setUp(): void
+    {
+        $this->client = self::createClient();
+        $limits = self::getContainer()->get('cache.rate_limiter');
+        self::assertInstanceOf(CacheItemPoolInterface::class, $limits);
+        $limits->clear();
+        $container = self::getContainer();
+        self::createCustomers($container);
+        $container->get(CreateObjectHandler::class)(new CreateObjectCommand('order', 'Order', 'Orders'));
+        $field = $container->get(CreateFieldHandler::class);
+        $field(new CreateFieldCommand('order', 'code', 'text', 'Code'));
+        $field(new CreateFieldCommand('order', 'customer', 'relation', 'Customer', settings: ['target' => 'customer']));
+        $container->get(PermissionSynchronizer::class)->syncAll();
+        $container->get(WorkspaceRolesInterface::class)->createRole('ROLE_CUSTOMER', null, [], RoleAudience::Portal);
+        $container->get(RecordPoliciesInterface::class)->save(new RecordPolicy('ROLE_CUSTOMER', 'order', RecordAction::Read, RuleJson::decodeString('{"field":"customer","op":"eq","value":{"var":"MY_RECORD.customer"}}')));
+        $container->get(PortalObjects::class)->setDefaultRole('customer', 'ROLE_CUSTOMER');
+
+        $records = $container->get(RecordManagerInterface::class);
+        $this->mario = self::createCustomer($container, 'Mario Rossi', 'mario@example.com');
+        $lucia = self::createCustomer($container, 'Lucia Bianchi', 'lucia@example.com');
+        $records->create(new RecordInput('order', ['code' => 'A-1', 'customer' => $this->mario]));
+        $records->create(new RecordInput('order', ['code' => 'B-1', 'customer' => $lucia]));
+        $this->activeIdentity($this->mario);
+        $container->get(OAuthApps::class)->enable(true);
+    }
+
+    public function testAPortalUserAllowsTheirPortalsApplicationThroughTheirPortal(): void
+    {
+        $clientId = $this->registerApp(firstParty: false);
+
+        // The workspace's authorization endpoint sends the request on to the portal's own page.
+        $query = http_build_query($this->authorization($clientId, 'records:read model:write'));
+        $this->client->request('GET', '/oauth/authorize?'.$query);
+        self::assertStringStartsWith('/portal/customer/oauth/authorize?', (string) $this->client->getResponse()->headers->get('Location'));
+        $this->client->followRedirect();
+        self::assertResponseRedirects('/portal/customer/login');
+
+        // Signed in, back to the request, then the consent page in the portal's look.
+        $this->signInToThePortal();
+        self::assertStringContainsString('/portal/customer/oauth/authorize?', (string) $this->client->getResponse()->headers->get('Location'));
+        $crawler = $this->client->followRedirect();
+        self::assertSelectorTextContains('h1', 'Allow Shop?');
+        self::assertSelectorTextContains('.md-login__card', 'mario@example.com');
+        $this->client->submit($crawler->selectButton('Allow')->form());
+        $token = $this->exchange($clientId);
+
+        $me = $this->api($token, '/api/v1/me');
+        self::assertIsArray($me['portal']);
+        self::assertSame('customer', $me['portal']['object']);
+        self::assertIsArray($me['portal']['record']);
+        self::assertSame($this->mario, $me['portal']['record']['id']);
+        self::assertNull($me['member']);
+        self::assertIsArray($me['app']);
+        self::assertSame(['records:read'], $me['app']['scopes'], 'A portal application never changes the model.');
+
+        // Their orders only: the portal role's condition names $MY_RECORD.customer.
+        $orders = json_encode($this->api($token, '/api/v1/objects/order/records'), \JSON_THROW_ON_ERROR);
+        self::assertResponseIsSuccessful();
+        self::assertStringContainsString('A-1', $orders);
+        self::assertStringNotContainsString('B-1', $orders);
+
+        self::getContainer()->get(McpSwitch::class)->enable(true);
+        $this->client->request('POST', '/mcp', server: ['HTTP_AUTHORIZATION' => 'Bearer '.$token, 'CONTENT_TYPE' => 'application/json'], content: '{"jsonrpc":"2.0","id":1,"method":"ping"}');
+        self::assertResponseStatusCodeSame(403);
+
+        // Their portal lists it, and takes it back.
+        $crawler = $this->client->request('GET', '/portal/customer/applications');
+        self::assertSelectorTextContains('[data-allowed-app]', 'Shop');
+        $this->client->submit($crawler->selectButton('Take back')->form());
+        $this->api($token, '/api/v1/me');
+        self::assertResponseStatusCodeSame(401);
+    }
+
+    public function testTheWorkspacesOwnApplicationIsAllowedAtSignIn(): void
+    {
+        $clientId = $this->registerApp(firstParty: true);
+        $this->signInToThePortal();
+
+        $this->client->request('GET', '/portal/customer/oauth/authorize?'.http_build_query($this->authorization($clientId)));
+        $token = $this->exchange($clientId);
+        $this->api($token, '/api/v1/me');
+        self::assertResponseIsSuccessful();
+    }
+
+    public function testDeactivatingTheAccessRevokesItsTokens(): void
+    {
+        $clientId = $this->registerApp(firstParty: true);
+        $this->signInToThePortal();
+        $this->client->request('GET', '/portal/customer/oauth/authorize?'.http_build_query($this->authorization($clientId)));
+        $token = $this->exchange($clientId);
+
+        $access = self::getContainer()->get(PortalAccess::class);
+        $identity = $access->ofRecord('customer', $this->mario);
+        self::assertNotNull($identity);
+        $access->deactivate($identity);
+
+        self::assertSame([], self::getContainer()->get(OAuthApps::class)->allowedBy($identity->rbacId()));
+        $this->api($token, '/api/v1/me');
+        self::assertResponseStatusCodeSame(401);
+    }
+
+    public function testAMemberNeverAllowsAPortalsApplicationNorAnotherPortalsPeople(): void
+    {
+        $clientId = $this->registerApp(firstParty: true);
+        $query = http_build_query($this->authorization($clientId));
+
+        // A member signed in to the back office is no one on the portal.
+        self::signIn($this->client, 'ada@example.com', [Permissions::SUPER_ADMIN_ROLE, Permissions::API_TOKENS]);
+        $this->client->request('GET', '/portal/customer/oauth/authorize?'.$query);
+        self::assertResponseRedirects('/portal/customer/login');
+
+        // An employee, signed in to their own portal, can't allow the customers' application there.
+        self::createEmployees(self::getContainer());
+        $nina = self::createEmployee(self::getContainer(), 'nina@example.com');
+        $this->activeIdentity($nina, 'employee');
+        $this->signInToThePortal('nina@example.com', 'employee');
+        $this->client->request('GET', '/portal/employee/oauth/authorize?'.$query);
+        self::assertResponseStatusCodeSame(400);
+    }
+
+    public function testOnlyAPortalAdminRegistersAPortalsApplication(): void
+    {
+        $apps = self::getContainer()->get(OAuthApps::class);
+        try {
+            $apps->register('Tool', [self::REDIRECT], false, 'ada@example.com', null, true);
+            self::fail('A members\' application is never first-party.');
+        } catch (\InvalidArgumentException) {
+        }
+        try {
+            $apps->register('Shop', [self::REDIRECT], false, 'ada@example.com', 'order');
+            self::fail('Not a portal object.');
+        } catch (\InvalidArgumentException) {
+        }
+
+        self::signIn($this->client, 'api.admin@example.com', [Permissions::API]);
+        $crawler = $this->client->request('GET', '/admin/api-apps');
+        self::assertCount(1, $crawler->filter('select[name="api_app[portal_object]"][disabled]'));
+
+        self::signIn($this->client, 'portal.admin@example.com', [Permissions::API, Permissions::PORTAL]);
+        $this->client->request('GET', '/admin/api-apps');
+        $this->client->submitForm('Register', [
+            'api_app[name]' => 'Shop',
+            'api_app[redirect_uris]' => self::REDIRECT,
+            'api_app[portal_object]' => 'customer',
+            'api_app[first_party]' => true,
+        ]);
+        self::assertResponseRedirects('/admin/api-apps', 303);
+        $registered = array_values(array_filter($apps->clients(), static fn ($client): bool => 'Shop' === $client->name));
+        self::assertCount(1, $registered);
+        self::assertSame('customer', $registered[0]->portalObject);
+        self::assertTrue($registered[0]->firstParty);
+    }
+
+    private function registerApp(bool $firstParty): string
+    {
+        return self::getContainer()->get(OAuthApps::class)->register('Shop', [self::REDIRECT], false, 'admin@example.com', 'customer', $firstParty)->client->clientId;
+    }
+
+    private function activeIdentity(string $recordId, string $object = 'customer'): void
+    {
+        $container = self::getContainer();
+        $container->get('mailer.message_logger_listener')->reset();
+        $container->get(PortalAccess::class)->give($object, $recordId);
+        self::choosePortalPassword($container, self::getMailerMessage(), self::PORTAL_PASSWORD);
+    }
+
+    private function signInToThePortal(string $login = 'mario@example.com', string $object = 'customer'): void
+    {
+        $this->client->request('GET', '/portal/'.$object.'/login');
+        $this->client->submitForm('Sign in', ['login' => $login, 'password' => self::PORTAL_PASSWORD]);
+    }
+
+    /**
+     * @return array<string, string>
+     */
+    private function authorization(string $clientId, string $scope = 'records:read'): array
+    {
+        return [
+            'response_type' => 'code',
+            'client_id' => $clientId,
+            'redirect_uri' => self::REDIRECT,
+            'scope' => $scope,
+            'state' => 'state-1',
+            'code_challenge' => rtrim(strtr(base64_encode(hash('sha256', self::VERIFIER, true)), '+/', '-_'), '='),
+            'code_challenge_method' => 'S256',
+        ];
+    }
+
+    /** The redirect back to the application, its code exchanged: the access token. */
+    private function exchange(string $clientId): string
+    {
+        self::assertResponseStatusCodeSame(302);
+        $location = (string) $this->client->getResponse()->headers->get('Location');
+        self::assertStringStartsWith(self::REDIRECT.'?', $location);
+        parse_str((string) parse_url($location, \PHP_URL_QUERY), $query);
+        self::assertIsString($query['code'] ?? null);
+        $this->client->request('POST', '/oauth/token', ['grant_type' => 'authorization_code', 'code' => $query['code'], 'redirect_uri' => self::REDIRECT, 'client_id' => $clientId, 'code_verifier' => self::VERIFIER]);
+        $tokens = $this->decoded();
+        self::assertIsString($tokens['access_token'] ?? null, (string) $this->client->getResponse()->getContent());
+
+        return $tokens['access_token'];
+    }
+
+    /**
+     * @return array<string, mixed>
+     */
+    private function api(string $token, string $path): array
+    {
+        $this->client->request('GET', $path, server: ['HTTP_AUTHORIZATION' => 'Bearer '.$token]);
+
+        return $this->decoded();
+    }
+
+    /**
+     * @return array<string, mixed>
+     */
+    private function decoded(): array
+    {
+        $decoded = json_decode((string) $this->client->getResponse()->getContent(), true);
+        $members = [];
+        foreach (\is_array($decoded) ? $decoded : [] as $name => $value) {
+            $members[(string) $name] = $value;
+        }
+
+        return $members;
+    }
+}

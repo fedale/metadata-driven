@@ -10,10 +10,10 @@ office.
 > **What is there today.** Portal objects and the fields their people sign in with, the access of
 > their records (given from the back office, by invitation or with a password the admin types),
 > each portal's sign-in, "Forgot your password?", the change of a password an admin gave, an
-> identity following its record, and what a portal user may read and write: their
-> [portal roles](#portal-roles) and `$MY_RECORD.<object>` in the conditions. The applications
-> signing them in through OAuth 2 and OpenID Connect, where those roles take effect, and
-> self-registration come next: see [the plan](internal/portal-plan.md).
+> identity following its record, what a portal user may read and write (their
+> [portal roles](#portal-roles) and `$MY_RECORD.<object>` in the conditions), and the
+> [applications](api.md#portal-applications) that sign them in through OAuth 2 and call the API
+> for them. Self-registration and OpenID Connect come next: see [the plan](internal/portal-plan.md).
 
 ## Portal users are not members
 

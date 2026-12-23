@@ -591,8 +591,11 @@ Things that are not obvious from a single file, and that are easy to break.
   (`fix_portal_signin_review`: the change of password throttled, login fields changed only with
   `admin.portal`). Phase 1 (portal roles, `$MY_RECORD.<object>`, the history naming a portal
   user) done on branch `portal_roles`, migration `Version20261226100000` (see portal-plan.md,
-  "Phase 1 as delivered"), waiting for the user's review. Then phase 2 (OAuth for portal users),
-  where the portal roles take effect.
+  "Phase 1 as delivered"), merged into `main` on 2026-12-23 with two security review fixes
+  (`fix_portal_role_grant`, `fix_portal_handover_items`: handing over an access needs its roles
+  grantable). Phase 2 (OAuth for portal users) done on branch `portal_oauth`, migration
+  `Version20261227100000` (see portal-plan.md, "Phase 2 as delivered"), waiting for the user's
+  review. Then phase 3 (self-registration).
 
 - **FrankenPHP's worker mode** (asked 2026-12-20, the user chose the full mode with an audit over
   the kernel reset per request: measured on /login 85 req/s classic, 92 with

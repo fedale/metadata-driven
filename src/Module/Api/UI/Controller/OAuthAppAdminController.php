@@ -10,6 +10,7 @@ use App\Module\Api\Application\Mcp\McpSwitch;
 use App\Module\Api\Application\OAuth\OAuthApps;
 use Symfony\Bundle\FrameworkBundle\Controller\AbstractController;
 use Symfony\Component\Form\Extension\Core\Type\CheckboxType;
+use Symfony\Component\Form\Extension\Core\Type\ChoiceType;
 use Symfony\Component\Form\Extension\Core\Type\FormType;
 use Symfony\Component\Form\Extension\Core\Type\TextareaType;
 use Symfony\Component\Form\Extension\Core\Type\TextType;
@@ -48,18 +49,38 @@ final class OAuthAppAdminController extends AbstractController
     public function index(Request $request): Response
     {
         $this->denyUnlessAllowed();
+        // A portal's application signs a portal's people in, the workspace's own one without asking
+        // them: offered to whoever also manages the portal (admin.portal).
+        $portals = $this->access->holds(Permissions::PORTAL) ? $this->apps->portalObjects() : [];
         $form = $this->forms->createNamedBuilder('api_app', FormType::class)
             ->add('name', TextType::class, ['label' => 'admin.api_app.name', 'help' => 'admin.api_app.name_help', 'constraints' => [new NotBlank(), new Length(max: OAuthApps::NAME_MAX_LENGTH)]])
             ->add('redirect_uris', TextareaType::class, ['label' => 'admin.api_app.redirect_uris', 'help' => 'admin.api_app.redirect_uris_help', 'constraints' => [new NotBlank()]])
             ->add('confidential', CheckboxType::class, ['label' => 'admin.api_app.confidential', 'help' => 'admin.api_app.confidential_help', 'required' => false])
+            ->add('portal_object', ChoiceType::class, [
+                'label' => 'admin.api_app.portal_object',
+                'help' => 'admin.api_app.portal_object_help',
+                'choices' => array_flip($portals),
+                'placeholder' => 'admin.api_app.members',
+                'required' => false,
+                'disabled' => [] === $portals,
+            ])
+            ->add('first_party', CheckboxType::class, ['label' => 'admin.api_app.first_party', 'help' => 'admin.api_app.first_party_help', 'required' => false, 'disabled' => [] === $portals])
             ->getForm()
             ->handleRequest($request);
         if ($form->isSubmitted() && $form->isValid()) {
             $uris = $form->get('redirect_uris')->getData();
             $uris = array_values(array_filter(array_map(trim(...), preg_split('/\R/', \is_string($uris) ? $uris : '') ?: []), static fn (string $uri): bool => '' !== $uri));
             $name = $form->get('name')->getData();
+            $portal = $form->get('portal_object')->getData();
             try {
-                $registered = $this->apps->register(\is_string($name) ? $name : '', $uris, true === $form->get('confidential')->getData(), (string) $this->getUser()?->getUserIdentifier());
+                $registered = $this->apps->register(
+                    \is_string($name) ? $name : '',
+                    $uris,
+                    true === $form->get('confidential')->getData(),
+                    (string) $this->getUser()?->getUserIdentifier(),
+                    \is_string($portal) && '' !== $portal ? $portal : null,
+                    true === $form->get('first_party')->getData(),
+                );
                 $this->addFlash('success', $this->translator->trans('admin.api_app.made', ['%name%' => $registered->client->name]));
                 $this->addFlash(self::CREDENTIALS_FLASH, ['client_id' => $registered->client->clientId, 'secret' => $registered->secret]);
 

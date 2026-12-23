@@ -6,6 +6,7 @@ namespace App\Module\Api\UI\Controller;
 
 use App\Module\Api\Application\Mcp\McpServer;
 use App\Module\Api\Application\Mcp\McpSwitch;
+use App\Module\Portal\Contract\PortalPrincipalInterface;
 use Symfony\Bundle\FrameworkBundle\Controller\AbstractController;
 use Symfony\Component\HttpFoundation\Request;
 use Symfony\Component\HttpFoundation\Response;
@@ -31,6 +32,11 @@ final class McpController extends AbstractController
     {
         if (!$this->switch->enabled()) {
             throw new NotFoundHttpException('The MCP server is turned off in this workspace.');
+        }
+        // A portal's application calls the REST API: the MCP server's tools are the back office's
+        // (the model, drafts, workflows), never a portal user's.
+        if ($this->getUser() instanceof PortalPrincipalInterface) {
+            throw $this->createAccessDeniedException('A portal application calls the REST API, not the MCP server.');
         }
 
         return $this->server->handle($request);

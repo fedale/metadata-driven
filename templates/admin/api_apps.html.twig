@@ -62,7 +62,7 @@
                         {% set client = row.client %}
                         <tr data-api-app="{{ client.id }}">
                             <td>{{ client.name }}</td>
-                            <td>{{ ('admin.api_app.kinds.' ~ client.kind.value)|trans }}{% if client.confidential %} · {{ 'admin.api_app.with_secret'|trans }}{% endif %}</td>
+                            <td>{{ ('admin.api_app.kinds.' ~ client.kind.value)|trans }}{% if client.confidential %} · {{ 'admin.api_app.with_secret'|trans }}{% endif %}{% if client.portalObject %}<br><span class="gv-muted">{{ 'admin.api_app.portal_of'|trans({'%object%': client.portalObject}) }}{% if client.firstParty %} · {{ 'admin.api_app.first_party_short'|trans }}{% endif %}</span>{% endif %}</td>
                             <td><code>{{ client.clientId }}</code></td>
                             <td>{{ client.redirectHost }}</td>
                             <td>{{ client.createdAt|date('Y-m-d H:i') }}{% if client.createdBy %} · {{ client.createdBy }}{% endif %}</td>

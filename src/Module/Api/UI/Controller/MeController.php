@@ -6,6 +6,7 @@ namespace App\Module\Api\UI\Controller;
 
 use App\Module\Api\Application\Security\ApiAppUser;
 use App\Module\Api\Application\Security\ApiKeyUser;
+use App\Module\Api\Application\Security\ApiPortalUser;
 use App\Module\Api\Application\Security\ApiTokenUser;
 use App\Module\Api\Application\Security\ApiUser;
 use App\Shared\Workspace\CurrentWorkspace;
@@ -33,6 +34,33 @@ final class MeController extends AbstractController
     {
         $workspace = $this->workspaces->byId($this->current->id());
         $workspace = null === $workspace ? null : ['slug' => $workspace->slug, 'name' => $workspace->name];
+        if ($user instanceof ApiPortalUser) {
+            $client = $user->access->client;
+            $identity = $user->identity;
+
+            // The record by its address: the application reads it through the records API, as
+            // the person's portal roles let it (their own record needs a role giving it).
+            return $this->json([
+                'app' => [
+                    'id' => $client->id,
+                    'clientId' => $client->clientId,
+                    'name' => $client->name,
+                    'scopes' => $user->access->scopes,
+                    'expiresAt' => $user->access->expiresAt->format(\DATE_ATOM),
+                ],
+                'portal' => [
+                    'object' => $identity->object,
+                    'identity' => ['id' => $identity->id, 'email' => $identity->email],
+                    'record' => [
+                        'id' => $identity->recordId,
+                        'href' => $this->generateUrl('api_record_show', ['object' => $identity->object, 'id' => $identity->recordId]),
+                    ],
+                ],
+                'role' => null,
+                'member' => null,
+                'workspace' => $workspace,
+            ]);
+        }
         if ($user instanceof ApiAppUser) {
             $client = $user->access->client;
 

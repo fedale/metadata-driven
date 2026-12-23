@@ -6,6 +6,8 @@ namespace App\Module\Portal\Application;
 
 use App\Module\Access\Contract\AccessCheckerInterface;
 use App\Module\Access\Contract\WorkspaceRolesInterface;
+use App\Module\Metadata\Contract\Event\ObjectDefinitionPurged;
+use App\Module\Portal\Contract\Event\PortalAccessEnded;
 use App\Module\Portal\Domain\Exception\PortalRefused;
 use App\Module\Portal\Domain\Model\PortalIdentity;
 use App\Module\Portal\Domain\Model\PortalIdentityStatus;
@@ -15,13 +17,15 @@ use App\Module\Record\Contract\RecordFinderInterface;
 use App\Shared\Mail\MailNotSent;
 use App\Shared\Message\Message;
 use Symfony\Bundle\SecurityBundle\Security;
+use Symfony\Component\EventDispatcher\Attribute\AsEventListener;
 use Symfony\Component\RateLimiter\RateLimiterFactoryInterface;
 use Symfony\Component\Uid\Uuid;
+use Symfony\Contracts\EventDispatcher\EventDispatcherInterface;
 
 /**
  * The portal access of a portal object's records, as the back office gives and takes it: an
  * identity made from the record's email and invited, deactivated and activated, a reset sent,
- * the access removed. The caller checks the permission (admin.portal); the record is read as the
+ * the access removed. Deactivated or removed, PortalAccessEnded tells the modules acting for it. The caller checks the permission (admin.portal); the record is read as the
  * caller may read it.
  */
 final class PortalAccess
@@ -36,6 +40,7 @@ final class PortalAccess
         private readonly WorkspaceRolesInterface $roles,
         private readonly AccessCheckerInterface $permissions,
         private readonly Security $security,
+        private readonly EventDispatcherInterface $events,
     ) {
     }
 
@@ -174,6 +179,7 @@ final class PortalAccess
     {
         $identity->deactivate();
         $this->identities->save($identity);
+        $this->events->dispatch(new PortalAccessEnded($identity->rbacId()));
     }
 
     public function activate(PortalIdentity $identity): void
@@ -190,6 +196,22 @@ final class PortalAccess
     {
         $this->roles->revokeAll($identity->rbacId());
         $this->identities->delete($identity);
+        $this->events->dispatch(new PortalAccessEnded($identity->rbacId()));
+    }
+
+    /**
+     * The object purged: its identities go one by one, their roles and what acts for them with
+     * them, before PortalObjects deletes the object (whose foreign key would take the rows alone).
+     */
+    #[AsEventListener(priority: 10)]
+    public function onObjectPurged(ObjectDefinitionPurged $event): void
+    {
+        if (null === $this->objects->find($event->object->name)) {
+            return;
+        }
+        foreach ($this->identities->all($event->object->name) as $identity) {
+            $this->remove($identity);
+        }
     }
 
     /**

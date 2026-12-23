@@ -8,6 +8,7 @@ use App\Module\Metadata\Contract\MetadataRegistryInterface;
 use App\Module\Portal\Application\PortalAccess;
 use App\Module\Portal\Application\PortalObjects;
 use App\Module\Portal\Application\Security\PortalUser;
+use App\Module\Portal\Contract\PortalIdentitiesInterface;
 use App\Module\Portal\Domain\Exception\PortalRefused;
 use App\Module\Portal\Domain\Model\PortalObject;
 use App\Module\Portal\UI\Security\PortalLoginAuthenticator;
@@ -39,7 +40,7 @@ final class PortalSecurityController extends AbstractController
      * A portal object's name in a portal's address: an object's name, but those of the portal's
      * own pages (PortalObjects::RESERVED_NAMES).
      */
-    public const string OBJECT = '(?!(?:login|link)$)[a-z][a-z0-9_]*';
+    public const string OBJECT = PortalIdentitiesInterface::OBJECT_REQUIREMENT;
 
     public function __construct(
         private readonly PortalObjects $objects,

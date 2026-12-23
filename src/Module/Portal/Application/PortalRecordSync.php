@@ -129,7 +129,8 @@ final class PortalRecordSync
         if (RecordWriteAction::Delete === $event->action) {
             $identity = $this->identities->findByRecord($event->objectName, $event->id);
             if (null !== $identity) {
-                $this->identities->delete($identity);
+                // With its roles, and what acts for it (PortalAccessEnded).
+                $this->access->remove($identity);
             }
 
             return;

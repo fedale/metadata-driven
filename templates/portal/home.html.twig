@@ -7,6 +7,7 @@
     <p>{{ 'portal.home.signed_in'|trans({'%email%': email}) }}</p>
     <div class="md-login__actions">
         <a href="{{ path('portal_password_change', {object: object}) }}" class="gv-btn">{{ 'portal.home.change_password'|trans }}</a>
+        <a href="{{ path('portal_apps', {object: object}) }}" class="gv-btn">{{ 'portal.home.applications'|trans }}</a>
         <a href="{{ path('portal_logout', {object: object}) }}" class="gv-btn">{{ 'portal.home.sign_out'|trans }}</a>
     </div>
 {% endblock %}

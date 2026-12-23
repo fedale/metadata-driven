@@ -12,9 +12,13 @@ use App\Module\Api\Domain\OAuth\OAuthClient;
 use App\Module\Api\Domain\OAuth\OAuthClientKind;
 use App\Module\Api\Domain\OAuth\OAuthStorage;
 use App\Module\Api\Domain\OAuth\RedirectUris;
+use App\Module\Portal\Contract\Event\PortalAccessEnded;
+use App\Module\Portal\Contract\Event\PortalObjectRenamed;
+use App\Module\Portal\Contract\PortalIdentitiesInterface;
 use Fedale\SettingBundle\Contract\SettingsManagerInterface;
 use Psr\Clock\ClockInterface;
 use Symfony\Component\DependencyInjection\Attribute\Autowire;
+use Symfony\Component\EventDispatcher\Attribute\AsEventListener;
 use Symfony\Component\Uid\Uuid;
 
 /**
@@ -44,6 +48,7 @@ final readonly class OAuthApps
         private ClockInterface $clock,
         #[Autowire(param: 'app.oauth.unused_client_days')]
         private int $unusedClientDays,
+        private PortalIdentitiesInterface $portal,
     ) {
     }
 
@@ -58,21 +63,31 @@ final readonly class OAuthApps
     }
 
     /**
-     * An application an admin registers, confidential (a secret, shown once) or public.
+     * An application an admin registers, confidential (a secret, shown once) or public; for a
+     * portal object's people ($portalObject), and then perhaps the workspace's own ($firstParty:
+     * allowed without the consent page).
      *
      * @param list<string> $redirectUris
      *
-     * @throws \InvalidArgumentException a blank or long name, redirect URIs not acceptable
+     * @throws \InvalidArgumentException a blank or long name, redirect URIs not acceptable, no such portal object, a members' application marked first-party
      */
-    public function register(string $name, array $redirectUris, bool $confidential, string $createdBy): RegisteredApp
+    public function register(string $name, array $redirectUris, bool $confidential, string $createdBy, ?string $portalObject = null, bool $firstParty = false): RegisteredApp
     {
+        if (null !== $portalObject && !\array_key_exists($portalObject, $this->portal->objects())) {
+            throw new \InvalidArgumentException(\sprintf('"%s" is not a portal object.', $portalObject));
+        }
+        // The members' applications keep their consent page: an assistant, a tool, never the
+        // workspace's own frontend.
+        if ($firstParty && null === $portalObject) {
+            throw new \InvalidArgumentException('Only a portal\'s application can be the workspace\'s own.');
+        }
         $name = trim($name);
         if ('' === $name || mb_strlen($name) > self::NAME_MAX_LENGTH) {
             throw new \InvalidArgumentException(\sprintf('An application is named, in %d characters at most.', self::NAME_MAX_LENGTH));
         }
         $uris = RedirectUris::parse($redirectUris) ?? throw new \InvalidArgumentException(\sprintf('From 1 to %d redirect URIs, https or http on localhost, without a fragment.', RedirectUris::MAX));
 
-        return $this->add($name, OAuthClientKind::Registered, $uris, $confidential, $createdBy);
+        return $this->add($name, OAuthClientKind::Registered, $uris, $confidential, $createdBy, $portalObject, $firstParty);
     }
 
     /**
@@ -137,9 +152,51 @@ final readonly class OAuthApps
         return $this->storage->findClient($client->id);
     }
 
-    public function memberAllowed(string $email): bool
+    /**
+     * Whoever is signed in may allow applications at all ($client null), or this one: a member a
+     * members' application, a portal user their portal's (OAuthMembers).
+     */
+    public function memberAllowed(string $identifier, ?OAuthClient $client = null): bool
     {
-        return $this->members->allowed($email);
+        return $this->members->allowed($identifier, $client);
+    }
+
+    /**
+     * The portal object of a registered application of the workspace, live, before anyone signs
+     * in: never fetching a metadata document (an application of a document is a members'). Null
+     * for a members' application, or none.
+     */
+    public function portalObjectOf(string $clientId): ?string
+    {
+        $client = '' === $clientId ? null : $this->storage->findClientByClientId($clientId);
+
+        return null === $client || $client->isRevoked() ? null : $client->portalObject;
+    }
+
+    /**
+     * The portal objects an application may be registered for.
+     *
+     * @return array<string, string> name => label
+     */
+    public function portalObjects(): array
+    {
+        return $this->portal->objects();
+    }
+
+    /**
+     * A portal identity may act no longer (deactivated, removed): what it allowed goes, at once,
+     * rather than at its tokens' next use.
+     */
+    #[AsEventListener]
+    public function onPortalAccessEnded(PortalAccessEnded $event): void
+    {
+        $this->storage->forgetMember($event->identifier);
+    }
+
+    #[AsEventListener]
+    public function onPortalObjectRenamed(PortalObjectRenamed $event): void
+    {
+        $this->storage->renamePortalObject($event->object, $event->newName);
     }
 
     /**
@@ -222,8 +279,8 @@ final readonly class OAuthApps
         if ($access->expiresAt <= $now) {
             throw ApiKeyRefused::appToken('expired');
         }
-        if (!$this->members->allowed($access->member)) {
-            throw ApiKeyRefused::appToken('its member may no longer allow applications (they lost the permission api.tokens, left the workspace, or their account was deactivated)');
+        if (!$this->members->allowed($access->member, $access->client)) {
+            throw ApiKeyRefused::appToken($access->client->isPortal() ? 'its portal user may no longer sign in (their access was deactivated or removed)' : 'its member may no longer allow applications (they lost the permission api.tokens, left the workspace, or their account was deactivated)');
         }
         $this->storage->touchClient($access->client->id, $now);
 
@@ -233,7 +290,7 @@ final readonly class OAuthApps
     /**
      * @param list<string> $redirectUris
      */
-    private function add(string $name, OAuthClientKind $kind, array $redirectUris, bool $confidential, ?string $createdBy): RegisteredApp
+    private function add(string $name, OAuthClientKind $kind, array $redirectUris, bool $confidential, ?string $createdBy, ?string $portalObject = null, bool $firstParty = false): RegisteredApp
     {
         $secret = $confidential ? 'mdos_'.bin2hex(random_bytes(32)) : null;
         $client = new OAuthClient(
@@ -245,6 +302,8 @@ final readonly class OAuthApps
             $confidential,
             $createdBy,
             $this->now(),
+            portalObject: $portalObject,
+            firstParty: $firstParty,
         );
         $this->storage->addClient($client, null === $secret ? null : hash('sha256', $secret));
 
