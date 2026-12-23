@@ -302,6 +302,12 @@ password**, as for members (docs/internal/user-creation-plan.md).
   panel, the workspace's history grid (its filter still matches the identifier) and the API
   (`actorLabel`, next to `actor`). **`created_by` is not written** by anything today, so nothing
   was done there.
+- **Security review fix** (branch `fix_portal_role_grant`, 2026-12-23): handing over an access
+  (giving it, by invitation or with a password; setting its password; moving its email or a login
+  field) needs every portal role it gives to be grantable by the member
+  (`PortalAccess::mayHandOver()`, `canGrant()`); no one signed in (console, a queued workflow) is
+  exempt. Without it, a member holding `admin.portal` reached the records of a richer default role
+  through a password they typed.
 - **Not done**: no console option for the default role or the roles of an access; a portal object
   renamed leaves the conditions naming `$MY_RECORD.<old name>` failing (no listener rewrites
   rules). The roles have no effect yet: a portal user reaches no data until phase 2.

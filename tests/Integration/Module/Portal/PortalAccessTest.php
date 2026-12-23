@@ -7,6 +7,8 @@ namespace App\Tests\Integration\Module\Portal;
 use App\Module\Access\Application\PermissionSynchronizer;
 use App\Module\Access\Contract\Permissions;
 use App\Module\Access\Contract\RecordAction;
+use App\Module\Access\Contract\RoleAudience;
+use App\Module\Access\Contract\WorkspaceRolesInterface;
 use App\Module\Metadata\Application\Command\CreateFieldCommand;
 use App\Module\Metadata\Application\Command\CreateObjectCommand;
 use App\Module\Metadata\Application\Handler\CreateFieldHandler;
@@ -275,6 +277,45 @@ final class PortalAccessTest extends KernelTestCase
         $this->signInWith('portal.admin@example.com', [...$editor, Permissions::PORTAL]);
         $records->update($identity->recordId, new RecordInput('customer', ['email' => 'anna@example.org']));
         self::assertSame('anna@example.org', $this->reload($identity)->email());
+    }
+
+    /**
+     * admin.portal is no way to records: an access giving portal roles the member couldn't grant
+     * is neither given, nor given a password, nor moved to another address by them.
+     */
+    public function testAnAccessWhoseRolesExceedTheMemberIsNotHandedOverByThem(): void
+    {
+        $container = self::getContainer();
+        $container->get(PermissionSynchronizer::class)->syncAll();
+        $read = Permissions::record('customer', RecordAction::Read);
+        $update = Permissions::record('customer', RecordAction::Update);
+        $container->get(WorkspaceRolesInterface::class)->createRole('ROLE_CUSTOMER', null, [$read, Permissions::record('customer', RecordAction::Delete)], RoleAudience::Portal);
+        $container->get(PortalObjects::class)->setDefaultRole('customer', 'ROLE_CUSTOMER');
+        $anna = self::createCustomer($container, 'Anna Neri', 'anna@example.com');
+        $identity = $this->access->give('customer', $anna, self::PASSWORD);
+        $mario = self::createCustomer($container, 'Mario Rossi', 'mario@example.com');
+
+        // Not customer delete, which the role gives.
+        $this->signInWith('portal.admin@example.com', [$read, $update, Permissions::PORTAL]);
+        foreach ([
+            fn () => $this->access->give('customer', $mario, self::PASSWORD),
+            fn () => $this->access->give('customer', $mario),
+            fn () => $this->access->setPassword($identity, 'a password of my own'),
+        ] as $attempt) {
+            try {
+                $attempt();
+                self::fail('Refused.');
+            } catch (PortalRefused $refused) {
+                self::assertSame('portal.access.role_not_grantable', $refused->text->key);
+            }
+        }
+        self::assertNull($this->access->ofRecord('customer', $mario));
+        try {
+            $container->get(RecordManagerInterface::class)->update($anna, new RecordInput('customer', ['email' => 'mallory@example.com']));
+            self::fail('Moving the email is refused.');
+        } catch (RecordValidationFailed) {
+            self::assertSame('anna@example.com', $this->reload($identity)->email());
+        }
     }
 
     /**
