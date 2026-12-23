@@ -29,11 +29,14 @@ final class PortalRequestGuard
 {
     public const string CHANGE_ROUTE = 'portal_password_change';
 
-    /** The pages of a portal that are anyone's: whoever is signed in to another portal too. */
-    private const array PUBLIC_ROUTES = ['portal_index', 'portal_index_login', PortalLoginAuthenticator::LOGIN_ROUTE, 'portal_logout', 'portal_password_forgot', 'portal_link', 'portal_signup', 'portal_signup_confirm'];
+    /**
+     * The pages of a portal that are anyone's: whoever is signed in to another portal too. An
+     * application's sign-out (OpenID Connect) signs out only the person its ID token names.
+     */
+    private const array PUBLIC_ROUTES = ['portal_index', 'portal_index_login', PortalLoginAuthenticator::LOGIN_ROUTE, 'portal_logout', 'portal_password_forgot', 'portal_link', 'portal_signup', 'portal_signup_confirm', 'oidc_portal_logout'];
 
     /** The pages a portal user who must change their password may still open. */
-    private const array WHILE_CHANGING = [self::CHANGE_ROUTE, 'portal_logout', 'portal_link'];
+    private const array WHILE_CHANGING = [self::CHANGE_ROUTE, 'portal_logout', 'portal_link', 'oidc_portal_logout'];
 
     public function __construct(
         private readonly TokenStorageInterface $tokens,

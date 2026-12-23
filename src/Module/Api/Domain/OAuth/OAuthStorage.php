@@ -36,7 +36,13 @@ interface OAuthStorage
 
     public function touchClient(string $id, \DateTimeImmutable $at): void;
 
-    public function addAuthCode(string $id, string $client, string $member, \DateTimeImmutable $expiresAt): void;
+    /**
+     * @param string|null $nonce the authorization request's (OpenID Connect), put in the ID token the code is exchanged for
+     */
+    public function addAuthCode(string $id, string $client, string $member, \DateTimeImmutable $expiresAt, ?string $nonce = null): void;
+
+    /** The nonce kept with the code, if its request sent one. */
+    public function authCodeNonce(string $id): ?string;
 
     public function revokeAuthCode(string $id, \DateTimeImmutable $at): void;
 

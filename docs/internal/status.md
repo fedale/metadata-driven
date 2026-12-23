@@ -602,7 +602,10 @@ Things that are not obvious from a single file, and that are easy to break.
   (`fix_portal_signup_review`: the password chosen on the confirmation page). On the way, a
   member's new password (changed or reset) now deletes the grants they gave applications, in
   every workspace (`fix_member_password_revocation`, `AccountPasswordChanged`); before, it ended
-  their sessions only. Then phase 4 (OpenID Connect).
+  their sessions only. Phase 4 (OpenID Connect) done on branch `portal_oidc`, migration
+  `Version20261229100000` (see portal-plan.md, "Phase 4 as delivered"): ID tokens signed RS256
+  with ext-openssl, the key in `OIDC_SIGNING_KEY`, discovery, JWKS, user info, RP-initiated
+  sign-out. Then phase 5 (CORS, the portal's look, the recipes).
 
 - **FrankenPHP's worker mode** (asked 2026-12-20, the user chose the full mode with an audit over
   the kernel reset per request: measured on /login 85 req/s classic, 92 with

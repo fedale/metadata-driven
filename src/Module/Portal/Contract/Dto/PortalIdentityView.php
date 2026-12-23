@@ -16,6 +16,10 @@ final readonly class PortalIdentityView
         public string $email,
         public string $object,
         public string $recordId,
+        /** Whether a link mailed to the address was followed (an invitation, a reset, a verification, a sign-up). */
+        public bool $emailVerified = false,
+        /** When it last signed in to its portal: when it authenticated, to an OpenID Connect client. */
+        public ?\DateTimeImmutable $lastLoginAt = null,
     ) {
     }
 }

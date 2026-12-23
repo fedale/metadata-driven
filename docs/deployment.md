@@ -82,6 +82,27 @@ Any other variable in the file reaches the application as it is: `MAILER_DSN`,
 containers of the application, `POSTGRES_PASSWORD` included. To keep that one out, set it in
 the shell that runs `make stack-up` instead.
 
+### OpenID Connect
+
+The applications sign their users in with [OpenID Connect](api.md#openid-connect) once the
+installation has a signing key: one RSA key for every workspace, in the environment.
+
+| Variable | Default | Meaning |
+|---|---|---|
+| `OIDC_SIGNING_KEY` | empty: OpenID Connect off | The private key that signs the ID tokens: a PEM, its line breaks as they are or written `\n`, or the path of a PEM file, relative to the project's directory |
+| `OIDC_PUBLISHED_KEY` | empty | A second key, only published: the next one, or the previous |
+
+Generate one with [`oidc:key:generate`](console.md#oidckeygenerate), and keep the file out of the
+image: mount it, and set `OIDC_SIGNING_KEY` to its path.
+
+To rotate it without breaking anyone's sign-in:
+
+1. Generate the next key, and set it as `OIDC_PUBLISHED_KEY`. The clients read `/oauth/jwks` again
+   when they meet a key they don't know, or after their cache expires: give them a day.
+2. Swap them: the next key in `OIDC_SIGNING_KEY`, the previous one in `OIDC_PUBLISHED_KEY`, so the
+   ID tokens it signed are still checked.
+3. A day later, empty `OIDC_PUBLISHED_KEY`.
+
 ## Starting it
 
 ```bash

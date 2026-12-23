@@ -6,9 +6,11 @@ namespace App\Module\Api\UI\Controller;
 
 use App\Module\Api\Application\OAuth\AuthorizationServer;
 use App\Module\Api\Application\OAuth\ClientRegistrationRefused;
+use App\Module\Api\Application\OAuth\IdTokenSigner;
 use App\Module\Api\Application\OAuth\OAuthApps;
 use App\Module\Api\Application\OAuth\OAuthChallenge;
 use App\Module\Api\Domain\OAuth\OAuthScope;
+use App\Module\Api\Domain\OAuth\OidcScope;
 use Symfony\Bundle\FrameworkBundle\Controller\AbstractController;
 use Symfony\Component\DependencyInjection\Attribute\Autowire;
 use Symfony\Component\HttpFoundation\JsonResponse;
@@ -35,6 +37,7 @@ final class OAuthEndpointsController extends AbstractController
         private readonly RateLimiterFactoryInterface $registrations,
         #[Autowire(service: 'limiter.oauth_token')]
         private readonly RateLimiterFactoryInterface $tokens,
+        private readonly IdTokenSigner $signer,
     ) {
     }
 
@@ -65,7 +68,7 @@ final class OAuthEndpointsController extends AbstractController
             'token_endpoint' => $this->generateUrl('oauth_token', [], UrlGeneratorInterface::ABSOLUTE_URL),
             'registration_endpoint' => $this->generateUrl('oauth_register', [], UrlGeneratorInterface::ABSOLUTE_URL),
             'revocation_endpoint' => $this->generateUrl('oauth_revoke', [], UrlGeneratorInterface::ABSOLUTE_URL),
-            'scopes_supported' => OAuthScope::values(),
+            'scopes_supported' => $this->scopes(),
             'response_types_supported' => ['code'],
             'response_modes_supported' => ['query'],
             'grant_types_supported' => ['authorization_code', 'refresh_token'],
@@ -119,7 +122,7 @@ final class OAuthEndpointsController extends AbstractController
             'grant_types' => ['authorization_code', 'refresh_token'],
             'response_types' => ['code'],
             'token_endpoint_auth_method' => null === $registered->secret ? 'none' : ($metadata['token_endpoint_auth_method'] ?? 'client_secret_basic'),
-            'scope' => implode(' ', OAuthScope::values()),
+            'scope' => implode(' ', $this->scopes()),
         ];
         if (null !== $registered->secret) {
             $body['client_secret'] = $registered->secret;
@@ -135,6 +138,17 @@ final class OAuthEndpointsController extends AbstractController
         $this->ensureEnabled();
 
         return $this->server->revoke($request);
+    }
+
+    /**
+     * The scopes an application may ask: OpenID Connect's too while the installation has a
+     * signing key.
+     *
+     * @return list<string>
+     */
+    private function scopes(): array
+    {
+        return $this->signer->enabled() ? [...OidcScope::values(), ...OAuthScope::values()] : OAuthScope::values();
     }
 
     private function ensureEnabled(): void

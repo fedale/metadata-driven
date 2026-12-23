@@ -28,12 +28,13 @@ security:
             stateless: true
             security: false
         # The authorization server's endpoints that an application calls itself (OAuth 2, docs/api.md):
-        # its metadata, the token endpoint, registration, revocation. The client authenticates in
-        # the request (OAuthEndpointsController); no session, no one signed in. Its authorization
+        # its metadata, the token endpoint, registration, revocation; OpenID Connect's discovery,
+        # keys and user info (OidcController). The client authenticates in the request
+        # (OAuthEndpointsController); no session, no one signed in. Its authorization
         # page is the main firewall's: a member signs in to allow an application; a portal's
         # application is allowed on /portal/<object>/oauth/authorize, the portal firewall's.
         oauth:
-            pattern: ^/(oauth/(token|register|revoke)$|\.well-known/oauth-)
+            pattern: ^/(oauth/(token|register|revoke|jwks|userinfo)$|\.well-known/(oauth-|openid-configuration$))
             stateless: true
             security: false
         # The REST API (docs/api.md) and the MCP server (docs/mcp.md): a workspace's API key in
@@ -120,12 +121,15 @@ security:
         # before anyone signs in here; a members' asks its member to sign in itself
         # (OAuthAuthorizeController).
         - { path: ^/oauth/authorize$, roles: PUBLIC_ACCESS }
+        # An application's sign-out (OpenID Connect): its ID token says who, signed in or not.
+        - { path: ^/oauth/logout$, roles: PUBLIC_ACCESS }
         # The portals' sign-in, "Forgot your password?" and sign-up, the list of portals, and the
         # links (an invitation, a reset, a verification, a sign-up's confirmation: their token is
-        # the credential, PortalPasswordController, PortalSignupController).
+        # the credential, PortalPasswordController, PortalSignupController), and an application's
+        # sign-out (OidcController).
         - { path: ^/portal(/login)?$, roles: PUBLIC_ACCESS }
         - { path: ^/portal/link/, roles: PUBLIC_ACCESS }
-        - { path: '^/portal/[^/]+/(login|logout|password/forgot|register(/[A-Za-z0-9_-]{43})?)$', roles: PUBLIC_ACCESS }
+        - { path: '^/portal/[^/]+/(login|logout|oauth/logout|password/forgot|register(/[A-Za-z0-9_-]{43})?)$', roles: PUBLIC_ACCESS }
         # The rest of the portal: its own users (PortalUser), never a member.
         - { path: ^/portal(/|$), roles: ROLE_PORTAL }
         # Signing out stays possible while the second factor is asked for.

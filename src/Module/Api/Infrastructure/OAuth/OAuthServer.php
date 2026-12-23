@@ -4,9 +4,13 @@ declare(strict_types=1);
 
 namespace App\Module\Api\Infrastructure\OAuth;
 
+use App\Module\Api\Application\ApiKeyRefused;
 use App\Module\Api\Application\OAuth\AuthorizationServer;
+use App\Module\Api\Application\OAuth\OAuthApps;
+use App\Module\Api\Application\OAuth\OidcClaims;
 use App\Module\Api\Domain\OAuth\OAuthScope;
 use App\Module\Api\Domain\OAuth\OAuthStorage;
+use App\Module\Api\Domain\OAuth\OidcScope;
 use App\Module\Api\Infrastructure\OAuth\Entity\AccessTokenEntity;
 use App\Module\Api\Infrastructure\OAuth\Entity\UserEntity;
 use Defuse\Crypto\Encoding;
@@ -26,12 +30,13 @@ use Symfony\Bridge\PsrHttpMessage\Factory\HttpFoundationFactory;
 use Symfony\Bridge\PsrHttpMessage\Factory\PsrHttpFactory;
 use Symfony\Component\DependencyInjection\Attribute\AsAlias;
 use Symfony\Component\DependencyInjection\Attribute\Autowire;
+use Symfony\Component\HttpFoundation\JsonResponse;
 use Symfony\Component\HttpFoundation\Request;
 use Symfony\Component\HttpFoundation\Response;
 
 /**
  * The authorization server (league/oauth2-server) of the request's workspace: the authorization
- * code grant with PKCE, and its refresh, rotating. Its access tokens are opaque (no signing key);
+ * code grant with PKCE, and its refresh, rotating; OpenID Connect's ID token and user info on top. Its access tokens are opaque (no signing key);
  * its codes and refresh tokens are payloads encrypted with a key derived from the kernel secret,
  * and known in the workspace's tables only, so one is refused in any other workspace.
  *
@@ -53,6 +58,9 @@ final class OAuthServer implements AuthorizationServer
         private readonly OAuthStorage $storage,
         private readonly ClockInterface $clock,
         private readonly ResponseFactoryInterface $responses,
+        private readonly OidcExchange $oidc,
+        private readonly OidcClaims $claims,
+        private readonly OAuthApps $apps,
         ServerRequestFactoryInterface $serverRequests,
         StreamFactoryInterface $streams,
         UploadedFileFactoryInterface $files,
@@ -86,18 +94,22 @@ final class OAuthServer implements AuthorizationServer
 
     /**
      * The member's answer: back to the application with a code, or with access_denied; the
-     * issuer added (RFC 9207), as the metadata announces.
+     * issuer added (RFC 9207), as the metadata announces. The nonce (OpenID Connect) is kept with
+     * the code, for its ID token.
      *
      * @param non-empty-string $member the member's email
      */
-    public function completeAuthorization(AuthorizationRequestInterface $authorization, string $member, bool $approved, string $issuer): Response
+    public function completeAuthorization(AuthorizationRequestInterface $authorization, string $member, bool $approved, string $issuer, ?string $nonce = null): Response
     {
         $authorization->setUser(new UserEntity($member));
         $authorization->setAuthorizationApproved($approved);
+        $this->oidc->authorizing($nonce);
         try {
             $response = $this->server()->completeAuthorizationRequest($authorization, $this->responses->createResponse());
         } catch (OAuthServerException $e) {
             $response = $e->generateHttpResponse($this->responses->createResponse());
+        } finally {
+            $this->oidc->authorizing(null);
         }
 
         return self::withIssuer($this->toSymfony->createResponse($response), $issuer);
@@ -109,6 +121,7 @@ final class OAuthServer implements AuthorizationServer
      */
     public function token(Request $request): Response
     {
+        $this->oidc->exchanging($request->getSchemeAndHttpHost());
         try {
             $response = $this->server()->respondToAccessTokenRequest($this->toPsr->createRequest($request), $this->responses->createResponse());
         } catch (OAuthServerException $e) {
@@ -116,6 +129,36 @@ final class OAuthServer implements AuthorizationServer
         }
 
         return $this->noStore($response);
+    }
+
+    /**
+     * OpenID Connect's user info: the claims of the access token's scopes, for a token granting
+     * openid. A refused token is answered as a resource server does (RFC 6750, 3.1).
+     */
+    public function userInfo(Request $request): Response
+    {
+        $authorization = (string) $request->headers->get('Authorization', '');
+        $token = 1 === preg_match('/^Bearer\s+(\S+)$/i', $authorization, $match) ? $match[1] : '';
+        if (!str_starts_with($token, AccessTokenEntity::MARK)) {
+            return self::bearerError('invalid_request', 'An access token is sent in the Authorization header.', Response::HTTP_UNAUTHORIZED);
+        }
+        try {
+            $access = $this->apps->authenticate(AccessTokenEntity::hash($token));
+        } catch (ApiKeyRefused $e) {
+            return self::bearerError('invalid_token', $e->getMessage(), Response::HTTP_UNAUTHORIZED);
+        }
+        if (!\in_array(OidcScope::OpenId->value, $access->scopes, true)) {
+            return self::bearerError('insufficient_scope', 'The access token was not granted the openid scope.', Response::HTTP_FORBIDDEN);
+        }
+        $claims = $this->claims->claims($access->member, $access->scopes);
+        if (null === $claims) {
+            return self::bearerError('invalid_token', 'Its user may no longer sign in.', Response::HTTP_UNAUTHORIZED);
+        }
+        $response = new JsonResponse($claims);
+        $response->headers->set('Cache-Control', 'no-store');
+        $response->headers->set('Access-Control-Allow-Origin', '*');
+
+        return $response;
     }
 
     /**
@@ -166,6 +209,15 @@ final class OAuthServer implements AuthorizationServer
         return null === $issuer ? $response : self::withIssuer($response, $issuer);
     }
 
+    private static function bearerError(string $error, string $description, int $status): JsonResponse
+    {
+        return new JsonResponse(['error' => $error, 'error_description' => $description], $status, [
+            'WWW-Authenticate' => \sprintf('Bearer error="%s", error_description="%s"', $error, addcslashes($description, '"\\')),
+            'Cache-Control' => 'no-store',
+            'Access-Control-Allow-Origin' => '*',
+        ]);
+    }
+
     private function noStore(ResponseInterface $response): Response
     {
         $symfony = $this->toSymfony->createResponse($response);
@@ -201,6 +253,7 @@ final class OAuthServer implements AuthorizationServer
             $this->repositories,
             new Entity\UnusedSigningKey(),
             $this->encryptionKey(),
+            new IdTokenResponse($this->oidc, $this->claims),
         );
         $server->setDefaultScope(OAuthScope::RecordsRead->value);
         $server->revokeRefreshTokens(true);

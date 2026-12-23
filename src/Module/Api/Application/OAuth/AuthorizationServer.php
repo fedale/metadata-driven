@@ -11,7 +11,8 @@ use Symfony\Component\HttpFoundation\Response;
 
 /**
  * The workspace's OAuth 2 authorization server, as its pages and endpoints use it: the
- * authorization code grant with PKCE S256, its refresh (rotating), token revocation.
+ * authorization code grant with PKCE S256, its refresh (rotating), token revocation, OpenID
+ * Connect.
  */
 interface AuthorizationServer
 {
@@ -25,14 +26,18 @@ interface AuthorizationServer
 
     /**
      * The member's answer: back to the application with a code, or with access_denied; the
-     * issuer added (RFC 9207).
+     * issuer added (RFC 9207). The nonce of an OpenID Connect request goes into the ID token of
+     * the code.
      *
      * @param non-empty-string $member the member's email
      */
-    public function completeAuthorization(AuthorizationRequestInterface $authorization, string $member, bool $approved, string $issuer): Response;
+    public function completeAuthorization(AuthorizationRequestInterface $authorization, string $member, bool $approved, string $issuer, ?string $nonce = null): Response;
 
     /** The token endpoint: a code, or a refresh token, for an access token. */
     public function token(Request $request): Response;
+
+    /** OpenID Connect's user info, for a Bearer access token granting openid. */
+    public function userInfo(Request $request): Response;
 
     /** Token revocation (RFC 7009). */
     public function revoke(Request $request): Response;

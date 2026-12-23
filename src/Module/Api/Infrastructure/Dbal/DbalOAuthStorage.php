@@ -111,14 +111,22 @@ final readonly class DbalOAuthStorage implements OAuthStorage
         );
     }
 
-    public function addAuthCode(string $id, string $client, string $member, \DateTimeImmutable $expiresAt): void
+    public function addAuthCode(string $id, string $client, string $member, \DateTimeImmutable $expiresAt, ?string $nonce = null): void
     {
         $this->connection->insert('core.oauth_auth_code', [
             'id' => $id,
             'client' => $client,
             'member' => $member,
             'expires_at' => $expiresAt->format(self::TIME_FORMAT),
+            'nonce' => $nonce,
         ]);
+    }
+
+    public function authCodeNonce(string $id): ?string
+    {
+        $nonce = $this->connection->fetchOne(\sprintf('SELECT nonce FROM core.oauth_auth_code WHERE workspace_id = %s AND id = ?', WorkspaceScope::CURRENT), [$id]);
+
+        return \is_string($nonce) ? $nonce : null;
     }
 
     public function revokeAuthCode(string $id, \DateTimeImmutable $at): void
