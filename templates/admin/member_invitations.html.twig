@@ -1,15 +1,14 @@
 {% extends 'admin/_layout.html.twig' %}
 
-{# The invitations not accepted yet, each to revoke; the link of one just sent, shown once. #}
+{# Inviting someone (their email), then the invitations not accepted yet, each to revoke; the
+   link of one just sent, shown once. #}
 
 {% block title %}{{ 'admin.members.invitations_page'|trans }} · {{ 'admin.members.title'|trans }} · {{ 'admin.title'|trans }}{% endblock %}
 
 {% block body %}
     <div class="md-page__header">
         <h1>{{ 'admin.members.title'|trans }} <span class="gv-muted">· {{ 'admin.members.invitations_page'|trans }}</span></h1>
-        <a class="gv-btn gv-btn-primary" href="{{ path('admin_member_invite') }}">{{ 'admin.add.member'|trans }}</a>
     </div>
-    <p class="gv-muted">{{ 'admin.members.invitations_intro'|trans }}</p>
 
     {% for link in app.flashes('invitation') %}
         <div class="md-flash md-flash--success" role="status">
@@ -17,6 +16,18 @@
             <input type="text" class="gv-form-control" value="{{ link }}" readonly aria-label="{{ 'admin.members.invitation_link'|trans }}">
         </div>
     {% endfor %}
+
+    <p class="gv-muted">{{ 'admin.members.add_intro'|trans }}</p>
+    <section class="md-admin__section" id="add-member">
+        {{ form_start(add_form, {attr: {class: 'md-form', novalidate: 'novalidate'}}) }}
+            {{ form_errors(add_form) }}
+            {{ form_rest(add_form) }}
+            <button type="submit" class="gv-btn gv-btn-primary">{{ 'admin.members.add_submit'|trans }}</button>
+        {{ form_end(add_form) }}
+    </section>
+
+    <h2 id="pending-invitations">{{ 'admin.members.pending_title'|trans }}</h2>
+    <p class="gv-muted">{{ 'admin.members.invitations_intro'|trans }}</p>
 
     {% if invitations is empty %}
         <p class="gv-muted">{{ 'admin.members.no_invitations'|trans }}</p>

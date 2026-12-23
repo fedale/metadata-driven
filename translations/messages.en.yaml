@@ -942,6 +942,7 @@ admin:
         invitations: Pending invitations
         invite: Invite
         invitations_page: Invitations
+        pending_title: Waiting to be accepted
         invitations_intro: 'Who was invited and has not accepted yet. An invitation lasts 7 days; revoked, its link stops working.'
         no_invitations: No invitation waiting.
         invited_by: Invited by

@@ -938,6 +938,7 @@ admin:
         invitations: Inviti in sospeso
         invite: Invita
         invitations_page: Inviti
+        pending_title: In attesa di essere accettati
         invitations_intro: "Chi è stato invitato e non ha ancora accettato. Un invito dura 7 giorni; revocato, il suo link smette di funzionare."
         no_invitations: Nessun invito in attesa.
         invited_by: Invitato da

@@ -75,29 +75,22 @@ final class AdminMemberController extends AbstractController
     }
 
     /**
-     * The invitations not accepted yet, and the link of the one just sent.
+     * Inviting someone (the form, posted to add), then the invitations not accepted yet, and the
+     * link of the one just sent.
      */
     #[Route('/invitations', name: 'invitations', methods: ['GET'])]
     public function invitations(): Response
     {
         $this->denyUnlessAllowed();
-        $invitations = [];
-        foreach ($this->users->invitations($this->workspace->id()) as $invitation) {
-            $invitations[] = ['invitation' => $invitation, 'revoke_form' => $this->revokeForm($invitation->id)->createView()];
-        }
 
-        return $this->render('admin/member_invitations.html.twig', ['invitations' => $invitations]);
+        return $this->invitePage($this->addForm());
     }
 
-    /**
-     * The form inviting someone, posted to add.
-     */
+    /** The invitation form's former page: the invitations' now. */
     #[Route('/invite', name: 'invite', methods: ['GET'])]
     public function invite(): Response
     {
-        $this->denyUnlessAllowed();
-
-        return $this->invitePage($this->addForm());
+        return $this->redirectToRoute('admin_member_invitations', [], Response::HTTP_MOVED_PERMANENTLY);
     }
 
     #[Route('/add', name: 'add', methods: ['POST'])]
@@ -120,7 +113,7 @@ final class AdminMemberController extends AbstractController
         if (!$this->invitationMail->allow($this->yourEmail())) {
             $this->addFlash('error', $this->translator->trans('admin.members.invitation_limit'));
 
-            return $this->redirectToRoute('admin_member_invite', [], Response::HTTP_SEE_OTHER);
+            return $this->redirectToRoute('admin_member_invitations', [], Response::HTTP_SEE_OTHER);
         }
         $workspace = $this->workspaces->byId($this->workspace->id()) ?? throw new \LogicException('The current workspace is gone.');
         try {
@@ -128,7 +121,7 @@ final class AdminMemberController extends AbstractController
         } catch (UserException $e) {
             $this->addFlash('error', $messages->trans($e->text));
 
-            return $this->redirectToRoute('admin_member_invite', [], Response::HTTP_SEE_OTHER);
+            return $this->redirectToRoute('admin_member_invitations', [], Response::HTTP_SEE_OTHER);
         }
         // The link is shown once whatever the email does: for an address that receives no mail.
         $this->addFlash('invitation', $this->invitationMail->link($workspace, $token));
@@ -329,7 +322,12 @@ final class AdminMemberController extends AbstractController
      */
     private function invitePage(FormInterface $add, int $status = Response::HTTP_OK): Response
     {
-        return $this->render('admin/member_invite.html.twig', ['add_form' => $add->createView()], new Response(status: $status));
+        $invitations = [];
+        foreach ($this->users->invitations($this->workspace->id()) as $invitation) {
+            $invitations[] = ['invitation' => $invitation, 'revoke_form' => $this->revokeForm($invitation->id)->createView()];
+        }
+
+        return $this->render('admin/member_invitations.html.twig', ['add_form' => $add->createView(), 'invitations' => $invitations], new Response(status: $status));
     }
 
     /**
