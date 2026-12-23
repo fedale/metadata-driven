@@ -176,7 +176,9 @@ missing scope (`error="insufficient_scope", scope="records:write"`).
 - An admin: **Revoke** on the applications page stops the application for every member. A
   revoked application stays revoked, even one known by the address of its metadata: `oauth:gc`
   never deletes it, so it is never known again.
-- Deleting an account deletes what it allowed, in every workspace.
+- Deleting an account deletes what it allowed, in every workspace, and so does a new password
+  (changed, or reset through a link): a reset is how an account is taken back, so the member
+  allows their applications again. Their personal tokens stay, listed on their account page.
 
 The expired codes and tokens, and the applications that came by themselves and went unused for 30
 days (`app.oauth.unused_client_days`), are deleted by [`oauth:gc`](console.md#oauthgc).

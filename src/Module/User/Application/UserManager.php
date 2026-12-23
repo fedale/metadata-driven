@@ -18,6 +18,7 @@ use App\Module\User\Contract\Dto\NewAccount;
 use App\Module\User\Contract\Dto\PasswordLink;
 use App\Module\User\Contract\Dto\PasswordReset;
 use App\Module\User\Contract\Dto\Profile;
+use App\Module\User\Contract\Event\AccountPasswordChanged;
 use App\Module\User\Contract\Event\MemberAdded;
 use App\Module\User\Contract\Event\UserCreated;
 use App\Module\User\Contract\UserManagerInterface;
@@ -320,6 +321,7 @@ final class UserManager implements UserManagerInterface
         // Every session ends (the password hash differs, isEqualTo()), and leaves the list; the
         // one that changed it is signed in again by its controller, a session of its own.
         $this->sessions->revokeAll($user->getId()->toRfc4122());
+        $this->events->dispatch(new AccountPasswordChanged($user->getEmail(), $user->getId()->toRfc4122()));
     }
 
     public function requestPasswordReset(string $email): ?PasswordReset
@@ -376,6 +378,7 @@ final class UserManager implements UserManagerInterface
         $user->forgetTrustedDevices();
         $this->users->save($user);
         $this->sessions->revokeAll($user->getId()->toRfc4122());
+        $this->events->dispatch(new AccountPasswordChanged($user->getEmail(), $user->getId()->toRfc4122()));
 
         return $user->getEmail();
     }
