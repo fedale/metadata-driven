@@ -186,7 +186,8 @@ none, and the condition fails, so they read nothing through it. Why one variable
 one `$MY_RECORD`: record ids are unique within an object only, so an employee whose id is also a
 customer's would otherwise read that customer's orders.
 
-A portal object renamed leaves the conditions naming its old variable failing: edit them.
+A portal object renamed renames its variable too: every role's conditions, validations and presets
+naming `$MY_RECORD.<old name>` name `$MY_RECORD.<new name>` from the same change.
 
 ### In the history
 
