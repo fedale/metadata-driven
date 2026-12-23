@@ -8,7 +8,8 @@ use Symfony\Component\Uid\Uuid;
 
 /**
  * A sign-up waiting for its address to be confirmed: what the stranger filled in the portal
- * object's sign-up form (the request's data, as posted), and the hash of the password they chose.
+ * object's sign-up form (the request's data, as posted). No password: it is chosen on the
+ * confirmation's page, by whoever holds the mailbox.
  * Nothing else exists yet: the record and the identity are made once the link mailed to the
  * address is followed (PortalSignups::confirm()), so an address never confirmed leaves no record,
  * runs no workflow and takes no unique value.
@@ -25,7 +26,6 @@ final readonly class PortalSignup
         public Uuid $id,
         public string $object,
         public string $email,
-        public string $passwordHash,
         public array $data,
         public \DateTimeImmutable $createdAt,
         public \DateTimeImmutable $expiresAt,
@@ -35,8 +35,8 @@ final readonly class PortalSignup
     /**
      * @param array<mixed> $data
      */
-    public static function of(string $object, string $email, string $passwordHash, array $data, \DateTimeImmutable $now): self
+    public static function of(string $object, string $email, array $data, \DateTimeImmutable $now): self
     {
-        return new self(Uuid::v7(), $object, PortalIdentity::normalize($email), $passwordHash, $data, $now, $now->modify(self::LIFETIME));
+        return new self(Uuid::v7(), $object, PortalIdentity::normalize($email), $data, $now, $now->modify(self::LIFETIME));
     }
 }

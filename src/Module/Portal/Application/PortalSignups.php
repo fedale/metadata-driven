@@ -32,8 +32,8 @@ use Symfony\Bundle\SecurityBundle\Security;
 
 /**
  * A portal object's sign-up (docs/portal.md#signing-up): strangers fill its sign-up form, one of
- * the workspace's forms, plus a password, and become one of its records with an identity, once
- * they followed the link mailed to the address they gave.
+ * the workspace's forms, and become one of its records with an identity once they followed the
+ * link mailed to the address they gave, choosing their password there.
  *
  * - **Nothing is made before the address is confirmed**: the form's data waits in portal_signup
  *   (PortalSignup), and is saved by confirm(), the record with its sections and the identity in
@@ -45,12 +45,18 @@ use Symfony\Bundle\SecurityBundle\Security;
  *   only a member who could create its records themselves opens the sign-up with it.
  * - **The answer is the same whether the address is taken or not**: a taken one (an identity of
  *   the portal has it, or a record holds it in a unique email field) gets a mail saying so instead
- *   of a link, and the page says "check your inbox" all the same.
+ *   of a link, and the page says "check your inbox" all the same, after the same checks.
+ * - **The password is chosen by whoever holds the mailbox**, on the confirmation's page: no one
+ *   signing up with someone else's address chooses the password of the account its owner opens.
  */
 final class PortalSignups
 {
-    /** The field types a stranger can't fill on their own, refused in a sign-up form. */
-    private const array UNFIT_TYPES = [RelationSettings::FIELD_TYPE, ManyToManySettings::FIELD_TYPE, FileListSettings::FIELD_TYPE];
+    /**
+     * The field types refused in a sign-up form: those a stranger can't fill on their own (a
+     * relation, a many-to-many, a file), and a password, which would wait in clear in the
+     * sign-up's data until confirmed (the record hashes it only when it is saved).
+     */
+    private const array UNFIT_TYPES = [RelationSettings::FIELD_TYPE, ManyToManySettings::FIELD_TYPE, FileListSettings::FIELD_TYPE, 'password'];
 
     public function __construct(
         private readonly PortalObjectRepository $objects,
@@ -74,9 +80,9 @@ final class PortalSignups
      * whoever signs up, and the domains their address must be of (none: any).
      *
      * Whoever is signed in must be able to create the records of every object of the form (the
-     * sign-up creates them for strangers), and to grant a sign-up role they change (whoever signs
-     * up gets it: a role they couldn't grant would reach its records through an account of their
-     * own).
+     * sign-up creates them for strangers), and to grant the sign-up role whenever they open the
+     * sign-up or change who gets the role (whoever signs up gets it: a role they couldn't grant
+     * would reach its records through an account of their own).
      *
      * @param list<string> $domains "acme.com" or "@acme.com", any case
      *
@@ -98,11 +104,16 @@ final class PortalSignups
             if (!\array_key_exists($role, $this->roles->roles(RoleAudience::Portal))) {
                 throw new PortalRefused(new Message('portal.object.not_a_portal_role', '"%role%" is not a portal role.', ['role' => $role]));
             }
-            if ($role !== $current->signupRole && null !== $this->security->getUser() && !$this->access->canGrant($role)) {
-                throw new PortalRefused(new Message('portal.access.role_not_grantable', 'This access gives portal roles you couldn\'t grant: ask someone who could.'));
-            }
         }
-        $portalObject = $current->withSignup($form, $role, self::domains($domains));
+        $domains = self::domains($domains);
+        // Whoever opens the sign-up, or changes who signs up with the role (its form, its
+        // domains, the role itself), hands the role to strangers, themselves included: so they
+        // could grant it. Closing the sign-up is anyone's; reopening it is checked again.
+        $changed = $form !== $current->signupForm || $role !== $current->signupRole || $domains !== $current->signupDomains;
+        if (null !== $form && null !== $role && $changed && null !== $this->security->getUser() && !$this->access->canGrant($role)) {
+            throw new PortalRefused(new Message('portal.access.role_not_grantable', 'This access gives portal roles you couldn\'t grant: ask someone who could.'));
+        }
+        $portalObject = $current->withSignup($form, $role, $domains);
         $this->objects->save($portalObject);
 
         return $portalObject;
@@ -153,11 +164,15 @@ final class PortalSignups
      *
      * @param array<mixed> $data the sign-up form's data, as posted (FormSheetsInterface::NAME)
      *
-     * @throws PortalRefused        the sign-up is closed, or the password too short
+     * No password yet: it is chosen on the confirmation's page (confirm()), by whoever holds the
+     * mailbox. One chosen here would be whoever typed the address's, someone else's possibly:
+     * the owner confirming would then open an account its author signs in to.
+     *
+     * @throws PortalRefused        the sign-up is closed
      * @throws FormValidationFailed the form's own errors, an address missing or of a domain refused
      * @throws MailNotSent          the sign-up is kept all the same: signing up again sends a new link
      */
-    public function register(string $object, array $data, string $password): void
+    public function register(string $object, array $data): void
     {
         $portalObject = $this->objects->find($object);
         $form = null === $portalObject ? null : $this->form($portalObject);
@@ -177,16 +192,27 @@ final class PortalSignups
         if (!$portalObject->allowsSignupOf($email)) {
             throw new FormValidationFailed([$emailPath => [new Message('portal.signup.domain_refused', 'Only the addresses of %domains% may sign up.', ['domains' => implode(', ', $portalObject->signupDomains)])]]);
         }
-        $hash = $this->links->hash($password);
-        // Taken: told by mail, never on the page. Checked before the form, whose unique email
-        // field would otherwise say so.
-        if ($this->isTaken($portalObject, $portalObject->emailField, $email)) {
+        // Taken: told by mail, never on the page. The form is checked all the same, the same
+        // errors shown for a taken address as for a new one, but the email field's (its
+        // uniqueness would tell).
+        $taken = $this->isTaken($portalObject, $portalObject->emailField, $email);
+        try {
+            $this->formRecords->check($form->name, $input);
+        } catch (FormValidationFailed $failure) {
+            $errors = $failure->errors;
+            if ($taken) {
+                unset($errors[$emailPath]);
+            }
+            if ([] !== $errors) {
+                throw new FormValidationFailed($errors);
+            }
+        }
+        if ($taken) {
             $this->mails->sendSignupTaken($email, $object);
 
             return;
         }
-        $this->formRecords->check($form->name, $input);
-        $signup = PortalSignup::of($object, $email, $hash, $data, new \DateTimeImmutable());
+        $signup = PortalSignup::of($object, $email, $data, new \DateTimeImmutable());
         $token = rtrim(strtr(base64_encode(random_bytes(32)), '+/', '-_'), '=');
         $this->signups->replace($signup, hash('sha256', $token));
         $this->mails->sendSignup($signup->email, $object, $token, $signup->expiresAt);
@@ -201,21 +227,23 @@ final class PortalSignups
     }
 
     /**
-     * Follows a sign-up's link: the form saved (the record and its sections), the identity made,
-     * active and verified, given the sign-up role; in one transaction.
+     * Follows a sign-up's link with the password chosen there: the form saved (the record and its
+     * sections), the identity made with that password, active and verified, given the sign-up
+     * role; in one transaction.
      *
-     * @throws PortalRefused the link no longer works, the sign-up closed, the address taken meanwhile, or the form refusing what was filled (changed, or a value taken meanwhile)
+     * @throws PortalRefused the link no longer works, the password too short, the sign-up closed, the address taken meanwhile, or the form refusing what was filled (changed, or a value taken meanwhile)
      */
-    public function confirm(string $token): PortalIdentity
+    public function confirm(string $token, string $password): PortalIdentity
     {
         $signup = $this->pending($token) ?? throw self::linkNotFound();
+        $hash = $this->links->hash($password);
         $portalObject = $this->objects->find($signup->object);
         $form = null === $portalObject ? null : $this->form($portalObject);
         if (null === $portalObject || null === $form) {
             throw self::closed();
         }
 
-        return $this->transactions->run(function () use ($signup, $portalObject, $form): PortalIdentity {
+        return $this->transactions->run(function () use ($signup, $portalObject, $form, $hash): PortalIdentity {
             // Taken first, in one statement: of two requests with the same link, one only goes on.
             if (!$this->signups->take($signup)) {
                 throw self::linkNotFound();
@@ -230,7 +258,7 @@ final class PortalSignups
             } catch (FormValidationFailed) {
                 throw self::noLongerValid();
             }
-            $identity = PortalIdentity::signedUp($signup->email, $signup->object, $recordId, $signup->passwordHash, new \DateTimeImmutable());
+            $identity = PortalIdentity::signedUp($signup->email, $signup->object, $recordId, $hash, new \DateTimeImmutable());
             $this->identities->save($identity);
             // As the default role at an access given: skipped if it is no portal role any longer.
             $role = $portalObject->signupRole;
@@ -287,7 +315,12 @@ final class PortalSignups
         foreach ($node->fieldNames($object) as $name) {
             $field = $object->fields[$name] ?? null;
             if (null !== $field && \in_array($field->type, self::UNFIT_TYPES, true)) {
-                throw new PortalRefused(new Message('portal.signup.form_field_unfit', 'Strangers can\'t fill "%field%" on their own (a relation, a many-to-many or a file field): leave it out of the sign-up form.', ['field' => $field->label]));
+                throw new PortalRefused(new Message('portal.signup.form_field_unfit', 'Strangers can\'t fill "%field%" on their own (a relation, a many-to-many, a file or a password field): leave it out of the sign-up form.', ['field' => $field->label]));
+            }
+        }
+        foreach ($node->serviceFields as $serviceField) {
+            if (\in_array($serviceField->type, self::UNFIT_TYPES, true)) {
+                throw new PortalRefused(new Message('portal.signup.form_field_unfit', 'Strangers can\'t fill "%field%" on their own (a relation, a many-to-many, a file or a password field): leave it out of the sign-up form.', ['field' => $serviceField->label]));
             }
         }
         foreach ($node->sections as $section) {

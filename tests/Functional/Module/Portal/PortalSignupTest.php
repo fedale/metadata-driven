@@ -89,7 +89,7 @@ final class PortalSignupTest extends WebTestCase
         $this->client->request('GET', '/portal/customer/register/'.$token);
         self::assertResponseIsSuccessful();
         self::assertResponseHeaderSame('Referrer-Policy', 'no-referrer');
-        $this->client->submitForm('Confirm and sign in');
+        $this->choosePassword(self::PORTAL_PASSWORD);
         self::assertResponseRedirects('/portal/customer');
         $this->client->followRedirect();
         self::assertSelectorTextContains('.md-login__card', 'mario@example.com');
@@ -119,7 +119,7 @@ final class PortalSignupTest extends WebTestCase
 
         $this->signUp('Mario Rossi', 'mario@example.com');
         $this->client->request('GET', '/portal/customer/register/'.$this->signupToken());
-        $this->client->submitForm('Confirm and sign in');
+        $this->choosePassword(self::PORTAL_PASSWORD);
         self::assertResponseRedirects('http://localhost/portal/customer/applications');
     }
 
@@ -244,7 +244,9 @@ final class PortalSignupTest extends WebTestCase
         $forms->saveForm('customer_referral', "label: Referral\nobject: customer\nfields: [name, email, referrer]\n");
         $signups = $container->get(PortalSignups::class);
 
-        foreach (['phone_entry' => 'must be one of this object', 'customer_name' => 'must ask for the email field', 'customer_referral' => 'can\'t fill "Referred by"', 'nothing' => 'There is no form'] as $form => $why) {
+        $field(new CreateFieldCommand('customer', 'secret', 'password', 'Secret'));
+        $forms->saveForm('customer_secret', "label: Secret\nobject: customer\nfields: [name, email, secret]\n");
+        foreach (['phone_entry' => 'must be one of this object', 'customer_name' => 'must ask for the email field', 'customer_referral' => 'can\'t fill "Referred by"', 'customer_secret' => 'can\'t fill "Secret"', 'nothing' => 'There is no form'] as $form => $why) {
             try {
                 $signups->configure('customer', $form, null, []);
                 self::fail(\sprintf('The form "%s" was taken.', $form));
@@ -277,6 +279,65 @@ final class PortalSignupTest extends WebTestCase
         self::assertSame(['acme.com', 'example.org'], $portalObject->signupDomains);
     }
 
+    public function testThePasswordIsChosenByWhoeverHoldsTheMailbox(): void
+    {
+        $this->openSignup();
+        // Signing up asks no password: someone typing another's address chooses none for them.
+        $crawler = $this->client->request('GET', '/portal/customer/register');
+        self::assertCount(0, $crawler->filter('input[type="password"]'));
+        $this->signUp('Mario Rossi', 'mario@example.com');
+        $token = $this->signupToken();
+
+        $crawler = $this->client->request('GET', '/portal/customer/register/'.$token);
+        self::assertCount(2, $crawler->filter('input[type="password"]'));
+        // Too short: nothing made, the link still works.
+        $this->choosePassword('short');
+        self::assertResponseStatusCodeSame(422);
+        self::assertSame([], $this->customers());
+        self::assertSame(1, $this->pendingSignups());
+
+        $this->client->request('GET', '/portal/customer/register/'.$token);
+        $this->choosePassword(self::PORTAL_PASSWORD);
+        self::assertResponseRedirects('/portal/customer');
+        $this->client->request('GET', '/portal/customer/logout');
+        $this->client->request('GET', '/portal/customer/login');
+        $this->client->submitForm('Sign in', ['login' => 'mario@example.com', 'password' => self::PORTAL_PASSWORD]);
+        self::assertResponseRedirects('/portal/customer');
+    }
+
+    public function testATakenAddressIsCheckedAsANewOneIs(): void
+    {
+        $this->openSignup();
+        $container = self::getContainer();
+        $container->get(PortalAccess::class)->give('customer', self::createCustomer($container, 'Mario', 'mario@example.com'), self::PORTAL_PASSWORD);
+        $container->get('mailer.message_logger_listener')->reset();
+
+        // A phone with no number is refused for a taken address as for a new one: the answer
+        // tells nothing of the address.
+        $container->get(CreateFieldHandler::class)(new CreateFieldCommand('customer_phone', 'kind', 'text', 'Kind'));
+        foreach (['mario@example.com', 'luigi@example.com'] as $email) {
+            $this->signUpWithRows('Someone', $email, [['values' => ['kind' => 'Mobile', 'number' => '']]]);
+            self::assertResponseStatusCodeSame(422);
+        }
+        self::assertEmailCount(0);
+    }
+
+    public function testReopeningTheSignUpChecksItsRoleAgain(): void
+    {
+        // Opened with a role, then closed: the role stays in the settings.
+        $this->openSignup();
+        self::getContainer()->get(PortalSignups::class)->configure('customer', null, 'ROLE_CUSTOMER', []);
+
+        self::signIn($this->client, 'bruno@example.com', [Permissions::PORTAL, Permissions::record('customer', RecordAction::Create), Permissions::record('customer_phone', RecordAction::Create)]);
+        $crawler = $this->client->request('GET', '/admin/objects/customer/portal');
+        $this->client->submit($crawler->selectButton('Save the sign-up')->form(['portal_signup_settings[form]' => 'customer_signup', 'portal_signup_settings[role]' => 'ROLE_CUSTOMER']));
+        self::assertResponseStatusCodeSame(422);
+        self::assertStringContainsString('portal roles you couldn', (string) $this->client->getResponse()->getContent());
+        $portalObject = self::getContainer()->get(PortalObjects::class)->find('customer');
+        self::assertNotNull($portalObject);
+        self::assertNull($portalObject->signupForm);
+    }
+
     /**
      * @param list<string> $domains
      */
@@ -290,21 +351,30 @@ final class PortalSignupTest extends WebTestCase
      */
     private function signUp(string $name, string $email, array $phones = []): void
     {
+        $this->signUpWithRows($name, $email, array_map(static fn (string $phone): array => ['values' => ['number' => $phone]], $phones));
+    }
+
+    /**
+     * @param list<array<string, mixed>> $rows the phones section's rows, as posted
+     */
+    private function signUpWithRows(string $name, string $email, array $rows): void
+    {
         $crawler = $this->client->request('GET', '/portal/customer/register');
         self::assertResponseIsSuccessful();
-        $rows = [];
-        foreach ($phones as $phone) {
-            $rows[] = ['values' => ['number' => $phone]];
-        }
-        $values = [
-            'form' => ['values' => ['name' => $name, 'email' => $email], 'sections' => ['phones' => $rows]],
-            'portal_signup' => [
-                'password' => ['first' => self::PORTAL_PASSWORD, 'second' => self::PORTAL_PASSWORD],
-                '_token' => (string) $crawler->filter('input[name="portal_signup[_token]"]')->attr('value'),
-            ],
-        ];
         $form = $crawler->selectButton('Sign up')->form();
-        $this->client->request('POST', $form->getUri(), $values);
+        $this->client->request('POST', $form->getUri(), [
+            'form' => ['values' => ['name' => $name, 'email' => $email], 'sections' => ['phones' => $rows]],
+            'portal_signup' => ['_token' => (string) $crawler->filter('input[name="portal_signup[_token]"]')->attr('value')],
+        ]);
+    }
+
+    /** On the sign-up's confirmation page. */
+    private function choosePassword(string $password): void
+    {
+        $this->client->submitForm('Create my account', [
+            'portal_signup_confirm[password][first]' => $password,
+            'portal_signup_confirm[password][second]' => $password,
+        ]);
     }
 
     private function signupToken(): string

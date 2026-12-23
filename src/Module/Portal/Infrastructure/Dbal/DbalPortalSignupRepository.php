@@ -25,13 +25,12 @@ final class DbalPortalSignupRepository implements PortalSignupRepository
     public function replace(PortalSignup $signup, string $tokenHash): void
     {
         $this->connection->executeStatement(
-            'INSERT INTO '.self::TABLE.' (id, object, email, password_hash, data, token_hash, created_at, expires_at) VALUES (:id, :object, :email, :hash, :data, :token, :created, :expires)'
-            .' ON CONFLICT (object, email) DO UPDATE SET id = EXCLUDED.id, password_hash = EXCLUDED.password_hash, data = EXCLUDED.data, token_hash = EXCLUDED.token_hash, created_at = EXCLUDED.created_at, expires_at = EXCLUDED.expires_at',
+            'INSERT INTO '.self::TABLE.' (id, object, email, data, token_hash, created_at, expires_at) VALUES (:id, :object, :email, :data, :token, :created, :expires)'
+            .' ON CONFLICT (object, email) DO UPDATE SET id = EXCLUDED.id, data = EXCLUDED.data, token_hash = EXCLUDED.token_hash, created_at = EXCLUDED.created_at, expires_at = EXCLUDED.expires_at',
             [
                 'id' => $signup->id->toRfc4122(),
                 'object' => $signup->object,
                 'email' => $signup->email,
-                'hash' => $signup->passwordHash,
                 'data' => $signup->data,
                 'token' => $tokenHash,
                 'created' => $signup->createdAt,
@@ -51,14 +50,13 @@ final class DbalPortalSignupRepository implements PortalSignupRepository
         if (false === $row) {
             return null;
         }
-        \assert(\is_string($row['id']) && \is_string($row['object']) && \is_string($row['email']) && \is_string($row['password_hash']) && \is_string($row['data']) && \is_string($row['created_at']) && \is_string($row['expires_at']));
+        \assert(\is_string($row['id']) && \is_string($row['object']) && \is_string($row['email']) && \is_string($row['data']) && \is_string($row['created_at']) && \is_string($row['expires_at']));
         $data = json_decode($row['data'], true);
 
         return new PortalSignup(
             Uuid::fromString($row['id']),
             $row['object'],
             $row['email'],
-            $row['password_hash'],
             \is_array($data) ? $data : [],
             new \DateTimeImmutable($row['created_at']),
             new \DateTimeImmutable($row['expires_at']),

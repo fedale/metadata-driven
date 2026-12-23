@@ -400,8 +400,8 @@ password**, as for members (docs/internal/user-creation-plan.md).
 
 - **Nothing is made before the address is confirmed** (the plan made the record and an inactive
   identity at once, deleted after 7 days if never verified): the form's data waits as posted in
-  `portal_signup` (data schema; the password's hash, the SHA-256 of the link's token, unique per
-  object and email, expiring after a day), and confirming saves the form and makes the identity,
+  `portal_signup` (data schema; the SHA-256 of the link's token, unique per object and email,
+  expiring after a day), and confirming saves the form and makes the identity,
   active and verified, in one transaction. So an address never confirmed leaves no record in the
   grids, takes no unique value and runs no workflow; the `portal.registered` event the plan gave
   the workflows is the record's own `created` workflows, run on confirmation. `portal:gc` deletes
@@ -413,7 +413,7 @@ password**, as for members (docs/internal/user-creation-plan.md).
 - **The form is saved as the system** (no one signed in: no record permission, no field
   restriction), the form being what the workspace lets strangers fill. Hence, in
   `PortalSignups`: a sign-up form is rooted at the portal object, asks for its email field (the
-  identity's address is the record's: the page adds no email box, only the password twice), and
+  identity's address is the record's: the page adds no email box; the password is asked on the confirmation's page), and
   holds no relation, many-to-many or file field in any node (a stranger would pick among records
   they may not see, or upload); opening the sign-up with it needs the member to hold the create
   permission on every object of the form, and a sign-up role they change must be grantable
@@ -440,6 +440,14 @@ password**, as for members (docs/internal/user-creation-plan.md).
   target path the portal firewall saved (the authorization waiting), in the same browser. The sign-up
   pages are public routes of `PortalRequestGuard` (someone signed in to another portal may sign up
   here).
+- **Security review fix** (branch `fix_portal_signup_review`, 2026-12-23): the password is chosen
+  on the confirmation's page, not on the sign-up (account pre-hijacking: someone signing up with
+  another's address chose the password of the account its owner confirmed); `portal_signup` keeps
+  none (`Version20261228110000` drops the column). A taken address goes through the same checks
+  of the form as a new one, but the email field's (the answer told it otherwise). Opening the
+  sign-up, or changing its form, domains or role, needs the role grantable (a role kept from
+  before was not checked when reopening). A password field, in the fields or the service fields,
+  makes a form unfit (it would wait unhashed in the sign-up's data).
 - **Not done**: no console command for the sign-up settings; the sign-up pages use the portal's
   narrow card (a long form scrolls); no captcha (decision 6).
 

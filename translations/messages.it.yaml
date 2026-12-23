@@ -1973,17 +1973,17 @@ portal:
         have_account: 'Ho già un account'
         no_account: 'Non hai un account?'
         link: Registrati
-        sent: 'Ci sei quasi: apri il link che ti abbiamo mandato per email per confermare l''indirizzo. Funziona per un giorno.'
+        sent: 'Ci sei quasi: apri il link che ti abbiamo mandato per email per scegliere la password. Funziona per un giorno.'
         too_many: 'Troppe registrazioni: riprova più tardi.'
         confirm_title: Conferma la registrazione
-        confirm_intro: 'Conferma che %email% è il tuo indirizzo: il tuo account sul portale %portal% viene creato e accedi subito.'
-        confirm: Conferma e accedi
+        confirm_intro: 'Scegli la password di %email% sul portale %portal%: il tuo account viene creato e accedi subito.'
+        confirm: Crea il mio account
         confirmed: 'Il tuo account è pronto: benvenuto.'
         settings_title: Registrazione
-        settings_intro: 'Permetti alle persone di registrarsi da sole al portale: compilano un form dell''oggetto e scelgono una password, e diventano uno dei suoi record quando confermano il loro indirizzo.'
+        settings_intro: 'Permetti alle persone di registrarsi da sole al portale: compilano un form dell''oggetto, e diventano uno dei suoi record quando seguono il link mandato al loro indirizzo, dove scelgono la password.'
         address: 'La sua pagina di registrazione:'
         form: Form di registrazione
-        form_help: 'Uno dei form dell''oggetto, che chieda il suo campo email, senza campi relazione, molti-a-molti o file. Viene salvato senza controllare permessi: mettici solo ciò che può compilare uno sconosciuto.'
+        form_help: 'Uno dei form dell''oggetto, che chieda il suo campo email, senza campi relazione, molti-a-molti, file o password. Viene salvato senza controllare permessi: mettici solo ciò che può compilare uno sconosciuto.'
         closed_choice: 'Nessuno: registrazione chiusa'
         role: Ruolo assegnato
         role_help: 'Il ruolo del portale dato a chi si registra.'
