@@ -602,7 +602,8 @@ Things that are not obvious from a single file, and that are easy to break.
   (`fix_portal_signup_review`: the password chosen on the confirmation page). On the way, a
   member's new password (changed or reset) now deletes the grants they gave applications, in
   every workspace (`fix_member_password_revocation`, `AccountPasswordChanged`); before, it ended
-  their sessions only. Phase 4 (OpenID Connect) done on branch `portal_oidc`, migration
+  their sessions only; a reset revokes their personal tokens too (branch `revoke_tokens_on_reset`,
+  asked later the same day). Phase 4 (OpenID Connect) done on branch `portal_oidc`, migration
   `Version20261229100000` (see portal-plan.md, "Phase 4 as delivered"): ID tokens signed RS256
   with ext-openssl, the key in `OIDC_SIGNING_KEY`, discovery, JWKS, user info, RP-initiated
   sign-out; with a security review fix (`fix_oidc_review`: OpenID Connect's scopes alone call no

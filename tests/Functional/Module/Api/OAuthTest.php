@@ -8,7 +8,9 @@ use App\Module\Access\Application\PermissionSynchronizer;
 use App\Module\Access\Contract\Permissions;
 use App\Module\Access\Contract\RecordAction;
 use App\Module\Access\Contract\WorkspaceRolesInterface;
+use App\Module\Api\Application\ApiKeyManager;
 use App\Module\Api\Application\OAuth\OAuthApps;
+use App\Module\Api\Domain\ApiKeyScope;
 use App\Module\Api\Domain\OAuth\OAuthStorage;
 use App\Module\Metadata\Contract\MetadataManagerInterface;
 use App\Module\Record\Contract\Dto\RecordInput;
@@ -487,6 +489,27 @@ final class OAuthTest extends WebTestCase
         $users->resetPassword($reset->token, 'another brand new passphrase');
         $this->api('GET', $tokens['access_token'], '/api/v1/me');
         self::assertResponseStatusCodeSame(401);
+    }
+
+    public function testAPasswordResetRevokesThePersonalTokens(): void
+    {
+        $this->member();
+        $keys = self::getContainer()->get(ApiKeyManager::class);
+        $issued = $keys->createPersonal('Sync', self::MEMBER, ApiKeyScope::Read, 30);
+        $users = self::getContainer()->get(UserManagerInterface::class);
+
+        // Changed after the current password: the member was signed in, their tokens go on.
+        $users->changePassword(self::MEMBER, self::PASSWORD, 'a brand new passphrase');
+        $this->api('GET', $issued->token, '/api/v1/me');
+        self::assertResponseIsSuccessful();
+
+        // Reset through a link: whoever held the account may have made it.
+        $reset = $users->requestPasswordReset(self::MEMBER);
+        self::assertNotNull($reset);
+        $users->resetPassword($reset->token, 'another brand new passphrase');
+        $this->api('GET', $issued->token, '/api/v1/me');
+        self::assertResponseStatusCodeSame(401);
+        self::assertTrue($keys->find($issued->key->id)?->isRevoked(), 'Still listed, revoked.');
     }
 
     private function enable(): void

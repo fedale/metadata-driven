@@ -170,6 +170,15 @@ password**, as for members (docs/internal/user-creation-plan.md).
 - No email change for members yet: when one comes, it must clear the date until the new address
   is proved.
 
+### Personal tokens revoked on a password reset (branch `revoke_tokens_on_reset`, 2026-12-23)
+
+- A member's password reset through a link (`AccountPasswordChanged::$reset`) revokes their
+  personal API tokens in every workspace (`ApiKeyManager::revokeOwnedBy()`, in
+  `ForgetGrantsOnNewPassword`); they stay listed, revoked. A reset is how an account is taken
+  back, and a token made by whoever held it would go on acting for the member.
+- A password changed after the current one keeps them (the member was signed in), as the user
+  decided for the first version.
+
 ## Decided (the user, 2026-12-22)
 
 1. **One portal per portal object, always** (no shared sign-in across objects): its own pages,

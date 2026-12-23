@@ -384,7 +384,7 @@ final class UserManager implements UserManagerInterface
         }
         $this->users->save($user);
         $this->sessions->revokeAll($user->getId()->toRfc4122());
-        $this->events->dispatch(new AccountPasswordChanged($user->getEmail(), $user->getId()->toRfc4122()));
+        $this->events->dispatch(new AccountPasswordChanged($user->getEmail(), $user->getId()->toRfc4122(), reset: true));
 
         return $user->getEmail();
     }
