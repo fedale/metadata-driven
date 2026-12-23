@@ -13,6 +13,7 @@ use App\Module\Api\Application\Security\ApiKeyUser;
 use App\Module\Api\Application\Security\ApiPortalUser;
 use App\Module\Api\Application\Security\ApiTokenUser;
 use App\Module\Api\Application\Security\ApiUser;
+use App\Module\Api\Domain\OAuth\OAuthScope;
 use App\Module\Api\Infrastructure\OAuth\Entity\AccessTokenEntity;
 use App\Module\Portal\Contract\PortalIdentitiesInterface;
 use Symfony\Component\HttpFoundation\RequestStack;
@@ -45,6 +46,10 @@ final readonly class ApiKeyHandler implements AccessTokenHandlerInterface
                 $access = $this->apps->authenticate(AccessTokenEntity::hash($accessToken));
             } catch (ApiKeyRefused $e) {
                 throw new CustomUserMessageAuthenticationException($e->getMessage(), [], 0, $e);
+            }
+            // A token of OpenID Connect's scopes only signs its user in: it calls no API.
+            if ([] === array_intersect($access->scopes, OAuthScope::values())) {
+                throw new CustomUserMessageAuthenticationException('Invalid application token: it was granted no scope of the API, only OpenID Connect\'s.');
             }
             if ($access->client->isPortal()) {
                 // A portal's application acts for its portal user, whose identity authenticate() found active.

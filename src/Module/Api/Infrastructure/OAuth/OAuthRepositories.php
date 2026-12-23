@@ -166,7 +166,7 @@ final readonly class OAuthRepositories implements ClientRepositoryInterface, Acc
     }
 
     /**
-     * Every scope implies reading the records. A refresh is refused once the member may allow applications no
+     * Every scope of the API implies reading the records (OpenID Connect's don't). A refresh is refused once the member may allow applications no
      * more (they left, were deactivated, lost api.tokens): it would issue a token they can't use.
      * So is one of a portal user whose access was deactivated or removed. A portal's application
      * never changes the model: model:write is dropped (its people's roles give records only).
@@ -187,7 +187,9 @@ final readonly class OAuthRepositories implements ClientRepositoryInterface, Acc
             $scopes = array_values(array_filter($scopes, static fn (ScopeEntityInterface $scope): bool => OAuthScope::ModelWrite->value !== $scope->getIdentifier()));
         }
         $identifiers = array_values(array_map(static fn (ScopeEntityInterface $scope): string => $scope->getIdentifier(), $scopes));
-        if (!\in_array(OAuthScope::RecordsRead->value, $identifiers, true)) {
+        // Only a scope of the API implies reading the records: one asking OpenID Connect's alone
+        // signs its user in, and was consented to as that (the consent page lists what it asked).
+        if ([] !== array_intersect($identifiers, OAuthScope::values()) && !\in_array(OAuthScope::RecordsRead->value, $identifiers, true)) {
             $scopes[] = new ScopeEntity(OAuthScope::RecordsRead->value);
         }
 

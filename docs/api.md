@@ -232,7 +232,9 @@ are refused and the endpoints below answer 404.
 | `profile` | Their name |
 | `email` | Their email address, and whether it was verified |
 
-Any token still reads the records the person may read, as every scope implies `records:read`.
+A token of these scopes alone signs its user in and calls no API: `records:read` is implied by
+the API's scopes only, and the API refuses a token that holds none (401). Ask `openid
+records:read` to do both.
 
 **The ID token** is a JWT signed with RS256, checked against `/oauth/jwks`. It's good for five
 minutes, comes only with the exchange of a code (never with a refresh), and holds:
@@ -246,7 +248,7 @@ minutes, comes only with the exchange of a code (never with a refresh), and hold
 | `nonce` | The `nonce` of the authorization request, when it sent one (255 characters at most) |
 | `auth_time` | A portal user's last sign-in to their portal; a member's isn't given |
 | `name`, `given_name`, `family_name` | With `profile`. A member's first and last name; a portal user's `name` is their record's label |
-| `email`, `email_verified` | With `email`. A member's address was verified when they joined; a portal user's when they followed a link mailed to it |
+| `email`, `email_verified` | With `email`. A portal user's address is verified once they followed a link mailed to it. A member's is always `false`: an account may be made with a password an admin gave, and which ones were isn't kept |
 
 `/oauth/userinfo` answers the same claims of the person's (`sub` and those of the scopes), for an
 access token granted `openid`, sent as `Authorization: Bearer mdo_…`.
