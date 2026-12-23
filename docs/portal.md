@@ -14,8 +14,9 @@ office.
 > following its record, what a portal user may read and write (their
 > [portal roles](#portal-roles) and `$MY_RECORD.<object>` in the conditions), and the
 > [applications](api.md#portal-applications) that sign them in through OAuth 2 and call the API
-> for them, and sign them in with [OpenID Connect](api.md#openid-connect). The portal's look
-> and the recipes come next: see [the plan](internal/portal-plan.md).
+> for them, and sign them in with [OpenID Connect](api.md#openid-connect). The portals wear the
+> workspace's [branding](settings.md#branding). The recipes come next: see
+> [the plan](internal/portal-plan.md).
 
 ## Portal users are not members
 

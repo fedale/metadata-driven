@@ -115,13 +115,16 @@ sidebar), for whoever holds `admin.settings`:
 | Setting | What | Where it shows |
 |---|---|---|
 | **Style** | **Standard** (green, the system's font), **Corporate** (blue, a neo-grotesque sans, square corners), **Editorial** (burgundy on warm paper, serif headings), **Soft** (violet, a rounded sans, round corners), **Studio** (teal, a geometric sans; the navigation in a column on the left), **Ledger** (amber, monospaced headings; denser pages, an amber header, the sidebar on the right) | The palette and the typeface of every page of the workspace, the sign-in page too, in both themes; for Studio and Ledger the layout too |
-| **Project color** | A colour, or none ("No color") | The accent of the workspace's pages (buttons, links, focus, the active page of the grids…), in both themes; the logo's tile; the sign-in page's background when it has no picture |
-| **Project logo** | White, 40×40: SVG or PNG, 1 MB at most | The top bar (with the workspace's name, in place of "Metadata-driven"), the sign-in card |
-| **Public foreground** | JPEG, PNG or WebP, 5 MB at most | The sign-in page, beside the form |
-| **Public background** | JPEG, PNG or WebP, 5 MB at most | The sign-in page, behind everything |
+| **Project color** | A colour, or none ("No color") | The accent of the workspace's pages (buttons, links, focus, the active page of the grids…), in both themes; the logo's tile; the sign-in page's background when it has no picture; the emails' buttons and the band on top of them |
+| **Project logo** | White, 40×40: SVG or PNG, 1 MB at most | The top bar (with the workspace's name, in place of "Metadata-driven"), the sign-in card, the [portals'](portal.md) pages |
+| **Public foreground** | JPEG, PNG or WebP, 5 MB at most | The sign-in page, beside the form; the portals' sign-in and sign-up |
+| **Public background** | JPEG, PNG or WebP, 5 MB at most | The sign-in page and the portals' pages, behind everything |
 | **Public favicon** | 32×32: ICO, PNG or SVG, 100 KB at most | The icon of the browser's tab, on every page of the workspace |
-| **Public note** | Markdown, 500 characters at most | The sign-in page, under the form |
+| **Public note** | Markdown, 500 characters at most | The sign-in page, under the form; the portals' sign-in and sign-up |
 
+- The [portals](portal.md) wear the workspace's branding, as its sign-in does: one look for the
+  back office and every portal of the workspace. The emails take its colour (the buttons, the band
+  on top); the application's blue where there's none, and on the console's emails.
 - A style is a palette and a typeface, each with a light and a dark version: the theme (light,
   dark or the device's) still picks which one. **Standard** is the application's own, what a
   workspace that chooses nothing gets; choosing it again keeps nothing. The project color, when

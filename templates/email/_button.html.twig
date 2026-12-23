@@ -1,0 +1,7 @@
+{#
+ # An email's call to action (link, label): in the workspace's colour, the text on it white or
+ # black, whichever contrasts more (docs/settings.md, Branding); the application's blue where
+ # there's none (the console, a workspace with no colour).
+ #}
+{% set brand = md_branding() %}
+<a href="{{ link }}" style="display: inline-block; padding: 10px 18px; border-radius: 6px; background-color: {{ brand.color ?? '#2563eb' }}; color: {{ brand.text_color ?? '#ffffff' }}; text-decoration: none; font-weight: 600;">{{ label }}</a>
