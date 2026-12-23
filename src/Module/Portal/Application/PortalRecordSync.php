@@ -105,14 +105,14 @@ final class PortalRecordSync
     }
 
     /**
-     * Whoever writes may change what a record signs in with: admin.portal and every portal role
-     * of the access grantable, or no one signed in (a command, a workflow run queued after a
+     * Whoever writes may change what a record signs in with: admin.portal and everything assigned
+     * to the access grantable, or no one signed in (a command, a workflow run queued after a
      * write).
      */
     private function maySetSignIn(PortalIdentity $identity): bool
     {
         return null === $this->security->getUser()
-            || ($this->permissions->holds(Permissions::PORTAL) && $this->access->mayHandOver($this->access->rolesOf($identity)));
+            || ($this->permissions->holds(Permissions::PORTAL) && $this->access->mayHandOver($this->access->assignmentsOf($identity)));
     }
 
     /** The value given is the stored one, compared as text (a form posts numbers as strings). */

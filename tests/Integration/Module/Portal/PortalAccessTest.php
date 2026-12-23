@@ -319,6 +319,25 @@ final class PortalAccessTest extends KernelTestCase
     }
 
     /**
+     * A permission assigned to the identity directly (rbac:assign) counts as its roles do.
+     */
+    public function testAPermissionAssignedDirectlyCountsToo(): void
+    {
+        $container = self::getContainer();
+        $container->get(PermissionSynchronizer::class)->syncAll();
+        $identity = $this->access->give('customer', self::createCustomer($container, 'Anna Neri', 'anna@example.com'), self::PASSWORD);
+        $container->get(RbacManagerInterface::class)->assign($identity->rbacId(), Permissions::record('customer', RecordAction::Delete));
+
+        $this->signInWith('portal.admin@example.com', [Permissions::record('customer', RecordAction::Read), Permissions::PORTAL]);
+        try {
+            $this->access->setPassword($identity, 'a password of my own');
+            self::fail('Refused.');
+        } catch (PortalRefused $refused) {
+            self::assertSame('portal.access.role_not_grantable', $refused->text->key);
+        }
+    }
+
+    /**
      * A listener of RecordWriting may set the email (a workflow run before the write): the check
      * is on the value stored, not on the one given.
      */
