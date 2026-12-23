@@ -10,6 +10,7 @@ use Doctrine\Migrations\AbstractMigration;
 /**
  * When an account's address was proved: the first time its owner followed a link mailed to it
  * (an invitation, the welcome link, a reset). OpenID Connect's email_verified reads it.
+ * Version20261231110000 counts the resets only: the other links are shown to an admin too.
  *
  * The accounts that already did are found from what the tables kept: the invitations accepted
  * for their address, and the password links used. The others stay unverified until they follow

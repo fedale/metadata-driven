@@ -363,7 +363,8 @@ final class UserManager implements UserManagerInterface
 
     public function resetPassword(string $token, string $newPassword): string
     {
-        $email = $this->openPasswordReset($token) ?? throw InvalidUser::passwordResetNotFound();
+        $link = $this->openPasswordLink($token) ?? throw InvalidUser::passwordResetNotFound();
+        $email = $link->email;
         if (mb_strlen($newPassword) < self::MIN_PASSWORD_LENGTH) {
             throw InvalidUser::passwordTooShort(self::MIN_PASSWORD_LENGTH);
         }
@@ -376,8 +377,11 @@ final class UserManager implements UserManagerInterface
         // (SecurityUser::isEqualTo(), the cookie's signature).
         $user->choosePassword($this->hashers->getPasswordHasher(PasswordAuthenticatedUserInterface::class)->hash($newPassword));
         $user->forgetTrustedDevices();
-        // A reset's or the welcome link, mailed to the address: followed, it's theirs.
-        $user->verifyEmail(new \DateTimeImmutable());
+        // A reset's link only went to the address: followed, it's theirs. Not the welcome link,
+        // shown to the admin who made the account as well as mailed.
+        if (!$link->welcome) {
+            $user->verifyEmail(new \DateTimeImmutable());
+        }
         $this->users->save($user);
         $this->sessions->revokeAll($user->getId()->toRfc4122());
         $this->events->dispatch(new AccountPasswordChanged($user->getEmail(), $user->getId()->toRfc4122()));
@@ -501,9 +505,7 @@ final class UserManager implements UserManagerInterface
                 $invitation = new Invitation($invitation->id, $invitation->email, $invitation->invitedBy, $invitation->createdAt, $invitation->expiresAt, true);
             }
         }
-        // The invitation's link, mailed to the address, was followed.
-        $user->verifyEmail(new \DateTimeImmutable());
-        $this->users->save($user);
+        // Not a verified address: the invitation's link is shown to the admin too.
         $this->join($workspaceId, $user);
         $this->invitations->markAccepted($invitation->id, new \DateTimeImmutable());
 

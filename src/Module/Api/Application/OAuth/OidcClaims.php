@@ -18,8 +18,8 @@ use Psr\Clock\ClockInterface;
  * identity id (both UUIDs, so never the same).
  *
  * An address is verified once its owner followed a link mailed to it: a portal user's (an
- * invitation, a reset, a verification, a sign-up), a member's (an invitation, the welcome link, a
- * reset). An account made with a password someone typed proved nothing until then. A portal user's name is their record's label:
+ * invitation, a reset, a verification, a sign-up), a member's a password reset only (their
+ * invitation and welcome links are shown to an admin too, so following one proves nothing). A portal user's name is their record's label:
  * the record is the person, and its label is how the workspace names it.
  */
 final readonly class OidcClaims

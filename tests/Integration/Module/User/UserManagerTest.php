@@ -131,7 +131,7 @@ final class UserManagerTest extends KernelTestCase
         self::assertEquals($verifiedAt, self::getContainer()->get(UserRepository::class)->findByEmail('grace@example.com')?->getEmailVerifiedAt());
     }
 
-    public function testTheWelcomeLinkVerifiesTheAddress(): void
+    public function testTheWelcomeLinkVerifiesNoAddress(): void
     {
         $users = self::getContainer()->get(UserManagerInterface::class);
         $users->createUser('grace@example.com', self::PASSWORD);
@@ -146,27 +146,25 @@ final class UserManagerTest extends KernelTestCase
 
         $users->resetPassword($welcome->token, 'another horse battery staple');
 
-        self::assertTrue($users->profile('grace@example.com')->emailVerified);
+        self::assertFalse($users->profile('grace@example.com')->emailVerified, 'The admin was shown the link too.');
     }
 
-    public function testAnAcceptedInvitationVerifiesTheAddress(): void
+    public function testAnAcceptedInvitationVerifiesNoAddress(): void
     {
         $users = self::getContainer()->get(UserManagerInterface::class);
         $workspace = self::getContainer()->get(Workspaces::class)->bySlug('default');
         self::assertNotNull($workspace);
 
-        // A new account, made by the invitation.
+        // The admin was shown the link too: a new account, then an existing one.
         $token = $users->invite('linus@example.com', $workspace->id, 'olga@example.com', true);
         $users->acceptInvitation($workspace->id, $token, self::PASSWORD);
-        self::assertTrue($users->profile('linus@example.com')->emailVerified);
+        self::assertFalse($users->profile('linus@example.com')->emailVerified);
 
-        // An existing one, made with a password typed.
         $users->createUser('grace@example.com', self::PASSWORD);
         $users->removeFromWorkspace('grace@example.com', $workspace->id);
-        self::assertFalse($users->profile('grace@example.com')->emailVerified);
         $token = $users->invite('grace@example.com', $workspace->id, 'olga@example.com', true);
         $users->acceptInvitation($workspace->id, $token, self::PASSWORD);
-        self::assertTrue($users->profile('grace@example.com')->emailVerified);
+        self::assertFalse($users->profile('grace@example.com')->emailVerified);
     }
 
     public function testADeactivatedAccountAcceptsNoInvitation(): void

@@ -157,12 +157,14 @@ password**, as for members (docs/internal/user-creation-plan.md).
 #### A member's verified address (branch `member_email_verified`, 2026-12-23)
 
 - `core.app_user.email_verified_at` (migration `Version20261231100000`): the first time the
-  member followed a link mailed to the address. Set by `UserManager::resetPassword()` (the reset
-  and the welcome links) and `acceptInvitation()` (a new account or an existing one). An account
-  made with a password typed, by an admin or at the console, stays unverified until then.
-- The migration fills it from what the tables kept: the earliest password link used
-  (`app_user_password_reset.used_at`) and invitation accepted for the address
-  (`workspace_invitation.accepted_at`).
+  member followed a link mailed to the address alone, a password reset's, in
+  `UserManager::resetPassword()`.
+- **Security review fix** (branch `fix_member_email_verified_review`, migration
+  `Version20261231110000`): the first version counted the invitation's link and the welcome link
+  too, but both are shown to the admin who made them (for an address receiving no mail), so an
+  admin could have a member's `email_verified` say true for an address no one proved. Now only a
+  reset verifies; the second migration computes the date again from the used reset links
+  (`app_user_password_reset.kind = 'reset'`).
 - `Profile::$emailVerified` carries it to the Api module; `OidcClaims` uses it for a member's
   `email_verified` (it was always `false`).
 - No email change for members yet: when one comes, it must clear the date until the new address
