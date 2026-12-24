@@ -450,6 +450,36 @@ dashboard:
     total: Total
     showing: 'The first %shown% of %total%'
     more_groups: 'The first %shown% rows; the total counts them all'
+    more_points: 'The table has %shown% rows; the total counts them all'
+    not_filtered: 'Not filtered by: %filters%'
+    count: '%total% records'
+    all_records: 'All: %objects%'
+    chart: 'Chart: %tile%. The same values are in the table that follows.'
+    not_drawn: These values can't be drawn; here they are.
+    values: Values
+    share: Share
+    other: Others
+    filter:
+        title: Filters
+        all: All
+        always: Any date
+        from: From
+        to: To
+        apply: Apply
+        reset: Reset the filters
+    period:
+        today: Today
+        this_week: This week
+        last_week: Last week
+        this_month: This month
+        last_month: Last month
+        this_quarter: This quarter
+        last_quarter: Last quarter
+        this_year: This year
+        last_year: Last year
+        last_30_days: Last 30 days
+        last_12_months: Last 12 months
+        custom: Between two dates
     none: (none)
     'yes': 'Yes'
     'no': 'No'

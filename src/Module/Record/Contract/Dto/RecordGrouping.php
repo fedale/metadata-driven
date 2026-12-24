@@ -24,6 +24,8 @@ final readonly class RecordGrouping
      * @param string      $timezone the days of a date and time are those of this zone (IANA)
      * @param string      $sort     BY_GROUP, BY_COUNT or a measure's key; no value comes last
      * @param int         $limit    the most groups given
+     * @param string|null $via      a relation field of the object: the field is then one of the record
+     *                              it points at, as RecordFilter's
      */
     public function __construct(
         public string $field,
@@ -32,6 +34,7 @@ final readonly class RecordGrouping
         public string $sort = self::BY_COUNT,
         public bool $descending = true,
         public int $limit = 50,
+        public ?string $via = null,
     ) {
     }
 }

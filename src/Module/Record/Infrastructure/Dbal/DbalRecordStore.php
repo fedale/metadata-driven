@@ -9,6 +9,7 @@ use App\Module\FieldType\Contract\Dto\ColumnType;
 use App\Module\Metadata\Contract\Dto\FieldDefinitionDto;
 use App\Module\Metadata\Contract\Dto\KeyType;
 use App\Module\Metadata\Contract\Dto\ObjectDefinitionDto;
+use App\Module\Metadata\Contract\MetadataRegistryInterface;
 use App\Module\Record\Contract\Dto\RecordAggregates;
 use App\Module\Record\Contract\Dto\RecordFilter;
 use App\Module\Record\Contract\Dto\RecordGroup;
@@ -28,11 +29,15 @@ use Symfony\Component\Uid\Uuid;
 
 final class DbalRecordStore implements RecordStore
 {
+    /** The alias of the related record's table, in the subquery reading a field of it. */
+    private const string VIA_ALIAS = 'via';
+
     public function __construct(
         private readonly Connection $connection,
         private readonly RecordTable $table,
         private readonly RecordSearchTerm $searchTerm,
         private readonly RecordScopeSql $scopes,
+        private readonly MetadataRegistryInterface $metadata,
     ) {
     }
 
@@ -307,9 +312,10 @@ final class DbalRecordStore implements RecordStore
         if ('id' === $grouping->field) {
             throw new InvalidRecordSearch('Every record has its own id: nothing to group by.');
         }
-        [$column, $cast] = $this->searchColumn($object, $grouping->field);
-        if (ColumnType::Json->value === $this->table->typeOf($object->field($grouping->field))) {
-            throw new InvalidRecordSearch(\sprintf('Field "%s" of "%s" holds several values: it cannot be grouped by.', $grouping->field, $object->name));
+        $holder = $this->holder($object, $grouping->via);
+        [$column, $cast] = $this->searchColumn($object, $grouping->field, $grouping->via);
+        if (ColumnType::Json->value === $this->table->typeOf($holder->field($grouping->field))) {
+            throw new InvalidRecordSearch(\sprintf('Field "%s" of "%s" holds several values: it cannot be grouped by.', $grouping->field, $holder->name));
         }
         $isDate = \in_array($cast, ['DATE', 'TIMESTAMPTZ'], true);
         if ($isDate !== (null !== $grouping->period)) {
@@ -346,7 +352,7 @@ final class DbalRecordStore implements RecordStore
             $values[$measure->key()] = \is_int($value) || \is_string($value) ? $value : null;
         }
         $group = $row['g'] ?? null;
-        if (null !== $grouping && null !== $object->field($grouping->field)->relation()) {
+        if (null !== $grouping && null !== $this->holder($object, $grouping->via)->field($grouping->field)->relation()) {
             $group = KeyType::fromDatabase($group);
         }
 
@@ -670,7 +676,7 @@ final class DbalRecordStore implements RecordStore
      */
     private function searchClause(ObjectDefinitionDto $object, RecordFilter $filter, string $param, array &$params, array &$types): string
     {
-        [$column, $cast, $text] = $this->searchColumn($object, $filter->field);
+        [$column, $cast, $text] = $this->searchColumn($object, $filter->field, $filter->via);
         $bind = function (mixed $value, string $name) use ($filter, $cast, &$params, &$types): string {
             $value = $this->searchValue($filter->field, $value, $cast);
             $params[$name] = $value;
@@ -749,14 +755,32 @@ final class DbalRecordStore implements RecordStore
 
     /**
      * A field a search may test or sort on: its column, the SQL type its values are cast to
-     * ("TEXT": none), and the column as text.
+     * ("TEXT": none), and the column as text. Through a relation, the field of the record pointed
+     * at: a subquery on it, live and in the reader's scope, else no value.
      *
      * @return array{string, string, string}
      *
      * @throws InvalidRecordSearch
      */
-    private function searchColumn(ObjectDefinitionDto $object, string $name): array
+    private function searchColumn(ObjectDefinitionDto $object, string $name, ?string $via = null): array
     {
+        if (null !== $via) {
+            $target = $this->holder($object, $via);
+            [$column, $cast, $text] = $this->searchColumn($target, $name);
+            // The column, unqualified, is the subquery's: its table hides the outer one's names.
+            $read = fn (string $column): string => \sprintf(
+                '(SELECT %s FROM %s %s WHERE %s = %s AND %s IS NULL%s)',
+                $column,
+                $this->table->table($target),
+                $this->table->quote(self::VIA_ALIAS),
+                $this->table->column('id', self::VIA_ALIAS),
+                $this->table->column($object->field($via)->columnName, RecordSearchTerm::ALIAS),
+                $this->table->column('deleted_at', self::VIA_ALIAS),
+                $this->table->andReadable($target, self::VIA_ALIAS),
+            );
+
+            return [$read($column), $cast, $read($text)];
+        }
         if ('id' === $name) {
             $id = $this->table->quote('id');
 
@@ -777,6 +801,24 @@ final class DbalRecordStore implements RecordStore
         };
 
         return [$this->table->column($field->columnName), $cast, $this->table->asText($field)];
+    }
+
+    /**
+     * The object whose field a search names: the one searched, or the one a relation of it points at.
+     *
+     * @throws InvalidRecordSearch
+     */
+    private function holder(ObjectDefinitionDto $object, ?string $via): ObjectDefinitionDto
+    {
+        if (null === $via) {
+            return $object;
+        }
+        $target = $object->hasField($via) ? $object->field($via)->relation()?->target : null;
+        if (null === $target || !$this->metadata->hasObject($target)) {
+            throw new InvalidRecordSearch(\sprintf('Object "%s" has no relation "%s" to read a field through.', $object->name, $via));
+        }
+
+        return $this->metadata->getObject($target);
     }
 
     /**

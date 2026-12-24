@@ -14,11 +14,13 @@ use App\Module\Metadata\Application\Handler\CreateFieldHandler;
 use App\Module\Metadata\Contract\Dto\ObjectDefinitionDto;
 use App\Module\Metadata\Contract\MetadataRegistryInterface;
 use App\Module\Record\Application\Grid\RecordGridSourceInterface;
+use App\Module\Record\Contract\Dto\RecordFilter;
 use App\Module\Record\Contract\Dto\RecordGroup;
 use App\Module\Record\Contract\Dto\RecordGrouping;
 use App\Module\Record\Contract\Dto\RecordInput;
 use App\Module\Record\Contract\Dto\RecordLabel;
 use App\Module\Record\Contract\Dto\RecordOutput;
+use App\Module\Record\Contract\Exception\InvalidRecordSearch;
 use App\Module\Record\Contract\FieldAccessInterface;
 use App\Module\Record\Contract\RecordCounterInterface;
 use App\Module\Record\Contract\RecordFinderInterface;
@@ -119,6 +121,18 @@ final class RecordReadScopeTest extends KernelTestCase
         self::assertSame([1, ['Rome']], [$counted->total->count, array_map(static fn (RecordGroup $group): mixed => $group->value, $counted->groups)]);
         self::assertSame(['Rex'], array_map(static fn (RecordOutput $pet): mixed => $pet->get('name'), $this->finder()->findReferencing('pet', 'owner', $this->ada)));
         self::assertSame([1], array_map(static fn ($group): int => $group->total, $this->finder()->referencing('person', $this->ada)), 'One pet of Ada in scope.');
+    }
+
+    public function testAFieldOfARelatedRecordOutOfScopeHasNoValue(): void
+    {
+        $this->signInWith('ROLE_ROME');
+
+        $byCity = $this->finder()->aggregate('pet', [], grouping: new RecordGrouping('city', via: 'owner', sort: RecordGrouping::BY_GROUP, descending: false));
+        self::assertSame([['Rome', 1], [null, 1]], array_map(static fn (RecordGroup $group): array => [$group->value, $group->count], $byCity->groups), 'Bruno, of Milan, is out of scope.');
+        self::assertSame(0, $this->finder()->search('pet', [new RecordFilter('city', 'eq', 'Milan', 'owner')])->total);
+        // The manager is not among the fields they may read of a person.
+        $this->expectException(InvalidRecordSearch::class);
+        $this->finder()->search('pet', [new RecordFilter('manager', 'not_empty', via: 'owner')]);
     }
 
     public function testPickersOfferAndLabelTheRowsInScope(): void

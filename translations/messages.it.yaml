@@ -449,6 +449,36 @@ dashboard:
     total: Totale
     showing: 'I primi %shown% di %total%'
     more_groups: 'Le prime %shown% righe; il totale le conta tutte'
+    more_points: 'La tabella ha %shown% righe; il totale le conta tutte'
+    not_filtered: 'Non filtrato per: %filters%'
+    count: '%total% record'
+    all_records: 'Tutti: %objects%'
+    chart: 'Grafico: %tile%. Gli stessi valori sono nella tabella che segue.'
+    not_drawn: Questi valori non si possono disegnare; eccoli qui.
+    values: Valori
+    share: Quota
+    other: Altri
+    filter:
+        title: Filtri
+        all: Tutti
+        always: Qualsiasi data
+        from: Dal
+        to: Al
+        apply: Applica
+        reset: Azzera i filtri
+    period:
+        today: Oggi
+        this_week: Questa settimana
+        last_week: Settimana scorsa
+        this_month: Questo mese
+        last_month: Mese scorso
+        this_quarter: Questo trimestre
+        last_quarter: Trimestre scorso
+        this_year: Quest'anno
+        last_year: Anno scorso
+        last_30_days: Ultimi 30 giorni
+        last_12_months: Ultimi 12 mesi
+        custom: Tra due date
     none: (nessuno)
     'yes': 'Sì'
     'no': 'No'

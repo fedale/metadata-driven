@@ -1,7 +1,8 @@
 # Dashboards
 
-A dashboard is a page of tiles, each on the records of an object: one number, a table of counts and
-sums, a list of records. One dashboard may put several objects side by side. It is defined in YAML,
+A dashboard is a page of tiles, each on the records of an object: one number, a chart, a table of
+counts and sums, a list of records. One dashboard may put several objects side by side, and filter
+them together. It is defined in YAML,
 from `/admin/dashboards`, and opens at `/d/<name>`; **Dashboards**, in the sidebar of the Records
 pages, lists those one may see.
 
@@ -9,6 +10,9 @@ pages, lists those one may see.
 label: Sales
 description: The deals of the year       # optional
 roles: [ROLE_SALES]                      # optional: every member when omitted
+filters:                                 # optional: chosen by the reader, for every tile
+  - { name: period, type: period, label: Closed, fields: { deal: closed_on }, default: this_year }
+  - { name: customer, type: record, object: customer, label: Customer, fields: { deal: customer } }
 tiles:
   - type: number
     label: Won
@@ -22,6 +26,11 @@ tiles:
     group_by: closed_on
     period: month
     values: [count, sum.amount]
+  - type: bar
+    label: Amount by city
+    object: deal
+    group_by: customer.city
+    value: sum.amount
   - type: records
     label: Largest deals
     object: deal
@@ -37,7 +46,7 @@ From 1 to 24, in the order they are written. Every tile takes:
 
 | Key | What it is |
 |---|---|
-| `type` | `number`, `table` or `records` |
+| `type` | `number`, `bar`, `line`, `pie`, `table` or `records` |
 | `label` | Its title |
 | `object` | The object whose records it shows, by machine name |
 | `filters` | Optional: the records it is about, those every filter holds for ([below](#filters)) |
@@ -51,11 +60,29 @@ A **table** has a row for each value of a field, and a last one with the total o
 
 | Key | What it is |
 |---|---|
-| `group_by` | The field: a select, a status, a yes/no, a relation, a date, or any other with one value. Not a many-to-many, a rollup, tags or a file |
+| `group_by` | The field: a select, a status, a yes/no, a relation, a date, or any other with one value. Not a many-to-many, a rollup, tags or a file. A field of a related record is named through the relation: `customer.city` ([below](#fields-of-a-related-record)) |
 | `period` | For a date: `day`, `week`, `month` (the default), `quarter` or `year`, in the reader's time zone |
 | `values` | The columns, written as a number's `value`: `[count]` by default |
 | `sort` | `group`, `count` or one of the `values`; `-` in front for descending. By default the largest count first, and for a date the latest period first |
 | `limit` | The most rows, 10 by default, 100 at most |
+
+The charts draw one value for each value of a field: **bar** as bars, **line** along the periods of a
+date, **pie** as the parts of a whole.
+
+| Key | What it is |
+|---|---|
+| `group_by`, `period` | As a table's. A line takes a date only |
+| `value` | One value, written as a number's: `count` by default. Not a date; for a pie, `count` or a `sum` |
+| `sort` | For bars, as a table's. By default the largest first |
+| `limit` | The most bars (12 by default, 50 at most), points (12, 100) or slices (6, 8) |
+
+- Along a date, a line and the bars (unless they have a `sort`) show the latest periods in the order
+  of time, those without records too: zero for a count or a sum, a gap for the others.
+- What a pie's slices leave out is one more slice, "Others". Where some value is below zero, the
+  values are shown without the drawing.
+- The slices of a select or a status with fewer than 8 options keep their color whatever is filtered.
+- The same values are in a table: under "Values" for bars and lines, next to a pie as its legend. The
+  records without a date are there only.
 
 A **records** tile lists some of the records, each linked to its page:
 
@@ -67,6 +94,13 @@ A **records** tile lists some of the records, each linked to its page:
 
 Dates, numbers, options and related records are written as in the grid, in the reader's language and
 [formats](settings.md).
+
+### Fields of a related record
+
+`customer.city` is the city of the customer the record points at, through its relation field
+`customer`: in `group_by`, in the `field` of a filter, and in the fields of a filter of the page. One
+relation at most, and not a many-to-many. A record pointing at none, or at one its reader may not see,
+is among those without a value.
 
 ### Filters
 
@@ -80,6 +114,35 @@ A value may be a variable, as in the [permissions with conditions](access.md): `
 `{ field: owner_email, value: $CURRENT_USER.email }` shows each reader their own records. Where a
 variable has no value, the tile is not available: it never shows more for it.
 
+## Filters of the page
+
+Up to 8 `filters`, above the tiles: their reader chooses, and every tile follows at once. The choices
+are in the page's address, so that a view can be sent to someone, who sees it with their own rights.
+
+| Key | What it is |
+|---|---|
+| `name` | Its name in the address: lowercase letters, digits and underscores. Not `name`, `number` or `group`, nor ending with `_from` or `_to` |
+| `type` | `period`, `record` or `choice` |
+| `label` | Its title |
+| `fields` | For each object, the field it is on: `{ deal: closed_on, ticket: opened_at }`, or `{ deal: customer.city }` through a relation |
+| `object` | For a `record`: the object whose records are chosen; the fields are relations with it |
+| `default` | For the others, optional: the value until another is chosen |
+
+- A **period** is on dates: `today`, `this_week`, `last_week`, `this_month`, `last_month`,
+  `this_quarter`, `last_quarter`, `this_year`, `last_year`, `last_30_days`, `last_12_months` (whole
+  months, this one included), or between two dates, both included. The days are those of the reader's
+  time zone; the weeks start on Monday.
+- A **choice** is among the options of a select or a status, or yes and no (`true`, `false`).
+- A tile on an object the filter does not name is not filtered, and says so at its foot.
+- A filter on nothing its reader may read is not offered. A value that is none (an option gone, a
+  record they may not see) filters nothing, and the control shows it.
+
+## The records behind a value
+
+A click on a number, a bar, a point, a slice, or the name of a table's row opens the records it counts,
+under the same filters: the first 100, the newest first, each linked to its page. The name of the
+object at a tile's foot opens all of the tile's.
+
 ## Who sees what
 
 - A dashboard is seen by every member of the workspace, or by those holding one of its `roles`; to the
@@ -87,7 +150,7 @@ variable has no value, the tile is not available: it never shows more for it.
 - Seeing a dashboard gives no right on the records. Each tile is read with its reader's
   [permissions](access.md): only the records in their scope are counted, summed and listed, so
   two readers may see different numbers. An object they may not read, or a field they may not read
-  that the tile filters, groups, measures or sorts on, makes the tile "Not available to you"; among
+  that the tile filters, groups, measures or sorts on, a related record's included, makes the tile "Not available to you"; among
   the `fields` of a list, the column is left out.
 - Why a tile is not available is told to whoever manages the model only.
 - A role deleted stays in the list of the dashboards naming it, which never open to everyone for it;
@@ -107,13 +170,13 @@ dashboard, whose comments are then lost.
 ## How it works
 
 The page holds a Turbo Frame for each tile, which loads on its own as it comes into view: a slow tile
-holds back no other. The arrow at its top right reads it again. Every tile runs its queries each time
+holds back no other. A filter loads the frame around them all again, and leaves the controls alone.
+The charts are drawn in the browser by Chart.js, loaded where there is one. The arrow at its top right reads it again. Every tile runs its queries each time
 it is shown: nothing is cached.
 
 ## Not yet
 
-- Charts, filters shared by the tiles of a page, a click on a row opening its records.
-- Grouping by a field of a related record.
 - A visual editor, and a first dashboard proposed from an object or a form.
 - Dashboards in the navigation's sections, in packages, through the MCP server, from the console;
-  translated labels; dates such as "the first day of this month".
+  translated labels; dates such as "the first day of this month" in a tile's own filters.
+- Several series in one chart.

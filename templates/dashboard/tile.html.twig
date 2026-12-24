@@ -1,11 +1,13 @@
 {#
-  The frame of a tile: its title with the links to refresh it and to open its object's records,
-  then the number, the table or the records. A link that leaves the tile targets the page.
+  The frame of a tile: its title with the link to refresh it, then the number, the chart, the table
+  or the records. A link that leaves the tile targets the page. The page's filters go with every link
+  (query).
 #}
+{% set route = query|merge({name: name, number: number}) %}
 <turbo-frame id="tile-{{ number }}">
     <div class="md-dashboard__head">
         <h2 id="tile-{{ number }}-title" class="md-dashboard__title">{{ tile.label }}</h2>
-        <a class="md-dashboard__refresh" href="{{ path('dashboard_tile', {name: name, number: number}) }}" title="{{ 'dashboard.refresh'|trans }}">
+        <a class="md-dashboard__refresh" href="{{ path('dashboard_tile', route) }}" title="{{ 'dashboard.refresh'|trans }}">
             <svg viewBox="0 0 24 24" width="14" height="14" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M20 11a8 8 0 1 0-2.3 6.3M20 4v7h-7"/></svg>
             <span class="md-visually-hidden">{{ 'dashboard.refresh_tile'|trans({'%tile%': tile.label}) }}</span>
         </a>
@@ -15,47 +17,54 @@
         {% if reason %}<p class="gv-muted"><small>{{ 'dashboard.reason'|trans({'%reason%': reason|message}) }}</small></p>{% endif %}
     {% else %}
         {% if tile.type.value == 'number' %}
-            <p class="md-dashboard__number">{{ content.value == '' ? '—' : content.value }}</p>
-        {% elseif content.rows is empty %}
+            <p class="md-dashboard__number"><a href="{{ path('dashboard_tile_records', route) }}" data-turbo-frame="_top">{{ content.value == '' ? '—' : content.value }}</a></p>
+        {% elseif content.records == 0 %}
             <p class="gv-muted">{{ 'dashboard.no_records'|trans }}</p>
         {% else %}
-            <div class="md-table-scroll" tabindex="0" role="region" aria-labelledby="tile-{{ number }}-title">
-                <table class="md-table md-dashboard__table">
-                    <thead>
-                        <tr>
-                            {% for column in content.columns %}<th scope="col"{% if column.numeric %} class="md-dashboard__numeric"{% endif %}>{{ column.label }}</th>{% endfor %}
-                        </tr>
-                    </thead>
-                    <tbody>
-                        {% for row in content.rows %}
-                            <tr>
-                                {% for cell in row.cells %}
-                                    <td{% if content.columns[loop.index0].numeric %} class="md-dashboard__numeric"{% endif %}>
-                                        {%- if loop.first and row.record is not null -%}
-                                            <a href="{{ path('record_edit', {object: content.object, id: row.record}) }}" data-turbo-frame="_top">{{ cell == '' ? '—' : cell }}</a>
-                                        {%- else -%}
-                                            {{ cell }}
-                                        {%- endif -%}
-                                    </td>
-                                {% endfor %}
-                            </tr>
-                        {% endfor %}
-                    </tbody>
-                    {% if content.totals is not empty %}
-                        <tfoot>
-                            <tr>
-                                <th scope="row">{{ 'dashboard.total'|trans }}</th>
-                                {% for total in content.totals %}<td class="md-dashboard__numeric">{{ total }}</td>{% endfor %}
-                            </tr>
-                        </tfoot>
-                    {% endif %}
-                </table>
-            </div>
+            {% set table %}{{ include('dashboard/_table.html.twig', {content: content, labelled_by: 'tile-' ~ number ~ '-title', route: route}, with_context: false) }}{% endset %}
+            {% if content.chart %}
+                {% set chart = content.chart %}
+                {% set points = [] %}
+                {% for point in chart.points %}
+                    {% set points = points|merge([{
+                        label: point.label, value: point.value, text: point.text, slot: point.slot,
+                        url: point.group is null ? null : path('dashboard_tile_records', route|merge({group: point.group})),
+                    }]) %}
+                {% endfor %}
+                <div class="md-dashboard__chart md-dashboard__chart--{{ tile.type.value }}{{ chart.across ? ' md-dashboard__chart--across' }}" style="--points: {{ points|length }}"
+                     data-controller="dashboard-chart"
+                     data-dashboard-chart-type-value="{{ tile.type.value }}"
+                     data-dashboard-chart-across-value="{{ chart.across ? 'true' : 'false' }}"
+                     data-dashboard-chart-label-value="{{ chart.value }}"
+                     data-dashboard-chart-points-value="{{ points|json_encode }}">
+                    <canvas data-dashboard-chart-target="canvas" role="img" aria-label="{{ 'dashboard.chart'|trans({'%tile%': tile.label}) }}"></canvas>
+                </div>
+            {% elseif tile.type.isChart %}
+                <p class="gv-muted">{{ 'dashboard.not_drawn'|trans }}</p>
+            {% endif %}
+            {% if content.chart and tile.type.value != 'pie' %}
+                <details class="md-dashboard__values">
+                    <summary>{{ 'dashboard.values'|trans }}</summary>
+                    {{ table }}
+                </details>
+            {% else %}
+                {# A pie's table is its legend. #}
+                {{ table }}
+            {% endif %}
         {% endif %}
         <p class="md-dashboard__foot">
-            <a href="{{ path('record_index', {object: content.object}) }}" data-turbo-frame="_top">{{ content.objectLabel }}</a>
+            <a href="{{ path('dashboard_tile_records', route) }}" data-turbo-frame="_top">{{ content.objectLabel }}</a>
             {% if content.more %}
-                <span class="gv-muted">{{ (tile.type.value == 'records' ? 'dashboard.showing' : 'dashboard.more_groups')|trans({'%shown%': content.rows|length|md_number, '%total%': content.records|md_number}) }}</span>
+                <span class="gv-muted">
+                    {%- if tile.type.value == 'records' -%}
+                        {{ 'dashboard.showing'|trans({'%shown%': content.rows|length|md_number, '%total%': content.records|md_number}) }}
+                    {%- else -%}
+                        {{ (tile.type.isChart ? 'dashboard.more_points' : 'dashboard.more_groups')|trans({'%shown%': content.rows|length|md_number}) }}
+                    {%- endif -%}
+                </span>
+            {% endif %}
+            {% if not_filtered is not empty %}
+                <span class="gv-muted">{{ 'dashboard.not_filtered'|trans({'%filters%': not_filtered|map(active => active.filter.label)|join(', ')}) }}</span>
             {% endif %}
         </p>
     {% endif %}

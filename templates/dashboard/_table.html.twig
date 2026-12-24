@@ -1,0 +1,41 @@
+{#
+  The rows of a tile (TileContent), or of the records behind it: the first cell opens the record, or
+  the records its row counts when there is a "route" to them. A slice's color is beside its name.
+#}
+<div class="md-table-scroll" tabindex="0" role="region" aria-labelledby="{{ labelled_by }}">
+    <table class="md-table md-dashboard__table">
+        <thead>
+            <tr>
+                {% for column in content.columns %}<th scope="col"{% if column.numeric %} class="md-dashboard__numeric"{% endif %}>{{ column.label }}</th>{% endfor %}
+            </tr>
+        </thead>
+        <tbody>
+            {% for row in content.rows %}
+                <tr>
+                    {% for cell in row.cells %}
+                        <td{% if content.columns[loop.index0].numeric %} class="md-dashboard__numeric"{% endif %}>
+                            {%- if loop.first and row.slot is not null -%}
+                                <span class="md-dashboard__swatch md-dashboard__swatch--{{ row.slot }}" aria-hidden="true"></span>
+                            {%- endif -%}
+                            {%- if loop.first and row.record is not null -%}
+                                <a href="{{ path('record_edit', {object: content.object, id: row.record}) }}" data-turbo-frame="_top">{{ cell == '' ? '—' : cell }}</a>
+                            {%- elseif loop.first and row.group is not null and route -%}
+                                <a href="{{ path('dashboard_tile_records', route|merge({group: row.group})) }}" data-turbo-frame="_top">{{ cell == '' ? '—' : cell }}</a>
+                            {%- else -%}
+                                {{ cell }}
+                            {%- endif -%}
+                        </td>
+                    {% endfor %}
+                </tr>
+            {% endfor %}
+        </tbody>
+        {% if content.totals is not empty %}
+            <tfoot>
+                <tr>
+                    <th scope="row">{{ 'dashboard.total'|trans }}</th>
+                    {% for total in content.totals %}<td class="md-dashboard__numeric">{{ total }}</td>{% endfor %}
+                </tr>
+            </tfoot>
+        {% endif %}
+    </table>
+</div>

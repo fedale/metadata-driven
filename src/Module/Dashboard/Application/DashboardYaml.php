@@ -6,6 +6,9 @@ namespace App\Module\Dashboard\Application;
 
 use App\Module\Dashboard\Domain\Exception\InvalidDashboard;
 use App\Module\Dashboard\Domain\Model\DashboardDefinition;
+use App\Module\Dashboard\Domain\Model\FilterType;
+use App\Module\Dashboard\Domain\Model\PageFilter;
+use App\Module\Dashboard\Domain\Model\PeriodPreset;
 use App\Module\Dashboard\Domain\Model\TileDefinition;
 use App\Module\Dashboard\Domain\Model\TileFilter;
 use App\Module\Dashboard\Domain\Model\TileType;
@@ -18,22 +21,24 @@ use Symfony\Component\Yaml\Yaml;
 
 /**
  * Reads a dashboard's YAML (docs/dashboards.md) into its definition, or tells everything wrong
- * with its shape at once. Whether its objects, fields and roles exist is DashboardChecker's.
+ * with its shape at once. Whether its objects, fields and roles exist is
+ * DashboardAdministration's to tell.
  *
  * A problem names its place by keys and positions, from 1: "tiles.2.width".
  */
 final class DashboardYaml
 {
     public const int MAX_TILES = 24;
-    public const int MAX_ROWS = 100;
+    public const int MAX_FILTERS = 8;
     private const int MAX_LABEL_LENGTH = 100;
     private const int MAX_DESCRIPTION_LENGTH = 500;
     private const int MAX_COLUMNS = 10;
-    private const int DEFAULT_ROWS = 10;
     private const int GRID_COLUMNS = 12;
 
-    private const array KEYS = ['label', 'description', 'roles', 'tiles'];
+    private const array KEYS = ['label', 'description', 'roles', 'filters', 'tiles'];
     private const array TILE_KEYS = ['type', 'label', 'object', 'filters', 'width'];
+
+    private const array FILTER_KEYS = ['name', 'type', 'label', 'fields'];
 
     /** @var list<Message> */
     private array $problems = [];
@@ -101,6 +106,7 @@ final class DashboardYaml
         // An empty list would read as "no one" to some and "everyone" to others: refused.
         $roles = \array_key_exists('roles', $data) ? $this->texts($data['roles'], 'roles') : null;
 
+        $filters = $this->pageFilters($data['filters'] ?? []);
         $tiles = [];
         $list = $data['tiles'] ?? null;
         if (!\is_array($list) || !array_is_list($list) || [] === $list || \count($list) > self::MAX_TILES) {
@@ -111,14 +117,14 @@ final class DashboardYaml
             }
         }
 
-        return new DashboardDefinition($label, $description, $roles, array_values(array_filter($tiles)));
+        return new DashboardDefinition($label, $description, $roles, array_values(array_filter($tiles)), $filters);
     }
 
     private function tile(mixed $data, string $at): ?TileDefinition
     {
         $type = \is_array($data) && \is_string($data['type'] ?? null) ? TileType::tryFrom($data['type']) : null;
         if (!\is_array($data) || null === $type) {
-            $this->problems[] = new Message('dashboard.one_of', '%at% must be one of: %choices%.', ['at' => $at.'.type', 'choices' => implode(', ', array_column(TileType::cases(), 'value'))]);
+            $this->oneOf($at.'.type', array_column(TileType::cases(), 'value'));
 
             return null;
         }
@@ -131,7 +137,7 @@ final class DashboardYaml
             return new TileDefinition($type, $label, $object, $filters, $width, $this->values([$data['value'] ?? TileValue::COUNT], $at.'.value'));
         }
 
-        $limit = $this->number($data, 'limit', $at, self::MAX_ROWS, self::DEFAULT_ROWS);
+        $limit = $this->number($data, 'limit', $at, $type->maxLimit(), $type->defaultLimit());
         $sort = isset($data['sort']) ? $this->text($data, 'sort', $at) : null;
         $descending = null !== $sort && str_starts_with($sort, '-');
         $sort = $descending ? substr($sort, 1) : $sort;
@@ -144,13 +150,69 @@ final class DashboardYaml
         if (null !== $period && !isset(RecordGrouping::PERIODS[$period])) {
             $this->oneOf($at.'.period', array_keys(RecordGrouping::PERIODS));
         }
-        $values = $this->values($data['values'] ?? [TileValue::COUNT], $at.'.values');
+        $values = $type->isChart()
+            ? $this->values([$data['value'] ?? TileValue::COUNT], $at.'.value')
+            : $this->values($data['values'] ?? [TileValue::COUNT], $at.'.values');
+        if (TileType::Pie === $type && [] !== $values && !\in_array($values[0]->function, [TileValue::COUNT, 'sum'], true)) {
+            $this->problems[] = new Message('dashboard.pie_value', '%at%: the slices of a pie add up to a whole: write count, or the sum of a field.', ['at' => $at.'.value']);
+        }
         $sorts = [RecordGrouping::BY_GROUP, RecordGrouping::BY_COUNT, ...array_diff(array_map(static fn (TileValue $value): string => $value->key(), $values), [TileValue::COUNT])];
         if (null !== $sort && !\in_array($sort, $sorts, true)) {
             $this->oneOf($at.'.sort', $sorts);
         }
 
         return new TileDefinition($type, $label, $object, $filters, $width, $values, $groupBy, $period, sort: $sort, descending: $descending, limit: $limit);
+    }
+
+    /**
+     * @return list<PageFilter>
+     */
+    private function pageFilters(mixed $data): array
+    {
+        if (!\is_array($data) || !array_is_list($data) || \count($data) > self::MAX_FILTERS) {
+            $this->problems[] = new Message('dashboard.page_filters', '"filters" must be a list of at most %max% filters, each with a name, a type, a label and its fields.', ['max' => self::MAX_FILTERS]);
+
+            return [];
+        }
+        $filters = [];
+        foreach ($data as $i => $filter) {
+            $at = 'filters.'.($i + 1);
+            $type = \is_array($filter) && \is_string($filter['type'] ?? null) ? FilterType::tryFrom($filter['type']) : null;
+            if (!\is_array($filter) || null === $type) {
+                $this->oneOf($at.'.type', array_column(FilterType::cases(), 'value'));
+                continue;
+            }
+            $this->checkKeys($filter, [...self::FILTER_KEYS, FilterType::Record === $type ? 'object' : 'default'], $at);
+            $name = $this->text($filter, 'name', $at, 50);
+            if ('' !== $name && (1 !== preg_match('/^[a-z][a-z0-9_]*$/D', $name) || 1 === preg_match('/_(from|to)$/D', $name) || \in_array($name, PageFilter::RESERVED_NAMES, true) || isset($filters[$name]))) {
+                $this->problems[] = new Message('dashboard.filter_name', '%at%: "%name%" can\'t be the name of a filter: lowercase letters, digits and underscores, once in the dashboard, not ending with _from or _to, and none of %reserved%.', ['at' => $at.'.name', 'name' => $name, 'reserved' => implode(', ', PageFilter::RESERVED_NAMES)]);
+            }
+            $default = isset($filter['default']) ? (\is_bool($filter['default']) ? ($filter['default'] ? 'true' : 'false') : $this->text($filter, 'default', $at)) : null;
+            if (FilterType::Period === $type && null !== $default && null === PeriodPreset::tryFrom($default)) {
+                $this->oneOf($at.'.default', array_column(PeriodPreset::cases(), 'value'));
+            }
+            $filters[$name] = new PageFilter($name, $type, $this->text($filter, 'label', $at, self::MAX_LABEL_LENGTH), $this->filterFields($filter['fields'] ?? null, $at.'.fields'), FilterType::Record === $type ? $this->text($filter, 'object', $at) : null, $default);
+        }
+
+        return array_values($filters);
+    }
+
+    /**
+     * @return array<string, string> object => field
+     */
+    private function filterFields(mixed $data, string $at): array
+    {
+        $fields = [];
+        foreach (\is_array($data) ? $data : [] as $object => $field) {
+            if (\is_string($object) && \is_string($field) && '' !== $field) {
+                $fields[$object] = $field;
+            }
+        }
+        if ([] === $fields || !\is_array($data) || \count($fields) !== \count($data)) {
+            $this->problems[] = new Message('dashboard.filter_fields', '%at% must say on which field of each object the filter is, as in "deal: closed_on".', ['at' => $at]);
+        }
+
+        return $fields;
     }
 
     /**

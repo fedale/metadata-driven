@@ -321,7 +321,8 @@ final class RecordManager implements RecordManagerInterface, RecordFinderInterfa
     public function search(string $objectName, array $filters, ?string $sortField = null, bool $descending = false, int $limit = 50, ?string $after = null, ?string $term = null): RecordSearchResult
     {
         $object = $this->metadata->getObject($objectName);
-        $this->assertReadable($object, [...array_map(static fn (RecordFilter $filter): string => $filter->field, $filters), ...(null === $sortField ? [] : [$sortField])]);
+        $this->assertPathsReadable($object, $filters);
+        $this->assertReadable($object, null === $sortField ? [] : [$sortField]);
         if (null !== $after) {
             $after = $object->keyType->normalize($after) ?? throw new InvalidRecordSearch(\sprintf('"%s" is no id of "%s".', $after, $objectName));
         }
@@ -334,11 +335,8 @@ final class RecordManager implements RecordManagerInterface, RecordFinderInterfa
     public function aggregate(string $objectName, array $filters, array $measures = [], ?RecordGrouping $grouping = null, ?string $term = null): RecordAggregates
     {
         $object = $this->metadata->getObject($objectName);
-        $this->assertReadable($object, [
-            ...array_map(static fn (RecordFilter $filter): string => $filter->field, $filters),
-            ...array_map(static fn (RecordMeasure $measure): string => $measure->field, $measures),
-            ...(null === $grouping ? [] : [$grouping->field]),
-        ]);
+        $this->assertPathsReadable($object, null === $grouping ? $filters : [...$filters, $grouping]);
+        $this->assertReadable($object, array_map(static fn (RecordMeasure $measure): string => $measure->field, $measures));
         $term = null === $term || '' === trim($term) ? null : trim($term);
 
         return $this->store->aggregate($object, $filters, $measures, $grouping, $term, $this->readScope($object));
@@ -731,6 +729,26 @@ final class RecordManager implements RecordManagerInterface, RecordFinderInterfa
         foreach ($fieldNames as $name) {
             if ($object->hasField($name) && !$this->fields->canRead($object, $object->field($name))) {
                 throw new InvalidRecordSearch(\sprintf('Field "%s" of "%s" cannot be read.', $name, $object->name));
+            }
+        }
+    }
+
+    /**
+     * assertReadable() for what may name a field of a related record: the relation, on the object,
+     * and the field, on the object it points at. Which of its records they may read is the store's
+     * to apply, as for the object's own.
+     *
+     * @param list<RecordFilter|RecordGrouping> $paths
+     *
+     * @throws InvalidRecordSearch
+     */
+    private function assertPathsReadable(ObjectDefinitionDto $object, array $paths): void
+    {
+        foreach ($paths as $path) {
+            $this->assertReadable($object, [$path->via ?? $path->field]);
+            $target = null === $path->via || !$object->hasField($path->via) ? null : $object->field($path->via)->relation()?->target;
+            if (null !== $target && $this->metadata->hasObject($target)) {
+                $this->assertReadable($this->metadata->getObject($target), [$path->field]);
             }
         }
     }

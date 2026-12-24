@@ -57,4 +57,6 @@ return [
     'crelt' => ['version' => '1.0.7'],
     '@marijn/find-cluster-break' => ['version' => '1.0.4'],
     '@codemirror/streamparser' => ['version' => '6.0.0'],
+    'chart.js' => ['version' => '4.6.4'],
+    '@kurkle/color' => ['version' => '0.6.6'],
 ];

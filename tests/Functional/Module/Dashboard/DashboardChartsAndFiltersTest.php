@@ -1,0 +1,286 @@
+<?php
+
+declare(strict_types=1);
+
+namespace App\Tests\Functional\Module\Dashboard;
+
+use App\Module\Access\Application\PermissionSynchronizer;
+use App\Module\Access\Contract\Permissions;
+use App\Module\Access\Contract\Policy\RecordPoliciesInterface;
+use App\Module\Access\Contract\Policy\RecordPolicy;
+use App\Module\Access\Contract\RecordAction;
+use App\Module\Access\Contract\WorkspaceRolesInterface;
+use App\Module\Dashboard\Application\DashboardAdministration;
+use App\Module\Metadata\Contract\MetadataManagerInterface;
+use App\Module\Record\Contract\Dto\RecordInput;
+use App\Module\Record\Contract\RecordManagerInterface;
+use App\Module\Rule\Contract\RuleJson;
+use App\Tests\Support\SignsIn;
+use Symfony\Bundle\FrameworkBundle\KernelBrowser;
+use Symfony\Bundle\FrameworkBundle\Test\WebTestCase;
+use Symfony\Component\DomCrawler\Crawler;
+
+/**
+ * The charts of a dashboard, the filters its tiles share, and the records behind what they show.
+ */
+final class DashboardChartsAndFiltersTest extends WebTestCase
+{
+    use SignsIn;
+
+    private const string SALES = <<<'YAML'
+        label: Sales
+        filters:
+          - { name: period, type: period, label: Closed, fields: { deal: closed_on } }
+          - { name: customer, type: record, object: customer, label: Customer, fields: { deal: customer } }
+          - { name: stage, type: choice, label: Stage, fields: { deal: stage } }
+          - { name: active, type: choice, label: Active, default: true, fields: { customer: active } }
+        tiles:
+          - { type: number, label: Amount, object: deal, value: sum.amount }
+          - { type: line, label: By month, object: deal, group_by: closed_on, value: sum.amount }
+          - { type: bar, label: By city, object: deal, group_by: customer.city, value: sum.amount }
+          - { type: pie, label: By stage, object: deal, group_by: stage }
+          - { type: pie, label: Largest, object: deal, group_by: name, value: sum.amount, limit: 2 }
+          - { type: table, label: Of Rome, object: deal, group_by: stage, filters: [{ field: customer.city, value: Rome }] }
+          - { type: number, label: Customers, object: customer }
+          - { type: bar, label: Average, object: deal, group_by: closed_on, value: avg.amount, limit: 2 }
+        YAML;
+
+    private KernelBrowser $client;
+    private string $acme;
+
+    protected function setUp(): void
+    {
+        $this->client = self::createClient();
+        $container = self::getContainer();
+        $metadata = $container->get(MetadataManagerInterface::class);
+        $metadata->createObject('customer', 'Customer', 'Customers');
+        $metadata->createField('customer', 'name', 'text', 'Name');
+        $metadata->createField('customer', 'city', 'text', 'City');
+        $metadata->createField('customer', 'active', 'boolean', 'Active');
+        $metadata->createObject('deal', 'Deal', 'Deals');
+        $metadata->createField('deal', 'name', 'text', 'Name');
+        $metadata->createField('deal', 'stage', 'select', 'Stage', settings: ['options' => [['value' => 'open', 'label' => 'In progress'], ['value' => 'lost', 'label' => 'Lost'], ['value' => 'won', 'label' => 'Won']]]);
+        $metadata->createField('deal', 'amount', 'number', 'Amount', settings: ['decimals' => 2]);
+        $metadata->createField('deal', 'closed_on', 'date', 'Closed on');
+        $metadata->createField('deal', 'customer', 'relation', 'Customer', settings: ['target' => 'customer']);
+        $records = $container->get(RecordManagerInterface::class);
+        $this->acme = $records->create(new RecordInput('customer', ['name' => 'Acme', 'city' => 'Rome', 'active' => true]))->id;
+        $globex = $records->create(new RecordInput('customer', ['name' => 'Globex', 'city' => 'Milan', 'active' => false]))->id;
+        foreach ([
+            ['Chairs', 'won', '1200.50', '2026-02-03', $this->acme],
+            ['Tables', 'won', '99.50', '2026-02-28', null],
+            ['Lamps', 'open', '3000', '2026-05-12', $globex],
+            ['Rugs', null, '700', null, $this->acme],
+        ] as [$name, $stage, $amount, $closed, $customer]) {
+            $records->create(new RecordInput('deal', ['name' => $name, 'stage' => $stage, 'amount' => $amount, 'closed_on' => $closed, 'customer' => $customer]));
+        }
+        $container->get(PermissionSynchronizer::class)->syncAll();
+        $container->get(WorkspaceRolesInterface::class)->createRole('ROLE_SALES', null, [
+            Permissions::record('deal', RecordAction::Read),
+            Permissions::record('customer', RecordAction::Read),
+        ]);
+        $container->get(DashboardAdministration::class)->create('sales', self::SALES);
+    }
+
+    public function testALineGoesAlongEveryPeriod(): void
+    {
+        $this->signInAsSeller();
+        self::assertSame([['February 2026', 1300], ['March 2026', 0], ['April 2026', 0], ['May 2026', 3000]], $this->points(2));
+        self::assertSelectorExists('canvas[role="img"][aria-label^="Chart: By month"]');
+        // The table has what the chart can't show, the records without a date.
+        self::assertSame([['February 2026', '1,300.00'], ['March 2026', '0.00'], ['April 2026', '0.00'], ['May 2026', '3,000.00'], ['(none)', '700.00']], $this->rows());
+        self::assertSelectorCount(3, 'tbody a[href*="/tiles/2/records?group="]');
+
+        // An average of nothing is a gap, not a zero.
+        self::assertSame([['April 2026', null], ['May 2026', 3000]], $this->points(8));
+        self::assertSelectorTextContains('.md-dashboard__foot', 'the total counts them all');
+    }
+
+    public function testBarsGroupByAFieldOfARelatedRecord(): void
+    {
+        $this->signInAsSeller();
+        self::assertSame([['Milan', 3000], ['Rome', 1900.5], ['(none)', 99.5]], $this->points(3));
+        self::assertSelectorTextContains('thead', 'Customer: City');
+        self::assertSame([['Won', '1'], ['(none)', '1']], $this->rowsOf(6));
+
+        $this->client->request('GET', '/d/sales/tiles/3/records?group=Rome');
+        self::assertSame(['Rugs', 'Chairs'], $this->names());
+        self::assertSelectorTextSame('h1', 'By city: Rome');
+        $this->client->request('GET', '/d/sales/tiles/3/records?group=');
+        self::assertSame(['Tables'], $this->names());
+        self::assertSelectorTextSame('h1', 'By city: (none)');
+    }
+
+    public function testThePartsOfAPieAddUp(): void
+    {
+        $this->signInAsSeller();
+        // In the order of the options, each with its color: "lost", the second, has no record.
+        self::assertSame([['In progress', 1, 1], ['Won', 2, 3], ['(none)', 1, 4]], $this->points(4, 'slot'));
+        self::assertSame([['In progress', '1', '25.0%'], ['Won', '2', '50.0%'], ['(none)', '1', '25.0%']], $this->rows());
+
+        self::assertSame([['Lamps', 3000, 1], ['Chairs', 1200.5, 2], ['Others', 799.5, 0]], $this->points(5, 'slot'));
+        self::assertSame(['Others', '799.50', '16.0%'], $this->rows()[2]);
+        self::assertSelectorCount(2, 'tbody a');
+
+        // Below zero there is no part of a whole: the values alone.
+        self::getContainer()->get(RecordManagerInterface::class)->create(new RecordInput('deal', ['name' => 'Refund', 'amount' => '-9000']));
+        self::assertSame([], $this->points(5));
+        self::assertSelectorTextContains('turbo-frame', "These values can't be drawn");
+        self::assertSelectorExists('tbody tr');
+    }
+
+    public function testTheRecordsBehindAPeriodAndANumber(): void
+    {
+        $this->signInAsSeller();
+        $link = $this->client->request('GET', '/d/sales/tiles/2')->filter('tbody a')->first();
+        self::assertSame('/d/sales/tiles/2/records?group=2026-02', $link->attr('href'));
+        $this->client->request('GET', '/d/sales/tiles/2/records?group=2026-02');
+        self::assertSame(['Tables', 'Chairs'], $this->names());
+        self::assertSelectorTextContains('main', '2 records');
+        self::assertSelectorExists('tbody a[href^="/o/deal/"]');
+
+        $this->client->request('GET', '/d/sales/tiles/1');
+        $this->client->click($this->client->getCrawler()->filter('.md-dashboard__number a')->link());
+        self::assertCount(4, $this->names());
+
+        $this->client->request('GET', '/d/sales/tiles/4/records?group=won');
+        self::assertSelectorTextSame('h1', 'By stage: Won');
+        self::assertSame(['Name', 'Stage', 'Amount', 'Closed on', 'Customer'], $this->client->getCrawler()->filter('thead th')->each(static fn (Crawler $cell): string => $cell->text()));
+        // No such month: nothing, rather than every record.
+        foreach (['2026-13', 'x'] as $group) {
+            $this->client->request('GET', '/d/sales/tiles/2/records?group='.$group);
+            self::assertSelectorTextContains('main', 'Not available to you.');
+            self::assertSelectorNotExists('tbody');
+        }
+    }
+
+    public function testTheFiltersOfThePageReachTheTilesTheyAreOn(): void
+    {
+        $this->signInAsSeller();
+        $page = $this->client->request('GET', '/d/sales?period=custom&period_from=2026-02-01&period_to=2026-02-28&customer='.$this->acme.'&stage=won');
+        self::assertResponseIsSuccessful();
+        self::assertSame(['custom', $this->acme, 'won', 'true'], array_map(static fn (string $name): ?string => $page->filter('select[name="'.$name.'"] option[selected]')->attr('value'), ['period', 'customer', 'stage', 'active']));
+        self::assertSame('2026-02-28', $page->filter('input[name="period_to"]')->attr('value'));
+        self::assertSelectorTextContains('select[name="customer"]', 'Acme');
+        self::assertSelectorTextContains('select[name="stage"]', 'All');
+        self::assertSelectorTextContains('select[name="period"]', 'Last 12 months');
+        $tile = (string) $page->filter('#tile-1')->attr('src');
+        self::assertStringContainsString('period_from=2026-02-01', $tile);
+
+        self::assertSame('1,200.50', $this->client->request('GET', $tile)->filter('.md-dashboard__number')->text());
+        // To the last day of the period, that day included.
+        self::assertSame('1,300.00', $this->number('/d/sales/tiles/1?period=custom&period_to=2026-02-28'));
+        $this->client->request('GET', '/d/sales/tiles/2/records?group=2026-02&stage=won&customer='.$this->acme);
+        self::assertSame(['Chairs'], $this->names());
+        self::assertSelectorTextContains('main', 'Customer: Acme · Stage: Won');
+        self::assertSelectorExists('a[href="/d/sales?customer='.$this->acme.'&stage=won"]');
+
+        // The customers have none of them but their own, on until the reader empties it.
+        self::assertSame('1', $this->number('/d/sales/tiles/7?stage=won'));
+        self::assertSelectorTextContains('.md-dashboard__foot', 'Not filtered by: Stage');
+        self::assertSame('2', $this->number('/d/sales/tiles/7?active='));
+        self::assertSelectorExists('a[href="/d/sales/tiles/7/records?active="]');
+    }
+
+    public function testAValueThatIsNoneFiltersNothing(): void
+    {
+        $this->signInAsSeller();
+        $wrong = '?period=sometimes&customer=nobody&stage=nothing&active[]=1';
+        self::assertSame('5,000.00', $this->number('/d/sales/tiles/1'.$wrong));
+        $page = $this->client->request('GET', '/d/sales'.$wrong);
+        self::assertResponseIsSuccessful();
+        self::assertCount(0, $page->filter('select[name="stage"] option[value="won"][selected]'));
+        // Days that are none: a period without bounds.
+        self::assertSame('5,000.00', $this->number('/d/sales/tiles/1?period=custom&period_from=2026-02-31'));
+        self::assertSame('5,000.00', $this->number('/d/sales/tiles/1?customer=0198c2f0-0000-7000-8000-000000000000'));
+    }
+
+    public function testNoChoiceNorGroupTellsWhatTheReaderMayNotRead(): void
+    {
+        $container = self::getContainer();
+        $container->get(WorkspaceRolesInterface::class)->createRole('ROLE_ROME', null, []);
+        $container->get(RecordPoliciesInterface::class)->save(new RecordPolicy('ROLE_ROME', 'customer', RecordAction::Read, RuleJson::decodeString('{"field":"city","op":"eq","value":"Rome"}')));
+        $globex = $container->get(\App\Module\Record\Contract\RecordFinderInterface::class)->findBy('customer', 'name', 'Globex')?->id;
+        self::signIn($this->client, 'roman@example.com', ['ROLE_ROME', Permissions::record('deal', RecordAction::Read)]);
+        // Milan is out of their scope: as without a customer.
+        self::assertSame([['(none)', 3099.5], ['Rome', 1900.5]], $this->points(3));
+        $page = $this->client->request('GET', '/d/sales?customer='.$globex);
+        self::assertStringNotContainsString('Globex', $page->html());
+        $this->client->request('GET', '/d/sales/tiles/3/records?group=Milan');
+        self::assertSelectorNotExists('tbody');
+
+        // Without the customers there is neither the filter nor the tile that reads their cities.
+        self::signIn($this->client, 'clerk@example.com', [Permissions::record('deal', RecordAction::Read)]);
+        $page = $this->client->request('GET', '/d/sales');
+        self::assertCount(0, $page->filter('select[name="customer"], select[name="active"]'));
+        self::assertCount(1, $page->filter('select[name="stage"]'));
+        foreach (['/d/sales/tiles/3', '/d/sales/tiles/3/records?group=Rome', '/d/sales/tiles/6'] as $path) {
+            $this->client->request('GET', $path);
+            self::assertSelectorTextContains('body', 'Not available to you.');
+        }
+        self::signIn($this->client, 'nobody@example.com');
+        $this->client->request('GET', '/d/sales/tiles/1/records');
+        self::assertSelectorTextContains('main', 'Not available to you.');
+        self::assertSelectorNotExists('tbody');
+    }
+
+    private function signInAsSeller(): void
+    {
+        self::signIn($this->client, 'seller@example.com', ['ROLE_SALES']);
+    }
+
+    /**
+     * @return list<list<mixed>> what a tile's chart draws: the name and the value of each point
+     */
+    private function points(int $tile, string ...$more): array
+    {
+        $chart = $this->client->request('GET', '/d/sales/tiles/'.$tile)->filter('[data-controller="dashboard-chart"]');
+        if (0 === $chart->count()) {
+            return [];
+        }
+        $points = json_decode((string) $chart->attr('data-dashboard-chart-points-value'), true, flags: \JSON_THROW_ON_ERROR);
+        self::assertIsArray($points);
+        $read = [];
+        foreach ($points as $point) {
+            self::assertIsArray($point);
+            $read[] = array_map(static fn (string $key): mixed => $point[$key] ?? null, ['label', 'value', ...array_values($more)]);
+        }
+
+        return $read;
+    }
+
+    private function number(string $path): string
+    {
+        return $this->client->request('GET', $path)->filter('.md-dashboard__number')->text();
+    }
+
+    /**
+     * @return list<list<string>> of the table of the page just read
+     */
+    private function rows(): array
+    {
+        return $this->client->getCrawler()->filter('tbody tr')->each(
+            static fn (Crawler $row): array => $row->filter('td')->each(static fn (Crawler $cell): string => $cell->text()),
+        );
+    }
+
+    /**
+     * @return list<list<string>>
+     */
+    private function rowsOf(int $tile): array
+    {
+        $this->client->request('GET', '/d/sales/tiles/'.$tile);
+
+        return $this->rows();
+    }
+
+    /**
+     * @return list<string> the records listed by the page just read
+     */
+    private function names(): array
+    {
+        self::assertResponseIsSuccessful();
+
+        return array_map(static fn (array $row): string => $row[0] ?? '', $this->rows());
+    }
+}

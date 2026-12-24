@@ -8,6 +8,9 @@ use App\Module\Access\Contract\WorkspaceRolesInterface;
 use App\Module\Dashboard\Domain\Exception\InvalidDashboard;
 use App\Module\Dashboard\Domain\Model\Dashboard;
 use App\Module\Dashboard\Domain\Model\DashboardDefinition;
+use App\Module\Dashboard\Domain\Model\FieldPath;
+use App\Module\Dashboard\Domain\Model\FilterType;
+use App\Module\Dashboard\Domain\Model\PageFilter;
 use App\Module\Dashboard\Domain\Model\TileDefinition;
 use App\Module\Dashboard\Domain\Repository\DashboardRepository;
 use App\Module\Metadata\Contract\MetadataRegistryInterface;
@@ -32,6 +35,8 @@ final readonly class DashboardAdministration
         private WorkspaceRolesInterface $roles,
         private RuleVariablesInterface $variables,
         private DashboardTiles $tiles,
+        private DashboardFields $fields,
+        private DashboardFilters $filters,
     ) {
     }
 
@@ -94,12 +99,71 @@ final readonly class DashboardAdministration
             }
         }
         $variables = array_map(static fn (VariableDefinition $variable): string => $variable->name, $this->variables->definitions());
+        foreach ($definition->filters as $i => $filter) {
+            $problems = [...$problems, ...$this->filterProblems($filter, 'filters.'.($i + 1))];
+        }
         foreach ($definition->tiles as $i => $tile) {
             $problems = [...$problems, ...$this->tileProblems($tile, 'tiles.'.($i + 1), $variables)];
         }
         if ([] !== $problems) {
             throw new InvalidDashboard($problems);
         }
+    }
+
+    /**
+     * @return list<Message>
+     */
+    private function filterProblems(PageFilter $filter, string $at): array
+    {
+        $problems = [];
+        if (null !== $filter->object && !$this->metadata->hasObject($filter->object)) {
+            $problems[] = new Message('dashboard.unknown_object', '%at%: there is no object "%object%".', ['at' => $at, 'object' => $filter->object]);
+        }
+        foreach ($filter->fields as $object => $name) {
+            if (!$this->metadata->hasObject($object)) {
+                $problems[] = new Message('dashboard.unknown_object', '%at%: there is no object "%object%".', ['at' => $at.'.fields', 'object' => $object]);
+                continue;
+            }
+            $path = FieldPath::parse($name);
+            $field = $this->fields->find($object, $path);
+            if (null === $field) {
+                $problems = [...$problems, ...$this->pathProblems($object, $path, $at.'.fields')];
+                continue;
+            }
+            if (!match ($filter->type) {
+                FilterType::Period => $this->fields->isDate($field),
+                FilterType::Record => $filter->object === $field->relation()?->target,
+                FilterType::Choice => [] !== $this->fields->choices($field),
+            }) {
+                $problems[] = match ($filter->type) {
+                    FilterType::Period => new Message('dashboard.filter_no_date', '%at%: "%field%" is no date.', ['at' => $at.'.fields', 'field' => $name]),
+                    FilterType::Record => new Message('dashboard.filter_no_relation', '%at%: "%field%" is no relation with "%object%".', ['at' => $at.'.fields', 'field' => $name, 'object' => (string) $filter->object]),
+                    FilterType::Choice => new Message('dashboard.filter_no_choice', '%at%: "%field%" is no select, status or yes/no.', ['at' => $at.'.fields', 'field' => $name]),
+                };
+            }
+        }
+        if ([] === $problems && FilterType::Choice === $filter->type && null !== $filter->default && !isset($this->filters->choices($filter)[$filter->default])) {
+            $problems[] = new Message('dashboard.one_of', '%at% must be one of: %choices%.', ['at' => $at.'.default', 'choices' => implode(', ', array_keys($this->filters->choices($filter)))]);
+        }
+
+        return $problems;
+    }
+
+    /**
+     * @return list<Message> none when the field is there
+     */
+    private function pathProblems(string $object, FieldPath $path, string $at): array
+    {
+        $definition = $this->metadata->getObject($object);
+        [$holder, $missing] = [$object, $path->via ?? $path->field];
+        if (null !== $path->via && $definition->hasField($path->via)) {
+            [$holder, $missing] = [$this->fields->target($object, $path->via), $path->field];
+        }
+        if (null === $holder) {
+            return [new Message('dashboard.no_relation', '%at%: "%field%" of "%object%" is no relation: no field can be read through it.', ['at' => $at, 'field' => (string) $path->via, 'object' => $object])];
+        }
+
+        return null !== $this->fields->find($object, $path) ? [] : [new Message('dashboard.unknown_field', '%at%: "%object%" has no field "%field%".', ['at' => $at, 'object' => $holder, 'field' => $missing])];
     }
 
     /**
@@ -114,10 +178,8 @@ final readonly class DashboardAdministration
         }
         $object = $this->metadata->getObject($tile->object);
         $problems = [];
-        foreach ($tile->fieldNames() as $name) {
-            if (!$object->hasField($name)) {
-                $problems[] = new Message('dashboard.unknown_field', '%at%: "%object%" has no field "%field%".', ['at' => $at, 'object' => $tile->object, 'field' => $name]);
-            }
+        foreach ($tile->paths() as $path) {
+            $problems = [...$problems, ...$this->pathProblems($tile->object, $path, $at)];
         }
         foreach ($tile->fields as $name) {
             if ($object->hasField($name) && \in_array($object->field($name)->type, DashboardTiles::NOT_SHOWN, true)) {

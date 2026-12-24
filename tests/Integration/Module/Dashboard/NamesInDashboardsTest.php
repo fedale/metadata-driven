@@ -83,6 +83,42 @@ final class NamesInDashboardsTest extends KernelTestCase
         $this->dashboards->update($dashboard, $dashboard->source);
     }
 
+    public function testNamesThroughARelationAndOfTheFiltersFollow(): void
+    {
+        $this->metadata->createObject('owner', 'Owner', 'Owners');
+        $this->metadata->createField('owner', 'city', 'text', 'City');
+        $this->metadata->createField('owner', 'friend', 'relation', 'Friend', settings: ['target' => 'owner']);
+        $this->metadata->createField('pet', 'keeper', 'relation', 'Keeper', settings: ['target' => 'owner']);
+        $this->dashboards->create('owners', <<<'YAML'
+            label: Owners
+            filters:
+              - { name: keeper, type: record, object: owner, label: Keeper, fields: { pet: keeper, owner: friend.friend } }
+            tiles:
+              - { type: bar, label: By city, object: pet, group_by: keeper.city, filters: [{ field: keeper.city, operator: not_empty }] }
+            YAML);
+        foreach ([['owner', 'city', 'By city'], ['pet', 'keeper', 'Keeper, By city'], ['owner', 'friend', 'Keeper']] as [$object, $field, $uses]) {
+            try {
+                $this->metadata->archiveField($object, $field);
+                self::fail('Refused.');
+            } catch (MetadataException $e) {
+                self::assertStringContainsString('dashboard "owners" ('.$uses.')', $e->getMessage());
+            }
+        }
+
+        $this->metadata->renameField('owner', 'city', 'town');
+        $this->metadata->renameField('owner', 'friend', 'mate');
+        $this->metadata->renameField('pet', 'keeper', 'holder');
+        $this->metadata->renameObject('owner', 'person');
+        $dashboard = $this->dashboards->find('owners');
+        self::assertNotNull($dashboard);
+        self::assertSame([
+            'label' => 'Owners',
+            'filters' => [['name' => 'keeper', 'type' => 'record', 'object' => 'person', 'label' => 'Keeper', 'fields' => ['pet' => 'holder', 'person' => 'mate.mate']]],
+            'tiles' => [['type' => 'bar', 'label' => 'By city', 'object' => 'pet', 'group_by' => 'holder.town', 'filters' => [['field' => 'holder.town', 'operator' => 'not_empty']]]],
+        ], DashboardYaml::parse($dashboard->source));
+        $this->dashboards->update($dashboard, $dashboard->source);
+    }
+
     public function testADeletedRoleNeverOpensTheDashboardToEveryone(): void
     {
         $this->roles->deleteRole('ROLE_VET');
