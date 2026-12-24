@@ -148,6 +148,7 @@ final class DraftTrialReadsTest extends KernelTestCase
         $records = self::getContainer()->get(RecordManagerInterface::class);
         $loan = $records->create(new RecordInput('loan', ['tool' => $this->id('tool', 'SAW')]));
         $records->create(new RecordInput('claim', ['loan' => $loan->id]));
+        $this->allow('record.loan.delete');
         $draft = $this->newVersion('1.0.1', 'seeds/tool.yaml', '    - { code: SAW }', '');
 
         self::assertSame(['It was not tried: it looks at the records of "claim" (seeds), which you may not read, or not all of them.'], $this->refusals($draft));

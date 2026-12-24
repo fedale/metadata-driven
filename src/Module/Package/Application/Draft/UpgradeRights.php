@@ -26,11 +26,13 @@ use Fedale\PackageFormat\Package;
  * it, not a package's: it does to the workspace's records, roles and workflows only what they
  * could do there by hand.
  *
- * - records it writes, creates or deletes: that right on the object, with no condition;
+ * - records it writes, creates or deletes, those deleted by cascade too: that right on the
+ *   object, with no condition;
  * - a role the workspace has, maybe given to members: managing the roles, a role they may edit,
  *   and no right it gains that they don't hold. A right on what this version adds is given
  *   freely, as an install gives it: there is nothing there yet;
- * - a workflow it stops: managing the workflows.
+ * - a workflow the workspace has, stopped or given a new draft: managing the workflows. One this
+ *   version adds is a draft of its own, as an install leaves it.
  */
 final readonly class UpgradeRights
 {
@@ -61,8 +63,8 @@ final readonly class UpgradeRights
             }
         }
         foreach ($changes as $change) {
-            if ('workflow' === $change->state()->kind && ChangeAction::Remove === $change->action && !$this->access->canManageWorkflows()) {
-                $refusals[] = \sprintf('It would stop the workflow "%s", which needs the permission to manage them (admin.workflows).', $change->state()->id);
+            if ('workflow' === $change->state()->kind && null !== $change->mine && !$this->access->canManageWorkflows()) {
+                $refusals[] = \sprintf('It would %s the workflow "%s", which needs the permission to manage them (admin.workflows).', ChangeAction::Remove === $change->action ? 'stop' : 'change', $change->state()->id);
             }
             if ('role' === $change->state()->kind && ChangeAction::Remove !== $change->action && null !== $change->mine) {
                 $refusals = [...$refusals, ...$this->role($change, $theirs, $mine, $required)];

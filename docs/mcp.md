@@ -169,10 +169,11 @@ checks it, shows what the install would make, and installs it once the person sa
 - **An upgrade's reach**: only a package installed from a draft, as an export. The draft is written
   by whoever upgrades, so it does to the workspace only what they could do there by hand (the
   packages page, which takes an author's package, asks for `admin.metadata` alone): create, change
-  or delete the records of an object with that right on it and no condition; change a role the
+  or delete the records of an object with that right on it and no condition, those a delete
+  cascades to included, and those a migration step copies into; change a role the
   workspace has with `admin.roles`, as on the [roles page](access.md#the-roles-page--adminroles),
-  giving it no right they don't hold, but on what the version adds; stop a workflow with
-  `admin.workflows`. `preview_upgrade` says so among its `problems`.
+  giving it no right they don't hold, but on what the version adds; stop a workflow the
+  workspace has, or give it a new draft, with `admin.workflows`. `preview_upgrade` says so among its `problems`.
 - **What a trial tells**: an install or an upgrade refused may say that a record is gone, or how
   many share a value. `preview_draft`, `install_draft`, `preview_upgrade` and `upgrade_draft` are not tried, and
   say which object or field stops them, unless the caller may read every record they would look

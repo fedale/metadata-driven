@@ -68,7 +68,7 @@ final readonly class TrialReads
         $names = new CurrentNames($this->formatTypes);
         $names->learn($mine);
 
-        $reads = $onDelete = $written = [];
+        $reads = $written = [];
         foreach ($changes as $change) {
             $new = $change->theirs?->value;
             $old = $change->mine?->value;
@@ -90,8 +90,6 @@ final readonly class TrialReads
                 if ([] !== array_diff($this->fieldTypes->conditionValues($type, $this->settings($type, $old['settings'] ?? null)) ?? [], $this->fieldTypes->conditionValues($type, $settings) ?? [])) {
                     $reads[] = new RecordsRead($names->objectOfField($id), [$names->field($id)], $path);
                 }
-                // The rule a delete follows, when this version changes it.
-                $onDelete[$names->objectOfField($id)][$names->field($id)] = $settings['onDelete'] ?? null;
             }
         }
 
@@ -106,10 +104,8 @@ final readonly class TrialReads
                 $written[$names->object($object)] = $seed->path;
             }
         }
-        foreach ($steps as $step) {
-            if ($names->hasField($step['from'])) {
-                $written[$names->objectOfField($step['from'])] ??= 'spec.migrations';
-            }
+        foreach ($this->copiedOn($steps, $theirs, $mine) as $object) {
+            $written[$object] ??= 'spec.migrations';
         }
         // A record written is compared with the others on what its object already has unique.
         foreach ($written as $object => $path) {
@@ -124,24 +120,23 @@ final readonly class TrialReads
             }
         }
 
-        $visited = [];
-        foreach ($seeds->deletes as [$object]) {
-            if ($names->hasObject($object)) {
-                $reads = [...$reads, ...$this->referring($names->object($object), $onDelete, $visited)];
-            }
+        foreach ($this->deletedWith($seeds, $changes, $theirs, $mine, $items)['restricting'] as [$object, $field]) {
+            $reads[] = new RecordsRead($object, [$field], 'seeds');
         }
 
         return $reads;
     }
 
     /**
-     * The records an upgrade creates, changes and deletes, of the objects already here.
+     * The records an upgrade creates, changes and deletes, of the objects already here: those a
+     * delete cascades to among them, as when deleting by hand.
      *
+     * @param list<Change>                                           $changes those to apply
      * @param list<array{version: string, from: string, to: string}> $steps
      *
      * @return list<RecordsWritten>
      */
-    public function writes(SeedChanges $seeds, array $steps, Package $theirs, Package $mine): array
+    public function writes(array $changes, SeedChanges $seeds, array $steps, Package $theirs, Package $mine, RequiredItems $items): array
     {
         $names = new CurrentNames($this->formatTypes);
         $names->learn($mine);
@@ -154,15 +149,11 @@ final readonly class TrialReads
                 }
             }
         }
-        foreach ($seeds->deletes as [$object]) {
-            if ($names->hasObject($object)) {
-                $writes[] = new RecordsWritten($names->object($object), RecordAction::Delete, 'seeds');
-            }
+        foreach ($this->deletedWith($seeds, $changes, $theirs, $mine, $items)['objects'] as $object) {
+            $writes[] = new RecordsWritten($object, RecordAction::Delete, 'seeds');
         }
-        foreach ($steps as $step) {
-            if ($names->hasField($step['from'])) {
-                $writes[] = new RecordsWritten($names->objectOfField($step['from']), RecordAction::Update, 'spec.migrations');
-            }
+        foreach ($this->copiedOn($steps, $theirs, $mine) as $object) {
+            $writes[] = new RecordsWritten($object, RecordAction::Update, 'spec.migrations');
         }
 
         return $writes;
@@ -202,36 +193,97 @@ final readonly class TrialReads
     }
 
     /**
-     * The records that may stop a delete, and those of the objects it cascades to.
+     * The objects already here whose records the migration steps write: all of them, whether the
+     * field copied from is here or new, and so empty.
      *
-     * @param array<string, array<string, mixed>> $onDelete the rules this version changes: object => field => rule
-     * @param array<string, true>                 $visited
+     * @param list<array{version: string, from: string, to: string}> $steps
      *
-     * @return list<RecordsRead>
+     * @return list<string>
      */
-    private function referring(string $object, array $onDelete, array &$visited): array
+    private function copiedOn(array $steps, Package $theirs, Package $mine): array
     {
-        if (isset($visited[$object])) {
-            return [];
-        }
-        $visited[$object] = true;
-        $reads = [];
-        foreach ($this->metadata->incomingRelations($object) as $reference) {
-            $rule = $onDelete[$reference->object->name][$reference->field->name] ?? $reference->settings->onDelete->value;
-            if (OnDelete::Restrict->value === $rule) {
-                $reads[] = new RecordsRead($reference->object->name, [$reference->field->name], 'seeds');
-            } elseif (OnDelete::Cascade->value === $rule) {
-                $reads = [...$reads, ...$this->referring($reference->object->name, $onDelete, $visited)];
-            }
-        }
-        foreach ($this->metadata->incomingManyToMany($object) as $link) {
-            $rule = $onDelete[$link->object->name][$link->field->name] ?? $link->settings->onDelete->value;
-            if (!$link->settings->goesThrough() && ManyToManyOnDelete::Restrict->value === $rule) {
-                $reads[] = new RecordsRead($link->object->name, [$link->field->name], 'seeds');
+        $names = new CurrentNames($this->formatTypes);
+        $names->learn($mine);
+        $names->learn($theirs);
+        $objects = [];
+        foreach ($steps as $step) {
+            if ($names->hasField($step['to']) && $this->metadata->hasObject($names->objectOfField($step['to']))) {
+                $objects[] = $names->objectOfField($step['to']);
             }
         }
 
-        return $reads;
+        return array_values(array_unique($objects));
+    }
+
+    /**
+     * The objects already here whose records the upgrade's deletes reach, those they cascade to
+     * included, and the fields that may stop them. By the rules of the new version, whose
+     * relations are in place and filled before anything is deleted.
+     *
+     * @param list<Change> $changes
+     *
+     * @return array{objects: list<string>, restricting: list<array{string, string}>} the restricting: object, field
+     */
+    private function deletedWith(SeedChanges $seeds, array $changes, Package $theirs, Package $mine, RequiredItems $items): array
+    {
+        $here = new CurrentNames($this->formatTypes);
+        $here->learn($mine);
+        $pending = [];
+        foreach ($seeds->deletes as [$object]) {
+            if ($here->hasObject($object)) {
+                $pending[] = $here->object($object);
+            }
+        }
+        if ([] === $pending) {
+            return ['objects' => [], 'restricting' => []];
+        }
+
+        $names = clone $here;
+        $names->learn($theirs);
+        $names->learnRequired($items);
+        $rules = $added = [];
+        foreach ($changes as $change) {
+            $new = $change->theirs?->value;
+            if ('field' !== $change->state()->kind || !\is_array($new) || !\in_array($type = $new['type'] ?? null, ['relation', 'many_to_many'], true)) {
+                continue;
+            }
+            $id = $change->state()->id;
+            $settings = $this->settings($type, $new['settings'] ?? null);
+            if ($here->hasField($id)) {
+                $rules[$here->objectOfField($id)][$here->field($id)] = $settings['onDelete'] ?? null;
+            } elseif ('relation' === $type && $names->hasField($id) && \is_string($settings['target'] ?? null) && $names->hasObject($settings['target'])) {
+                $added[$names->object($settings['target'])][] = [$names->objectOfField($id), $names->field($id), $settings['onDelete'] ?? null];
+            }
+        }
+
+        $visited = $restricting = [];
+        while (null !== $object = array_pop($pending)) {
+            if (isset($visited[$object])) {
+                continue;
+            }
+            $visited[$object] = true;
+            $relations = $added[$object] ?? [];
+            if ($this->metadata->hasObject($object)) {
+                foreach ($this->metadata->incomingRelations($object) as $reference) {
+                    $relations[] = [$reference->object->name, $reference->field->name, $rules[$reference->object->name][$reference->field->name] ?? $reference->settings->onDelete->value];
+                }
+                foreach ($this->metadata->incomingManyToMany($object) as $link) {
+                    $rule = $rules[$link->object->name][$link->field->name] ?? $link->settings->onDelete->value;
+                    if (!$link->settings->goesThrough() && ManyToManyOnDelete::Restrict->value === $rule) {
+                        $restricting[] = [$link->object->name, $link->field->name];
+                    }
+                }
+            }
+            foreach ($relations as [$source, $field, $rule]) {
+                if (OnDelete::Cascade->value === $rule) {
+                    $pending[] = $source;
+                } elseif (OnDelete::Restrict->value === $rule && $this->metadata->hasObject($source)) {
+                    $restricting[] = [$source, $field];
+                }
+            }
+        }
+
+        return ['objects' => array_values(array_filter(array_keys($visited), $this->metadata->hasObject(...))), 'restricting' => $restricting];
     }
 
     /**

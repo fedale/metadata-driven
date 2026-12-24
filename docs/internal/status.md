@@ -707,6 +707,14 @@ Things that are not obvious from a single file, and that are easy to break.
   a form deleted here and taken back broke on a unique index; an object or a field archived here
   and taken back, or given a new field, was a server error, now a refusal in words.
 
+- **Rights `upgrade_draft` did not ask for** (merged on 2026-12-24, branch
+  `upgrade_draft_missing_rights`): from a security review. The records a seed's delete cascades to
+  now need the delete right on their objects, as deleting by hand (`TrialReads::deletedWith()`, by
+  the new version's rules, its new relations included); a migration step needs the update right
+  whatever field it copies from (a new, empty one cleared the field copied to); a workflow the
+  workspace has needs `admin.workflows` to be given a new draft, not only to be stopped. Not
+  changed: a role the version adds is given to no one, as in an install.
+
 - **A trial tells of no record the caller may not read** (merged on 2026-12-24, branch
   `preview_tells_no_records`): the errors of the rolled back upgrade
   of `preview_upgrade` told, to who administers the model but may not read the records, that one of
