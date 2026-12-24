@@ -707,6 +707,15 @@ Things that are not obvious from a single file, and that are easy to break.
   a form deleted here and taken back broke on a unique index; an object or a field archived here
   and taken back, or given a new field, was a server error, now a refusal in words.
 
+- **A `notify` link by id in packages** (waiting for the user's review, branch
+  `notify_link_by_name` here, `notify_link_by_id` in `metadata-driven-package-format`): a package
+  writes the link's object as an id, by name before (still read). The library's `WorkflowLinks`
+  turns names into ids; `ItemStates` compares them so, the upgrade and `export_draft` too with the
+  objects of the required packages (an installation's snapshot may hold names: no migration).
+  Export refuses a link to an object it does not carry. **To release**: the library's 2.12.0, then
+  `composer require fedale/metadata-driven-package-format:^2.12` here (until then its files are
+  copied by hand into `vendor/`), and the catalog's dependency raised.
+
 - **Upgrades change required and unique** (merged on 2026-12-24, branch
   `upgrade_field_rules`): a package's new version may make a field required or unique, or no
   longer (`PackageUpgrader::changeRules()`, `Change::rules()`), instead of being refused. Taken
@@ -768,9 +777,7 @@ Things that are not obvious from a single file, and that are easy to break.
   their options, operators, renderers): a new step type fails it until the guide names it.
   Found on the way: the object of a `notify` step's `link` was followed by no rename and kept
   no object from being archived. Fixed in `DefinitionNames` (branch `notify_link_follows_object`,
-  merged on 2026-12-24). Open: a package still writes that object by name, not by id
-  (`WorkflowReferences`, the format library's checker), as the guide says; changing it touches the
-  format and the packages that exist.
+  merged on 2026-12-24). A package writes it by id since `notify_link_by_name`, above.
 
 - **`league/commonmark` 2.11.2** (merged on 2026-12-24, branch `commonmark_2_11_1`):
   GHSA-3jp3-hwvj-8g9p, a small Markdown text with many tables could exhaust the memory.

@@ -207,9 +207,9 @@ symfony console metadata:package:export acme/shop 1.1.0 packages/shop --object=p
 ```
 
 A workflow goes into `workflows/<name>.yaml`: its name, its description, and its definition as
-its draft reads (else its active version), the object of its trigger and of its steps, and the
-workflow each `run_workflow` step calls, turned into ids (its fields stay named by name, within
-their object, as in a layout):
+its draft reads (else its active version), the object of its trigger, of its steps and of a
+`notify` step's `link`, and the workflow each `run_workflow` step calls, turned into ids (its
+fields stay named by name, within their object, as in a layout):
 
 ```yaml
 format: metadata-driven/v2
@@ -229,6 +229,14 @@ spec:
 - **Exported** with what it names: each object it names, and each workflow it calls, exported
   too or belonging to an installed package, which the export then requires. A workflow of another
   installed package is exported with that one. A draft that does not read is refused: fix it first.
+- **A `notify` step's link** names its object by id (`link: { object: acme.product, id: … }`, format
+  2.12), so it leads to the right page whatever the object is called in the workspace. Before, a
+  package could only write the object's name (`product`): it is still read, as the package's
+  object of that name, then as one of the packages it requires, else as an object of this
+  workspace, which nothing checks before the activation. The name and the id are the same link:
+  going from one to the other is no change and no conflict (for an object of a required package,
+  its author's version number must be a minor). An application before 2.12 refuses a package with
+  the id, and an export naming an object it does not carry is refused, as for a step's.
 - **Installed as a draft**, always: a workflow runs with the permissions of whoever activated
   it, and an install has no one to lend them (a command, a new workspace's packages). An admin
   reads it on the workflows page, tests it and activates it; its steps' roles and permissions are

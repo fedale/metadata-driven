@@ -355,7 +355,7 @@ final class PackageInstaller
         $workflowIds = [];
         foreach ($package->documentsOf(DocumentKind::Workflow) as $workflow) {
             $name = self::string($workflow->spec['name'] ?? null);
-            $definition = WorkflowReferences::map(self::map($workflow->spec['definition'] ?? []), $names->object(...), $names->workflow(...));
+            $definition = WorkflowReferences::toNames(self::map($workflow->spec['definition'] ?? []), $names->object(...), $names->workflow(...));
             try {
                 $localId = $this->workflows->create($name, \is_string($workflow->spec['description'] ?? null) ? $workflow->spec['description'] : null, $definition);
             } catch (InvalidWorkflowSource $e) {

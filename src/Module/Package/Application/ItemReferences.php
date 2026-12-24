@@ -34,6 +34,15 @@ final readonly class ItemReferences
         return $this->objects[$name] ?? ($this->strict ? throw new \LogicException(\sprintf('Object "%s" is not exported.', $name)) : self::LOCAL.$name);
     }
 
+    /**
+     * The object of a notify's link: an item without id keeps its name, which a package may
+     * write there.
+     */
+    public function linkedObject(string $name): string
+    {
+        return $this->objects[$name] ?? $name;
+    }
+
     public function field(string $object, string $name): string
     {
         return $this->fields[$object][$name] ?? ($this->strict ? throw new \LogicException(\sprintf('Field "%s" of "%s" is not exported.', $name, $object)) : self::LOCAL.$object.'.'.$name);

@@ -62,6 +62,30 @@ final class PackageRequiresUpgradeTest extends KernelTestCase
         self::assertSame('area', self::getContainer()->get(MetadataRegistryInterface::class)->getObject('person')->field('birth_region')->relation()?->target);
     }
 
+    /**
+     * A notify's link to a required object, by name when installed and by id now: the same.
+     */
+    public function testALinkToARequiredObjectMayBeAnId(): void
+    {
+        $this->install(ExamplePackage::places());
+        $linking = static function (string $version, string $object): Package {
+            $people = self::people($version);
+            $definition = ['trigger' => ['on' => 'manual', 'object' => 'acme.person', 'label' => 'Tell'], 'steps' => [['key' => 'tell', 'type' => 'notify', 'to' => [['role' => 'ROLE_ADMIN']], 'title' => 'Hi', 'link' => ['object' => $object, 'id' => '{{ $trigger.record.region }}']]]];
+
+            return new Package($people->manifest, [...$people->documents, new Document(DocumentKind::Workflow, 'acme.workflow.tell', ['name' => 'Tell', 'definition' => $definition], 'workflows/tell.yaml')], $people->directory);
+        };
+        $this->install($linking('1.0.0', 'region'));
+        $installations = self::getContainer()->get(PackageInstallationRepository::class);
+        $installation = $installations->findByName('acme/people') ?? self::fail('Not installed.');
+        $byName = array_replace($installation->getSnapshot(), ['workflows/tell.yaml' => ['kind' => 'Workflow', 'id' => 'acme.workflow.tell', 'spec' => $linking('1.0.0', 'region')->documentsOf(DocumentKind::Workflow)[0]->spec]]);
+        $installation->upgradeTo('1.0.0', $installation->getSource(), $byName);
+        $installations->save($installation);
+
+        $preview = self::getContainer()->get(PackageUpgrader::class)->preview($linking('1.0.1', 'acme.region'));
+
+        self::assertSame([[], [], []], [array_map(strval(...), $preview->changes), $preview->conflicts, array_map(strval(...), $preview->refusals)]);
+    }
+
     public function testRefusesAnUpgradeItsRequirementAsInstalledDoesNotFit(): void
     {
         $this->install(ExamplePackage::places());
