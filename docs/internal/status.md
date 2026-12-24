@@ -672,6 +672,11 @@ Things that are not obvious from a single file, and that are easy to break.
   `DUCKDNS_API_TOKEN`): a Caddyfile block can't sit on the one line of an env variable.
   deployment.md, "TLS" and "Behind a home router". Workspaces' own domains still need 80/443.
 
+- **`league/commonmark` 2.11.2** (merged on 2026-12-24, branch `commonmark_2_11_1`):
+  GHSA-3jp3-hwvj-8g9p, a small Markdown text with many tables could exhaust the memory.
+  The assistant's replies render tables (`AssistantMarkdown`); the public note does not. No code
+  change needed.
+
 - **Defects found reviewing the MCP server** (2026-12-24, an outside assistant's proposals checked
   against the code), merged on 2026-12-24:
   - here, branch `package_rollups_and_mcp_texts`: a package's formulas and rollups are created after
