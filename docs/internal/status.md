@@ -697,11 +697,18 @@ Things that are not obvious from a single file, and that are easy to break.
   fingerprints. A base an earlier upgrade recorded cannot be told right from wrong: said in
   `packages.md`. Fixed with it: a version changing an existing translation crashed the upgrade
   (`PackageUpgrader::unsupported()`).
-  **To do next** (found by a security review of `preview_upgrade`, read in the code, not
-  reproduced): the errors of its rolled back upgrade tell, to who may administer the model but not
-  read the records, that a record of a required package is gone, how many records share the
-  values of a new `unique_together`, and how many records refer to one a seed deletes. Give a
-  generic reason instead; look at `preview_draft` too.
+
+- **A trial tells of no record the caller may not read** (merged on 2026-12-24, branch
+  `preview_tells_no_records`): the errors of the rolled back upgrade
+  of `preview_upgrade` told, to who administers the model but may not read the records, that one of
+  a required package is gone, how many share the values of a new `unique_together`, hold an option
+  dropped, or refer to one a seed deletes. `TrialReads` lists the records a trial looks at, and
+  `SeedRecordAccess::trialRefusals()` refuses before trying (an answer, even generic, would still
+  be a yes or a no). `preview_draft` and `install_draft` too, for the seeds pointing at a required
+  package: **a break** for a connection that installed such a draft without reading those records.
+  A new check of the metadata or record modules that looks at records must be added to
+  `TrialReads`. Not covered: `update_field` and the admin's pages still give the count of records
+  holding an option removed, to who administers the model.
 
 - **Views, forms and workflows in `describe_platform`** (merged on 2026-12-24, branch
   `mcp_guide_workflows_forms_views`): the schemas leave a view's

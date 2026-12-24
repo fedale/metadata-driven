@@ -103,6 +103,7 @@ final class PackageUpgrader
         private readonly RecordActivityScopeInterface $recordActivity,
         private readonly SeedFingerprints $fingerprints,
         private readonly NextBase $nextBase,
+        private readonly TrialReads $trialReads,
         private readonly RequiredPackages $required,
         private readonly PackagedWorkflowsInterface $workflows,
         private readonly PackageRoles $roles,
@@ -189,7 +190,7 @@ final class PackageUpgrader
     public function preview(Package $theirs): UpgradePreview
     {
         try {
-            [$installation, , $mine, $plan, $seeds, $steps, , $theirs] = $this->prepare($theirs, new Resolution());
+            [$installation, , $mine, $plan, $seeds, $steps, $required, $theirs] = $this->prepare($theirs, new Resolution());
         } catch (UpgradeRefused $e) {
             $installed = $this->installations->findByName($theirs->name());
 
@@ -212,6 +213,7 @@ final class PackageUpgrader
                 ...array_map(static fn (array $conflict): ConflictView => new ConflictView($conflict['key'], $conflict['description']), $seeds->conflicts),
             ],
             [...$this->unsupported($undisputed), ...$this->collisions($undisputed, $mine)],
+            $this->trialReads->ofUpgrade($undisputed, $seeds, $steps, $theirs, $mine, $required['packages'], $required['items']),
         );
     }
 

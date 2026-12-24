@@ -10,6 +10,7 @@ use App\Module\Package\Application\PackageInstaller;
 use App\Module\Package\Application\RequiredPackages;
 use App\Module\Package\Application\Upgrade\PackageUpgrader;
 use App\Module\Package\Application\Upgrade\Snapshot;
+use App\Module\Package\Application\Upgrade\TrialReads;
 use App\Module\Package\Application\Upgrade\UpgradePreview;
 use App\Module\Package\Domain\Draft\PackageDraft;
 use App\Module\Package\Domain\Draft\PackageDraftStorage;
@@ -58,6 +59,7 @@ final readonly class PackageDrafts
         private PackageInstallationRepository $installations,
         private PackageExporter $exporter,
         private SeedRecordAccess $access,
+        private TrialReads $trialReads,
     ) {
     }
 
@@ -156,7 +158,7 @@ final readonly class PackageDrafts
      */
     public function preview(PackageDraft $draft): InstallReport
     {
-        return $this->installer->install($this->package($draft), self::source($draft), true);
+        return $this->installer->install($this->tried($draft), self::source($draft), true);
     }
 
     /**
@@ -165,7 +167,7 @@ final readonly class PackageDrafts
      */
     public function install(PackageDraft $draft): InstallReport
     {
-        return $this->installer->install($this->package($draft), self::source($draft));
+        return $this->installer->install($this->tried($draft), self::source($draft));
     }
 
     /**
@@ -190,6 +192,10 @@ final readonly class PackageDrafts
         $preview = $this->upgrader->preview($package);
         if ([] !== $preview->conflicts || [] !== $preview->refusals) {
             return $preview;
+        }
+        $refusals = $this->access->trialRefusals($preview->reads);
+        if ([] !== $refusals) {
+            return new UpgradePreview($preview->name, $preview->from, $preview->to, $preview->changes, [], $refusals);
         }
         try {
             $this->upgrader->upgrade($package, self::source($draft), dryRun: true);
@@ -245,6 +251,29 @@ final readonly class PackageDrafts
         }
 
         return new Package($manifest, $documents, null, $files);
+    }
+
+    /**
+     * The draft, to install: refused before it is tried when what it finds would tell of records
+     * whoever asks may not read. A draft that is not valid is left to the installer to say so.
+     *
+     * @throws InvalidPackage
+     * @throws InstallRefused
+     */
+    private function tried(PackageDraft $draft): Package
+    {
+        $package = $this->package($draft);
+        $required = $this->required->installed($package);
+        if (null !== $this->installations->findByName($package->name()) || [] !== $this->checker->check($package, $required)) {
+            return $package;
+        }
+        $items = $this->required->items(array_map(static fn (Package $requirement): string => $requirement->name(), $required));
+        $refusals = $this->access->trialRefusals($this->trialReads->ofInstall($package, $required, $items));
+        if ([] !== $refusals) {
+            throw InstallRefused::invalid($refusals);
+        }
+
+        return $package;
     }
 
     private static function source(PackageDraft $draft): string

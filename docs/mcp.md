@@ -165,6 +165,13 @@ checks it, shows what the install would make, and installs it once the person sa
   no [condition](access.md#conditional-permissions)), and their
   [restricted fields](access.md#restricting-a-field). Its roles and workflows come with it, as in
   the export of the packages page.
+- **What a trial tells**: an install or an upgrade refused may say that a record is gone, or how
+  many share a value. `preview_draft`, `install_draft` and `preview_upgrade` are not tried, and
+  say which object or field stops them, unless the caller may read every record they would look
+  at: of a required package's object, when a seed's relation points at it; of an object whose
+  fields become unique together, or written while it has such a set (and those fields); of a field
+  losing an option; of an object with a `restrict` relation to a record the new version deletes.
+  The packages page and the console are not concerned.
 - **Files**: `package.yaml`, then a directory and a file (`objects/deal.yaml`,
   `seeds/companies.csv`); a document is read only if a pattern of the manifest's `resources`
   matches it, and the manifest's `id` is the draft's name. Files other than YAML and CSV (a seed's
