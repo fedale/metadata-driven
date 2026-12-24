@@ -161,7 +161,8 @@ checks it, shows what the install would make, and installs it once the person sa
   member's account.
 - **An export's reach**: only packages installed from a draft; one of an index or a directory has
   an author, whose next version a local one would collide with. Its seeds hold records: whoever
-  exports it must be allowed to read their objects, and their
+  exports it, or previews its upgrade, must be allowed to read every record of their objects (with
+  no [condition](access.md#conditional-permissions)), and their
   [restricted fields](access.md#restricting-a-field). Its roles and workflows come with it, as in
   the export of the packages page.
 - **Files**: `package.yaml`, then a directory and a file (`objects/deal.yaml`,

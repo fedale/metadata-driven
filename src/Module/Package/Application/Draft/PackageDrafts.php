@@ -5,14 +5,17 @@ declare(strict_types=1);
 namespace App\Module\Package\Application\Draft;
 
 use App\Module\Package\Application\InstallReport;
+use App\Module\Package\Application\PackageExporter;
 use App\Module\Package\Application\PackageInstaller;
 use App\Module\Package\Application\RequiredPackages;
 use App\Module\Package\Application\Upgrade\PackageUpgrader;
+use App\Module\Package\Application\Upgrade\Snapshot;
 use App\Module\Package\Application\Upgrade\UpgradePreview;
 use App\Module\Package\Domain\Draft\PackageDraft;
 use App\Module\Package\Domain\Draft\PackageDraftStorage;
 use App\Module\Package\Domain\Exception\InstallRefused;
 use App\Module\Package\Domain\Exception\UpgradeRefused;
+use App\Module\Package\Domain\Repository\PackageInstallationRepository;
 use Fedale\PackageFormat\DocumentCodec;
 use Fedale\PackageFormat\DocumentKind;
 use Fedale\PackageFormat\Format;
@@ -52,6 +55,9 @@ final readonly class PackageDrafts
         private RequiredPackages $required,
         private PackageInstaller $installer,
         private PackageUpgrader $upgrader,
+        private PackageInstallationRepository $installations,
+        private PackageExporter $exporter,
+        private SeedRecordAccess $access,
     ) {
     }
 
@@ -172,6 +178,15 @@ final readonly class PackageDrafts
     public function previewUpgrade(PackageDraft $draft): UpgradePreview
     {
         $package = $this->package($draft);
+        $installation = $this->installations->findByName($package->name());
+        if (null !== $installation) {
+            // The preview tells which records of its seeds are here: to whoever may read them.
+            $mine = $this->exporter->ownedState($package->name());
+            $refusals = [...$this->access->refusals($package, $mine), ...$this->access->refusals(Snapshot::toPackage($installation->getSnapshot()), $mine)];
+            if ([] !== $refusals) {
+                return new UpgradePreview($package->name(), $installation->getVersion(), $package->version(), [], [], array_values(array_unique($refusals)));
+            }
+        }
         $preview = $this->upgrader->preview($package);
         if ([] !== $preview->conflicts || [] !== $preview->refusals) {
             return $preview;

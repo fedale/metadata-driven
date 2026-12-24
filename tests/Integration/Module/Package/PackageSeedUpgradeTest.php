@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 namespace App\Tests\Integration\Module\Package;
 
+use App\Module\Metadata\Contract\MetadataManagerInterface;
 use App\Module\Package\Application\PackageInstaller;
 use App\Module\Package\Application\Upgrade\PackageUpgrader;
 use App\Module\Package\Application\Upgrade\Strategy;
@@ -15,6 +16,7 @@ use App\Module\Record\Contract\RecordFinderInterface;
 use App\Module\Record\Contract\RecordManagerInterface;
 use App\Tests\Support\ExamplePackage;
 use Fedale\PackageFormat\Document;
+use Fedale\PackageFormat\DocumentKind;
 use Fedale\PackageFormat\Package;
 use Symfony\Bundle\FrameworkBundle\Test\KernelTestCase;
 
@@ -91,22 +93,102 @@ final class PackageSeedUpgradeTest extends KernelTestCase
         self::assertEqualsCanonicalizing(['new', 'wood'], $tags);
     }
 
+    public function testAFieldTheNewVersionRenamesChangesNoRecord(): void
+    {
+        $chair = ['code' => 'OSL-01', 'title' => 'Oslo chair'] + array_diff_key(self::CHAIR, ['sku' => true, 'name' => true]);
+        $table = ['code' => 'BRG-02', 'title' => 'Bergen table'] + array_diff_key(self::TABLE, ['sku' => true, 'name' => true]);
+        $names = ['acme.product.sku' => 'code', 'acme.product.name' => 'title'];
+
+        $report = $this->upgrade($this->version('2.0.0', [$chair, $table], names: $names, key: 'code'));
+        self::assertSame([], self::onRecords($report));
+
+        // Followed by a change of one record, which is the only one written.
+        $report = $this->upgrade($this->version('2.1.0', [['title' => 'Oslo armchair'] + $chair, $table], names: $names, key: 'code'));
+        self::assertSame(['seeds/product.yaml: update record OSL-01'], self::onRecords($report));
+        self::assertSame(['BRG-02' => 'Bergen table', 'OSL-01' => 'Oslo armchair'], array_map(static fn (RecordOutput $record): mixed => $record->values['title'], $this->products('code')));
+    }
+
+    public function testAFieldRenamedHereChangesNoRecord(): void
+    {
+        $metadata = self::getContainer()->get(MetadataManagerInterface::class);
+        $metadata->renameField('product', 'sku', 'code');
+        $metadata->renameField('product', 'name', 'title');
+
+        // Untouched records are written, under the names they have here.
+        $report = $this->upgrade($this->version('1.1.0', [['name' => 'Oslo armchair'] + self::CHAIR]));
+        self::assertEqualsCanonicalizing(['seeds/product.yaml: update record OSL-01', 'seeds/product.yaml: delete record BRG-02'], self::onRecords($report));
+        self::assertSame(['OSL-01' => 'Oslo armchair'], array_map(static fn (RecordOutput $record): mixed => $record->values['title'], $this->products('code')));
+    }
+
+    public function testARecordChangedUnderARenamedFieldIsStillAConflict(): void
+    {
+        self::getContainer()->get(MetadataManagerInterface::class)->renameField('product', 'name', 'title');
+        self::getContainer()->get(RecordManagerInterface::class)->update($this->products()['OSL-01']->id, new RecordInput('product', ['title' => 'Oslo deluxe']));
+
+        $this->assertConflict($this->version('1.1.0', [['name' => 'Oslo armchair'] + self::CHAIR, self::TABLE]), 'seeds/product.yaml: record OSL-01, changed in this version, was changed here too');
+    }
+
+    public function testAnObjectRenamedHereKeepsItsRecordsInLine(): void
+    {
+        self::getContainer()->get(MetadataManagerInterface::class)->renameObject('product', 'item');
+
+        $report = $this->upgrade($this->version('1.1.0', [['name' => 'Oslo armchair'] + self::CHAIR, self::TABLE]));
+
+        self::assertSame(['seeds/product.yaml: update record OSL-01'], self::onRecords($report));
+        self::assertSame('Oslo armchair', $this->products(object: 'item')['OSL-01']->values['name']);
+    }
+
+    public function testAFieldArchivedHereIsLeftOutOfItsRecords(): void
+    {
+        self::getContainer()->get(MetadataManagerInterface::class)->archiveField('product', 'photo');
+
+        // The table is left alone; the chair had a photo, gone from it: changed here.
+        $newVersion = $this->version('1.1.0', [['name' => 'Oslo armchair'] + self::CHAIR, self::TABLE]);
+        $this->assertConflict($newVersion, 'seeds/product.yaml: record OSL-01, changed in this version, was changed here too');
+        self::assertSame(['seeds/product.yaml: update record OSL-01'], self::onRecords($this->upgrade($newVersion, Strategy::Overwrite)));
+        self::assertSame('Oslo armchair', $this->products()['OSL-01']->values['name']);
+    }
+
+    /**
+     * What an upgrade did to the records.
+     *
+     * @return list<string>
+     */
+    private static function onRecords(UpgradeReport $report): array
+    {
+        return array_values(array_filter(array_map(strval(...), $report->applied), static fn (string $change): bool => str_starts_with($change, 'seeds/')));
+    }
+
     /**
      * The example package, its products a managed seed of these records, inline.
      *
      * @param list<array<string, mixed>>      $products
      * @param list<array<string, mixed>>|null $tags     the tags' records; null for the example's
+     * @param array<string, string>           $names    field id => its new name in this version
      */
-    private function version(string $version, array $products, ?array $tags = null): Package
+    private function version(string $version, array $products, ?array $tags = null, array $names = [], string $key = 'sku'): Package
     {
         $fixture = ExamplePackage::package();
         $documents = [];
         foreach ($fixture->documents as $document) {
             $spec = match ($document->path) {
-                'seeds/product.yaml' => ['object' => 'acme.product', 'key' => 'sku', 'mode' => 'managed', 'records' => $products],
+                'seeds/product.yaml' => ['object' => 'acme.product', 'key' => $key, 'mode' => 'managed', 'records' => $products],
                 'seeds/tag.yaml' => null === $tags ? $document->spec : ['records' => $tags] + $document->spec,
                 default => $document->spec,
             };
+            if ([] !== $names && 'objects/product.yaml' === $document->path && \is_array($spec['fields'])) {
+                foreach ($spec['fields'] as $i => $field) {
+                    if (\is_array($field) && \is_string($field['id'])) {
+                        $spec['fields'][$i] = ['name' => $names[$field['id']] ?? $field['name']] + $field;
+                    }
+                }
+            }
+            if ([] !== $names && DocumentKind::View === $document->kind) {
+                $spec['source'] = str_replace(['{name}', '{sku}', '- name', '- sku'], ['{title}', '{code}', '- title', '- code'], \is_string($spec['source']) ? $spec['source'] : '');
+            }
+            if ([] !== $names && 'translations/it.yaml' === $document->path) {
+                $spec['entries'] = ['field.product.title' => 'Nome', 'text.identity' => 'Identità'];
+            }
             $documents[] = new Document($document->kind, $document->id, $spec, $document->path);
         }
         $manifest = new Document($fixture->manifest->kind, $fixture->manifest->id, ['version' => $version] + $fixture->manifest->spec, $fixture->manifest->path);
@@ -138,11 +220,11 @@ final class PackageSeedUpgradeTest extends KernelTestCase
     /**
      * @return array<string, RecordOutput> by SKU, sorted
      */
-    private function products(): array
+    private function products(string $key = 'sku', string $object = 'product'): array
     {
         $products = [];
-        foreach (self::getContainer()->get(RecordFinderInterface::class)->each('product') as $record) {
-            $sku = $record->values['sku'] ?? null;
+        foreach (self::getContainer()->get(RecordFinderInterface::class)->each($object) as $record) {
+            $sku = $record->values[$key] ?? null;
             self::assertIsString($sku);
             $products[$sku] = $record;
         }

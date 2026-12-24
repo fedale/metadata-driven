@@ -4,9 +4,9 @@ declare(strict_types=1);
 
 namespace App\Module\Package\Application\Upgrade;
 
+use App\Module\Package\Application\SeedNames;
 use App\Module\Record\Contract\Dto\RecordOutput;
 use App\Module\Record\Contract\RecordFinderInterface;
-use Fedale\PackageFormat\Document;
 use Fedale\PackageFormat\DocumentKind;
 use Fedale\PackageFormat\Package;
 
@@ -27,25 +27,26 @@ final class SeedFingerprints
     }
 
     /**
+     * @param Package $owned   what the instance holds of the package: its names, a rename by hand
+     *                         included, which the snapshot keeps too (Snapshot::of())
+     * @param Package $package the version installed, for its seeds
+     *
      * @return array<string, array<string, string>> seed path => key => fingerprint
      */
-    public function of(Package $package): array
+    public function of(Package $owned, Package $package): array
     {
-        $objects = [];
-        foreach ($package->documentsOf(DocumentKind::Object) as $object) {
-            $objects[$object->id] = $object;
-        }
         $fingerprints = [];
         foreach ($package->documentsOf(DocumentKind::Seed) as $seed) {
-            $object = $objects[\is_string($seed->spec['object'] ?? null) ? $seed->spec['object'] : ''] ?? null;
+            $object = SeedNames::object($owned, $seed->spec['object'] ?? null);
             if (null === $object) {
                 continue;
             }
             $key = \is_string($seed->spec['key'] ?? null) ? $seed->spec['key'] : '';
-            $fields = self::fieldNames($object);
+            $key = SeedNames::between(SeedNames::object($package, $object->id), $object)[$key] ?? $key;
+            $fields = array_keys(SeedNames::ids($object));
             $fingerprints[$seed->path] = [];
             foreach ($this->current(self::string($object->spec['name'] ?? null), $key) as $value => $record) {
-                $fingerprints[$seed->path][$value] = self::fingerprint($record, $fields);
+                $fingerprints[$seed->path][$value] = self::fingerprint($record, array_combine($fields, $fields));
             }
         }
 
@@ -71,32 +72,18 @@ final class SeedFingerprints
     }
 
     /**
-     * @param list<string> $fields the fields compared, by name
+     * @param array<string, string|null> $fields the fields compared: the name each had when the
+     *                                           record was written => its name now, null when gone
      */
     public static function fingerprint(RecordOutput $record, array $fields): string
     {
         $values = [];
-        foreach ($fields as $field) {
-            $values[$field] = self::normalize($record->values[$field] ?? null);
+        foreach ($fields as $was => $now) {
+            $values[$was] = null === $now ? null : self::normalize($record->values[$now] ?? null);
         }
         ksort($values);
 
         return hash('sha256', json_encode($values, \JSON_THROW_ON_ERROR));
-    }
-
-    /**
-     * @return list<string>
-     */
-    public static function fieldNames(Document $object): array
-    {
-        $names = [];
-        foreach (\is_array($object->spec['fields'] ?? null) ? $object->spec['fields'] : [] as $field) {
-            if (\is_array($field) && \is_string($field['name'] ?? null)) {
-                $names[] = $field['name'];
-            }
-        }
-
-        return $names;
     }
 
     private static function normalize(mixed $value): mixed

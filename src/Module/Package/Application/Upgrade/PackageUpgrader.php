@@ -19,6 +19,7 @@ use App\Module\Package\Application\PackageRoles;
 use App\Module\Package\Application\RequiredItems;
 use App\Module\Package\Application\RequiredPackages;
 use App\Module\Package\Application\RoleTargets;
+use App\Module\Package\Application\SeedNames;
 use App\Module\Package\Application\SeedWriter;
 use App\Module\Package\Application\WorkflowReferences;
 use App\Module\Package\Domain\Exception\InstallRefused;
@@ -152,7 +153,8 @@ final class PackageUpgrader
             return $this->transactions->run(function () use ($theirs, $mine, $changes, $steps, $seeds, $required, $installation, $source, $report, $dryRun): UpgradeReport {
                 $this->recordActivity->within(new RecordActivitySource(RecordActivityPath::Package, $theirs->name(), $theirs->name().' '.$theirs->version()), fn () => $this->apply($theirs, $mine, $changes, $steps, $seeds, $required));
                 // The references to the required packages as the new version names them: ids.
-                $snapshot = Snapshot::of($this->exporter->ownedState($theirs->name(), $required['names']), $theirs, $this->seedRecords, $this->fingerprints->of($theirs));
+                $owned = $this->exporter->ownedState($theirs->name(), $required['names']);
+                $snapshot = Snapshot::of($owned, $theirs, $this->seedRecords, $this->fingerprints->of($owned, $theirs));
                 // A dry run leaves the installation alone: the entity would keep the new version
                 // in memory after the rollback.
                 if ($dryRun) {
@@ -492,12 +494,18 @@ final class PackageUpgrader
         $keys = $this->required->records($theirs, $required['packages'], $required['items']);
         foreach ($theirs->documentsOf(DocumentKind::Seed) as $seed) {
             $object = self::string($seed->spec['object'] ?? null);
-            foreach ($this->fingerprints->current($names->object($object), self::string($seed->spec['key'] ?? null)) as $value => $record) {
+            if (!$names->hasObject($object)) {
+                // Archived here.
+                continue;
+            }
+            $key = self::string($seed->spec['key'] ?? null);
+            $keyId = SeedNames::ids(SeedNames::object($theirs, $object))[$key] ?? null;
+            foreach ($this->fingerprints->current($names->object($object), null !== $keyId && $names->hasField($keyId) ? $names->field($keyId) : $key) as $value => $record) {
                 $keys[$object][$value] = $record->id;
             }
         }
         try {
-            $this->seedWriter->write($theirs, new PackageNames($theirs, $required['items']), $seeds->writes, $keys);
+            $this->seedWriter->write($theirs, new PackageNames($theirs, $required['items']), $seeds->writes, $keys, $names);
         } catch (InstallRefused $e) {
             throw new UpgradeRefused($e->reasons);
         }

@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 namespace App\Module\Package\Application\Upgrade;
 
+use App\Module\Package\Application\SeedNames;
 use Fedale\PackageFormat\Document;
 use Fedale\PackageFormat\DocumentKind;
 use Fedale\PackageFormat\Format;
@@ -34,8 +35,12 @@ final class Snapshot
             $snapshot[$document->path] = self::document($document);
         }
         foreach ($package->documentsOf(DocumentKind::Seed) as $seed) {
-            $snapshot[$seed->path] = self::document($seed) + [
-                'records' => $seedRecords->of($package, $seed),
+            // Its fields under the names they have here, as the objects above have them.
+            $names = SeedNames::between(SeedNames::object($package, $seed->spec['object'] ?? null), SeedNames::object($owned, $seed->spec['object'] ?? null));
+            $key = $seed->spec['key'] ?? null;
+            $named = new Document($seed->kind, $seed->id, ['key' => \is_string($key) ? $names[$key] ?? $key : $key] + $seed->spec, $seed->path);
+            $snapshot[$seed->path] = self::document($named) + [
+                'records' => array_map(static fn (array $row): array => SeedNames::row($row, $names, keepGone: true), $seedRecords->of($package, $seed)),
                 'fingerprints' => $fingerprints[$seed->path] ?? [],
             ];
         }

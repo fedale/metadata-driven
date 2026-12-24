@@ -679,9 +679,18 @@ Things that are not obvious from a single file, and that are easy to break.
   Decided: only packages installed from a draft; the draft starts from the workspace's current
   state, hand changes included. To do: `upgrade_draft`, with a choice per conflict (no global
   overwrite), then drop "no tool applies it yet" from the texts.
-  Found on the way, not fixed: a `managed` seed whose object had a field renamed (by hand, or by
-  the new version) sees every record as changed, or as new when the field is the key
-  (`SeedPlanner` compares rows and fingerprints by field name, not by id): false conflicts.
+
+- **Managed seeds follow renames** (merged on 2026-12-24, branch
+  `managed_seeds_follow_renames`): rows, fingerprints and writes went by field name, so a rename (by the new
+  version or by hand) made every record look changed, or new when it was the key, and an object
+  renamed by hand broke the upgrade. `SeedNames` maps names by field id; a snapshot keeps its
+  seeds under the names its objects have (an install made before reads as it is).
+  With it, `SeedRecordAccess`: `export_draft` and `preview_upgrade` tell of a package's records only
+  to whoever may read all of them, with no condition, and their fields (the preview did not ask).
+  **Found, not fixed, to do next**: an upgrade records the workspace's current state as the base of
+  the next one (`Snapshot::of()` over `ownedState()`), hand changes it kept included. The next
+  upgrade then sees the new version differ from the base and the workspace not: a label changed by
+  hand survives one upgrade and is silently overwritten by the second.
 
 - **Views, forms and workflows in `describe_platform`** (merged on 2026-12-24, branch
   `mcp_guide_workflows_forms_views`): the schemas leave a view's
