@@ -27,13 +27,14 @@ final class SeedFingerprints
     }
 
     /**
-     * @param Package $owned   what the instance holds of the package: its names, a rename by hand
-     *                         included, which the snapshot keeps too (Snapshot::of())
+     * @param Package $base    the items the snapshot keeps (Snapshot::of()): the fields' names in a
+     *                         fingerprint
      * @param Package $package the version installed, for its seeds
+     * @param Package $owned   what the instance holds of the package: the names here
      *
      * @return array<string, array<string, string>> seed path => key => fingerprint
      */
-    public function of(Package $owned, Package $package): array
+    public function of(Package $base, Package $package, Package $owned): array
     {
         $fingerprints = [];
         foreach ($package->documentsOf(DocumentKind::Seed) as $seed) {
@@ -43,10 +44,10 @@ final class SeedFingerprints
             }
             $key = \is_string($seed->spec['key'] ?? null) ? $seed->spec['key'] : '';
             $key = SeedNames::between(SeedNames::object($package, $object->id), $object)[$key] ?? $key;
-            $fields = array_keys(SeedNames::ids($object));
+            $names = SeedNames::between(SeedNames::object($base, $object->id), $object);
             $fingerprints[$seed->path] = [];
             foreach ($this->current(self::string($object->spec['name'] ?? null), $key) as $value => $record) {
-                $fingerprints[$seed->path][$value] = self::fingerprint($record, array_combine($fields, $fields));
+                $fingerprints[$seed->path][$value] = self::fingerprint($record, $names);
             }
         }
 

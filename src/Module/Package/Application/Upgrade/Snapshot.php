@@ -17,26 +17,29 @@ use Fedale\PackageFormat\SeedRecords;
  * Its items are read back from the instance once installed (PackageExporter::ownedState()),
  * not taken from the package: the app may store an item a little differently than written
  * (a sanitized layout, settings with their defaults), and a base that is not exactly what the
- * instance held would look changed by the user when it was not. The manifest and the seeds,
- * with their records read, come from the package.
+ * instance held would look changed by the user when it was not. After an upgrade, but for those
+ * the user changed (NextBase). The manifest and the seeds, with their records read, come from
+ * the package.
  */
 final class Snapshot
 {
     /**
+     * @param Package                              $items        the items kept: what the instance holds once installed, or NextBase
+     * @param Package                              $package      the version installed, for its manifest and seeds
      * @param array<string, array<string, string>> $fingerprints seed path => key => fingerprint of the record written (SeedFingerprints)
      *
      * @return array<string, array{kind: string, id: string, spec: array<string, mixed>, records?: list<array<string, mixed>>, fingerprints?: array<string, string>}> by path
      */
-    public static function of(Package $owned, Package $package, SeedRecords $seedRecords, array $fingerprints = []): array
+    public static function of(Package $items, Package $package, SeedRecords $seedRecords, array $fingerprints = []): array
     {
         // The manifest under its v2 name, whatever the format the package was read from.
         $snapshot = [Format::MANIFEST => self::document($package->manifest)];
-        foreach ($owned->documents as $document) {
+        foreach ($items->documents as $document) {
             $snapshot[$document->path] = self::document($document);
         }
         foreach ($package->documentsOf(DocumentKind::Seed) as $seed) {
-            // Its fields under the names they have here, as the objects above have them.
-            $names = SeedNames::between(SeedNames::object($package, $seed->spec['object'] ?? null), SeedNames::object($owned, $seed->spec['object'] ?? null));
+            // Its fields under the names the objects above have them.
+            $names = SeedNames::between(SeedNames::object($package, $seed->spec['object'] ?? null), SeedNames::object($items, $seed->spec['object'] ?? null));
             $key = $seed->spec['key'] ?? null;
             $named = new Document($seed->kind, $seed->id, ['key' => \is_string($key) ? $names[$key] ?? $key : $key] + $seed->spec, $seed->path);
             $snapshot[$seed->path] = self::document($named) + [

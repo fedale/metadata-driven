@@ -161,7 +161,7 @@ final class PackageRolesTest extends KernelTestCase
         self::assertSame(['acme.role.clerk' => 'ROLE_SHOP_CLERK'], $this->ownedRoles());
     }
 
-    public function testARoleAnAdminDeletedStaysDeletedUntilANewVersionBringsItBack(): void
+    public function testARoleAnAdminDeletedStaysDeletedUntilAVersionChangingItIsTaken(): void
     {
         $this->install();
         $roles = $this->roles();
@@ -171,10 +171,14 @@ final class PackageRolesTest extends KernelTestCase
         self::assertArrayNotHasKey('ROLE_SHOP_VIEWER', $roles->roles());
         self::assertSame([], $roles->childRolesOf('ROLE_SHOP_CLERK'));
 
-        // The base is what the instance held after 1.0.1: to it, the role is an addition.
+        // Still so after another version leaving the role as it was.
         $this->upgrade($this->package([], '1.1.0'));
-        self::assertSame('Shop viewer', $roles->roles()['ROLE_SHOP_VIEWER']);
-        self::assertSame(['ROLE_SHOP_VIEWER'], $roles->childRolesOf('ROLE_SHOP_CLERK'));
+        self::assertArrayNotHasKey('ROLE_SHOP_VIEWER', $roles->roles());
+
+        $changed = $this->package(['roles/viewer.yaml' => static fn (array $spec): array => ['label' => 'Shop reader'] + $spec], '1.2.0');
+        $this->assertUpgradeRefused($changed, 'roles/viewer.yaml: change role acme.role.viewer, changed here too');
+        $this->upgrade($changed, Strategy::Overwrite);
+        self::assertSame('Shop reader', $roles->roles()['ROLE_SHOP_VIEWER']);
         self::assertSame('ROLE_SHOP_VIEWER', $this->ownedRoles()['acme.role.viewer']);
     }
 

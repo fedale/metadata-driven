@@ -135,6 +135,22 @@ final class PackageNavigationTest extends KernelTestCase
         }
     }
 
+    public function testASectionChangedHereIsStillTheAdminsAfterAnUpgrade(): void
+    {
+        $this->install();
+        $navigation = $this->navigation();
+        $catalog = $navigation->sections()[1];
+        $office = $navigation->createSection('office', 'Office');
+        $navigation->moveItem($catalog->items[0]->id, $office, 0);
+        // The other section changes, and is the package's still.
+        $this->upgrade($this->package(['sections' => [['label' => 'Store'] + self::SHOP, self::CATALOG]] + self::NAVIGATION, '1.0.1'));
+        $this->upgrade($this->package(['sections' => [['label' => 'Market'] + self::SHOP, self::CATALOG]] + self::NAVIGATION, '1.0.2'));
+        self::assertSame('Market', $this->sections()['shop'][0]);
+
+        $this->expectExceptionMessage('navigation/shop.yaml: change navigation section acme.navigation.catalog, changed here too');
+        $this->upgrade($this->package(['sections' => [['label' => 'Market'] + self::SHOP, ['label' => 'Categories'] + self::CATALOG]] + self::NAVIGATION, '1.0.3'));
+    }
+
     public function testASectionTheNewVersionDropsIsDeleted(): void
     {
         $this->install();

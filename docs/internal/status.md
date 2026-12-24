@@ -687,10 +687,21 @@ Things that are not obvious from a single file, and that are easy to break.
   seeds under the names its objects have (an install made before reads as it is).
   With it, `SeedRecordAccess`: `export_draft` and `preview_upgrade` tell of a package's records only
   to whoever may read all of them, with no condition, and their fields (the preview did not ask).
-  **Found, not fixed, to do next**: an upgrade records the workspace's current state as the base of
-  the next one (`Snapshot::of()` over `ownedState()`), hand changes it kept included. The next
-  upgrade then sees the new version differ from the base and the workspace not: a label changed by
-  hand survives one upgrade and is silently overwritten by the second.
+
+- **Hand changes outlive every upgrade** (merged on 2026-12-24, branch
+  `upgrade_base_is_the_package`): an upgrade recorded the workspace's current state as the base of the
+  next one, hand changes included, so the second upgrade silently overwrote them (records of
+  `managed` seeds too), and brought back what had been deleted here. `NextBase` builds the base
+  item by item: what the upgrade applied or the user left alone as the instance holds it, what
+  the user changed as the package has it. `SeedChanges::keep()` does the same for the records'
+  fingerprints. A base an earlier upgrade recorded cannot be told right from wrong: said in
+  `packages.md`. Fixed with it: a version changing an existing translation crashed the upgrade
+  (`PackageUpgrader::unsupported()`).
+  **To do next** (found by a security review of `preview_upgrade`, read in the code, not
+  reproduced): the errors of its rolled back upgrade tell, to who may administer the model but not
+  read the records, that a record of a required package is gone, how many records share the
+  values of a new `unique_together`, and how many records refer to one a seed deletes. Give a
+  generic reason instead; look at `preview_draft` too.
 
 - **Views, forms and workflows in `describe_platform`** (merged on 2026-12-24, branch
   `mcp_guide_workflows_forms_views`): the schemas leave a view's

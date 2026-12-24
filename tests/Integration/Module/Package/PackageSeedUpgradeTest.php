@@ -84,6 +84,46 @@ final class PackageSeedUpgradeTest extends KernelTestCase
         $this->assertConflict($this->version('1.1.0', [self::CHAIR]), 'seeds/product.yaml: record BRG-02, removed in this version, was changed here');
     }
 
+    public function testARecordChangedHereIsStillTheUsersAfterAnUpgrade(): void
+    {
+        $this->rename('OSL-01', 'Oslo deluxe');
+        self::assertSame([], self::onRecords($this->upgrade($this->version('1.0.1', [self::CHAIR, self::TABLE]))));
+
+        $renamed = [['name' => 'Oslo armchair'] + self::CHAIR, self::TABLE];
+        $this->assertConflict($this->version('1.0.2', $renamed), 'seeds/product.yaml: record OSL-01, changed in this version, was changed here too');
+
+        // Kept once, not asked again until a version changes the record again.
+        $this->upgrade($this->version('1.0.2', $renamed), Strategy::Keep);
+        self::assertSame([], self::onRecords($this->upgrade($this->version('1.0.3', $renamed))));
+        $again = [['name' => 'Oslo seat'] + self::CHAIR, self::TABLE];
+        $this->assertConflict($this->version('1.0.4', $again), 'seeds/product.yaml: record OSL-01, changed in this version, was changed here too');
+
+        // Overwritten, it is the package's again.
+        $this->upgrade($this->version('1.0.4', $again), Strategy::Overwrite);
+        self::assertSame(['seeds/product.yaml: update record OSL-01'], self::onRecords($this->upgrade($this->version('1.0.5', [self::CHAIR, self::TABLE]))));
+    }
+
+    public function testARecordOfTheUsersOwnStaysTheirsOnceKept(): void
+    {
+        self::getContainer()->get(RecordManagerInterface::class)->create(new RecordInput('product', ['sku' => 'KAR-03', 'name' => 'My stool']));
+        $stool = ['sku' => 'KAR-03', 'name' => 'Karl stool', 'kind' => 'chair'];
+
+        $this->upgrade($this->version('1.0.1', [self::CHAIR, self::TABLE, $stool]), Strategy::Keep);
+
+        $this->assertConflict($this->version('1.0.2', [self::CHAIR, self::TABLE, ['name' => 'Karl seat'] + $stool]), 'seeds/product.yaml: record KAR-03, changed in this version, was changed here too');
+        self::assertSame('My stool', $this->products()['KAR-03']->values['name']);
+    }
+
+    public function testARecordMadeHereUnderTheKeyOfAnotherIsTheUsers(): void
+    {
+        $records = self::getContainer()->get(RecordManagerInterface::class);
+        $records->update($this->products()['BRG-02']->id, new RecordInput('product', ['sku' => 'BRG-09']));
+        $this->upgrade($this->version('1.0.1', [self::CHAIR, self::TABLE]));
+        $records->create(new RecordInput('product', ['sku' => 'BRG-02', 'name' => 'My table']));
+
+        $this->assertConflict($this->version('1.0.2', [self::CHAIR, ['name' => 'Bergen desk'] + self::TABLE]), 'seeds/product.yaml: record BRG-02, changed in this version, was changed here too');
+    }
+
     public function testLeavesTheRecordsOfAOnceSeedToTheUser(): void
     {
         $newVersion = $this->version('1.1.0', [self::CHAIR, self::TABLE], tags: [['name' => 'new'], ['name' => 'wood'], ['name' => 'oak']]);

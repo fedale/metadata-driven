@@ -45,12 +45,13 @@ final class SeedPlanner
             $objectId = self::string($seed->spec['object'] ?? null);
             $baseSeed = $baseSeeds[$objectId] ?? null;
             $managed = 'managed' === ($seed->spec['mode'] ?? 'once');
-            if (null !== $baseSeed && !$managed) {
-                continue;
-            }
             [$baseObject, $theirObject, $mineObject] = array_map(static fn (Package $package): ?Document => SeedNames::object($package, $objectId), [$base, $theirs, $mine]);
+            $printed = null === $baseSeed ? [] : Snapshot::fingerprints($snapshot, $baseSeed->path);
             if (null !== $baseObject && null === $mineObject) {
                 // Archived here, its records with it.
+                foreach ($printed as $value => $fingerprint) {
+                    $changes->keep($seed, (string) $value, $fingerprint);
+                }
                 continue;
             }
             $fields = self::fields($theirObject);
@@ -66,7 +67,7 @@ final class SeedPlanner
                     if (null === $record) {
                         $changes->write($seed, $i, null, self::create($value));
                     } else {
-                        $this->conflict($changes, $resolution, $seed, $value, self::addedAndHere($value), fn () => $changes->write($seed, $i, $record->id, self::update($value)));
+                        $this->conflict($changes, $resolution, $seed, $value, self::addedAndHere($value), fn () => $changes->write($seed, $i, $record->id, self::update($value)), kept: '');
                     }
                 }
                 continue;
@@ -79,9 +80,19 @@ final class SeedPlanner
                 $row = SeedNames::row($row, $renamed);
                 $baseRows[self::key($row, $key)] = $row;
             }
-            $printed = Snapshot::fingerprints($snapshot, $baseSeed->path);
             $written = SeedNames::between($baseObject, $mineObject);
             $changedHere = static fn (string $value): bool => isset($printed[$value], $current[$value]) && SeedFingerprints::fingerprint($current[$value], $written) !== $printed[$value];
+            foreach (array_keys($baseRows) as $value) {
+                $value = (string) $value;
+                // Changed here, or no longer under its key, which another record may take.
+                if (isset($printed[$value]) && (!isset($current[$value]) || $changedHere($value))) {
+                    $changes->keep($seed, $value, $printed[$value]);
+                }
+            }
+            if (!$managed) {
+                // Its records are the user's.
+                continue;
+            }
             foreach ($theirRows as $i => $row) {
                 $value = self::key($row, $key);
                 $record = $current[$value] ?? null;
@@ -93,7 +104,7 @@ final class SeedPlanner
                 $write = fn () => $changes->write($seed, $i, $record?->id, null === $record ? self::create($value) : self::update($value));
                 match (true) {
                     null === $old && null === $record, null !== $old && null !== $record && !$changedHere($value) => $write(),
-                    null === $old => $this->conflict($changes, $resolution, $seed, $value, self::addedAndHere($value), $write),
+                    null === $old => $this->conflict($changes, $resolution, $seed, $value, self::addedAndHere($value), $write, kept: ''),
                     null === $record => $this->conflict($changes, $resolution, $seed, $value, new Message('package.upgrade.seed.changed_deleted_here', 'record %key%, changed in this version, was deleted here', ['key' => $value]), $write),
                     default => $this->conflict($changes, $resolution, $seed, $value, new Message('package.upgrade.seed.changed_changed_here', 'record %key%, changed in this version, was changed here too', ['key' => $value]), $write),
                 };
@@ -114,11 +125,19 @@ final class SeedPlanner
         return $changes;
     }
 
-    private function conflict(SeedChanges $changes, Resolution $resolution, Document $seed, string $key, Message $what, \Closure $overwrite): void
+    /**
+     * @param string|null $kept the fingerprint of a record the package never wrote, kept as the
+     *                          user's: one no record has
+     */
+    private function conflict(SeedChanges $changes, Resolution $resolution, Document $seed, string $key, Message $what, \Closure $overwrite, ?string $kept = null): void
     {
+        if (null !== $kept) {
+            $changes->keep($seed, $key, $kept);
+        }
         $changes->conflict($seed, $key, $what);
         if (Strategy::Overwrite === $resolution->for(\sprintf('record:%s:%s', $seed->path, $key))) {
             $overwrite();
+            $changes->release($seed, $key);
         }
     }
 

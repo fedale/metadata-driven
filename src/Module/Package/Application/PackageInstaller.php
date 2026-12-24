@@ -377,7 +377,7 @@ final class PackageInstaller
         // The items first: the snapshot reads back what the package owns now.
         $this->items->add($items);
         $owned = $this->exporter->ownedState($package->name(), $requires);
-        $snapshot = Snapshot::of($owned, $package, $this->seedRecords, $this->fingerprints->of($owned, $package));
+        $snapshot = Snapshot::of($owned, $package, $this->seedRecords, $this->fingerprints->of($owned, $package, $owned));
         $this->installations->save(new PackageInstallation(Uuid::v7(), $package->name(), $package->version(), $source, $snapshot, new \DateTimeImmutable()));
 
         return new InstallReport(

@@ -110,6 +110,69 @@ final class PackageUpgraderTest extends KernelTestCase
         self::assertTrue($registry->getObject('product')->hasField('notes'));
     }
 
+    /**
+     * Every kind of change made here outlives any number of upgrades: a version that changes the
+     * same item is a conflict, the first or the third.
+     */
+    public function testWhatTheInstanceChangedIsStillItsOwnAfterAnUpgrade(): void
+    {
+        $metadata = self::getContainer()->get(MetadataManagerInterface::class);
+        $metadata->relabelObject('product', 'Article', 'Articles');
+        $metadata->relabelField('product', 'seats', 'Places');
+        $metadata->saveView('product', ViewKind::Grid, 'main', "columns:\n  - sku\n", true);
+        $metadata->translate('it', 'field.product.name', 'Denominazione');
+        $metadata->deleteForm('catalogue');
+
+        self::assertSame(['objects/category.yaml: change object acme.category'], array_map(strval(...), $this->upgrade($this->newVersion(['objects/category.yaml' => self::family(...)], '1.0.1'))->applied));
+        self::getContainer()->get(EntityManagerInterface::class)->clear();
+        self::assertSame([], array_map(strval(...), $this->upgrade($this->newVersion(['objects/category.yaml' => self::family(...)], '1.0.2'))->applied));
+
+        try {
+            $this->upgrade($this->changingTheSameItems('Item', '2.0.0'));
+            self::fail('What was changed here is not overwritten.');
+        } catch (UpgradeRefused $e) {
+            self::assertEqualsCanonicalizing([
+                'objects/product.yaml: change object acme.product, changed here too',
+                'objects/product.yaml: change field acme.product.seats, changed here too',
+                'views/product.grid.main.yaml: change view acme.product.grid.main, changed here too',
+                'translations/it.yaml: change translation it:field|acme.product|acme.product.name, changed here too',
+            ], array_map(strval(...), $e->reasons));
+        }
+
+        // Kept once, not asked again until a version changes the item again.
+        self::assertCount(4, $this->upgrade($this->changingTheSameItems('Item', '2.0.0'), Strategy::Keep)->kept);
+        $report = $this->upgrade($this->changingTheSameItems('Item', '2.0.1'));
+        self::assertSame([[], []], [array_map(strval(...), $report->applied), array_map(strval(...), $report->kept)]);
+        self::assertSame('Article', $this->label('product'));
+        self::assertSame('Denominazione', $this->italian()['field.product.name']);
+        $this->assertRefused($this->changingTheSameItems('Good', '2.0.2'), 'objects/product.yaml: change object acme.product, changed here too');
+    }
+
+    public function testAnItemRenamedHereKeepsItsNameAndItsTranslations(): void
+    {
+        $metadata = self::getContainer()->get(MetadataManagerInterface::class);
+        $metadata->renameObject('product', 'article');
+        $metadata->renameField('article', 'name', 'title');
+
+        foreach (['1.0.1', '1.0.2'] as $version) {
+            $report = $this->upgrade($this->newVersion([], $version));
+            self::assertSame([[], []], [array_map(strval(...), $report->applied), array_map(strval(...), $report->kept)]);
+        }
+        $this->upgrade($this->newVersion(['translations/it.yaml' => static fn (array $spec): array => ['entries' => ['field.product.name' => 'Titolo'] + self::map($spec['entries'])] + $spec], '1.0.3'));
+
+        self::assertSame('Titolo', $this->italian()['field.article.title']);
+    }
+
+    public function testAnItemKeptThoughTheNewVersionRemovedItStays(): void
+    {
+        self::getContainer()->get(MetadataManagerInterface::class)->saveView('product', ViewKind::Grid, 'main', "columns:\n  - sku\n", true);
+
+        $this->upgrade($this->newVersion(['views/product.grid.main.yaml' => null], '2.0.0'), Strategy::Keep);
+        self::assertSame([], $this->upgrade($this->newVersion(['views/product.grid.main.yaml' => null], '2.0.1'))->applied);
+
+        self::assertStringContainsString('sku', (string) self::getContainer()->get(MetadataRegistryInterface::class)->getObject('product')->view(ViewKind::Grid)?->source);
+    }
+
     public function testStopsAtAConflictUnlessAStrategySaysWhoWins(): void
     {
         self::getContainer()->get(MetadataManagerInterface::class)->relabelObject('product', 'Article', 'Articles');
@@ -236,6 +299,27 @@ final class PackageUpgraderTest extends KernelTestCase
         self::assertStringContainsString('acme/shop 1.0.0 is installed: 1.0.0 is not newer.', $command->getDisplay());
         self::assertSame(1, $command->execute(['package' => ExamplePackage::DIRECTORY, '--strategy' => 'mine']));
         self::assertStringContainsString('--strategy is keep or overwrite.', $command->getDisplay());
+    }
+
+    private function changingTheSameItems(string $label, string $version): Package
+    {
+        return $this->newVersion([
+            'objects/category.yaml' => self::family(...),
+            'objects/product.yaml' => static fn (array $spec): array => ['label' => $label, 'fields' => self::withField($spec['fields'], 'acme.product.seats', ['label' => 'Chairs'])] + $spec,
+            'views/product.grid.main.yaml' => static fn (array $spec): array => ['source' => "columns:\n  - name\n"] + $spec,
+            'translations/it.yaml' => static fn (array $spec): array => ['entries' => ['field.product.name' => 'Titolo'] + self::map($spec['entries'])] + $spec,
+            'forms/catalogue.yaml' => null,
+        ], $version);
+    }
+
+    /**
+     * @param array<string, mixed> $spec
+     *
+     * @return array<string, mixed>
+     */
+    private static function family(array $spec): array
+    {
+        return ['label' => 'Family'] + $spec;
     }
 
     /**
