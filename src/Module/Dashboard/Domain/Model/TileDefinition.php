@@ -12,13 +12,14 @@ final readonly class TileDefinition
     /**
      * @param list<TileFilter> $filters
      * @param int              $width   the columns it takes, of twelve
-     * @param list<TileValue>  $values  number: the one shown; table: a column each; records: none
-     * @param string|null      $groupBy table: the field each row is a value of
-     * @param string|null      $period  table: the period, for a date; null: the default one
+     * @param list<TileValue>  $values  number and charts: the one shown; table: a column each; records: none
+     * @param string|null      $groupBy table and charts: the field each row, bar, point or slice is a
+     *                                  value of (FieldPath)
+     * @param string|null      $period  table and charts: the period, for a date; null: the default one
      * @param list<string>     $fields  records: a column each
-     * @param string|null      $sort    table: group, count or a value's key; records: a field or
+     * @param string|null      $sort    table and bars: group, count or a value's key; records: a field or
      *                                  "id"; null: the default order of the type
-     * @param int              $limit   the most rows
+     * @param int              $limit   the most rows, bars, points or slices
      */
     public function __construct(
         public TileType $type,
@@ -37,20 +38,24 @@ final readonly class TileDefinition
     }
 
     /**
-     * Every field the tile names, "id" left out.
+     * Every field the tile names, "id" left out. Those of related records are named by the filters
+     * and by what the records are grouped on only.
      *
-     * @return list<string>
+     * @return list<FieldPath>
      */
-    public function fieldNames(): array
+    public function paths(): array
     {
-        $names = [
-            ...array_map(static fn (TileFilter $filter): string => $filter->field, $this->filters),
+        $own = [
             ...array_map(static fn (TileValue $value): ?string => $value->field, $this->values),
-            $this->groupBy,
             ...$this->fields,
             TileType::Records === $this->type ? $this->sort : null,
         ];
+        $paths = [
+            ...array_map(static fn (TileFilter $filter): FieldPath => FieldPath::parse($filter->field), $this->filters),
+            ...array_map(static fn (string $name): FieldPath => new FieldPath($name), array_filter($own, is_string(...))),
+            ...(null === $this->groupBy ? [] : [FieldPath::parse($this->groupBy)]),
+        ];
 
-        return array_values(array_unique(array_filter($names, static fn (?string $name): bool => null !== $name && 'id' !== $name)));
+        return array_values(array_unique(array_filter($paths, static fn (FieldPath $path): bool => null !== $path->via || 'id' !== $path->field), \SORT_REGULAR));
     }
 }

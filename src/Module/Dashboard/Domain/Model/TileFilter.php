@@ -11,6 +11,7 @@ namespace App\Module\Dashboard\Domain\Model;
 final readonly class TileFilter
 {
     /**
+     * @param string                                                 $field a FieldPath
      * @param string|int|float|bool|list<string|int|float|bool>|null $value null for the operators without one
      */
     public function __construct(

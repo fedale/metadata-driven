@@ -1,0 +1,38 @@
+{% extends 'base_sidebar.html.twig' %}
+
+{#
+  The records behind a tile, or behind one of its rows, bars, points or slices (docs/dashboards.md):
+  what they have in common, then the first of them, each linked to its page.
+#}
+
+{% set title = content and content.group is not null ? tile.label ~ ': ' ~ content.group : tile.label %}
+
+{% block title %}{{ title }} · {{ dashboard.label }}{% endblock %}
+
+{% block sidebar %}
+    {{ include('record/_sidebar.html.twig', {current: 'dashboards', dashboard: name}, with_context: false) }}
+{% endblock %}
+
+{% block body %}
+    <p class="md-dashboard__back"><a href="{{ path('dashboard_show', query|merge({name: name})) }}">← {{ dashboard.label }}</a></p>
+    <div class="md-page__header">
+        <h1 id="records-title">{{ title }}</h1>
+        {% if content %}
+            <div class="md-page__actions">
+                <a class="gv-btn" href="{{ path('record_index', {object: content.object}) }}">{{ 'dashboard.all_records'|trans({'%objects%': content.objectLabel}) }}</a>
+            </div>
+        {% endif %}
+    </div>
+    {% if filters is not empty %}
+        <p class="gv-muted">{% for active in filters %}{{ active.filter.label }}: {{ active.text }}{{ loop.last ? '' : ' · ' }}{% endfor %}</p>
+    {% endif %}
+    {% if content is null %}
+        <p class="gv-muted">{{ 'dashboard.unavailable'|trans }}</p>
+        {% if reason %}<p class="gv-muted"><small>{{ 'dashboard.reason'|trans({'%reason%': reason|message}) }}</small></p>{% endif %}
+    {% elseif content.rows is empty %}
+        <p class="gv-muted">{{ 'dashboard.no_records'|trans }}</p>
+    {% else %}
+        <p class="gv-muted">{{ (content.more ? 'dashboard.showing' : 'dashboard.count')|trans({'%shown%': content.rows|length|md_number, '%total%': content.records|md_number, '%objects%': content.objectLabel}) }}</p>
+        {{ include('dashboard/_table.html.twig', {content: content, labelled_by: 'records-title', route: null}, with_context: false) }}
+    {% endif %}
+{% endblock %}

@@ -2,7 +2,10 @@
 
 {#
   A dashboard (docs/dashboards.md): a grid of twelve columns, each tile a Turbo Frame that loads
-  on its own as it comes into view (dashboard/tile.html.twig). Until then, its title.
+  on its own as it comes into view (dashboard/tile.html.twig). Until then, its title. The filters
+  common to the tiles are above them, outside the frame a choice loads again (dashboard-filters): the
+  control just used keeps the focus, and the address follows. It is replaced, not added to the
+  history: Back leaves the dashboard, and never shows a page whose controls say something else.
 #}
 
 {% block title %}{{ dashboard.label }}{% endblock %}
@@ -22,14 +25,46 @@
     </div>
     {% if dashboard.description %}<p class="gv-muted">{{ dashboard.description }}</p>{% endif %}
 
+    {% if filters %}
+        {{ form_start(filters, {attr: {
+            class: 'md-dashboard-filters',
+            'data-controller': 'dashboard-filters',
+            'data-action': 'change->dashboard-filters#change formdata->dashboard-filters#clean',
+            'data-turbo-frame': 'dashboard-tiles',
+            'data-turbo-action': 'replace',
+            'aria-label': 'dashboard.filter.title'|trans,
+        }}) }}
+            {% for active in state.filters|filter(active => active.offered) %}
+                {% set filter = active.filter %}
+                {% if filter.type.value == 'period' %}
+                    <div class="md-dashboard-filters__period">
+                        {{ form_row(filters[filter.name]) }}
+                        <div class="md-dashboard-filters__days">
+                            {{ form_row(filters[filter.from]) }}
+                            {{ form_row(filters[filter.to]) }}
+                        </div>
+                    </div>
+                {% else %}
+                    {{ form_row(filters[filter.name]) }}
+                {% endif %}
+            {% endfor %}
+            <button type="submit" class="gv-btn" data-dashboard-filters-target="apply">{{ 'dashboard.filter.apply'|trans }}</button>
+        {{ form_end(filters) }}
+    {% endif %}
+
+    <turbo-frame id="dashboard-tiles">
+    {% if state.query is not empty %}
+        <p class="md-dashboard-filters__reset"><a href="{{ path('dashboard_show', {name: name}) }}" data-turbo-frame="_top">{{ 'dashboard.filter.reset'|trans }}</a></p>
+    {% endif %}
     <div class="md-dashboard">
         {% for tile in dashboard.tiles %}
             <section class="md-dashboard__tile md-dashboard__tile--{{ tile.type.value }}" style="--span: {{ tile.width }}" aria-labelledby="tile-{{ loop.index }}-title">
-                <turbo-frame id="tile-{{ loop.index }}" src="{{ path('dashboard_tile', {name: name, number: loop.index}) }}" loading="lazy">
+                <turbo-frame id="tile-{{ loop.index }}" src="{{ path('dashboard_tile', state.query|merge({name: name, number: loop.index})) }}" loading="lazy">
                     <h2 id="tile-{{ loop.index }}-title" class="md-dashboard__title">{{ tile.label }}</h2>
                     <p class="gv-muted">{{ 'dashboard.loading'|trans }}</p>
                 </turbo-frame>
             </section>
         {% endfor %}
     </div>
+    </turbo-frame>
 {% endblock %}

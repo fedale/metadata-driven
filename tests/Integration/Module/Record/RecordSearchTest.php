@@ -50,6 +50,50 @@ final class RecordSearchTest extends KernelTestCase
         $this->finder = $container->get(RecordFinderInterface::class);
     }
 
+    public function testReadsAFieldOfTheRecordARelationPointsAt(): void
+    {
+        $records = self::getContainer()->get(RecordManagerInterface::class);
+        $records->update($this->people['Bob'], new RecordInput('person', ['manager' => $this->people['Ada']]));
+        $records->create(new RecordInput('pet', ['name' => 'Stray']));
+        $records->create(new RecordInput('pet', ['name' => 'Fly', 'owner' => $this->people['Dario']]));
+
+        $groups = fn (string $object, RecordGrouping $grouping): array => array_map(
+            static fn (RecordGroup $group): array => [$group->value, $group->count],
+            $this->finder->aggregate($object, [], grouping: $grouping)->groups,
+        );
+        self::assertSame([['Pisa', 1], ['Roma', 1], ['pisa', 1], [null, 1]], self::sorted($groups('pet', new RecordGrouping('city', via: 'owner'))));
+        self::assertSame([['1815', 1], ['2018', 2], [null, 1]], $groups('pet', new RecordGrouping('born_on', 'year', sort: RecordGrouping::BY_GROUP, descending: false, via: 'owner')));
+        // Of the same object: the manager's city, not the person's own.
+        self::assertSame([['Pisa', 1], [null, 3]], self::sorted($groups('person', new RecordGrouping('city', via: 'manager'))));
+        self::assertSame([[$this->people['Ada'], 1], [null, 3]], self::sorted($groups('pet', new RecordGrouping('manager', via: 'owner'))));
+
+        $pets = fn (RecordFilter ...$filters): array => array_map(static fn (RecordOutput $pet): mixed => $pet->get('name'), $this->finder->search('pet', array_values($filters))->records);
+        self::assertSame(['Tom', 'Fly'], $pets(new RecordFilter('age', 'lt', 10, 'owner')));
+        self::assertSame(['Rex', 'Fly'], $pets(new RecordFilter('city', 'contains', 'PI', 'owner')));
+        self::assertSame(['Stray'], $pets(new RecordFilter('city', 'empty', via: 'owner')));
+
+        // Not a relation, or no such field.
+        foreach ([['name', 'city'], ['nothing', 'city'], ['owner', 'nothing']] as [$via, $field]) {
+            try {
+                $this->finder->search('pet', [new RecordFilter($field, 'eq', 'Pisa', $via)]);
+                self::fail('Refused: '.$via.'.'.$field);
+            } catch (InvalidRecordSearch) {
+            }
+        }
+    }
+
+    /**
+     * @param list<array{mixed, int}> $groups
+     *
+     * @return list<array{mixed, int}> by value, as bytes, none last
+     */
+    private static function sorted(array $groups): array
+    {
+        usort($groups, static fn (array $a, array $b): int => [null === $a[0], $a[0]] <=> [null === $b[0], $b[0]]);
+
+        return $groups;
+    }
+
     public function testComparesEachTypeAsItself(): void
     {
         self::assertSame(['Bob', 'Dario'], $this->names([new RecordFilter('age', 'lt', '10')]));

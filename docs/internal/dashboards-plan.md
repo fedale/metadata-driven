@@ -1,7 +1,8 @@
 # Plan: dashboards
 
 Status: **approved** on 2026-12-24, with the recommended choices. Phase 1 merged
-into `main` on 2026-12-24 (branch `dashboards_phase_1`; see "Phase 1 as delivered").
+into `main` on 2026-12-24 (branch `dashboards_phase_1`; see "Phase 1 as delivered"). Phase 2 merged
+on 2026-12-24 (branch `dashboards_phase_2`; see "Phase 2 as delivered").
 
 Asked on 2026-12-24: dashboards made from one or more objects (or forms), interactive, using what
 Hotwire and JavaScript offer.
@@ -35,7 +36,6 @@ opens the records; the filters live in the URL, so that a view can be sent to so
 
 ## Limits known at the start
 
-- Records are grouped by the object's own fields only, until phase 2.
 - With many records a short cache will be needed, kept apart for each reader's permissions.
 
 ## Phase 1 as delivered
@@ -52,3 +52,21 @@ opens the records; the filters live in the URL, so that a view can be sent to so
 - The search puts records without a value first going down; a list of the largest makes two searches,
   the records with a value and then the others.
 - Not in it: see "Not yet" in [../dashboards.md](../dashboards.md).
+
+## Phase 2 as delivered
+
+- `RecordFilter` and `RecordGrouping` take a `via`, a relation field: the field is then the related
+  record's, read by a subquery under the reader's scope (`DbalRecordStore::searchColumn()`). Apart
+  from the name, so that a dot in a REST or MCP call means nothing new. `RecordManager` checks both
+  fields; whether the related object may be read is the caller's, as for the object itself, and
+  without it every value is none.
+- Tiles `bar`, `line`, `pie` (`TileChart`), drawn by `dashboard_chart_controller.js` with Chart.js; one
+  value for each chart, so one axis. The pie's eight colors are told apart by color-blind readers in
+  their order, in both themes: don't reorder them.
+- Filters of the page: `PageFilter` (written), `DashboardFilters` (reads the address), `FilterState`
+  (their conditions on an object, and the address back). The page and each tile read the address on
+  their own, with the same code.
+- A filter not offered to a reader still holds when it has a default: the tile is then not available,
+  rather than showing more.
+- `/d/<name>/tiles/<n>/records?group=`: the records behind a value (`DashboardTiles::behind()`). The grid
+  was left alone: its filters can't say everything a tile's can.

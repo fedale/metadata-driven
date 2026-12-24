@@ -9,6 +9,7 @@ use App\Module\FieldType\Contract\Dto\WidgetKind;
 use App\Module\FieldType\Contract\FieldTypeRegistryInterface;
 use App\Module\Metadata\Contract\Dto\FieldDefinitionDto;
 use App\Module\Metadata\Contract\Dto\ObjectDefinitionDto;
+use App\Module\Metadata\Contract\MetadataRegistryInterface;
 use App\Module\Preference\Contract\Dto\Formats;
 use App\Module\Preference\Contract\FormatsInterface;
 use App\Module\Record\Contract\Dto\RecordGroup;
@@ -16,6 +17,7 @@ use App\Module\Record\Contract\Dto\RecordGrouping;
 use App\Module\Record\Contract\Dto\RecordMeasure;
 use App\Module\Record\Contract\Dto\RecordOutput;
 use App\Module\Record\Contract\RecordTextsInterface;
+use Symfony\Component\DependencyInjection\Attribute\Target;
 
 final readonly class RecordTexts implements RecordTextsInterface
 {
@@ -26,6 +28,9 @@ final readonly class RecordTexts implements RecordTextsInterface
         private FieldTypeRegistryInterface $fieldTypes,
         private FormatsInterface $formats,
         private RecordNames $names,
+        // The options of a related object's field in the reader's language.
+        #[Target('localizedMetadata')]
+        private MetadataRegistryInterface $metadata,
     ) {
     }
 
@@ -48,7 +53,9 @@ final readonly class RecordTexts implements RecordTextsInterface
         $formats = $this->formats->current();
         $values = array_map(static fn (RecordGroup $group): string|int|bool|null => $group->value, $groups);
         if (null === $grouping->period) {
-            return $this->ofValues($object->field($grouping->field), $values, $formats);
+            $holder = null === $grouping->via ? $object : $this->metadata->getObject((string) $object->field($grouping->via)->relation()?->target);
+
+            return $this->ofValues($holder->field($grouping->field), $values, $formats);
         }
 
         return array_map(static fn (string|int|bool|null $value): string => \is_string($value) ? self::period($grouping->period, $value, $formats) : (string) $value, $values);

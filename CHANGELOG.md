@@ -5,8 +5,9 @@ numbered and released: [docs/releasing.md](docs/releasing.md).
 
 ## Unreleased
 
-- Dashboards: pages of tiles on the records of one or more objects (a number, a table of counts and
-  sums, a list of records), written in YAML at `/admin/dashboards`, seen at `/dashboards` by every
+- Dashboards: pages of tiles on the records of one or more objects (a number, a bar, line or pie
+  chart, a table of counts and sums, a list of records), with filters common to the page kept in its
+  address and the records behind each value one click away, written in YAML at `/admin/dashboards`, seen at `/dashboards` by every
   member or by the roles chosen, each with their own rights ([docs/dashboards.md](docs/dashboards.md)).
   A migration: run `doctrine:migrations:migrate`.
 

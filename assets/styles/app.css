@@ -792,6 +792,49 @@ a:hover { color: var(--gv-color-link-hover); }
 .md-table .md-dashboard__numeric { text-align: right; font-variant-numeric: tabular-nums; }
 .md-table-scroll .md-dashboard__table th, .md-table-scroll .md-dashboard__table td { padding: .4rem .6rem; font-size: .875rem; }
 .md-dashboard__table tfoot th, .md-dashboard__table tfoot td { border-top: 1px solid var(--gv-color-border); border-bottom: 0; background: transparent; color: var(--gv-color-text); font-weight: 600; }
+.md-dashboard__number a { color: inherit; text-decoration: none; }
+.md-dashboard__number a:hover, .md-dashboard__number a:focus-visible { text-decoration: underline; text-decoration-thickness: 2px; text-underline-offset: .15em; }
+/* The slices of a pie: eight hues told apart by color-blind readers too, in this order, each with a
+   step for the dark theme; 0 is what the others leave out. Bars and lines take the accent. */
+.md-dashboard__tile {
+    --md-chart-0: light-dark(#8a918a, #7d847d);
+    --md-chart-1: light-dark(#257de0, #338ced);
+    --md-chart-2: light-dark(#f47230, #e76624);
+    --md-chart-3: light-dark(#00b894, #00a888);
+    --md-chart-4: light-dark(#f2a600, #d28e05);
+    --md-chart-5: light-dark(#ee7fac, #e24d8b);
+    --md-chart-6: light-dark(#008a17, #0aac23);
+    --md-chart-7: light-dark(#6a4ce2, #9887ef);
+    --md-chart-8: light-dark(#ec4647, #eb6263);
+}
+.md-dashboard__chart { position: relative; flex: 1 0 15rem; min-height: 0; }
+/* Out of the flow, or the drawing would keep its tile from getting smaller again. */
+.md-dashboard__chart canvas { position: absolute; inset: 0; }
+/* A bar under the other, each with its room, and the axis below. */
+.md-dashboard__chart--across { flex: none; height: calc(var(--points) * 2rem + 2.5rem); }
+.md-dashboard__chart--pie { flex: none; height: 12rem; }
+.md-dashboard__values summary { cursor: pointer; font-size: .8rem; color: var(--gv-color-text-muted); }
+.md-dashboard__values[open] summary { margin-bottom: .5rem; }
+.md-table-scroll .md-table.md-dashboard__table td:first-child { white-space: normal; overflow-wrap: anywhere; min-width: 7rem; }
+.md-dashboard__swatch { display: inline-block; width: .7rem; height: .7rem; margin-right: .5rem; border-radius: 3px; background: var(--slot); }
+.md-dashboard__swatch--0 { --slot: var(--md-chart-0); }
+.md-dashboard__swatch--1 { --slot: var(--md-chart-1); }
+.md-dashboard__swatch--2 { --slot: var(--md-chart-2); }
+.md-dashboard__swatch--3 { --slot: var(--md-chart-3); }
+.md-dashboard__swatch--4 { --slot: var(--md-chart-4); }
+.md-dashboard__swatch--5 { --slot: var(--md-chart-5); }
+.md-dashboard__swatch--6 { --slot: var(--md-chart-6); }
+.md-dashboard__swatch--7 { --slot: var(--md-chart-7); }
+.md-dashboard__swatch--8 { --slot: var(--md-chart-8); }
+.md-dashboard__back { margin: 0 0 .5rem; font-size: .875rem; }
+/* The filters common to the tiles, in a row above them. */
+.md-dashboard-filters { display: flex; flex-wrap: wrap; align-items: flex-end; gap: .75rem 1rem; margin-top: 1rem; }
+.md-dashboard-filters .gv-form-row { margin: 0; }
+.md-dashboard-filters > :not(button) { min-width: 12rem; }
+.md-dashboard-filters__period, .md-dashboard-filters__days { display: flex; flex-wrap: wrap; gap: .75rem; }
+.md-dashboard-filters__period:not(:has(option[value="custom"]:checked)) .md-dashboard-filters__days { display: none; }
+.md-dashboard-filters button[hidden] { display: none; }
+.md-dashboard-filters__reset { margin: .75rem 0 0; font-size: .875rem; }
 .md-dashboard__foot { display: flex; flex-wrap: wrap; gap: .25rem 1rem; justify-content: space-between; font-size: .8rem; }
 @media (max-width: 1100px) { .md-dashboard__tile { grid-column: span max(6, var(--span, 6)); } }
 @media (max-width: 700px) { .md-dashboard__tile { grid-column: 1 / -1; } }

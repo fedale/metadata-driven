@@ -34,6 +34,11 @@ final class DashboardAdminController extends AbstractController
         label: Sales
         # description: What it is about
         # roles: [ROLE_SALES]                   # optional: every member when omitted
+        filters:                                # optional: shared by the tiles, chosen by the reader
+          - name: period
+            type: period                        # or record, choice
+            label: Closed
+            fields: { deal: closed_on }         # for each object, the field it is on
         tiles:
           - type: number                        # one number: count, or sum, avg, min or max of a field
             label: Open deals
@@ -41,6 +46,11 @@ final class DashboardAdminController extends AbstractController
             value: count
             filters:
               - { field: stage, operator: neq, value: won }
+          - type: bar                           # also line (along a date) and pie
+            label: Amount by month
+            object: deal
+            group_by: closed_on                 # or a related record's field: customer.city
+            value: sum.amount
           - type: table                         # the records counted and measured by the values of a field
             label: Deals by month
             object: deal

@@ -94,7 +94,7 @@ included. See [Forms](forms.md#admin-ui-and-console) and its [Layouts](forms.md#
 
 ## Dashboards — `/admin/dashboards`
 
-The dashboards: pages of tiles showing numbers, tables and records of the objects. A dashboard's page
+The dashboards: pages of tiles showing numbers, charts, tables and records of the objects. A dashboard's page
 is the same YAML editor as a form's, with the saved dashboard as its preview; under it, every object
 with its fields and their types, and **Delete dashboard**. Saving reports every error at once. See
 [Dashboards](dashboards.md).

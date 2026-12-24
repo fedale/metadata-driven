@@ -714,7 +714,10 @@ Things that are not obvious from a single file, and that are easy to break.
 - **Dashboards** (asked 2026-12-24): planned in [dashboards-plan.md](dashboards-plan.md), approved
   the same day with the recommended choices, six phases. Phase 1 (the YAML definition, the page, the
   permissions, tiles with a number, a table or records) merged on 2026-12-24 (branch `dashboards_phase_1`), migration
-  `Version20270101100000`; guide in [../dashboards.md](../dashboards.md).
+  `Version20270101100000`; guide in [../dashboards.md](../dashboards.md). Phase 2 (bar, line and
+  pie charts with Chart.js, filters common to the page, the records behind a value, grouping by a field
+  of a related record) merged on 2026-12-24 (branch `dashboards_phase_2`), no migration.
+  Next: phase 3, the visual editor.
 - **The application's version** (merged on 2026-12-24, branch `app_version`): the file
   `VERSION` (1.0.0, the first), `App\Shared\AppVersion`, `app_version` in Twig, `system:version`,
   the footer for whoever manages the model and on the console, `/mcp`'s `serverInfo`. The commit
