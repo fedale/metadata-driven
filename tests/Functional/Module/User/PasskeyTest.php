@@ -15,6 +15,7 @@ use Doctrine\DBAL\Connection;
 use OTPHP\TOTP;
 use Symfony\Bundle\FrameworkBundle\KernelBrowser;
 use Symfony\Bundle\FrameworkBundle\Test\WebTestCase;
+use Symfony\Component\Mime\Email;
 use Symfony\Component\Uid\Uuid;
 
 /**
@@ -190,6 +191,51 @@ final class PasskeyTest extends WebTestCase
         $this->client->getCookieJar()->clear();
         $this->signInWith($passkey);
         $this->assertRefused();
+    }
+
+    public function testResettingAForgottenPasswordRemovesThem(): void
+    {
+        $passkey = $this->addedPasskey();
+        $this->client->getCookieJar()->clear();
+        $reset = self::getContainer()->get(UserManagerInterface::class)->requestPasswordReset($this->email);
+        self::assertNotNull($reset);
+        $this->client->request('GET', '/password/reset/'.$reset->token);
+        $this->client->submitForm('Save the password', ['password_reset[password][first]' => 'another long password', 'password_reset[password][second]' => 'another long password']);
+        self::assertResponseRedirects('/login', 303);
+
+        $this->signInWith($passkey);
+        $this->assertRefused();
+    }
+
+    public function testChangingThePasswordKeepsThemAndSaysSo(): void
+    {
+        $passkey = $this->addedPasskey();
+        $this->client->request('GET', '/account/security');
+        $this->client->submit($this->client->getCrawler()->filter('form[name="password"]')->form(), [
+            'password[current]' => self::PASSWORD,
+            'password[new][first]' => 'another long password',
+            'password[new][second]' => 'another long password',
+        ]);
+        $this->client->followRedirect();
+        self::assertSelectorTextContains('.md-flash--warning', 'Your passkeys still sign you in');
+
+        $this->client->getCookieJar()->clear();
+        $this->signInWith($passkey);
+        self::assertTrue($this->isSignedIn());
+    }
+
+    public function testAnEmailTellsOfANewOne(): void
+    {
+        $this->signInWithPassword();
+        $this->client->request('POST', '/account/passkeys/options', ['_token' => 'csrf-token', 'password' => self::PASSWORD]);
+        $this->post('/account/passkeys', ['name' => 'My laptop', 'credential' => (new SoftwarePasskey())->create($this->json())]);
+
+        self::assertEmailCount(1);
+        $email = self::getMailerMessage();
+        self::assertInstanceOf(Email::class, $email);
+        self::assertEmailAddressContains($email, 'To', $this->email);
+        self::assertEmailTextBodyContains($email, 'The passkey "My laptop" was added');
+        self::assertEmailTextBodyContains($email, 'http://localhost/account/security#passkeys');
     }
 
     public function testADeactivatedAccountDoesNotSignIn(): void

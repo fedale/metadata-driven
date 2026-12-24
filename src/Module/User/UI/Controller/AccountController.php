@@ -244,6 +244,9 @@ final class AccountController extends AbstractController
             try {
                 $this->users->changePassword($email, self::text($password, 'current'), self::text($password, 'new'));
                 $this->addFlash('success', $this->translator->trans('account.password_changed'));
+                if ([] !== $passkeys->ofAccount($email)) {
+                    $this->addFlash('warning', $this->translator->trans('account.passkeys.check'));
+                }
 
                 return $this->signedInAgain($email, 'app_account_security');
             } catch (UserException $e) {

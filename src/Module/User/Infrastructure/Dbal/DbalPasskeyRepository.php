@@ -73,6 +73,11 @@ final class DbalPasskeyRepository implements PasskeyRepository
         );
     }
 
+    public function removeAllOf(Uuid $userId): void
+    {
+        $this->connection->executeStatement('DELETE FROM core.app_user_passkey WHERE user_id = ?', [$userId->toRfc4122()]);
+    }
+
     /**
      * @param array<string, mixed> $row
      */

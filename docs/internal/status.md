@@ -304,7 +304,8 @@ Things that are not obvious from a single file, and that are easy to break.
   second factor: **never add it there, nor make a `PostAuthenticationToken` for a passkey**. A
   listener of `CheckPassportEvent` tells such a sign-in by its `PasskeyBadge`; the confirmation of
   one session per account carries it on (`PendingTakeover::$passkey`, `confirmed: true`, or it would
-  ask again for ever). The relying party is `app.workspace.base_host`, the accepted origin the
+  ask again for ever). `UserManager::resetPassword()` removes every passkey (an
+  account taken back), `changePassword()` keeps them. The relying party is `app.workspace.base_host`, the accepted origin the
   request's own only. Tests sign with a real key (`tests/Support/SoftwarePasskey`). The app's
   serializer doesn't read WebAuthn's formats: `PasskeyCeremony` has the library's.
 - **PHP sessions** (`SESSION_DSN`): `framework.session.handler_id` is `app.session.handler`, made
@@ -593,7 +594,8 @@ Things that are not obvious from a single file, and that are easy to break.
 ### In progress
 
 - **Passkeys** (asked 2026-12-25): phase 1, the members' passkeys on the base host, its subdomains and
-  the console, merged into `main` on 2026-12-25. Left for a phase 2, if asked: the workspaces' own domains (a relying party per domain, or
+  the console, merged into `main` on 2026-12-25; the passkeys removed by a
+  password reset, and an email for each added, merged the same day. Left for a phase 2, if asked: the workspaces' own domains (a relying party per domain, or
   Related Origin Requests), the portals' users, the passkeys offered in the email field (autofill).
 - **Portal users** (asked 2026-12-22): the people a workspace models as objects sign in to a
   frontend of their own (a SPA, a mobile app, another Symfony application) through the API.

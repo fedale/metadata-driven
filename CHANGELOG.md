@@ -15,7 +15,8 @@ numbered and released: [docs/releasing.md](docs/releasing.md).
 
 - Passkeys: an account adds them on its security page and signs in with a fingerprint, a face or a PIN
   instead of the password and the code of two-factor authentication, on the installation's own hosts
-  ([docs/access.md](docs/access.md#passkeys)). A migration: run `doctrine:migrations:migrate`.
+  ([docs/access.md](docs/access.md#passkeys)). An email tells of each one added, and resetting a
+  forgotten password removes them all. A migration: run `doctrine:migrations:migrate`.
 
 ## 1.0.0
 

@@ -79,3 +79,8 @@ portal_verification:
     action: 'Conferma l''indirizzo'
     link: 'Oppure apri questo indirizzo:'
     expires: 'Il link funziona una volta sola, fino al %date% (%zone%). Se non te lo aspettavi, avvisa %workspace%.'
+passkey_added:
+    subject: 'Una passkey è stata aggiunta al tuo account'
+    body: 'La passkey "%name%" è stata aggiunta all''account %email%: permette di accedere senza password.'
+    see: 'Vedi le tue passkey'
+    not_you: 'Se non sei stato tu, reimposta la password da "Password dimenticata?" nella pagina di accesso: rimuove tutte le passkey e chiude tutte le sessioni.'

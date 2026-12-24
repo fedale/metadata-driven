@@ -146,8 +146,12 @@ working, and is the way back in when a device is lost.
   as `localhost` in development, they work on that host only, not on `acme.localhost`: the browsers
   refuse it. `WORKSPACE_BASE_HOST=app.localhost` tries them on subdomains.
 - The console's own account page does not manage them: use a workspace's.
-- **A new password keeps the passkeys**: after a password that may have been stolen, look at the
-  list and remove those you don't know.
+- **An email** tells the account's address of each passkey added, and what to do if it was someone
+  else.
+- **A [forgotten password](#a-forgotten-password--passwordforgot) reset removes every passkey**: it is
+  how an account is taken back, and a passkey added by whoever held it would sign them in again.
+  Changing the password on the account page, after the current one, keeps them, and the page says to
+  remove any you don't recognize.
 - The buttons need JavaScript, and a browser that has passkeys; they stay hidden otherwise.
 - A [portal](portal.md)'s users have none yet.
 
@@ -411,7 +415,8 @@ the address or not.
   welcome link. Only its SHA-256 is stored (`core.app_user_password_reset`, whose `kind` tells a
   reset from a welcome link).
 - The new password twice, 12 characters at least. Saving it ends every session of the account and
-  its "keep me signed in" cookies, everywhere; then you sign in with it.
+  its "keep me signed in" cookies, everywhere, and removes its [passkeys](#passkeys); then you sign
+  in with it.
 - Three requests a quarter of an hour per address, and per IP (`password_reset_request`): the page
   is no way to mail an address over and over.
 - The emails go through the worker: without it, or without email set up (see

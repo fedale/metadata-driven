@@ -7,10 +7,17 @@ namespace App\Module\User\UI\Controller;
 use App\Module\User\Application\Passkey\PasskeyCeremony;
 use App\Module\User\Application\Passkey\PasskeyManager;
 use App\Module\User\Application\Passkey\PendingCeremony;
+use App\Module\User\Contract\Dto\Profile;
 use App\Module\User\Contract\Exception\UserException;
+use App\Module\User\Contract\UserManagerInterface;
 use App\Module\User\Domain\Exception\InvalidUser;
+use App\Shared\Mail\Mail;
+use App\Shared\Mail\Mailer;
+use App\Shared\Mail\MailNotSent;
 use App\Shared\Message\MessageTranslator;
+use App\Shared\Workspace\WorkspaceUrls;
 use Psr\Clock\ClockInterface;
+use Psr\Log\LoggerInterface;
 use Symfony\Bundle\FrameworkBundle\Controller\AbstractController;
 use Symfony\Component\HttpFoundation\JsonResponse;
 use Symfony\Component\HttpFoundation\Request;
@@ -33,6 +40,10 @@ final class PasskeyController extends AbstractController
         private readonly ClockInterface $clock,
         private readonly TranslatorInterface $translator,
         private readonly MessageTranslator $messages,
+        private readonly UserManagerInterface $users,
+        private readonly Mailer $mailer,
+        private readonly WorkspaceUrls $urls,
+        private readonly LoggerInterface $logger,
     ) {
     }
 
@@ -89,6 +100,7 @@ final class PasskeyController extends AbstractController
                 $request->getSchemeAndHttpHost(),
                 $payload->getString('name'),
             );
+            $this->notifyOwner(trim($payload->getString('name')), $request);
         });
     }
 
@@ -121,6 +133,28 @@ final class PasskeyController extends AbstractController
         }
 
         return $this->redirectToRoute('app_account_security', ['_fragment' => 'passkeys'], Response::HTTP_SEE_OTHER);
+    }
+
+    /**
+     * The account's address learns of a new way to sign in: if someone else added it, its owner
+     * knows at once.
+     */
+    private function notifyOwner(string $name, Request $request): void
+    {
+        $email = $this->email();
+        $locale = $this->users->profile($email)->locale;
+        try {
+            $this->mailer->send(new Mail(
+                $email,
+                'passkey_added',
+                'passkey_added.subject',
+                context: ['account_email' => $email, 'name' => $name, 'link' => $this->urls->ofCurrent($this->generateUrl('app_account_security', ['_fragment' => 'passkeys']))],
+                locale: null === $locale || Profile::AUTO_LOCALE === $locale ? $request->getLocale() : $locale,
+            ));
+        } catch (MailNotSent $e) {
+            // The passkey is added all the same: the operator finds it here.
+            $this->logger->error('The notice of a new passkey could not be sent: {message}', ['message' => $e->getMessage()]);
+        }
     }
 
     private static function options(string $json): JsonResponse

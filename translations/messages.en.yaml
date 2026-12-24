@@ -255,6 +255,7 @@ account:
         title: Passkeys
         intro: 'Sign in with your fingerprint, your face or your device''s PIN, instead of your password and the code of two-factor authentication. Your password keeps working.'
         none: 'No passkey yet.'
+        check: 'Your passkeys still sign you in: remove any you don''t recognize.'
         unavailable: 'Passkeys cannot be added at this address: they work on the installation''s own addresses only.'
         add: 'Add a passkey'
         add_intro: 'Your password first, then your browser asks where to keep the passkey: on this device, in a password manager, on your phone or on a security key.'
@@ -406,7 +407,7 @@ password_reset:
     submit: Send the link
     sent: 'If an account has this email, a link to choose a new password is on its way. It works for an hour.'
     too_many: 'Too many requests: try again in a quarter of an hour.'
-    choose: 'Choose a new password for %email%. Every other session of the account ends.'
+    choose: 'Choose a new password for %email%. Every other session of the account ends, and its passkeys are removed.'
     new_password: New password
     password_help: '12 characters at least.'
     repeat: Repeat it

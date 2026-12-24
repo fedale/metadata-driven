@@ -1,0 +1,7 @@
+{% extends 'email/base.txt.twig' %}
+
+{% block content %}{{ 'passkey_added.body'|trans({'%name%': name, '%email%': account_email}, 'email') }}
+
+{{ 'passkey_added.see'|trans({}, 'email') }}: {{ link }}
+
+{{ 'passkey_added.not_you'|trans({}, 'email') }}{% endblock %}
