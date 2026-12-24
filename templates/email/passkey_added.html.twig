@@ -1,0 +1,10 @@
+{% extends 'email/base.html.twig' %}
+
+{# The notice of a new passkey to its account (PasskeyController). #}
+{% block content %}
+    <p style="margin: 0 0 16px;">{{ 'passkey_added.body'|trans({'%name%': name, '%email%': account_email}, 'email') }}</p>
+    <p style="margin: 0 0 20px;">
+        {{ include('email/_button.html.twig', {link: link, label: 'passkey_added.see'|trans({}, 'email')}) }}
+    </p>
+    <p style="margin: 0; font-size: 13px; color: #52606d;">{{ 'passkey_added.not_you'|trans({}, 'email') }}</p>
+{% endblock %}

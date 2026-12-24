@@ -40,4 +40,6 @@ interface PasskeyRepository
      * The passkey must be the account's: false otherwise.
      */
     public function remove(Uuid $userId, Uuid $id): bool;
+
+    public function removeAllOf(Uuid $userId): void;
 }

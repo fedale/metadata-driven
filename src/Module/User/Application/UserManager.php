@@ -32,6 +32,7 @@ use App\Module\User\Domain\Model\UserProfile;
 use App\Module\User\Domain\Repository\EmailChangeRepository;
 use App\Module\User\Domain\Repository\InvitationRepository;
 use App\Module\User\Domain\Repository\MembershipRepository;
+use App\Module\User\Domain\Repository\PasskeyRepository;
 use App\Module\User\Domain\Repository\PasswordResetRepository;
 use App\Module\User\Domain\Repository\UserRepository;
 use App\Shared\Transaction\TransactionRunner;
@@ -79,6 +80,7 @@ final class UserManager implements UserManagerInterface
         private readonly PreferencesInterface $preferences,
         private readonly TransactionRunner $transactions,
         private readonly EmailChangeRepository $emailChanges,
+        private readonly PasskeyRepository $passkeys,
     ) {
     }
 
@@ -393,6 +395,9 @@ final class UserManager implements UserManagerInterface
             $user->verifyEmail(new \DateTimeImmutable());
         }
         $this->users->save($user);
+        // A reset takes the account back from whoever held it: a passkey they added would sign them
+        // in again. One changed with the current password keeps them, and its page says so.
+        $this->passkeys->removeAllOf($user->getId());
         // A change of email asked with the old password goes, as for a password changed.
         $this->emailChanges->cancel($user->getId());
         $this->sessions->revokeAll($user->getId()->toRfc4122());

@@ -79,3 +79,8 @@ portal_verification:
     action: 'Confirm the address'
     link: 'Or open this address:'
     expires: 'The link works once, until %date% (%zone%). If you did not expect it, tell %workspace%.'
+passkey_added:
+    subject: 'A passkey was added to your account'
+    body: 'The passkey "%name%" was added to the account %email%: it signs in without the password.'
+    see: 'See your passkeys'
+    not_you: 'If it wasn''t you, reset your password from "Forgot your password?" on the sign-in page: it removes every passkey and ends every session.'
