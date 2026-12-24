@@ -145,6 +145,8 @@ checks it, shows what the install would make, and installs it once the person sa
 | `validate_draft` | `draft` | `valid` and the `problems`, each naming its file and where in it, as [`metadata:package:validate`](packages.md#validating-a-package). Reads only |
 | `preview_draft` | `draft` | The whole install, rolled back, as `metadata:package:install --dry-run`: `installable`, what it `would_make` (objects, fields, views, forms, records, roles, sections) or the `problems` the workspace finds (a name it already has). Reads only |
 | `install_draft` | `draft` | Installs it, all or nothing, as any package: listed on the packages page, its roles assigned to no one, its workflows as drafts an admin activates |
+| `export_draft` | `package`, then optionally `replace` | A package installed from a draft, written back as a draft of the caller's, to write its next version: its items as the workspace holds them now, its seeds as installed. Gives what was `changed_here` since the install, and the fields and views added by hand to its objects, `left_out`: they are the workspace's, and stay. The workspace is not touched. `replace: true` replaces the draft of that name. Marked destructive |
+| `preview_upgrade` | `draft` | What the draft would change in the package installed ([Upgrading a package](packages.md#upgrading-a-package)): `upgradable`, the `changes`, the `conflicts` (each with the workspace's version, `here`, and the draft's, `new`) and the `problems` that refuse it. With neither conflicts nor problems, the whole upgrade is tried and rolled back. Reads only. No tool applies it yet |
 | `delete_draft` | `draft` | Deletes the draft; what it installed stays. Marked destructive |
 
 - **Who**: the model's administrators, holding `admin.metadata` (the packages page asks the
@@ -157,6 +159,11 @@ checks it, shows what the install would make, and installs it once the person sa
   workspace's database until it is deleted, an install included: after a
   [reset](workspaces.md#resetting-a-workspace) it can be installed again. It goes with its
   member's account.
+- **An export's reach**: only packages installed from a draft; one of an index or a directory has
+  an author, whose next version a local one would collide with. Its seeds hold records: whoever
+  exports it must be allowed to read their objects, and their
+  [restricted fields](access.md#restricting-a-field). Its roles and workflows come with it, as in
+  the export of the packages page.
 - **Files**: `package.yaml`, then a directory and a file (`objects/deal.yaml`,
   `seeds/companies.csv`); a document is read only if a pattern of the manifest's `resources`
   matches it, and the manifest's `id` is the draft's name. Files other than YAML and CSV (a seed's

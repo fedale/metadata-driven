@@ -672,6 +672,17 @@ Things that are not obvious from a single file, and that are easy to break.
   `DUCKDNS_API_TOKEN`): a Caddyfile block can't sit on the one line of an env variable.
   deployment.md, "TLS" and "Behind a home router". Workspaces' own domains still need 80/443.
 
+- **`export_draft` and `preview_upgrade`** (merged on 2026-12-24, branch
+  `mcp_preview_upgrade`): an installed package back into a draft (`InstalledPackageDrafts`, over
+  `PackageExporter::ownedState()`: nothing recorded, unlike an export), and what a draft would
+  change (`PackageDrafts::previewUpgrade()`: `PackageUpgrader::preview()`, then its dry run).
+  Decided: only packages installed from a draft; the draft starts from the workspace's current
+  state, hand changes included. To do: `upgrade_draft`, with a choice per conflict (no global
+  overwrite), then drop "no tool applies it yet" from the texts.
+  Found on the way, not fixed: a `managed` seed whose object had a field renamed (by hand, or by
+  the new version) sees every record as changed, or as new when the field is the key
+  (`SeedPlanner` compares rows and fingerprints by field name, not by id): false conflicts.
+
 - **Views, forms and workflows in `describe_platform`** (merged on 2026-12-24, branch
   `mcp_guide_workflows_forms_views`): the schemas leave a view's
   source and the definitions of forms and workflows open, so an assistant had to guess them.
@@ -699,8 +710,7 @@ Things that are not obvious from a single file, and that are easy to break.
   - in `metadata-driven-package-format`, `key_order_is_no_change`: jsonb orders a map's keys its
     own way, so an upgrade saw every select, status and form written in another order as changed
     (false conflicts, patches refused). Released as 2.11.1, required here.
-  Still open from the same review: the upgrade as MCP tools (`preview_upgrade`, `upgrade_draft`,
-  `export_draft`), `aggregate_records`, labels of related records; a field's required and unique cannot be changed anywhere, though the
+  Still open from the same review: the upgrade as an MCP tool (`upgrade_draft`), `aggregate_records`, labels of related records; a field's required and unique cannot be changed anywhere, though the
   upgrade's refusal says "change it by hand first".
 
 - **The console's workspace page, reorganized** (asked 2026-12-20): laid out like the account's
