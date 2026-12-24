@@ -250,6 +250,29 @@ account:
         invalid: 'Scrivi la nuova email e la tua password attuale.'
         sent: "Se %email% si può usare, sta arrivando lì un link per confermarla: vale un giorno. La tua email resta la stessa finché non lo segui."
         done: 'La tua email ora è %email%: accedi con quella.'
+    passkeys:
+        title: Passkey
+        intro: 'Accedi con l''impronta, il volto o il PIN del dispositivo, al posto della password e del codice dell''autenticazione a due fattori. La password continua a funzionare.'
+        none: 'Ancora nessuna passkey.'
+        unavailable: 'Non si possono aggiungere passkey a questo indirizzo: funzionano solo sugli indirizzi propri dell''installazione.'
+        add: 'Aggiungi una passkey'
+        add_intro: 'Prima la password, poi il browser chiede dove conservare la passkey: su questo dispositivo, in un gestore di password, sul telefono o su una chiave di sicurezza.'
+        name: Nome
+        name_example: 'Il mio portatile'
+        continue: Continua
+        created: 'Aggiunta il %date%'
+        last_used: 'ultimo uso il %date%'
+        never_used: 'mai usata'
+        rename: Rinomina
+        save: Salva
+        remove: Rimuovi
+        remove_confirm: 'Rimuovere la passkey "%name%"? Non potrai più usarla per accedere.'
+        added: 'La passkey è stata aggiunta: da ora puoi usarla per accedere.'
+        renamed: 'La passkey è stata rinominata.'
+        removed: 'La passkey è stata rimossa. Eliminala anche dal dispositivo o dal gestore di password.'
+        cancelled: 'Annullato, o scaduto: nessuna passkey è stata aggiunta.'
+        known: 'Questo dispositivo ha già una passkey del tuo account.'
+        failed: 'Non è stato possibile aggiungere la passkey: riprova.'
     two_factor:
         title: Autenticazione a due fattori
         intro: "Dopo la password, chiedi anche un codice di un'app di autenticazione sul telefono: chi scopre la password non riesce comunque ad accedere."
@@ -410,6 +433,11 @@ login:
     remember_me: Resta connesso
     submit: Accedi
     forgot: 'Password dimenticata?'
+    passkey:
+        or: oppure
+        submit: 'Accedi con una passkey'
+        cancelled: 'Annullato, o scaduto: riprova, o accedi con la password.'
+        failed: 'Non è stato possibile usare la passkey: riprova, o accedi con la password.'
     takeover:
         title: 'Disconnettere le altre sessioni?'
         text: "Questo account ha già una sessione aperta su un altro dispositivo o browser. Accedendo qui, tutte le altre sessioni verranno disconnesse."

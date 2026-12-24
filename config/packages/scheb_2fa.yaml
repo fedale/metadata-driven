@@ -2,7 +2,8 @@
 # account on its account page. See https://symfony.com/bundles/SchebTwoFactorBundle/8.x/configuration.html
 scheb_two_factor:
     # The sign-ins that ask for the second factor: the form's and the confirmation of one session
-    # per account. Not a "keep me signed in" cookie's (RememberMeToken): its sign-in gave a code.
+    # per account. Not a "keep me signed in" cookie's (RememberMeToken): its sign-in gave a code. Nor a
+    # passkey's (PasskeyToken): the device verified its user, which is two factors already.
     security_tokens:
         - Symfony\Component\Security\Core\Authentication\Token\UsernamePasswordToken
         - Symfony\Component\Security\Http\Authenticator\Token\PostAuthenticationToken

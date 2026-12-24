@@ -10,6 +10,8 @@ use App\Module\Preference\Contract\PreferenceChoicesInterface;
 use App\Module\Preference\Contract\PreferenceLevel;
 use App\Module\Preference\Contract\PreferencesInterface;
 use App\Module\User\Application\Deletion\AccountDeletion;
+use App\Module\User\Application\Passkey\PasskeyCeremony;
+use App\Module\User\Application\Passkey\PasskeyManager;
 use App\Module\User\Application\PasswordChangeRequirement;
 use App\Module\User\Application\Photo\AccountPhotos;
 use App\Module\User\Application\Photo\PhotoSize;
@@ -221,11 +223,11 @@ final class AccountController extends AbstractController
     }
 
     /**
-     * Security: the password, the second factor and the devices it trusts.
+     * Security: the password, the passkeys, the second factor and the devices it trusts.
      */
     #[Route('/account/security', name: 'app_account_security', methods: ['GET', 'POST'])]
     #[IsGranted('IS_AUTHENTICATED')]
-    public function security(Request $request, MessageTranslator $messages): Response
+    public function security(Request $request, MessageTranslator $messages, PasskeyManager $passkeys, PasskeyCeremony $ceremony): Response
     {
         $email = $this->email();
         $password = $this->forms->createNamedBuilder('password', FormType::class)
@@ -254,6 +256,8 @@ final class AccountController extends AbstractController
             'email' => $email,
             'email_form' => EmailChangeController::form($this->forms, $this->generateUrl('app_account_email'))->createView(),
             'two_factor' => $this->twoFactor->status($email),
+            'passkeys' => $passkeys->ofAccount($email),
+            'passkeys_available' => $ceremony->isAvailableOn($request->getHost()),
         ], new Response(status: $password->isSubmitted() ? Response::HTTP_UNPROCESSABLE_ENTITY : Response::HTTP_OK));
     }
 

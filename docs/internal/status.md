@@ -4,7 +4,7 @@ Internal notes for whoever (human or agent) picks the work up, on any machine. R
 starting a task; update it in the same branch whenever a decision is taken, a feature lands or the
 work queue changes. The user-facing documentation is in [../README.md](../README.md).
 
-Last updated: 2026-12-24.
+Last updated: 2026-12-25.
 
 ## Setting up on a new machine
 
@@ -298,6 +298,15 @@ Things that are not obvious from a single file, and that are easy to break.
   `LinkRememberMeToken`, `TrackSessionActivity`, `RecordLastLogin` do), and acts on the code's own
   `LoginSuccessEvent`. `SecurityUser` carries the TOTP key decrypted by `UserProvider` and drops it
   in `__serialize()`. `TwoFactorCondition` spares a session signed in again by the code.
+- **Passkeys** (`web-auth/webauthn-lib`, not its bundle: the sign-in goes through our own listeners;
+  `User/Application/Passkey`, `User/Infrastructure/Security/Passkey`): `PasskeyAuthenticator` makes a
+  `PasskeyToken`, a class left out of `scheb_2fa.yaml`'s `security_tokens`, which is what skips the
+  second factor: **never add it there, nor make a `PostAuthenticationToken` for a passkey**. A
+  listener of `CheckPassportEvent` tells such a sign-in by its `PasskeyBadge`; the confirmation of
+  one session per account carries it on (`PendingTakeover::$passkey`, `confirmed: true`, or it would
+  ask again for ever). The relying party is `app.workspace.base_host`, the accepted origin the
+  request's own only. Tests sign with a real key (`tests/Support/SoftwarePasskey`). The app's
+  serializer doesn't read WebAuthn's formats: `PasskeyCeremony` has the library's.
 - **PHP sessions** (`SESSION_DSN`): `framework.session.handler_id` is `app.session.handler`, made
   by `Shared/Infrastructure/Session/SessionHandlerFactory` at runtime. `postgres` opens a PDO
   connection of its own from the Doctrine connection's parameters (the tests' database in the
@@ -583,6 +592,9 @@ Things that are not obvious from a single file, and that are easy to break.
 
 ### In progress
 
+- **Passkeys** (asked 2026-12-25): phase 1, the members' passkeys on the base host, its subdomains and
+  the console, merged into `main` on 2026-12-25. Left for a phase 2, if asked: the workspaces' own domains (a relying party per domain, or
+  Related Origin Requests), the portals' users, the passkeys offered in the email field (autofill).
 - **Portal users** (asked 2026-12-22): the people a workspace models as objects sign in to a
   frontend of their own (a SPA, a mobile app, another Symfony application) through the API.
   Planned in [portal-plan.md](portal-plan.md), approved on 2026-12-22 with every recommended

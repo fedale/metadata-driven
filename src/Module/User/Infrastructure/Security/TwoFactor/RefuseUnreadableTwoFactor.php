@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 namespace App\Module\User\Infrastructure\Security\TwoFactor;
 
+use App\Module\User\Infrastructure\Security\Passkey\PasskeyBadge;
 use App\Module\User\Infrastructure\Security\SecurityUser;
 use Symfony\Component\EventDispatcher\Attribute\AsEventListener;
 use Symfony\Component\Security\Core\Exception\CustomUserMessageAuthenticationException;
@@ -24,6 +25,10 @@ final class RefuseUnreadableTwoFactor
 
     public function __invoke(CheckPassportEvent $event): void
     {
+        // A passkey's sign-in asks for no code (PasskeyToken).
+        if ($event->getPassport()->hasBadge(PasskeyBadge::class)) {
+            return;
+        }
         $user = $event->getPassport()->getUser();
         if ($user instanceof SecurityUser && $user->hasUnreadableTotpKey()) {
             throw new CustomUserMessageAuthenticationException(self::MESSAGE);

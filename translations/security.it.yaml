@@ -2,3 +2,5 @@
 'Signing in here signs you out of your other sessions.': 'Accedendo qui verranno disconnesse le altre sessioni.'
 'The confirmation expired: sign in again.': 'La conferma è scaduta: accedi di nuovo.'
 'Two-factor authentication cannot be checked on this installation (SECURITY_TOTP_KEY): ask an administrator.': "L'autenticazione a due fattori non può essere verificata in questa installazione (SECURITY_TOTP_KEY): chiedi a un amministratore."
+'Signing in with the passkey took too long: try again.': "L'accesso con la passkey ha richiesto troppo tempo: riprova."
+'This passkey is not recognized: sign in with your password.': 'Questa passkey non è riconosciuta: accedi con la password.'

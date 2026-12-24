@@ -2,7 +2,7 @@
 
 {#
   The account's security (/account/security): the email (#email, a link to the new address), the
-  password, the second factor (#two-factor, where its pages come back to) and the devices it
+  password, the passkeys (#passkeys), the second factor (#two-factor, where its pages come back to) and the devices it
   trusts.
 #}
 
@@ -49,6 +49,11 @@
                     {{ form_end(password_form) }}
                 </details>
             </div>
+
+            {# Not on the console, whose host serves none of their routes: a workspace's page has them. #}
+            {% if not app.request.attributes.get('_system_console') %}
+                {{ include('account/_passkeys.html.twig') }}
+            {% endif %}
 
             <div class="md-setting" id="two-factor">
                 <div class="md-setting__label">

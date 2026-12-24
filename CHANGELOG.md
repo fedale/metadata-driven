@@ -13,6 +13,10 @@ numbered and released: [docs/releasing.md](docs/releasing.md).
   member or by the roles chosen, each with their own rights ([docs/dashboards.md](docs/dashboards.md)).
   A migration: run `doctrine:migrations:migrate`.
 
+- Passkeys: an account adds them on its security page and signs in with a fingerprint, a face or a PIN
+  instead of the password and the code of two-factor authentication, on the installation's own hosts
+  ([docs/access.md](docs/access.md#passkeys)). A migration: run `doctrine:migrations:migrate`.
+
 ## 1.0.0
 
 The first numbered version: everything built until then, the version itself included (`VERSION`,
