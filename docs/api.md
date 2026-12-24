@@ -424,7 +424,7 @@ The operators are `eq`, `neq`, `lt`, `lte`, `gt`, `gte`, `contains`, `not_contai
 `starts_with`, `ends_with` (text, case ignored), `in` (values separated by commas:
 `filter[level][in]=junior,senior`), `between` (two values: `filter[hired][between]=2026-01-01,2026-06-30`),
 `empty` and `not_empty` (no value needed). A value is written as in a record: a date
-`2026-03-01`, an on/off `true`. A many-to-many, file or password field can't be filtered or
+`2026-03-01`, an on/off `true`. A many-to-many, rollup, file or password field can't be filtered or
 sorted on.
 
 ```

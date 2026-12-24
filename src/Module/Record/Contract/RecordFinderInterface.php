@@ -5,7 +5,10 @@ declare(strict_types=1);
 namespace App\Module\Record\Contract;
 
 use App\Module\Metadata\Contract\Exception\ObjectDefinitionNotFound;
+use App\Module\Record\Contract\Dto\RecordAggregates;
 use App\Module\Record\Contract\Dto\RecordFilter;
+use App\Module\Record\Contract\Dto\RecordGrouping;
+use App\Module\Record\Contract\Dto\RecordMeasure;
 use App\Module\Record\Contract\Dto\RecordOutput;
 use App\Module\Record\Contract\Dto\RecordSearchResult;
 use App\Module\Record\Contract\Dto\ReferencingGroup;
@@ -74,6 +77,21 @@ interface RecordFinderInterface
      * @phpstan-impure the result changes after every write
      */
     public function search(string $objectName, array $filters, ?string $sortField = null, bool $descending = false, int $limit = 50, ?string $after = null, ?string $term = null): RecordSearchResult;
+
+    /**
+     * The live records every filter holds for (and the search term, as search()), counted and
+     * measured: in all, and for each value of a field when grouped. Only the records in the
+     * reader's scope; a field they may not read is refused wherever it is named, as a filter's.
+     *
+     * @param list<RecordFilter>  $filters
+     * @param list<RecordMeasure> $measures
+     *
+     * @throws ObjectDefinitionNotFound
+     * @throws InvalidRecordSearch      before any query: a field that can't be measured or grouped by
+     *
+     * @phpstan-impure the result changes after every write
+     */
+    public function aggregate(string $objectName, array $filters, array $measures = [], ?RecordGrouping $grouping = null, ?string $term = null): RecordAggregates;
 
     /**
      * The records of an object whose relation field points at a record, oldest first.

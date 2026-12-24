@@ -5,10 +5,15 @@ declare(strict_types=1);
 namespace App\Module\Record\Infrastructure\Dbal;
 
 use App\Module\Access\Contract\Policy\RecordScope;
+use App\Module\FieldType\Contract\Dto\ColumnType;
 use App\Module\Metadata\Contract\Dto\FieldDefinitionDto;
 use App\Module\Metadata\Contract\Dto\KeyType;
 use App\Module\Metadata\Contract\Dto\ObjectDefinitionDto;
+use App\Module\Record\Contract\Dto\RecordAggregates;
 use App\Module\Record\Contract\Dto\RecordFilter;
+use App\Module\Record\Contract\Dto\RecordGroup;
+use App\Module\Record\Contract\Dto\RecordGrouping;
+use App\Module\Record\Contract\Dto\RecordMeasure;
 use App\Module\Record\Contract\Dto\RecordOutput;
 use App\Module\Record\Contract\Dto\RecordSearchResult;
 use App\Module\Record\Contract\Exception\InvalidRecordSearch;
@@ -197,27 +202,9 @@ final class DbalRecordStore implements RecordStore
 
     public function search(ObjectDefinitionDto $object, array $filters, ?string $sortField, bool $descending, int $limit, ?string $after = null, ?string $term = null, ?RecordScope $scope = null): RecordSearchResult
     {
-        $where = [$this->table->quote('deleted_at').' IS NULL'];
-        $scoped = $this->scopes->condition($object, $scope, RecordSearchTerm::ALIAS);
-        if (null !== $scoped) {
-            $where[] = $scoped;
-        }
-        $params = [];
-        $types = [];
-        foreach ($filters as $i => $filter) {
-            $where[] = $this->searchClause($object, $filter, 'f'.$i, $params, $types);
-        }
-        if (null !== $term) {
-            [$conditions, $termParams] = $this->searchTerm->conditions($object, $term, null);
-            array_push($where, ...$conditions);
-            foreach ($termParams as $name => $value) {
-                $params[$name] = $value;
-                $types[$name] = ParameterType::STRING;
-            }
-        }
+        $params = $types = [];
+        $from = $this->matching($object, $filters, $term, $scope, $params, $types);
         $sortColumn = null === $sortField ? null : $this->searchColumn($object, $sortField)[0];
-        // The table aliased as the object's search expects it (RecordSearchTerm::ALIAS).
-        $from = \sprintf('FROM %s %s WHERE %s', $this->table->table($object), $this->table->quote(RecordSearchTerm::ALIAS), implode(' AND ', $where));
         $order = null === $sortColumn ? '' : $sortColumn.($descending ? ' DESC' : ' ASC').', ';
 
         $total = $this->connection->fetchOne('SELECT COUNT(*) '.$from, $params, $types);
@@ -242,6 +229,164 @@ final class DbalRecordStore implements RecordStore
             array_map(fn (array $row): RecordOutput => $this->table->hydrate($object, $row, $links[KeyType::fromDatabase($row['id'] ?? null) ?? ''] ?? []), $rows),
             is_numeric($total) ? (int) $total : 0,
         );
+    }
+
+    public function aggregate(ObjectDefinitionDto $object, array $filters, array $measures, ?RecordGrouping $grouping, ?string $term = null, ?RecordScope $scope = null): RecordAggregates
+    {
+        // Checked before any query. The first columns: the group, the count, then the measures.
+        $select = [];
+        $sortable = [RecordGrouping::BY_GROUP => 1, RecordGrouping::BY_COUNT => 2];
+        foreach ($measures as $i => $measure) {
+            $select[] = $this->measured($object, $measure).' AS '.$this->table->quote('m'.$i);
+            $sortable[$measure->key()] ??= $i + 3;
+        }
+        $params = $types = [];
+        $group = null === $grouping ? null : $this->groupedOn($object, $grouping, $params, $types);
+        $sort = null === $grouping ? null : ($sortable[$grouping->sort] ?? throw new InvalidRecordSearch(\sprintf('The groups are not sorted by "%s": one of %s.', $grouping->sort, implode(', ', array_keys($sortable)))));
+        $totalParams = $totalTypes = [];
+        $from = $this->matching($object, $filters, $term, $scope, $totalParams, $totalTypes);
+
+        $columns = static fn (string $key): string => implode(', ', [$key.' AS g', 'COUNT(*) AS n', ...$select]);
+        $total = $this->connection->fetchAssociative('SELECT '.$columns('NULL').' '.$from, $totalParams, $totalTypes);
+        $total = $this->measuredGroup($object, false === $total ? [] : $total, $measures, null);
+        if (null === $grouping) {
+            return new RecordAggregates($total);
+        }
+
+        $limit = max(1, $grouping->limit);
+        // By position: an expression with a parameter, repeated, would not be the same one.
+        $rows = $this->connection->fetchAllAssociative(\sprintf(
+            'SELECT %s %s GROUP BY 1 ORDER BY %d %s NULLS LAST, 1 ASC NULLS LAST LIMIT %d',
+            $columns($group),
+            $from,
+            $sort,
+            $grouping->descending ? 'DESC' : 'ASC',
+            $limit + 1,
+        ), $params + $totalParams, $types + $totalTypes);
+
+        return new RecordAggregates(
+            $total,
+            array_map(fn (array $row): RecordGroup => $this->measuredGroup($object, $row, $measures, $grouping), \array_slice($rows, 0, $limit)),
+            \count($rows) > $limit,
+        );
+    }
+
+    /**
+     * @throws InvalidRecordSearch
+     */
+    private function measured(ObjectDefinitionDto $object, RecordMeasure $measure): string
+    {
+        [$column, $cast] = 'id' === $measure->field ? ['', ''] : $this->searchColumn($object, $measure->field);
+        $measurable = match ($measure->function) {
+            'sum', 'avg' => ['NUMERIC'],
+            'min', 'max' => ['NUMERIC', 'DATE', 'TIMESTAMPTZ'],
+            default => throw new InvalidRecordSearch(\sprintf('"%s" is no function: one of %s.', $measure->function, implode(', ', RecordMeasure::FUNCTIONS))),
+        };
+        // A relation's integer key is a number to the database, not to its reader.
+        if (!\in_array($cast, $measurable, true) || null !== $object->field($measure->field)->relation()) {
+            throw new InvalidRecordSearch(\sprintf('"%s" has no %s: it takes a number%s.', $measure->field, $measure->function, \in_array('DATE', $measurable, true) ? ' or a date' : ''));
+        }
+
+        return 'avg' === $measure->function ? \sprintf('TRIM_SCALE(ROUND(AVG(%s), 6))', $column) : \sprintf('%s(%s)', strtoupper($measure->function), $column);
+    }
+
+    /**
+     * What the records are grouped on, in SQL: the field's value, no text as none, or the period
+     * of its date.
+     *
+     * @param array<string, mixed>                $params
+     * @param array<string, ParameterType|string> $types
+     *
+     * @param-out array<string, mixed>                $params
+     * @param-out array<string, ParameterType|string> $types
+     *
+     * @throws InvalidRecordSearch
+     */
+    private function groupedOn(ObjectDefinitionDto $object, RecordGrouping $grouping, array &$params, array &$types): string
+    {
+        if ('id' === $grouping->field) {
+            throw new InvalidRecordSearch('Every record has its own id: nothing to group by.');
+        }
+        [$column, $cast] = $this->searchColumn($object, $grouping->field);
+        if (ColumnType::Json->value === $this->table->typeOf($object->field($grouping->field))) {
+            throw new InvalidRecordSearch(\sprintf('Field "%s" of "%s" holds several values: it cannot be grouped by.', $grouping->field, $object->name));
+        }
+        $isDate = \in_array($cast, ['DATE', 'TIMESTAMPTZ'], true);
+        if ($isDate !== (null !== $grouping->period)) {
+            throw new InvalidRecordSearch($isDate ? \sprintf('"%s" is a date: grouped by a period.', $grouping->field) : \sprintf('"%s" is no date: it has no periods.', $grouping->field));
+        }
+        if (null === $grouping->period) {
+            return 'TEXT' === $cast ? \sprintf("NULLIF(%s, '')", $column) : $column;
+        }
+        $format = RecordGrouping::PERIODS[$grouping->period] ?? throw new InvalidRecordSearch(\sprintf('"%s" is no period: one of %s.', $grouping->period, implode(', ', array_keys(RecordGrouping::PERIODS))));
+        if ('TIMESTAMPTZ' === $cast) {
+            $params['zone'] = $grouping->timezone;
+            $types['zone'] = ParameterType::STRING;
+            // Stored in UTC, without a zone; an adopted table's column may have one.
+            $column = \sprintf('CAST(%s AS TIMESTAMPTZ) AT TIME ZONE :zone', $column);
+        }
+
+        return \sprintf("TO_CHAR(%s, '%s')", $column, $format);
+    }
+
+    /**
+     * @param array<string, mixed> $row
+     * @param list<RecordMeasure>  $measures
+     */
+    private function measuredGroup(ObjectDefinitionDto $object, array $row, array $measures, ?RecordGrouping $grouping): RecordGroup
+    {
+        $values = [];
+        foreach ($measures as $i => $measure) {
+            $value = $row['m'.$i] ?? null;
+            $type = $this->table->typeOf($object->field($measure->field));
+            if (null !== $value && \in_array($type, [Types::DATE_IMMUTABLE, Types::DATETIME_IMMUTABLE], true)) {
+                $value = $this->table->toPhp($value, $type);
+                $value = $value instanceof \DateTimeInterface ? $value->format(Types::DATE_IMMUTABLE === $type ? 'Y-m-d' : \DATE_ATOM) : null;
+            }
+            $values[$measure->key()] = \is_int($value) || \is_string($value) ? $value : null;
+        }
+        $group = $row['g'] ?? null;
+        if (null !== $grouping && null !== $object->field($grouping->field)->relation()) {
+            $group = KeyType::fromDatabase($group);
+        }
+
+        return new RecordGroup(\is_scalar($group) && !\is_float($group) ? $group : null, is_numeric($row['n'] ?? null) ? (int) $row['n'] : 0, $values);
+    }
+
+    /**
+     * The live records of the object in the scope that every filter, and the search term, hold
+     * for: a query's FROM and WHERE, their values bound.
+     *
+     * @param list<RecordFilter>                  $filters
+     * @param array<string, mixed>                $params
+     * @param array<string, ParameterType|string> $types
+     *
+     * @param-out array<string, mixed>                $params
+     * @param-out array<string, ParameterType|string> $types
+     *
+     * @throws InvalidRecordSearch
+     */
+    private function matching(ObjectDefinitionDto $object, array $filters, ?string $term, ?RecordScope $scope, array &$params, array &$types): string
+    {
+        $where = [$this->table->quote('deleted_at').' IS NULL'];
+        $scoped = $this->scopes->condition($object, $scope, RecordSearchTerm::ALIAS);
+        if (null !== $scoped) {
+            $where[] = $scoped;
+        }
+        foreach ($filters as $i => $filter) {
+            $where[] = $this->searchClause($object, $filter, 'f'.$i, $params, $types);
+        }
+        if (null !== $term) {
+            [$conditions, $termParams] = $this->searchTerm->conditions($object, $term, null);
+            array_push($where, ...$conditions);
+            foreach ($termParams as $name => $value) {
+                $params[$name] = $value;
+                $types[$name] = ParameterType::STRING;
+            }
+        }
+
+        // The table aliased as the object's search expects it (RecordSearchTerm::ALIAS).
+        return \sprintf('FROM %s %s WHERE %s', $this->table->table($object), $this->table->quote(RecordSearchTerm::ALIAS), implode(' AND ', $where));
     }
 
     public function replaceLinks(ObjectDefinitionDto $object, FieldDefinitionDto $field, string $recordId, array $targetIds, \DateTimeImmutable $now): void
@@ -619,7 +764,7 @@ final class DbalRecordStore implements RecordStore
         }
         $field = $object->fields[$name] ?? throw new InvalidRecordSearch(\sprintf('Object "%s" has no field "%s".', $object->name, $name));
         if (!$field->storesColumn() || null !== $field->fileList() || 'file' === $field->type || $this->table->isWriteOnly($field)) {
-            throw new InvalidRecordSearch(\sprintf('Field "%s" of "%s" cannot be searched on: a many-to-many, file or password field.', $name, $object->name));
+            throw new InvalidRecordSearch(\sprintf('Field "%s" of "%s" cannot be searched on: a many-to-many, rollup, file or password field.', $name, $object->name));
         }
         $cast = match ($this->table->typeOf($field)) {
             Types::INTEGER, Types::BIGINT, Types::DECIMAL => 'NUMERIC',

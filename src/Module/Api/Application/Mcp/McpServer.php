@@ -393,7 +393,7 @@ final readonly class McpServer
         return \sprintf(
             'The workspace "%s" of metadata-driven, a platform whose data model (objects, their fields, relations and statuses) is defined by its users. '
             .'Every call acts as the person (or the API key) connected, with their rights: an object or a field they may not read is not there. '
-            .'Start with list_objects, then describe_object for the fields of an object, before search_records, get_record and record_history. '
+            .'Start with list_objects, then describe_object for the fields of an object, before search_records, get_record and record_history; for a count, a sum or a figure by group, aggregate_records. '
             .'Records are written with create_record, update_record, transition_record and delete_record, and the manual workflows of an object (list_workflows) run with run_workflow; '
             .'every write is kept in the record\'s history. Confirm a delete, or a workflow\'s run, with the person first. '
             .'To build or extend the application itself (objects, fields, statuses, roles), read describe_platform and follow the design_app prompt: the model is written as a draft package (write_draft, validate_draft, preview_draft) and installed with install_draft once the person agrees; its next version starts from export_draft, and goes through preview_upgrade and upgrade_draft. '

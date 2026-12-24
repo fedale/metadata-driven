@@ -78,6 +78,7 @@ them without asking.
 | `list_objects` | none | The objects whose records the caller may read, each with its `name`, `label`, `labelPlural` and `keyType` |
 | `describe_object` | `object` | The object and the fields the caller may read. For each field: `name`, `label`, `type`, `required`, `unique`, `computed`, `writeOnly`, `writable` (by this caller), `target` (a relation's object) and `settings` (a select's options, a status's states). This is the same as `GET /api/v1/objects/<object>` |
 | `search_records` | `object`, then optionally `query`, `filters`, `sort`, `limit` (1–50, 20 by default) and `cursor` | A page of `records`, the `total` and `next` (a cursor, or `null` on the last page), as [`GET …/records`](api.md#get-apiv1objectsobjectrecords) |
+| `aggregate_records` | `object`, then optionally `sum`, `avg`, `min`, `max` (lists of fields), `group_by`, `period`, `query`, `filters`, `sort`, `limit` (1–100, 50 by default) | How many records, and the values asked: the `total` and, by the values of a field, the `groups` ([below](#counts-and-sums)) |
 | `get_record` | `object`, `id` | One record, as [`GET …/records/<id>`](api.md#get-apiv1objectsobjectrecordsid) |
 | `record_history` | `object`, `id`, then optionally `limit` (1–50, 20 by default) and `offset` | `entries` newest first, and `next`, the offset of the next page or `null`, as [the API's history](api.md#get-apiv1objectsobjectrecordsidhistory) |
 
@@ -111,6 +112,45 @@ filters must hold. The operators are those of the API:
 A field the caller may not read cannot be filtered or sorted on. `sort` is a field's name, with a
 `-` in front for descending order (`-amount`); without `sort`, the oldest record comes first. A
 cursor works only with the object, filters and sort it came from.
+
+### Counts and sums
+
+`aggregate_records` answers "what are the open deals worth, by stage?" in one call, instead of
+adding up the pages of `search_records`:
+
+```json
+{ "object": "deal", "group_by": "stage", "sum": ["amount"],
+  "filters": [{ "field": "closed", "operator": "eq", "value": false }] }
+```
+
+```json
+{
+  "total": { "count": 12, "sum": { "amount": "48000.00" } },
+  "groups": [
+    { "group": "won", "label": "Won", "count": 7, "sum": { "amount": "30000.00" } },
+    { "group": "new", "label": "New", "count": 5, "sum": { "amount": "18000.00" } }
+  ],
+  "more": false
+}
+```
+
+- **What counts**: the records the caller may read ([conditions](access.md#conditional-permissions)
+  included) that the filters and the search hold for. A field they may not read is refused, whether
+  measured, grouped by or filtered on.
+- **Values**: `sum` and `avg` take number fields, `min` and `max` dates too; at most 10 in all. The
+  records without a value are left out of them (not of `count`); with none, `null`. A number with
+  decimals is a string, as in a record; an average keeps up to 6 decimals. A rollup is computed when
+  read, and can't be measured.
+- **Groups**: any field with one value (a select, a status, a yes/no, a relation, a number, a
+  text), not a many-to-many, a rollup, tags or a file. `null` groups the records without one.
+  `label` is an option's label or a related record's name, when the caller may read it.
+- **Dates** are grouped by `period`: `day` (`2026-03-01`), `week` (`2026-W09`), `month` (`2026-03`,
+  the default), `quarter` (`2026-Q1`) or `year`. A date and time falls on the day it is in the
+  caller's time zone, given as `timezone`. A period without records is not there.
+- **Order**: the largest `count` first, periods in their order; or `sort`: `group`, `count` or a
+  value asked (`-sum.amount`: the greatest first).
+- `total` is over all the records, whatever the `limit`; `more` says that other groups were left
+  out.
 
 ### Writing records
 

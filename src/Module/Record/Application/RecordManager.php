@@ -21,9 +21,12 @@ use App\Module\Record\Application\State\StateGuard;
 use App\Module\Record\Application\State\TransitionContext;
 use App\Module\Record\Contract\Dto\RecordActivityPath;
 use App\Module\Record\Contract\Dto\RecordActivitySource;
+use App\Module\Record\Contract\Dto\RecordAggregates;
 use App\Module\Record\Contract\Dto\RecordFilter;
+use App\Module\Record\Contract\Dto\RecordGrouping;
 use App\Module\Record\Contract\Dto\RecordInput;
 use App\Module\Record\Contract\Dto\RecordLabel;
+use App\Module\Record\Contract\Dto\RecordMeasure;
 use App\Module\Record\Contract\Dto\RecordOutput;
 use App\Module\Record\Contract\Dto\RecordSearchResult;
 use App\Module\Record\Contract\Dto\ReferencingGroup;
@@ -326,6 +329,19 @@ final class RecordManager implements RecordManagerInterface, RecordFinderInterfa
         $result = $this->store->search($object, $filters, $sortField, $descending, $limit, $after, $term, $this->readScope($object));
 
         return new RecordSearchResult(array_map(fn (RecordOutput $record): RecordOutput => $this->fields->readable($object, $record), $result->records), $result->total);
+    }
+
+    public function aggregate(string $objectName, array $filters, array $measures = [], ?RecordGrouping $grouping = null, ?string $term = null): RecordAggregates
+    {
+        $object = $this->metadata->getObject($objectName);
+        $this->assertReadable($object, [
+            ...array_map(static fn (RecordFilter $filter): string => $filter->field, $filters),
+            ...array_map(static fn (RecordMeasure $measure): string => $measure->field, $measures),
+            ...(null === $grouping ? [] : [$grouping->field]),
+        ]);
+        $term = null === $term || '' === trim($term) ? null : trim($term);
+
+        return $this->store->aggregate($object, $filters, $measures, $grouping, $term, $this->readScope($object));
     }
 
     public function latest(string $objectName, int $limit = 50): array

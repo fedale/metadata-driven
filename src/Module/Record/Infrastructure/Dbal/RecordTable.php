@@ -323,7 +323,7 @@ final class RecordTable
         return new RecordOutput($id, $object->name, $values, $createdAt, $updatedAt);
     }
 
-    private function toPhp(mixed $value, string $type): mixed
+    public function toPhp(mixed $value, string $type): mixed
     {
         return Type::getType($type)->convertToPHPValue($value, $this->connection->getDatabasePlatform());
     }

@@ -6,7 +6,10 @@ namespace App\Tests\Integration\Module\Record;
 
 use App\Module\Metadata\Contract\MetadataManagerInterface;
 use App\Module\Record\Contract\Dto\RecordFilter;
+use App\Module\Record\Contract\Dto\RecordGroup;
+use App\Module\Record\Contract\Dto\RecordGrouping;
 use App\Module\Record\Contract\Dto\RecordInput;
+use App\Module\Record\Contract\Dto\RecordMeasure;
 use App\Module\Record\Contract\Dto\RecordOutput;
 use App\Module\Record\Contract\Exception\InvalidRecordSearch;
 use App\Module\Record\Contract\RecordFinderInterface;
@@ -92,8 +95,87 @@ final class RecordSearchTest extends KernelTestCase
                 self::assertSame($message, $e->getMessage());
             }
         }
-        $this->expectExceptionMessage('Field "password" of "account" cannot be searched on: a many-to-many, file or password field.');
+        $this->expectExceptionMessage('Field "password" of "account" cannot be searched on: a many-to-many, rollup, file or password field.');
         $this->finder->search('account', [new RecordFilter('password', 'empty')]);
+    }
+
+    public function testCountsAndMeasures(): void
+    {
+        $measures = [new RecordMeasure('sum', 'age'), new RecordMeasure('avg', 'age'), new RecordMeasure('min', 'born_on'), new RecordMeasure('max', 'age')];
+        $total = $this->finder->aggregate('person', [new RecordFilter('age', 'gt', 6)], $measures)->total;
+        self::assertSame([4, ['sum.age' => 102, 'avg.age' => '25.5', 'min.born_on' => '1815-12-10', 'max.age' => 52]], [$total->count, $total->values]);
+
+        // No record: nothing to add up.
+        $none = $this->finder->aggregate('person', [new RecordFilter('age', 'gt', 100)], $measures);
+        self::assertSame([0, null, []], [$none->total->count, $none->total->values['sum.age'], $none->groups]);
+        self::assertSame(1, $this->finder->aggregate('person', [], term: 'carla')->total->count);
+    }
+
+    public function testGroups(): void
+    {
+        $sum = [new RecordMeasure('sum', 'age')];
+        self::assertSame([['Pisa', 1, 36], ['Roma', 1, 7], ['pisa', 1, 7], [null, 1, 52]], $this->grouped(new RecordGrouping('city', sort: RecordGrouping::BY_GROUP, descending: false), $sum));
+        self::assertSame([[null, 1, 52], ['Pisa', 1, 36]], $this->grouped(new RecordGrouping('city', sort: 'sum.age', limit: 2), $sum));
+        self::assertTrue($this->finder->aggregate('person', [], $sum, new RecordGrouping('city', limit: 3))->more);
+        self::assertFalse($this->finder->aggregate('person', [], $sum, new RecordGrouping('city', limit: 4))->more);
+        self::assertSame([[7, 2, 14], [36, 1, 36], [52, 1, 52]], $this->grouped(new RecordGrouping('age'), $sum));
+
+        foreach (['day' => '2018-01-02', 'week' => '2018-W01', 'month' => '2018-01', 'quarter' => '2018-Q1', 'year' => '2018'] as $period => $expected) {
+            self::assertSame($expected, $this->grouped(new RecordGrouping('born_on', $period, sort: RecordGrouping::BY_GROUP, descending: false), [])[1][0]);
+        }
+        self::assertSame([[false, 1]], array_map(static fn (RecordGroup $group): array => [$group->value, $group->count], $this->finder->aggregate('account', [], grouping: new RecordGrouping('active'))->groups));
+        $owners = $this->finder->aggregate('pet', [], grouping: new RecordGrouping('owner'))->groups;
+        self::assertEqualsCanonicalizing([$this->people['Ada'], $this->people['Bob']], array_map(static fn (RecordGroup $group): mixed => $group->value, $owners));
+    }
+
+    /**
+     * A moment falls on the day it is in the reader's time zone.
+     */
+    public function testAMomentIsGroupedInATimeZone(): void
+    {
+        self::getContainer()->get(MetadataManagerInterface::class)->createField('person', 'seen_at', 'date', 'Seen at', settings: ['includeTime' => true]);
+        self::getContainer()->get(RecordManagerInterface::class)->update($this->people['Ada'], new RecordInput('person', ['seen_at' => new \DateTimeImmutable('2026-01-31T23:30:00+00:00')]));
+
+        $ada = [new RecordFilter('full_name', 'eq', 'Ada')];
+        foreach (['UTC' => '2026-01', 'Europe/Rome' => '2026-02'] as $zone => $month) {
+            self::assertSame($month, $this->finder->aggregate('person', $ada, grouping: new RecordGrouping('seen_at', 'month', $zone))->groups[0]->value);
+        }
+        self::assertSame('2026-01-31T23:30:00+00:00', $this->finder->aggregate('person', $ada, [new RecordMeasure('max', 'seen_at')])->total->values['max.seen_at']);
+    }
+
+    public function testRefusesWhatCannotBeMeasuredOrGrouped(): void
+    {
+        self::getContainer()->get(MetadataManagerInterface::class)->createField('person', 'labels', 'tags', 'Labels');
+        foreach ([
+            [[new RecordMeasure('sum', 'city')], null, '"city" has no sum: it takes a number.'],
+            [[new RecordMeasure('min', 'city')], null, '"city" has no min: it takes a number or a date.'],
+            [[new RecordMeasure('avg', 'born_on')], null, '"born_on" has no avg: it takes a number.'],
+            [[new RecordMeasure('max', 'id')], null, '"id" has no max: it takes a number or a date.'],
+            [[new RecordMeasure('median', 'age')], null, '"median" is no function: one of sum, avg, min, max.'],
+            [[], new RecordGrouping('id'), 'Every record has its own id: nothing to group by.'],
+            [[], new RecordGrouping('labels'), 'Field "labels" of "person" holds several values: it cannot be grouped by.'],
+            [[], new RecordGrouping('born_on'), '"born_on" is a date: grouped by a period.'],
+            [[], new RecordGrouping('city', 'month'), '"city" is no date: it has no periods.'],
+            [[], new RecordGrouping('born_on', 'decade'), '"decade" is no period: one of day, week, month, quarter, year.'],
+            [[], new RecordGrouping('city', sort: 'sum.age'), 'The groups are not sorted by "sum.age": one of group, count.'],
+        ] as [$measures, $grouping, $message]) {
+            try {
+                $this->finder->aggregate('person', [], $measures, $grouping);
+                self::fail($message);
+            } catch (InvalidRecordSearch $e) {
+                self::assertSame($message, $e->getMessage());
+            }
+        }
+    }
+
+    /**
+     * @param list<RecordMeasure> $measures
+     *
+     * @return list<list<mixed>> value, count, then each measure
+     */
+    private function grouped(RecordGrouping $grouping, array $measures): array
+    {
+        return array_map(static fn (RecordGroup $group): array => [$group->value, $group->count, ...array_values($group->values)], $this->finder->aggregate('person', [], $measures, $grouping)->groups);
     }
 
     /**
