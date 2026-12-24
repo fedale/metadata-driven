@@ -19,6 +19,7 @@ final readonly class UpgradePreview
      * @param list<string|Message> $changes   the changes no one disputes
      * @param list<ConflictView>   $conflicts
      * @param list<string|Message> $refusals  nothing can be upgraded while there is one
+     * @param list<RecordsRead>    $reads     the records trying it looks at, besides its seeds'
      */
     public function __construct(
         public string $name,
@@ -27,6 +28,7 @@ final readonly class UpgradePreview
         public array $changes,
         public array $conflicts,
         public array $refusals,
+        public array $reads = [],
     ) {
     }
 }

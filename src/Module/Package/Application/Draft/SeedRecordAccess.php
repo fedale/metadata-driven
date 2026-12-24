@@ -8,6 +8,7 @@ use App\Module\Access\Contract\Policy\RecordPoliciesInterface;
 use App\Module\Access\Contract\RecordAction;
 use App\Module\Metadata\Contract\MetadataRegistryInterface;
 use App\Module\Package\Application\SeedNames;
+use App\Module\Package\Application\Upgrade\RecordsRead;
 use App\Module\Record\Contract\FieldAccessInterface;
 use Fedale\PackageFormat\DocumentKind;
 use Fedale\PackageFormat\InvalidPackage;
@@ -18,7 +19,8 @@ use Fedale\PackageFormat\SeedRecords;
  * Whether whoever asks may be told of the records a package's seeds are about: their values, in
  * an export, or which of them are here, changed or gone, in an upgrade's preview. Every record
  * of the object, with no condition, since neither looks at the rows one by one; and each field
- * the seeds fill, or a migration step copies.
+ * the seeds fill, or a migration step copies. So too for the other records an install or an
+ * upgrade looks at when it is tried (TrialReads), which its refusal would tell of.
  */
 final readonly class SeedRecordAccess
 {
@@ -68,17 +70,54 @@ final readonly class SeedRecordAccess
     }
 
     /**
+     * @param list<RecordsRead> $reads
+     *
+     * @return list<string> why it may not be tried; none when it may
+     */
+    public function trialRefusals(array $reads): array
+    {
+        $refusals = [];
+        foreach ($reads as $read) {
+            $field = $this->unreadable($read->object, $read->fields);
+            $refusals[] = match ($field) {
+                null => null,
+                '' => \sprintf('It was not tried: it looks at the records of "%s" (%s), which you may not read, or not all of them.', $read->object, $read->where),
+                default => \sprintf('It was not tried: it looks at the "%s" of the records of "%s" (%s), which you may not read.', $field, $read->object, $read->where),
+            };
+        }
+
+        return array_values(array_unique(array_filter($refusals, is_string(...))));
+    }
+
+    /**
      * @param list<string> $fields
      */
     private function refusal(string $objectName, array $fields, string $where): ?string
     {
+        $field = $this->unreadable($objectName, $fields);
+
+        return match ($field) {
+            null => null,
+            '' => \sprintf('The package holds records of "%s" (%s), which you may not read, or not all of them.', $objectName, $where),
+            default => \sprintf('The package holds records of "%s" (%s) with their "%s", which you may not read.', $objectName, $where, $field),
+        };
+    }
+
+    /**
+     * @param list<string> $fields
+     *
+     * @return string|null the first field they may not read, '' for the records themselves; null
+     *                     when they may read them all
+     */
+    private function unreadable(string $objectName, array $fields): ?string
+    {
         if (!$this->policies->holdsUnconditionally($objectName, RecordAction::Read)) {
-            return \sprintf('The package holds records of "%s" (%s), which you may not read, or not all of them.', $objectName, $where);
+            return '';
         }
         $object = $this->metadata->getObject($objectName);
         foreach ($fields as $field) {
             if ($object->hasField($field) && !$this->fields->canRead($object, $object->field($field))) {
-                return \sprintf('The package holds records of "%s" (%s) with their "%s", which you may not read.', $objectName, $where, $field);
+                return $field;
             }
         }
 

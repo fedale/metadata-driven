@@ -345,6 +345,25 @@ final class RequiredPackages
         return $keys;
     }
 
+    /**
+     * The field naming the records of a required package's object, as it is called here; null
+     * when that package seeds none.
+     *
+     * @param list<Package> $required the required packages, as installed
+     */
+    public function keyOf(string $objectId, array $required, RequiredItems $items): ?string
+    {
+        foreach ($required as $requirement) {
+            foreach ($requirement->documentsOf(DocumentKind::Seed) as $seed) {
+                if ($objectId === ($seed->spec['object'] ?? null) && \is_string($seed->spec['key'] ?? null)) {
+                    return self::keyField($requirement, $objectId, $seed->spec['key'], $items);
+                }
+            }
+        }
+
+        return null;
+    }
+
     private static function allows(string $constraint, string $version): bool
     {
         try {
