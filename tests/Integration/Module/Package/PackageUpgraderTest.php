@@ -16,6 +16,7 @@ use App\Module\Package\Domain\Exception\UpgradeRefused;
 use App\Module\Package\Domain\Repository\PackageInstallationRepository;
 use App\Module\Record\Contract\RecordFinderInterface;
 use App\Tests\Support\ExamplePackage;
+use Doctrine\ORM\EntityManagerInterface;
 use Fedale\PackageFormat\Document;
 use Fedale\PackageFormat\DocumentKind;
 use Fedale\PackageFormat\Package;
@@ -78,6 +79,20 @@ final class PackageUpgraderTest extends KernelTestCase
         $registry = self::getContainer()->get(MetadataRegistryInterface::class);
         self::assertTrue($registry->getObject('product')->hasField('doubled'));
         self::assertSame('product.family', $registry->getObject('category')->field('stock')->rollup()?->source);
+    }
+
+    /**
+     * The installed version read back from the database, whose jsonb orders the keys of an
+     * option its own way: {value, label} is no change of the select, even in a patch.
+     */
+    public function testAnUnchangedPackageChangesNothingOnceReadBack(): void
+    {
+        self::getContainer()->get(EntityManagerInterface::class)->clear();
+
+        $report = $this->upgrade($this->newVersion([], '1.0.1'));
+
+        self::assertSame([], array_map(strval(...), $report->applied));
+        self::assertSame([], array_map(strval(...), $report->kept));
     }
 
     public function testKeepsWhatOnlyTheInstanceChanged(): void

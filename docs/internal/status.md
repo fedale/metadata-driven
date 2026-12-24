@@ -673,15 +673,15 @@ Things that are not obvious from a single file, and that are easy to break.
   deployment.md, "TLS" and "Behind a home router". Workspaces' own domains still need 80/443.
 
 - **Defects found reviewing the MCP server** (2026-12-24, an outside assistant's proposals checked
-  against the code), on two branches, waiting for the user's review:
-  - here, `package_rollups_and_mcp_texts`: a package's formulas and rollups are created after
+  against the code), merged on 2026-12-24:
+  - here, branch `package_rollups_and_mcp_texts`: a package's formulas and rollups are created after
     every other field (`PackageInstaller::creationRank()`, used by the upgrade too): a rollup
     declared in a file read before the relation it goes through was refused. The MCP texts
     corrected: `sort` offered `-created_at`, which is refused; purging is the console's, not the
     admin pages'; `save_form` names objects by name, a package by id; a rollup's syntax.
   - in `metadata-driven-package-format`, `key_order_is_no_change`: jsonb orders a map's keys its
     own way, so an upgrade saw every select, status and form written in another order as changed
-    (false conflicts, patches refused). To release as 2.11.1, then `composer update` it here.
+    (false conflicts, patches refused). Released as 2.11.1, required here.
   Still open from the same review: the upgrade as MCP tools (`preview_upgrade`, `upgrade_draft`,
   `export_draft`), `aggregate_records`, labels of related records, the workflows in
   `describe_platform`; a field's required and unique cannot be changed anywhere, though the

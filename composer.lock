@@ -4,7 +4,7 @@
         "Read more about it at https://getcomposer.org/doc/01-basic-usage.md#installing-dependencies",
         "This file is @generated automatically"
     ],
-    "content-hash": "f0d70095770d655afc017adf18a8ef8a",
+    "content-hash": "661a209bf0f1fa8a62ffd1d2161930d5",
     "packages": [
         {
             "name": "anthropic-ai/sdk",
@@ -1855,16 +1855,16 @@
         },
         {
             "name": "fedale/metadata-driven-package-format",
-            "version": "v2.11.0",
+            "version": "v2.11.1",
             "source": {
                 "type": "git",
                 "url": "https://github.com/fedale/metadata-driven-package-format.git",
-                "reference": "f13432ad2ec41085abf0be2d2d79474b50811deb"
+                "reference": "cf0804df1d69a7862a87d98e117ed28eb7382e48"
             },
             "dist": {
                 "type": "zip",
-                "url": "https://api.github.com/repos/fedale/metadata-driven-package-format/zipball/f13432ad2ec41085abf0be2d2d79474b50811deb",
-                "reference": "f13432ad2ec41085abf0be2d2d79474b50811deb",
+                "url": "https://api.github.com/repos/fedale/metadata-driven-package-format/zipball/cf0804df1d69a7862a87d98e117ed28eb7382e48",
+                "reference": "cf0804df1d69a7862a87d98e117ed28eb7382e48",
                 "shasum": ""
             },
             "require": {
@@ -1903,9 +1903,9 @@
             ],
             "support": {
                 "issues": "https://github.com/fedale/metadata-driven-package-format/issues",
-                "source": "https://github.com/fedale/metadata-driven-package-format/tree/v2.11.0"
+                "source": "https://github.com/fedale/metadata-driven-package-format/tree/v2.11.1"
             },
-            "time": "2026-12-04T22:57:29+00:00"
+            "time": "2026-12-24T06:35:50+00:00"
         },
         {
             "name": "fedale/rbac-bundle",
