@@ -158,9 +158,28 @@ object at a tile's foot opens all of the tile's.
 
 ## Writing one
 
-`/admin/dashboards`, for whoever has `admin.metadata`: the YAML editor of the
-[forms](forms.md#admin-ui-and-console), with the saved dashboard as its preview, and the objects with
-their fields. Saving checks everything and reports every error, by its place: `tiles.2.width` is the
+`/admin/dashboards`, for whoever has `admin.metadata`. The page has two tabs on the same dashboard, a
+change in one is in the other: **Visual**, and the YAML editor of the
+[forms](forms.md#admin-ui-and-console). Under them, the objects with their fields, and an example.
+Without JavaScript there is the YAML alone.
+
+In the **Visual** tab:
+
+- **Add a tile** adds one at the end. A click on a tile, or its pencil, opens its settings: the type,
+  the object, the fields, the order, the filters, each chosen from what the object has. Changing the
+  type keeps what the new one takes too; changing the object starts from its own fields.
+- A tile is dragged by its grip, and made wider or narrower from its right edge. The arrows and the
+  width in its settings do the same, from the keyboard or on a touch screen; there are also the
+  buttons that duplicate it and remove it.
+- **Title, roles and filters** has what is of the page. The name of a filter is its name in the address.
+- Each tile shows what it will, with the rights of whoever writes, a moment after the last change, or
+  what is wrong with it. The filters of the page are not applied, and nothing is saved until **Save**.
+- **Undo** takes back the last changes, one by one.
+- The comments of the YAML and the keys not touched stay as they are; the spaces are set as Format does.
+  A comment above the first tile belongs to the list, and does not follow that tile.
+- A YAML with an error, or whose tiles are not a list, is corrected in its own tab first.
+
+Saving checks everything and reports every error, by its place: `tiles.2.width` is the
 `width` of the second tile. Objects, fields, roles and variables must exist; then each tile is read
 once, so that a sum of a text or a date compared with a word is refused here and not met by a reader.
 
@@ -171,12 +190,12 @@ dashboard, whose comments are then lost.
 
 The page holds a Turbo Frame for each tile, which loads on its own as it comes into view: a slow tile
 holds back no other. A filter loads the frame around them all again, and leaves the controls alone.
-The charts are drawn in the browser by Chart.js, loaded where there is one. The arrow at its top right reads it again. Every tile runs its queries each time
+The charts are drawn in the browser by Chart.js, loaded where there is one. The arrow at a tile's top right reads it again. Every tile runs its queries each time
 it is shown: nothing is cached.
 
 ## Not yet
 
-- A visual editor, and a first dashboard proposed from an object or a form.
+- A first dashboard proposed from an object or a form.
 - Dashboards in the navigation's sections, in packages, through the MCP server, from the console;
   translated labels; dates such as "the first day of this month" in a tile's own filters.
 - Several series in one chart.

@@ -32,7 +32,7 @@ final class DashboardYaml
     public const int MAX_FILTERS = 8;
     private const int MAX_LABEL_LENGTH = 100;
     private const int MAX_DESCRIPTION_LENGTH = 500;
-    private const int MAX_COLUMNS = 10;
+    public const int MAX_COLUMNS = 10;
     private const int GRID_COLUMNS = 12;
 
     private const array KEYS = ['label', 'description', 'roles', 'filters', 'tiles'];

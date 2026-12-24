@@ -67,7 +67,7 @@ final readonly class DashboardAdministration
         if (null !== $this->repository->find($name)) {
             throw new InvalidDashboard([new Message('dashboard.exists', 'A dashboard named "%name%" already exists.', ['name' => $name])], ofName: true);
         }
-        $this->check(DashboardYaml::definition($source));
+        $this->verified($source);
         $now = new \DateTimeImmutable();
         $this->repository->save(new Dashboard(Uuid::v7()->toRfc4122(), $name, $source, $now, $now));
     }
@@ -77,8 +77,21 @@ final readonly class DashboardAdministration
      */
     public function update(Dashboard $dashboard, string $source): void
     {
-        $this->check(DashboardYaml::definition($source));
+        $this->verified($source);
         $this->repository->save($dashboard->withSource($source));
+    }
+
+    /**
+     * What a source says, once it is one that could be saved.
+     *
+     * @throws InvalidDashboard
+     */
+    public function verified(string $source): DashboardDefinition
+    {
+        $definition = DashboardYaml::definition($source);
+        $this->check($definition);
+
+        return $definition;
     }
 
     public function delete(string $name): void

@@ -1321,6 +1321,7 @@ admin:
         sections_count: '{0} nessuna sezione|{1} 1 sezione|]1,Inf[ %count% sezioni'
         yaml_tab: Definizione YAML
         preview_tab: Anteprima
+        visual_tab: Visuale
         unsaved: Modifiche non salvate
         format: Formatta
         fullscreen: Schermo intero
@@ -1357,7 +1358,80 @@ admin:
         tiles: Riquadri
         open: Apri la dashboard
         name_help: 'Lettere minuscole, cifre e trattini bassi, a partire da una lettera. La dashboard si apre a /d/<nome>.'
-        preview_help: 'La dashboard salvata: salva per vedere qui le modifiche.'
+        example: Un esempio dello YAML
+        editor:
+            add: Aggiungi un riquadro
+            page: 'Titolo, ruoli e filtri'
+            undo: Annulla
+            broken: 'Lo YAML ha un errore: correggilo nella sua scheda per continuare qui.'
+            empty: Ancora nessun riquadro. Aggiungi il primo.
+            tile: Riquadro
+            new_tile: Nuovo riquadro
+            copy: '%label% (copia)'
+            edit: 'Modifica "%tile%"'
+            duplicate: 'Duplica "%tile%"'
+            remove: 'Togli "%tile%"'
+            earlier: 'Sposta "%tile%" indietro'
+            later: 'Sposta "%tile%" avanti'
+            drag: Trascina per spostare
+            width: 'Larghezza, su 12 colonne'
+            type: Tipo
+            label: Titolo
+            object: Oggetto
+            group_by: Raggruppa per
+            period: Periodo
+            value: Valore
+            values: Colonne
+            fields: Campi
+            sort: Ordine
+            limit: Al massimo
+            filters: Solo i record in cui
+            field: Campo
+            operator: Operatore
+            filter_value: Valore
+            list_help: 'Più valori, separati da virgole.'
+            range_help: 'Il minimo e il massimo, separati da una virgola.'
+            variable_help: 'Un valore, o una variabile come $TODAY.'
+            add_row: Aggiungi
+            add_filter: Aggiungi un filtro
+            default_sort: Predefinito
+            ascending: '%by%, crescente'
+            descending: '%by%, decrescente'
+            by_group: Gruppo
+            none: Nessuno
+            description: Descrizione
+            roles: Vista da
+            roles_help: 'Nessuno spuntato: tutti i membri.'
+            page_filters: Filtri della pagina
+            page_filters_help: Li sceglie chi legge, per tutti i riquadri. Qui non sono applicati.
+            filter_name: Nome nell'indirizzo
+            filter_name_help: 'Lettere minuscole, cifre e trattini bassi.'
+            default: All'inizio
+            not_filtered: Non filtrato
+            choose: Scegli…
+            loading: Caricamento…
+            failed: L'anteprima non si è caricata.
+            failed_change: "Questo non si può cambiare qui: cambialo nello YAML."
+            moved: 'Spostato al posto %place%.'
+            removed: Tolto.
+            done: Chiudi
+            types:
+                number: Numero
+                table: Tabella
+                records: Elenco di record
+                bar: Barre
+                line: Linea
+                pie: Torta
+            filter_types:
+                period: Periodo
+                record: Record
+                choice: Scelta
+            periods:
+                day: Giorno
+                week: Settimana
+                month: Mese
+                quarter: Trimestre
+                year: Anno
         objects: Oggetti e campi
         objects_help: 'Quello che un riquadro può nominare: il suo oggetto e i campi che filtra, raggruppa, misura o mostra.'
         created: 'Dashboard "%name%" creata.'
