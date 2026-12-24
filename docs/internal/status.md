@@ -662,10 +662,8 @@ Things that are not obvious from a single file, and that are easy to break.
   adapter `app.cache.adapter.shared`, and fedale_setting's pool `settings.cache` (the free-form
   and the scoped settings, kept with no expiry) uses it: a setting changed on the web server was
   stale for good in `worker` and `cron`. `RBAC_CACHE_DSN` was never deployed: renamed outright.
-  Still open (reviewed with the user on 2026-12-20): the stack never ran on a real server with a
-  real domain (only on `localhost` here); one server only (deployment.md,
-  "Not yet"); the public test of `/mcp` from claude.ai waits for that deployment
-  (`SYMFONY_TRUSTED_PROXIES` is documented in deployment.md for a proxy in front). The remote
+  Online since 2026-12-23 on the user's home server (see "The home server" below). Still open:
+  one server only (deployment.md, "Not yet"); a stable address for claude.ai. The remote
   branch `origin/workflow_plan` is probably stale.
 
 - **DuckDNS certificates** (asked 2026-12-23, branch `duckdns_tls`): the user's test server sits
@@ -713,11 +711,21 @@ Things that are not obvious from a single file, and that are easy to break.
   a form deleted here and taken back broke on a unique index; an object or a field archived here
   and taken back, or given a new field, was a server error, now a refusal in words.
 
+- **The home server** (tried by the user on 2026-12-24): the stack `metadata-driven-stack` on
+  a DuckDNS name and the router's port 49153, updated that day with `make stack-up` to the code of `main`.
+  Confirmed: the sign-in from outside the home, the certificate (DuckDNS), the emails through
+  Gmail's SMTP (`mail:test` received; `DEFAULT_URI` holds the port, for the links). `/mcp` works
+  from claude.ai since 2026-12-23, only through a temporary Cloudflare tunnel, whose address
+  changes at every restart: claude.ai takes no port but 443. Not tried: an invitation followed to
+  the end, a workspace's own domain (it needs ports 80 and 443). On hold, by the user's decision
+  (2026-12-24): the stable address for claude.ai waits for a small server of the user's, with ports
+  80 and 443. No backup runs there, by the user's choice.
+
 - **`make stack-backup`** (merged on 2026-12-24, branch `stack_backup`):
   `docker/backup.sh` dumps the database and archives the uploaded files of the running stack, in a
   directory per backup, the newest `BACKUP_KEEP` kept. Tried on a stack of its own: three backups
   keeping two, the dump restored in a second database, the files compared. Not tried: a dump that
-  fails halfway. Open: scheduling it on the home server, the copy on another machine.
+  fails halfway.
 
 - **The email check in the deployment guide** (merged on 2026-12-24, branch
   `deploy_guide_mail`): it named Symfony's `mailer:test`, not the application's `mail:test`, and
@@ -735,8 +743,8 @@ Things that are not obvious from a single file, and that are easy to break.
 - **The first deployment, step by step** (merged on 2026-12-24, branch
   `first_deploy_steps`): the ordered list and the restore of a backup in
   [deployment.md](../deployment.md). Rehearsed on 2026-12-24 from a clean clone on `localhost`, in
-  a stack of its own: build, accounts, hosts, sign-in, backup, restore, `stack-up` again. Not tried:
-  a real domain, its certificate, a real email service. Seen on the way: installing
+  a stack of its own: build, accounts, hosts, sign-in, backup, restore, `stack-up` again. The real
+  domain, certificate and email: see "The home server" above. Seen on the way: installing
   `fedale/registration` took several minutes (see the entry above).
 
 - **`make test-parallel`** (merged on 2026-12-24, branch `make_test_parallel`): the suite
