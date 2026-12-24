@@ -641,6 +641,7 @@ a:hover { color: var(--gv-color-link-hover); }
 
 .md-page__header { display: flex; align-items: center; justify-content: space-between; gap: 1rem; }
 .md-page__actions { display: flex; gap: .5rem; margin-left: auto; }
+@media (max-width: 700px) { .md-page__header { flex-wrap: wrap; row-gap: 0; } .md-page__actions { flex-wrap: wrap; } }
 /* A button without background or border (a way back next to a page's title, its icon before the
    text): only its hover's tint. */
 .gv-btn.md-btn-plain { display: inline-flex; align-items: center; gap: .4rem; border-color: transparent; background: transparent; box-shadow: none; color: var(--gv-color-text-muted); }
@@ -836,6 +837,10 @@ a:hover { color: var(--gv-color-link-hover); }
 .md-dashboard-filters button[hidden] { display: none; }
 .md-dashboard-filters__reset { margin: .75rem 0 0; font-size: .875rem; }
 .md-dashboard__foot { display: flex; flex-wrap: wrap; gap: .25rem 1rem; justify-content: space-between; font-size: .8rem; }
+/* Above the editor of a new dashboard: what to propose one from. */
+.md-visual-start { display: flex; flex-wrap: wrap; align-items: center; gap: .5rem .75rem; }
+.md-visual-start select { flex: 0 1 16rem; width: auto; min-width: 0; }
+.md-visual-start p { flex-basis: 100%; margin: 0; font-size: .875rem; }
 /* The visual editor of a dashboard (dashboard/admin/_visual.html.twig): its tiles as their readers
    see them, each with a grip and an edge to pull, next to the settings of the one chosen; above
    them where there is no room for both. */

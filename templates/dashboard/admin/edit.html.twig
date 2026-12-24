@@ -47,6 +47,25 @@
             </div>
         </header>
 
+        {% if starts is defined %}
+            {# A proposal replaces what is written: asked first, once something is (dashboard-editor#start). #}
+            <form class="md-visual-start" action="{{ path('admin_dashboard_new') }}" method="get" data-action="submit->dashboard-editor#start" data-confirm="{{ 'admin.dashboard.proposal.replace'|trans }}">
+                <label for="dashboard-from">{{ 'admin.dashboard.proposal.from'|trans }}</label>
+                <select id="dashboard-from" name="from" class="gv-form-control" required>
+                    <option value="">{{ 'admin.dashboard.editor.choose'|trans }}</option>
+                    {% for group, options in {'admin.objects': starts.objects, 'admin.forms': starts.forms} %}
+                        {% if options is not empty %}
+                            <optgroup label="{{ group|trans }}">
+                                {% for value, label in options %}<option value="{{ value }}"{% if value == from %} selected{% endif %}>{{ label }}</option>{% endfor %}
+                            </optgroup>
+                        {% endif %}
+                    {% endfor %}
+                </select>
+                <button type="submit" class="gv-btn">{{ 'admin.dashboard.proposal.propose'|trans }}</button>
+                {% if from %}<p class="gv-muted">{{ 'admin.dashboard.proposal.help'|trans }}</p>{% endif %}
+            </form>
+        {% endif %}
+
         {{ form_start(form, {attr: {id: 'dashboard-definition', class: 'md-form-editor__form', novalidate: 'novalidate', 'data-form-editor-target': 'form'}}) }}
             {{ form_errors(form) }}
             {% if form.name is defined %}

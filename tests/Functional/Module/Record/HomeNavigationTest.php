@@ -105,15 +105,6 @@ final class HomeNavigationTest extends WebTestCase
         );
     }
 
-    public function testTheDashboardsPageHasTheSameSidebar(): void
-    {
-        self::signInAsSuperAdmin($this->client);
-        $entries = fn (string $url): array => $this->client->request('GET', $url)->filter('.md-side-nav a')->each(static fn (Crawler $link): string => preg_replace('/\s+/', ' ', trim($link->text())) ?? '');
-
-        self::assertSame(['Objects 3', 'Forms 2', 'Dashboards 0'], $entries('/dashboards'));
-        self::assertSame($entries('/forms'), $entries('/dashboards'));
-    }
-
     public function testShowsASearchBoxPastTheWorkspacesThreshold(): void
     {
         self::signInAsSuperAdmin($this->client);

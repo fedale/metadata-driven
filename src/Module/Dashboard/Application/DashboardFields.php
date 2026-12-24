@@ -52,10 +52,26 @@ final readonly class DashboardFields
         return $field?->relation()?->target;
     }
 
+    /** Whether it holds one value, in a column: what records are grouped and filtered on. */
+    public function isGroupable(FieldDefinitionDto $field): bool
+    {
+        return $field->storesColumn() && !\in_array($this->kind($field), [WidgetKind::Tags, WidgetKind::Media, WidgetKind::Password], true);
+    }
+
+    public function isNumber(FieldDefinitionDto $field): bool
+    {
+        return \in_array($this->kind($field), [WidgetKind::Integer, WidgetKind::Number], true);
+    }
+
+    public function hasDecimals(FieldDefinitionDto $field): bool
+    {
+        return WidgetKind::Number === $this->kind($field);
+    }
+
     /** A formula may give a date too. */
     public function isDate(FieldDefinitionDto $field): bool
     {
-        return \in_array($this->fieldTypes->get($field->type)->widget($field->settings)->kind, [WidgetKind::Date, WidgetKind::DateTime], true);
+        return \in_array($this->kind($field), [WidgetKind::Date, WidgetKind::DateTime], true);
     }
 
     /**
@@ -72,5 +88,10 @@ final readonly class DashboardFields
             WidgetKind::Choice => $widget->choices(),
             default => [],
         };
+    }
+
+    private function kind(FieldDefinitionDto $field): WidgetKind
+    {
+        return $this->fieldTypes->get($field->type)->widget($field->settings)->kind;
     }
 }

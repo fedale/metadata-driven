@@ -7,6 +7,7 @@ namespace App\Module\Dashboard\UI\Controller;
 use App\Module\Access\Contract\AccessCheckerInterface;
 use App\Module\Dashboard\Application\DashboardAdministration;
 use App\Module\Dashboard\Application\DashboardCatalogue;
+use App\Module\Dashboard\Application\DashboardProposal;
 use App\Module\Dashboard\Application\Dashboards;
 use App\Module\Dashboard\Application\DashboardTiles;
 use App\Module\Dashboard\Application\TileUnavailable;
@@ -16,6 +17,7 @@ use App\Module\Metadata\Contract\MetadataRegistryInterface;
 use App\Shared\Message\Message;
 use App\Shared\Message\MessageTranslator;
 use Symfony\Bundle\FrameworkBundle\Controller\AbstractController;
+use Symfony\Component\DependencyInjection\Attribute\Target;
 use Symfony\Component\Form\Extension\Core\Type\FormType;
 use Symfony\Component\Form\Extension\Core\Type\TextareaType;
 use Symfony\Component\Form\Extension\Core\Type\TextType;
@@ -24,6 +26,7 @@ use Symfony\Component\Form\FormFactoryInterface;
 use Symfony\Component\Form\FormInterface;
 use Symfony\Component\HttpFoundation\Request;
 use Symfony\Component\HttpFoundation\Response;
+use Symfony\Component\HttpKernel\Attribute\MapQueryParameter;
 use Symfony\Component\Routing\Attribute\Route;
 use Symfony\Contracts\Translation\TranslatorInterface;
 
@@ -77,8 +80,11 @@ final class DashboardAdminController extends AbstractController
         private readonly DashboardAdministration $administration,
         private readonly Dashboards $dashboards,
         private readonly MetadataRegistryInterface $metadata,
+        #[Target('localizedMetadata')]
+        private readonly MetadataRegistryInterface $localized,
         private readonly FormFactoryInterface $forms,
         private readonly DashboardCatalogue $catalogue,
+        private readonly DashboardProposal $proposal,
         private readonly DashboardTiles $tiles,
         private readonly AccessCheckerInterface $access,
         private readonly TranslatorInterface $translator,
@@ -98,11 +104,15 @@ final class DashboardAdminController extends AbstractController
         return $this->render('dashboard/admin/index.html.twig', ['dashboards' => $definitions]);
     }
 
+    /**
+     * @param string $from what to propose a first dashboard for: "object:<name>" or "form:<name>";
+     *                     empty for an empty one
+     */
     #[Route('/new', name: 'new', methods: ['GET', 'POST'])]
-    public function new(Request $request): Response
+    public function new(Request $request, #[MapQueryParameter] string $from = ''): Response
     {
         $this->denyUnlessAdministrator();
-        $form = $this->definitionForm(null)->handleRequest($request);
+        $form = $this->definitionForm(null, ...$this->proposed($from))->handleRequest($request);
         if ($form->isSubmitted() && $form->isValid()) {
             $name = self::text($form, 'name');
             if ($this->saved($form, fn () => $this->administration->create($name, self::text($form, 'definition')))) {
@@ -112,7 +122,7 @@ final class DashboardAdminController extends AbstractController
             }
         }
 
-        return $this->render('dashboard/admin/edit.html.twig', ['dashboard' => null, 'heading' => null, 'form' => $form, 'objects' => $this->objects(), 'catalogue' => $this->catalogue->all(), 'example' => self::EXAMPLE]);
+        return $this->render('dashboard/admin/edit.html.twig', ['dashboard' => null, 'heading' => null, 'form' => $form, 'objects' => $this->objects(), 'catalogue' => $this->catalogue->all(), 'example' => self::EXAMPLE, 'from' => $from, 'starts' => $this->starts()]);
     }
 
     /**
@@ -182,6 +192,49 @@ final class DashboardAdminController extends AbstractController
     }
 
     /**
+     * @return array{name?: string, source?: string} the proposal, with a name no dashboard has
+     */
+    private function proposed(string $from): array
+    {
+        [$kind, $name] = [...explode(':', $from, 2), ''];
+        $source = match (true) {
+            '' === $from => null,
+            'object' === $kind && $this->metadata->hasObject($name) => $this->proposal->ofObject($name),
+            'form' === $kind && $this->metadata->hasForm($name) => $this->proposal->ofForm($name),
+            default => throw $this->createNotFoundException(\sprintf('There is nothing to propose a dashboard from: "%s".', $from)),
+        };
+        if (null === $source) {
+            return [];
+        }
+        $base = substr($name, 0, Dashboard::MAX_NAME_LENGTH - 4);
+        for ($free = $base, $i = 2; !$this->administration->isFree($free); ++$i) {
+            $free = $base.'_'.$i;
+        }
+
+        return ['name' => $free, 'source' => $source];
+    }
+
+    /**
+     * What a dashboard can be proposed from.
+     *
+     * @return array{objects: array<string, string>, forms: array<string, string>} "from" => label
+     */
+    private function starts(): array
+    {
+        $starts = ['objects' => [], 'forms' => []];
+        foreach ($this->localized->allObjects() as $object) {
+            $starts['objects']['object:'.$object->name] = $object->labelPlural;
+        }
+        foreach ($this->localized->allForms() as $form) {
+            $starts['forms']['form:'.$form->name] = $form->label;
+        }
+        asort($starts['objects']);
+        asort($starts['forms']);
+
+        return $starts;
+    }
+
+    /**
      * Every object by name, with the types of its fields: what a tile may name.
      *
      * @return array<string, array<string, string>> object => field => type
@@ -225,9 +278,9 @@ final class DashboardAdminController extends AbstractController
      *
      * @return FormInterface<mixed>
      */
-    private function definitionForm(?Dashboard $dashboard): FormInterface
+    private function definitionForm(?Dashboard $dashboard, ?string $name = null, string $source = self::EMPTY): FormInterface
     {
-        $builder = $this->forms->createNamedBuilder('dashboard', FormType::class, ['definition' => $dashboard->source ?? self::EMPTY]);
+        $builder = $this->forms->createNamedBuilder('dashboard', FormType::class, null === $dashboard ? ['name' => $name, 'definition' => $source] : ['definition' => $dashboard->source]);
         if (null === $dashboard) {
             $builder->add('name', TextType::class, ['label' => 'admin.machine_name', 'help' => 'admin.dashboard.name_help']);
         }

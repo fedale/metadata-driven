@@ -42,33 +42,6 @@ final readonly class HomePage
      */
     public function build(): array
     {
-        return $this->pages(countRecords: true);
-    }
-
-    /**
-     * How many links each page holds, for the sidebar of the pages that don't show them: without
-     * counting the records of every object.
-     *
-     * @return array{objects: int, forms: int}
-     */
-    public function linkCounts(): array
-    {
-        return array_map(self::countLinks(...), $this->pages(countRecords: false));
-    }
-
-    /**
-     * @param list<HomeSection> $sections
-     */
-    public static function countLinks(array $sections): int
-    {
-        return array_sum(array_map(static fn (HomeSection $section): int => \count($section->links), $sections));
-    }
-
-    /**
-     * @return array{objects: list<HomeSection>, forms: list<HomeSection>}
-     */
-    private function pages(bool $countRecords): array
-    {
         $objects = [];
         $views = [];
         foreach ($this->metadata->allObjects() as $object) {
@@ -97,7 +70,7 @@ final readonly class HomePage
             $links = [];
             foreach ($section->items as $item) {
                 $link = match ($item->kind) {
-                    NavigationItemKind::Object => isset($objects[$item->targetId]) ? $this->objectLink($objects[$item->targetId], $countRecords) : null,
+                    NavigationItemKind::Object => isset($objects[$item->targetId]) ? $this->objectLink($objects[$item->targetId]) : null,
                     NavigationItemKind::Form => isset($forms[$item->targetId]) ? self::formLink($forms[$item->targetId]) : null,
                     NavigationItemKind::View => isset($views[$item->targetId]) ? new HomeLink(NavigationItemKind::View, \sprintf('%s · %s', $views[$item->targetId][0]->labelPlural, ucfirst(str_replace('_', ' ', $views[$item->targetId][1]))), 'record_grid', ['object' => $views[$item->targetId][0]->name, 'grid' => $views[$item->targetId][1]]) : null,
                 };
@@ -123,7 +96,7 @@ final readonly class HomePage
         }
 
         $hidden = array_flip($this->navigation->hiddenObjects());
-        $otherObjects = array_values(array_map(fn (ObjectDefinitionDto $object): HomeLink => $this->objectLink($object, $countRecords), array_filter($objects, static fn (ObjectDefinitionDto $object): bool => !isset($placed[$object->id]) && !isset($hidden[$object->id]))));
+        $otherObjects = array_values(array_map($this->objectLink(...), array_filter($objects, static fn (ObjectDefinitionDto $object): bool => !isset($placed[$object->id]) && !isset($hidden[$object->id]))));
         $otherForms = array_values(array_map(self::formLink(...), array_filter($forms, static fn (FormDefinitionDto $form): bool => !isset($placedForms[$form->id]))));
 
         return [
@@ -162,12 +135,11 @@ final readonly class HomePage
     }
 
     /**
-     * With how many records the object holds, if asked for (a query for each object), as its grid
-     * counts them (the deleted ones left out).
+     * With how many records the object holds, as its grid counts them (the deleted ones left out).
      */
-    private function objectLink(ObjectDefinitionDto $object, bool $countRecords): HomeLink
+    private function objectLink(ObjectDefinitionDto $object): HomeLink
     {
-        return new HomeLink(NavigationItemKind::Object, $object->labelPlural, 'record_index', ['object' => $object->name], $countRecords ? $this->records->count($object->name) : null);
+        return new HomeLink(NavigationItemKind::Object, $object->labelPlural, 'record_index', ['object' => $object->name], $this->records->count($object->name));
     }
 
     private static function formLink(FormDefinitionDto $form): HomeLink

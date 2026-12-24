@@ -3,7 +3,8 @@
 Status: **approved** on 2026-12-24, with the recommended choices. Phase 1 merged
 into `main` on 2026-12-24 (branch `dashboards_phase_1`; see "Phase 1 as delivered"). Phase 2 merged
 on 2026-12-24 (branch `dashboards_phase_2`; see "Phase 2 as delivered"). Phase 3 merged on
-2026-12-24 (branch `dashboards_phase_3`; see "Phase 3 as delivered").
+2026-12-24 (branch `dashboards_phase_3`; see "Phase 3 as delivered"). Phase 4 merged on
+2026-12-25 (branch `dashboards_phase_4`; see "Phase 4 as delivered").
 
 Asked on 2026-12-24: dashboards made from one or more objects (or forms), interactive, using what
 Hotwire and JavaScript offer.
@@ -87,3 +88,12 @@ opens the records; the filters live in the URL, so that a view can be sent to so
 - A new dashboard starts empty; the commented example is under the editor.
 - The JavaScript has no automated test (the project has no runner for it): checked by hand in a
   browser. The page, the catalogue, the texts and the preview have functional ones.
+
+## Phase 4 as delivered
+
+- `DashboardProposal` (`ofObject()`, `ofForm()`) gives a YAML, which `/admin/dashboards/new?from=object:<name>`
+  or `form:<name>` opens in the editor, with a name no dashboard has. It saves nothing.
+- By the types of the fields only: no guess from their names, no look at the records. A number with
+  decimals is summed, a whole one averaged (an age or a score has no sum).
+- A field with `readGuards` is left out, its tile would be missing for most readers.
+- No creation date to go by: the system's columns are not fields, so an object without a date has no line.

@@ -409,9 +409,6 @@ Things that are not obvious from a single file, and that are easy to break.
   `/admin/objects/new` and `/admin/forms/new` check). A search box under the title past the
   workspace's `search_threshold` (Layout on `/admin/settings`, `app.branding`, an int, default
   20, `branding:set|clear`), filtering the tiles in the page (`tile-filter` controller).
-  The dashboards' pages show the same sidebar with the same counts (asked 2026-12-24; merged
-  2026-12-25): there `home_link_counts()` (`HomePage::linkCounts()`) counts the
-  links without counting any object's records.
 - **Object admin pages** (merged 2026-12-12): on
   **New object**, "← Objects" left its line above the title for a button, "Return to Objects"
   after an arrow icon, on the right of the title row (`.md-page__actions`), without background or
@@ -721,8 +718,9 @@ Things that are not obvious from a single file, and that are easy to break.
   pie charts with Chart.js, filters common to the page, the records behind a value, grouping by a field
   of a related record) merged on 2026-12-24 (branch `dashboards_phase_2`), no migration.
   Phase 3 (the visual editor: tiles added, dragged, resized and set up with a live preview, the YAML
-  still there) merged on 2026-12-24 (branch `dashboards_phase_3`), no migration. Next: phase 4, a first dashboard proposed from an
-  object or a form.
+  still there) merged on 2026-12-24 (branch `dashboards_phase_3`), no migration. Phase 4 (a first dashboard proposed from an
+  object or a form) merged on 2026-12-25 (branch `dashboards_phase_4`), no migration. Next:
+  phase 5, the integration (navigation, packages, translations, MCP tools).
 - **The application's version** (merged on 2026-12-24, branch `app_version`): the file
   `VERSION` (1.0.0, the first), `App\Shared\AppVersion`, `app_version` in Twig, `system:version`,
   the footer for whoever manages the model and on the console, `/mcp`'s `serverInfo`. The commit

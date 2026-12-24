@@ -31,6 +31,7 @@
                 </div>
                 <div class="md-page__actions">
                     {% if definition %}
+                        <a class="gv-btn" href="{{ path('admin_dashboard_new', {from: 'form:' ~ definition.name}) }}">{{ 'admin.dashboard.proposal.button'|trans }}</a>
                         <a class="gv-btn md-form-editor__open" href="{{ path('form_new', {form: definition.name}) }}">
                             {{ 'admin.form.open_form'|trans }}
                             <svg viewBox="0 0 24 24" width="15" height="15" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M7 17 17 7M8 7h9v9"/></svg>

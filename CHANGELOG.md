@@ -8,7 +8,8 @@ numbered and released: [docs/releasing.md](docs/releasing.md).
 - Dashboards: pages of tiles on the records of one or more objects (a number, a bar, line or pie
   chart, a table of counts and sums, a list of records), with filters common to the page kept in its
   address and the records behind each value one click away, made at `/admin/dashboards` with a visual
-  editor (tiles added, dragged and resized with a live preview) or in YAML, seen at `/dashboards` by every
+  editor (tiles added, dragged and resized with a live preview) or in YAML, from a first one proposed for
+  an object or a form if wanted, seen at `/dashboards` by every
   member or by the roles chosen, each with their own rights ([docs/dashboards.md](docs/dashboards.md)).
   A migration: run `doctrine:migrations:migrate`.
 

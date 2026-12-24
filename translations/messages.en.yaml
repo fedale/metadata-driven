@@ -1363,6 +1363,14 @@ admin:
         open: Open the dashboard
         name_help: 'Lowercase letters, digits and underscores, starting with a letter. The dashboard opens at /d/<name>.'
         example: An example of the YAML
+        proposal:
+            by: '%value% by %field%'
+            latest: 'Latest %objects%'
+            button: Propose a dashboard
+            from: Start from
+            propose: Propose
+            help: 'A proposal, from the types of the fields: change what you like. Nothing is saved until you do.'
+            replace: 'The proposal replaces what you have written. Go on?'
         editor:
             add: Add a tile
             page: Title, roles and filters

@@ -435,7 +435,7 @@ final class AdminControllerTest extends WebTestCase
             $crawler->filter('.md-side-nav a')->each(static fn ($link): array => [$link->attr('href'), preg_replace('/\s+/', ' ', trim($link->text())), $link->attr('aria-current')]),
         );
         // Next to the title: the way back, then the records, rightmost.
-        self::assertSame(['Return to Objects', 'Show records'], $crawler->filter('.md-page__header .md-page__actions')->first()->filter('a')->each(static fn ($link): string => trim($link->text())));
+        self::assertSame(['Return to Objects', 'Propose a dashboard', 'Show records'], $crawler->filter('.md-page__header .md-page__actions')->first()->filter('a')->each(static fn ($link): string => trim($link->text())));
         // Each page holds its part only.
         self::assertSelectorNotExists('form[name="labels"]');
         foreach (['views' => 'a[href="/admin/objects/book/views/new"]', 'label-search' => 'form[name="labels"]', 'other' => 'form[name="rename"]'] as $page => $selector) {
