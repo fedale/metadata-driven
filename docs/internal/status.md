@@ -4,7 +4,7 @@ Internal notes for whoever (human or agent) picks the work up, on any machine. R
 starting a task; update it in the same branch whenever a decision is taken, a feature lands or the
 work queue changes. The user-facing documentation is in [../README.md](../README.md).
 
-Last updated: 2026-12-20.
+Last updated: 2026-12-23.
 
 ## Setting up on a new machine
 
@@ -657,12 +657,20 @@ Things that are not obvious from a single file, and that are easy to break.
   and the scoped settings, kept with no expiry) uses it: a setting changed on the web server was
   stale for good in `worker` and `cron`. `RBAC_CACHE_DSN` was never deployed: renamed outright.
   Still open (reviewed with the user on 2026-12-20): the stack never ran on a real server with a
-  real domain (only on `localhost` here); the wildcard certificate of the workspaces' and the
-  console's subdomains needs a FrankenPHP image with the DNS provider's Caddy module
-  (deployment.md, "TLS"; depends on the provider, not chosen); one server only (deployment.md,
+  real domain (only on `localhost` here); one server only (deployment.md,
   "Not yet"); the public test of `/mcp` from claude.ai waits for that deployment
   (`SYMFONY_TRUSTED_PROXIES` is documented in deployment.md for a proxy in front). The remote
   branch `origin/workflow_plan` is probably stale.
+
+- **DuckDNS certificates** (asked 2026-12-23, branch `duckdns_tls`): the user's test server sits
+  on a home connection (Iliadbox forwarding its port 49153 to the host's 443; ports 80 and 443
+  not available from outside), so Let's Encrypt's HTTP and TLS-ALPN challenges are out. The user
+  chose DuckDNS (No-IP's ddns.net has no API for TXT records nor subdomains). The `Dockerfile`
+  builds FrankenPHP again with xcaddy (stage `frankenphp-builder`, build argument
+  `CADDY_MODULES`, DuckDNS's module by default; Mercure and Vulcain dropped, cbrotli kept for
+  `encode br`); the Caddyfile has the snippet `tls_duckdns` (`SERVER_TLS=import tls_duckdns`,
+  `DUCKDNS_API_TOKEN`): a Caddyfile block can't sit on the one line of an env variable.
+  deployment.md, "TLS" and "Behind a home router". Workspaces' own domains still need 80/443.
 
 - **The console's workspace page, reorganized** (asked 2026-12-20): laid out like the account's
   pages (`base_sidebar.html.twig`, the `md-account__*` nav, sections and cards of `md-setting`

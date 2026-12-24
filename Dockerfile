@@ -7,9 +7,34 @@
 ARG PHP_VERSION=8.4
 ARG FRANKENPHP_VERSION=1
 
+# FrankenPHP built again with xcaddy, to add Caddy modules the official binary lacks: the DNS
+# provider's, for a wildcard certificate through Let's Encrypt's DNS challenge (docs/deployment.md,
+# "TLS"). CADDY_MODULES lists them, one `--with <module>` each; DuckDNS's by default.
+FROM dunglas/frankenphp:${FRANKENPHP_VERSION}-builder-php${PHP_VERSION}-trixie AS frankenphp-builder
+
+ARG CADDY_MODULES="--with github.com/caddy-dns/duckdns"
+
+COPY --from=caddy:builder /usr/bin/xcaddy /usr/bin/xcaddy
+
+# caddy-cbrotli: the `br` of `encode` (docker/frankenphp/Caddyfile). Mercure and Vulcain, in the
+# official binary, are left out: the application uses neither.
+RUN CGO_ENABLED=1 \
+    XCADDY_GO_BUILD_FLAGS="-ldflags='-w -s' -tags=nobadger,nomysql,nopgx" \
+    CGO_CFLAGS=$(php-config --includes) \
+    CGO_LDFLAGS="$(php-config --ldflags) $(php-config --libs)" \
+    xcaddy build \
+        --output /usr/local/bin/frankenphp \
+        --with github.com/dunglas/frankenphp=./ \
+        --with github.com/dunglas/frankenphp/caddy=./caddy/ \
+        --with github.com/dunglas/caddy-cbrotli \
+        ${CADDY_MODULES}
+
+
 FROM dunglas/frankenphp:${FRANKENPHP_VERSION}-php${PHP_VERSION}-trixie AS base
 
 WORKDIR /app
+
+COPY --from=frankenphp-builder /usr/local/bin/frankenphp /usr/local/bin/frankenphp
 
 # libcap2-bin: setcap, for the web server to bind ports 80 and 443 without root.
 RUN apt-get update \
@@ -18,8 +43,9 @@ RUN apt-get update \
 
 # pdo_pgsql: the database; redis: the queue, the sessions and the locks; gd and exif: the
 # thumbnails, the photos and the branding (imagine/imagine); intl: the formats and the workspaces'
-# international domains; pcntl: the worker stops cleanly on SIGTERM.
-RUN install-php-extensions apcu exif gd intl opcache pcntl pdo_pgsql redis zip
+# international domains; pcntl: the worker stops cleanly on SIGTERM. redis is pinned: 6.4.0 fails
+# to build here (install-php-extensions asks for its phpser serializer, whose header is missing).
+RUN install-php-extensions apcu exif gd intl opcache pcntl pdo_pgsql redis-6.3.0 zip
 
 # supercronic runs the periodic commands (docker/crontab) in the cron container, with the
 # container's environment, which cron would drop.
