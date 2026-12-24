@@ -6,8 +6,8 @@
 #   bash tests/parallel.sh [path]     (make test-parallel)
 #
 # path is a directory or a file under tests/, all of them by default; JOBS is the number of workers.
-# DATABASE_URL comes from the environment, else from the Symfony CLI. The output of each file is kept in
-# var/test-parallel/, until the next run.
+# The addresses of the services come from the environment, else from tests/services.sh. The output of
+# each file is kept in var/test-parallel/, until the next run.
 
 set -u
 cd "$(dirname "$0")/.." || exit 1
@@ -80,20 +80,8 @@ drop_databases() {
 trap drop_databases EXIT
 trap 'exit 130' INT TERM
 
-# Read, not run under `symfony run`: a Ctrl+C would end the CLI and leave this script running.
-if [ -z "${DATABASE_URL:-}" ] && command -v symfony > /dev/null; then
-    eval "$(symfony var:export --multiline 2> /dev/null)"
-fi
-
-# The Symfony CLI gives REDIS_URL only for a published port, which compose.override.yaml leaves
-# out: the container's own address then, where the host reaches it (Linux).
-if [ -z "${REDIS_URL:-}" ]; then
-    redis=$(docker compose ps -q redis 2> /dev/null)
-    address=${redis:+$(docker inspect --format '{{range .NetworkSettings.Networks}}{{.IPAddress}} {{end}}' "$redis" 2> /dev/null | cut -d' ' -f1)}
-    if [ -n "$address" ]; then
-        export REDIS_URL=redis://$address:6379
-    fi
-fi
+# Not `symfony run bash tests/parallel.sh`: a Ctrl+C would end the CLI and leave this script running.
+. tests/services.sh
 
 echo "Creating $JOBS test databases..."
 # Once for all: the workers would build the same container at the same time.

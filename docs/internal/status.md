@@ -715,8 +715,9 @@ Things that are not obvious from a single file, and that are easy to break.
 
 - **`make test-parallel`** (merged on 2026-12-24, branch `make_test_parallel`): the suite
   in about five minutes on eight workers. `compose.override.yaml` publishes no port for Redis, so
-  the Symfony CLI gives no `REDIS_URL` and `make test` fails on `RedisUserSessionsTest` there; the
-  script takes the container's address. Open: the same for `make test`.
+  the Symfony CLI gives no `REDIS_URL`: `tests/services.sh` takes the container's address, for this
+  and for `make test`, which failed on four files (branch `make_test_redis`, merged on
+  2026-12-24). `symfony php bin/phpunit` alone still needs `REDIS_URL`.
 
 - **Tests that failed when run in parallel** (merged on 2026-12-24, branch
   `parallel_tests`): processes on databases of their own still shared the rate limiters' cache

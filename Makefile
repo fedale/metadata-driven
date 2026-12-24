@@ -44,8 +44,8 @@ deptrac: ## Check layer and module boundaries
 assets: ## Compile the Sass stylesheets (the pages fail to render without them)
 	$(CONSOLE) sass:build --quiet
 
-test: up assets ## Run the test suite (starts the database and builds the styles if needed)
-	$(PHP) bin/phpunit
+test: up assets ## Run the test suite (starts the services and builds the styles if needed): TESTS=tests/Unit
+	. tests/services.sh && $(PHP) bin/phpunit $(TESTS)
 
 test-parallel: up assets ## The same, several files at a time: JOBS=8, TESTS=tests/Unit
 	bash tests/parallel.sh $(TESTS)
