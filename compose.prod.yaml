@@ -15,6 +15,9 @@ x-app: &app
   build:
     context: .
     target: prod
+    args:
+      # The commit shown with the version: make stack-up sets it.
+      APP_COMMIT: ${APP_COMMIT:-}
   image: ${IMAGE_NAME:-metadata-driven}:${IMAGE_TAG:-latest}
   restart: unless-stopped
   env_file:

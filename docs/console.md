@@ -51,6 +51,7 @@ symfony console <command> --help        # the same reference, from the command i
 | [`metadata:package:publish`](#metadatapackagepublish) | Prepare a package version for the central catalog: copied into a checkout of it, ready for a pull request |
 | [`metadata:package:upgrade`](#metadatapackageupgrade) | Upgrade an installed package to a new version: only what it changed, what this instance changed kept |
 | [`schema:sync`](#schemasync) | Align the record tables with the metadata |
+| [`system:version`](#systemversion) | Print the application's version |
 | [`mail:test`](#mailtest) | Send a test email, to check `MAILER_DSN` and `MAILER_FROM` |
 | [`notifications:gc`](#notificationsgc) | Delete the notifications older than the days they are kept |
 | [`oauth:gc`](#oauthgc) | Delete the applications' expired OAuth codes and tokens, and the unused applications that came by themselves |
@@ -1342,6 +1343,17 @@ symfony console setting:set limits.users 25 --type=int --tenant=0
 symfony console setting:scoped:set app.preferences theme dark --workspace=acme
 symfony console setting:list --scoped --tenant=0
 ```
+
+## `system:version`
+
+Print the application's version and, in an image built by `make stack-up`, its commit
+(see [Versions and releases](releasing.md)).
+
+```
+system:version [--short]
+```
+
+`--short` prints the number alone.
 
 ## `mail:test`
 

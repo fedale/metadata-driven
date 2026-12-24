@@ -346,8 +346,9 @@ Two layouts, one template each; a page picks one with `{% extends %}`:
   `admin.settings`).
   Roles, History and API are in the admin's sidebar.
 - **Footer**: `© <year>` and the workspace's name (the application's on the console and outside a
-  workspace); the `footer_links` block adds a page's own links at its end. The sign-in page empties
-  the header but keeps the footer.
+  workspace); the `footer_links` block adds a page's own links at its end, and whoever manages the
+  model, or the console, sees the application's version after them ([Versions](releasing.md)). The
+  sign-in page empties the header but keeps the footer.
 
 The layout's sizes and colours are design tokens, as the grid's are: `--md-layout-*`,
 `--md-content-*`, `--md-header-*`, `--md-sidebar-*` and `--md-footer-*`, defined at the top of

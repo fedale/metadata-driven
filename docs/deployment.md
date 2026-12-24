@@ -241,6 +241,9 @@ git pull
 make stack-up
 ```
 
+`git checkout v1.4.2` instead of `git pull` updates to a release ([Versions](releasing.md)); the footer
+of the admin says which version runs.
+
 The image is built again, then `php`, `worker` and `cron` are recreated on it. `php` runs the
 migrations before it serves. The worker finishes its message on `SIGTERM`, within 60 seconds.
 While `php` restarts, requests are refused for a few seconds.

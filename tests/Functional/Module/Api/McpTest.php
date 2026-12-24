@@ -139,6 +139,7 @@ final class McpTest extends WebTestCase
         self::assertSame('2025-06-18', $result['protocolVersion']);
         self::assertSame(['tools', 'resources', 'prompts'], array_keys(self::map($result['capabilities'])));
         self::assertSame('metadata-driven', self::map($result['serverInfo'])['name']);
+        self::assertSame(self::getContainer()->getParameter('app.version'), self::map($result['serverInfo'])['version']);
         self::assertIsString($result['instructions']);
         self::assertStringContainsString('list_objects', $result['instructions']);
         self::assertArrayNotHasKey('resultType', $result);
