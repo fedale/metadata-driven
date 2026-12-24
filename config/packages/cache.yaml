@@ -33,6 +33,9 @@ framework:
 when@test:
     framework:
         cache:
+            # One per TEST_TOKEN, as the database (doctrine.yaml): the rate limiters count in it, and
+            # tests running at the same time would count together, or clear each other's counts.
+            directory: '%kernel.share_dir%/pools/app%env(default::TEST_TOKEN)%'
             pools:
                 # Tests roll back database transactions: never let a snapshot outlive them.
                 metadata.cache:
