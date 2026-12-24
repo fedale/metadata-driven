@@ -685,6 +685,8 @@ Things that are not obvious from a single file, and that are easy to break.
   version or by hand) made every record look changed, or new when it was the key, and an object
   renamed by hand broke the upgrade. `SeedNames` maps names by field id; a snapshot keeps its
   seeds under the names its objects have (an install made before reads as it is).
+  With it, `SeedRecordAccess`: `export_draft` and `preview_upgrade` tell of a package's records only
+  to whoever may read all of them, with no condition, and their fields (the preview did not ask).
   **Found, not fixed, to do next**: an upgrade records the workspace's current state as the base of
   the next one (`Snapshot::of()` over `ownedState()`), hand changes it kept included. The next
   upgrade then sees the new version differ from the base and the workspace not: a label changed by

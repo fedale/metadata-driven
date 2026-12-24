@@ -6,6 +6,9 @@ namespace App\Tests\Functional\Module\Api;
 
 use App\Module\Access\Application\PermissionSynchronizer;
 use App\Module\Access\Contract\Permissions;
+use App\Module\Access\Contract\Policy\RecordPoliciesInterface;
+use App\Module\Access\Contract\Policy\RecordPolicy;
+use App\Module\Access\Contract\RecordAction;
 use App\Module\Access\Contract\WorkspaceRolesInterface;
 use App\Module\Api\Application\ApiKeyManager;
 use App\Module\Api\Application\Mcp\McpSwitch;
@@ -16,6 +19,7 @@ use App\Module\Metadata\Contract\MetadataRegistryInterface;
 use App\Module\Package\Application\Draft\PackageDrafts;
 use App\Module\Package\Application\PackageInstaller;
 use App\Module\Package\UI\Mcp\PlatformGuide;
+use App\Module\Rule\Contract\RuleJson;
 use App\Module\User\Application\Deletion\AccountDeletion;
 use App\Tests\Support\ExamplePackage;
 use App\Tests\Support\SignsIn;
@@ -246,6 +250,25 @@ final class McpModelTest extends WebTestCase
         self::assertSame('object:acme.deal', $conflict['item']);
         self::assertStringContainsString('label: Opportunity', (string) self::scalar($conflict['here']));
         self::assertStringContainsString('label: Sale', (string) self::scalar($conflict['new']));
+    }
+
+    public function testThePreviewTellsOfRecordsToWhoMayReadThemAll(): void
+    {
+        $this->tool('write_draft', ['draft' => 'acme/crm', 'files' => PlatformGuide::EXAMPLE]);
+        $this->tool('install_draft', ['draft' => 'acme/crm']);
+
+        $this->setVersion('1.0.1');
+        $preview = $this->tool('preview_upgrade', ['draft' => 'acme/crm']);
+        self::assertSame([false, '1.0.0', [], []], [$preview['upgradable'], $preview['from'], $preview['changes'], $preview['conflicts']]);
+        self::assertStringContainsString('records of "company" (seeds/company.yaml), which you may not read', self::lines($preview['problems']));
+        self::getContainer()->get(RbacManagerInterface::class)->addChild('ROLE_BUILDER', 'record.company.read');
+        // Some of them only: as none.
+        $policies = self::getContainer()->get(RecordPoliciesInterface::class);
+        $policies->save(new RecordPolicy('ROLE_BUILDER', 'company', RecordAction::Read, RuleJson::decodeString('{"field":"industry","op":"eq","value":"retail"}')));
+        self::assertStringContainsString('or not all of them', $this->toolError('export_draft', ['package' => 'acme/crm', 'replace' => true]));
+        self::assertStringContainsString('or not all of them', self::lines($this->tool('preview_upgrade', ['draft' => 'acme/crm'])['problems']));
+        self::getContainer()->get(RecordPoliciesInterface::class)->remove('ROLE_BUILDER', 'company', RecordAction::Read);
+        self::assertTrue($this->tool('preview_upgrade', ['draft' => 'acme/crm'])['upgradable']);
     }
 
     public function testOnlyAPackageOfADraftIsExported(): void

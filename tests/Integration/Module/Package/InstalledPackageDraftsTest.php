@@ -98,6 +98,10 @@ final class InstalledPackageDraftsTest extends KernelTestCase
     {
         self::getContainer()->get(MetadataManagerInterface::class)->restrictField('tool', 'cost', FieldRestriction::Read);
 
+        $drafts = self::getContainer()->get(PackageDrafts::class);
+        $draft = $drafts->write(self::OWNER, 'acme/tools', ['package.yaml' => str_replace('1.0.0', '1.0.1', self::FILES['package.yaml'])]);
+        self::assertStringContainsString('with their "cost", which you may not read', implode(' ', $drafts->previewUpgrade($draft)->refusals));
+
         $this->expectException(DraftRefused::class);
         $this->expectExceptionMessage('with their "cost", which you may not read');
         $this->export();

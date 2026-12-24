@@ -4,8 +4,6 @@ declare(strict_types=1);
 
 namespace App\Module\Package\Application\Draft;
 
-use App\Module\Access\Contract\AccessCheckerInterface;
-use App\Module\Access\Contract\RecordAction;
 use App\Module\Metadata\Contract\MetadataRegistryInterface;
 use App\Module\Package\Application\PackageExporter;
 use App\Module\Package\Application\SeedNames;
@@ -15,7 +13,6 @@ use App\Module\Package\Application\Upgrade\UpgradePlan;
 use App\Module\Package\Domain\Model\ItemKind;
 use App\Module\Package\Domain\Repository\PackageInstallationRepository;
 use App\Module\Package\Domain\Repository\PackageItemRepository;
-use App\Module\Record\Contract\FieldAccessInterface;
 use Fedale\PackageFormat\Document;
 use Fedale\PackageFormat\DocumentCodec;
 use Fedale\PackageFormat\DocumentKind;
@@ -45,8 +42,7 @@ final readonly class InstalledPackageDrafts
         private MetadataRegistryInterface $metadata,
         private ItemStates $states,
         private DocumentCodec $codec,
-        private AccessCheckerInterface $access,
-        private FieldAccessInterface $fields,
+        private SeedRecordAccess $access,
     ) {
     }
 
@@ -68,10 +64,14 @@ final readonly class InstalledPackageDrafts
 
         $base = Snapshot::toPackage($installation->getSnapshot());
         $mine = $this->exporter->ownedState($name);
+        $refusals = $this->access->refusals($base, $mine);
+        if ([] !== $refusals) {
+            throw new DraftRefused(implode(' ', $refusals));
+        }
         $documents = $mine->documents;
         $files = [];
         foreach ($base->documentsOf(DocumentKind::Seed) as $seed) {
-            $document = $this->seed($seed, $base, $mine);
+            $document = self::seed($seed, $base, $mine);
             if (null === $document) {
                 continue;
             }
@@ -100,34 +100,21 @@ final readonly class InstalledPackageDrafts
 
     /**
      * A seed as installed, its columns named as the fields are now; null when its object is no
-     * more. Its records are data: only for whoever may read them.
-     *
-     * @throws DraftRefused
+     * more.
      */
-    private function seed(Document $seed, Package $base, Package $mine): ?Document
+    private static function seed(Document $seed, Package $base, Package $mine): ?Document
     {
         $objectId = $seed->spec['object'] ?? null;
         $object = SeedNames::object($mine, $objectId);
-        $objectName = $object?->spec['name'] ?? null;
-        if (null === $object || !\is_string($objectName)) {
+        if (null === $object) {
             return null;
         }
-        if (!$this->access->canRecords($objectName, RecordAction::Read)) {
-            throw new DraftRefused(\sprintf('The package holds records of "%s" (%s), which you may not read.', $objectName, $seed->path));
-        }
-        $definition = $this->metadata->getObject($objectName);
         // The values of a field archived since go with it.
         $names = SeedNames::between(SeedNames::object($base, $objectId), $object);
         $now = SeedNames::ids($object);
         $records = [];
         foreach (\is_array($seed->spec['records'] ?? null) ? $seed->spec['records'] : [] as $record) {
-            $renamed = array_intersect_key(SeedNames::row(self::keyed($record), $names), $now);
-            foreach (array_keys($renamed) as $field) {
-                if ($definition->hasField($field) && !$this->fields->canRead($definition, $definition->field($field))) {
-                    throw new DraftRefused(\sprintf('The package holds records of "%s" (%s) with their "%s", which you may not read.', $objectName, $seed->path, $field));
-                }
-            }
-            $records[] = $renamed;
+            $records[] = array_intersect_key(SeedNames::row(self::keyed($record), $names), $now);
         }
         $key = \is_string($seed->spec['key'] ?? null) ? $seed->spec['key'] : '';
 
