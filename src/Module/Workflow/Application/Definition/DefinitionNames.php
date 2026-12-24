@@ -11,8 +11,8 @@ namespace App\Module\Workflow\Application\Definition;
  * It reads the definition as an array, the YAML as written or the compiled one (both have the
  * same shape), not a parsed Definition: a draft being written is renamed too, whatever else it
  * has wrong. The places are DefinitionValidator's: the trigger's object, its fields and its
- * status field; a step's object, the keys of its values, its match, sort, transition field and
- * the fields of its search; the paths that read a record's field ($trigger.record.x,
+ * status field; a step's object, the one its link leads to, the keys of its values, its match,
+ * sort, transition field and the fields of its search; the paths that read a record's field ($trigger.record.x,
  * $trigger.before.x, an iterator's item.x), in {{ … }} or as a condition's field; and the
  * conditions on $trigger.changed (a field's name) and $trigger.object (an object's).
  */
@@ -111,6 +111,10 @@ final class DefinitionNames
             $object = \is_string($step['object'] ?? null) ? $step['object'] : null;
             if (null !== $object) {
                 $step['object'] = ($context->visit)($object, null, $at.'.object') ?? $object;
+            }
+            // The record a notification leads to: its id is searched for paths below, as the other options.
+            if (\is_array($step['link'] ?? null) && \is_string($step['link']['object'] ?? null)) {
+                $step['link']['object'] = ($context->visit)($step['link']['object'], null, $at.'.link.object') ?? $step['link']['object'];
             }
             // set_values writes the record of the trigger.
             $target = 'set_values' === ($step['type'] ?? null) ? $context->trigger : $object;

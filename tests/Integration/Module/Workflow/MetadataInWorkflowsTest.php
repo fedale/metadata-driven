@@ -133,6 +133,26 @@ final class MetadataInWorkflowsTest extends KernelTestCase
         self::assertSame('animal', self::getContainer()->get(ActiveWorkflows::class)->byName('Stamp')?->definition->trigger->object);
     }
 
+    public function testTheObjectANotificationLeadsToIsNamedToo(): void
+    {
+        $told = $this->workflows->create('Told', null, <<<'YAML'
+            trigger: { on: created, object: pet, when: after }
+            steps:
+              - { key: tell, type: notify, to: [{ member: '{{ $user.email }}' }], title: New pet, link: { object: person, id: '{{ $trigger.record.owner }}' } }
+            YAML);
+        $this->workflows->activate($told);
+
+        try {
+            $this->metadata->archiveObject('person');
+            self::fail('Refused.');
+        } catch (MetadataException $e) {
+            self::assertStringContainsString('workflow "Told" (steps.0.link.object)', $e->getMessage());
+        }
+
+        self::assertSame(['workflow "Told" (active)'], array_map(strval(...), $this->metadata->renameObject('person', 'human')));
+        self::assertSame('human', self::getContainer()->get(ActiveWorkflows::class)->byName('Told')?->definition->steps[0]->link()['object'] ?? null);
+    }
+
     private function workflowNamed(string $name): Workflow
     {
         $workflow = self::getContainer()->get(WorkflowRepository::class)->findByName($name);
