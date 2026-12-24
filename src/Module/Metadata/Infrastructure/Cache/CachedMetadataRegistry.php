@@ -16,7 +16,9 @@ use App\Module\Metadata\Contract\Exception\ObjectDefinitionNotFound;
 use App\Module\Metadata\Contract\FieldTypeCatalogInterface;
 use App\Module\Metadata\Contract\MetadataRegistryInterface;
 use App\Shared\Workspace\WorkspaceSwitched;
+use Doctrine\Bundle\DoctrineBundle\Attribute\AsDoctrineListener;
 use Doctrine\DBAL\Connection;
+use Doctrine\ORM\Events;
 use Symfony\Component\DependencyInjection\Attribute\AsAlias;
 use Symfony\Component\EventDispatcher\Attribute\AsEventListener;
 use Symfony\Contracts\Cache\ItemInterface;
@@ -26,9 +28,11 @@ use Symfony\Contracts\Service\ResetInterface;
 /**
  * Serves the metadata snapshot from a tag-aware cache pool, memoized per request.
  *
- * Inside a transaction the snapshot is always read from the database and never
- * cached: listeners reacting to a definition change (e.g. schema sync) must see the
- * uncommitted definitions, and a rolled back change must never reach the cache.
+ * Inside a transaction the snapshot is read from the database and never cached: listeners
+ * reacting to a definition change (e.g. schema sync) must see the uncommitted definitions, and a
+ * rolled back change must never reach the cache. It is only kept in memory, until the revision
+ * the transaction sees changes (MetadataRevision::uncommitted(), one row read at each call): a
+ * package installs thousands of records in one transaction, each reading the metadata many times.
  * The cache is dropped once the change is committed (MetadataChanged).
  *
  * Every key carries the metadata revision (MetadataRevision): a change committed anywhere,
@@ -40,6 +44,8 @@ use Symfony\Contracts\Service\ResetInterface;
 #[AsEventListener(event: MetadataChanged::class, method: 'invalidate')]
 // Kept in memory for one workspace: forgotten when the request switches to another.
 #[AsEventListener(event: WorkspaceSwitched::class, method: 'reset')]
+// The snapshot is built from the managed entities: cleared after a rollback, they are read again.
+#[AsDoctrineListener(event: Events::onClear)]
 final class CachedMetadataRegistry implements MetadataRegistryInterface, ResetInterface
 {
     // Bump the version whenever the shape of the DTOs changes: the pool outlives deploys
@@ -59,6 +65,12 @@ final class CachedMetadataRegistry implements MetadataRegistryInterface, ResetIn
     /** @var array<string, FormDefinitionDto>|null */
     private ?array $forms = null;
     private ?string $fingerprint = null;
+    /** The state of the metadata, inside a transaction, the two below were read at. */
+    private ?string $uncommittedState = null;
+    /** @var array<string, ObjectDefinitionDto>|null */
+    private ?array $uncommittedSnapshot = null;
+    /** @var array<string, FormDefinitionDto>|null */
+    private ?array $uncommittedForms = null;
 
     public function __construct(
         private readonly MetadataSnapshotLoader $loader,
@@ -145,6 +157,17 @@ final class CachedMetadataRegistry implements MetadataRegistryInterface, ResetIn
     {
         $this->snapshot = null;
         $this->forms = null;
+        $this->onClear();
+    }
+
+    /**
+     * Forgets what was read inside a transaction.
+     */
+    public function onClear(): void
+    {
+        $this->uncommittedState = null;
+        $this->uncommittedSnapshot = null;
+        $this->uncommittedForms = null;
     }
 
     /**
@@ -153,7 +176,7 @@ final class CachedMetadataRegistry implements MetadataRegistryInterface, ResetIn
     private function snapshot(): array
     {
         if ($this->connection->isTransactionActive()) {
-            return $this->loader->load();
+            return $this->knowsUncommittedState() ? $this->uncommittedSnapshot ??= $this->loader->load() : $this->loader->load();
         }
 
         /** @var array<string, ObjectDefinitionDto> $snapshot */
@@ -174,7 +197,7 @@ final class CachedMetadataRegistry implements MetadataRegistryInterface, ResetIn
     private function forms(): array
     {
         if ($this->connection->isTransactionActive()) {
-            return $this->formLoader->load();
+            return $this->knowsUncommittedState() ? $this->uncommittedForms ??= $this->formLoader->load() : $this->formLoader->load();
         }
 
         /** @var array<string, FormDefinitionDto> $forms */
@@ -185,6 +208,21 @@ final class CachedMetadataRegistry implements MetadataRegistryInterface, ResetIn
         });
 
         return $forms;
+    }
+
+    /**
+     * Forgets what was read before the metadata changed; false when their state is unknown, and
+     * nothing can be kept. Asked before reading them, as the revision is.
+     */
+    private function knowsUncommittedState(): bool
+    {
+        $state = $this->revision->uncommitted();
+        if ($state !== $this->uncommittedState) {
+            $this->onClear();
+            $this->uncommittedState = $state;
+        }
+
+        return null !== $state;
     }
 
     /**

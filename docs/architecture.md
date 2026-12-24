@@ -199,7 +199,9 @@ metadata:field:create pet owner relation …
 ```
 
 Inside a transaction the registry reads the definitions from the database, so the schema sync sees
-the uncommitted change; the cache is only refreshed once the change is committed.
+the uncommitted change; the cache is only refreshed once the change is committed. It keeps what it
+read in memory, until the revision the transaction sees changes: installing a package writes its
+records, thousands for some, in one transaction, and each reads the metadata several times.
 
 The cache keys of the metadata (the snapshot of the objects, the forms, the
 translations) carry the **metadata revision** and the **instance's id**, the current workspace's

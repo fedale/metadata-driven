@@ -150,9 +150,9 @@ On a new server, from nothing to the first sign-in. The sections below explain e
 9. **Backups**: schedule [the backup](#the-data) every day, copy it to another machine, and
    restore it once somewhere before you need it.
 10. **Turn on two-factor authentication** for your account (`/account/security`), then create the
-    other workspaces on the console or with `workspace:create`. Installing a package with many
-    records takes minutes: `fedale/geo-italy`, which `fedale/registration` requires, writes about
-    8,000.
+    other workspaces on the console or with `workspace:create`. A package with many
+    records takes its time: `fedale/geo-italy`, which `fedale/registration` requires, writes about
+    8,000, in a minute or so.
 
 ## Starting it
 
