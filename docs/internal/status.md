@@ -713,8 +713,8 @@ Things that are not obvious from a single file, and that are easy to break.
   turns names into ids; `ItemStates` compares them so, the upgrade and `export_draft` too with the
   objects of the required packages (an installation's snapshot may hold names: no migration).
   Export refuses a link to an object it does not carry.
-  Released as the library's 2.12.0, required here. Open: the catalog
-  (`metadata-driven-packages`) still checks with the version it had.
+  Released as the library's 2.12.0, required here and by the catalog
+  (`metadata-driven-packages`, pull request 18, merged on 2026-12-24).
 
 - **Upgrades change required and unique** (merged on 2026-12-24, branch
   `upgrade_field_rules`): a package's new version may make a field required or unique, or no
