@@ -52,7 +52,8 @@ Last updated: 2026-12-24.
   database, a cache on disk (the rate limiters' counts), the import drafts (`when@test` in
   `doctrine.yaml`, `cache.yaml`, `services.yaml`) and a temporary directory (`tests/bootstrap.php`,
   `/tmp/md-tests<token>`). Two processes sharing one fail at random. A test that writes elsewhere
-  on disk needs the same.
+  on disk needs the same. `make test-parallel` (`tests/parallel.sh`) does it all: it needs no
+  `make db-test`, and tells a file that was not run. `make qa` keeps `make test`.
 - Browser checks: never seed the dev database (objects created there cannot be removed without
   `metadata:purge`). Use a throw-away database with `APP_ENV=prod APP_DEBUG=1 APP_SECRET=…` and
   `php -d variables_order=EGPCS -S …`, and run commands with `php bin/console` (with the copy's
@@ -711,6 +712,11 @@ Things that are not obvious from a single file, and that are easy to break.
   with it: a unique field's default told of a duplicate (`TrialReads`, security review); a view or
   a form deleted here and taken back broke on a unique index; an object or a field archived here
   and taken back, or given a new field, was a server error, now a refusal in words.
+
+- **`make test-parallel`** (merged on 2026-12-24, branch `make_test_parallel`): the suite
+  in about five minutes on eight workers. `compose.override.yaml` publishes no port for Redis, so
+  the Symfony CLI gives no `REDIS_URL` and `make test` fails on `RedisUserSessionsTest` there; the
+  script takes the container's address. Open: the same for `make test`.
 
 - **Tests that failed when run in parallel** (merged on 2026-12-24, branch
   `parallel_tests`): processes on databases of their own still shared the rate limiters' cache
