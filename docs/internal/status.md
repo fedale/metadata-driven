@@ -409,6 +409,9 @@ Things that are not obvious from a single file, and that are easy to break.
   `/admin/objects/new` and `/admin/forms/new` check). A search box under the title past the
   workspace's `search_threshold` (Layout on `/admin/settings`, `app.branding`, an int, default
   20, `branding:set|clear`), filtering the tiles in the page (`tile-filter` controller).
+  The dashboards' pages show the same sidebar with the same counts (asked 2026-12-24; merged
+  2026-12-25): there `home_link_counts()` (`HomePage::linkCounts()`) counts the
+  links without counting any object's records.
 - **Object admin pages** (merged 2026-12-12): on
   **New object**, "← Objects" left its line above the title for a button, "Return to Objects"
   after an arrow icon, on the right of the title row (`.md-page__actions`), without background or
