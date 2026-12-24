@@ -707,6 +707,13 @@ Things that are not obvious from a single file, and that are easy to break.
   a form deleted here and taken back broke on a unique index; an object or a field archived here
   and taken back, or given a new field, was a server error, now a refusal in words.
 
+- **Names of related records in the MCP answers** (merged on 2026-12-24, branch
+  `mcp_related_names`): `names` beside a record's `values` (field => id => name), in
+  every tool and resource giving a record (`McpRecordJson` around the REST API's `RecordJson`,
+  whose answers don't change). Only of records in the caller's read scope, whose label field they
+  may read; one query for each object pointed at, however many the records. A record without a
+  name is left out, never named by a short id.
+
 - **Rights `upgrade_draft` did not ask for** (merged on 2026-12-24, branch
   `upgrade_draft_missing_rights`): from a security review. The records a seed's delete cascades to
   now need the delete right on their objects, as deleting by hand (`TrialReads::deletedWith()`, by
@@ -754,7 +761,7 @@ Things that are not obvious from a single file, and that are easy to break.
   - in `metadata-driven-package-format`, `key_order_is_no_change`: jsonb orders a map's keys its
     own way, so an upgrade saw every select, status and form written in another order as changed
     (false conflicts, patches refused). Released as 2.11.1, required here.
-  Still open from the same review: the upgrade as an MCP tool (`upgrade_draft`), `aggregate_records`, labels of related records; a field's required and unique cannot be changed anywhere, though the
+  Still open from the same review: `aggregate_records`; a field's required and unique cannot be changed anywhere, though the
   upgrade's refusal says "change it by hand first".
 
 - **The console's workspace page, reorganized** (asked 2026-12-20): laid out like the account's
