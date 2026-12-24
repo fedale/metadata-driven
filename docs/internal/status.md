@@ -666,6 +666,15 @@ Things that are not obvious from a single file, and that are easy to break.
   one server only (deployment.md, "Not yet"); a stable address for claude.ai. The remote
   branch `origin/workflow_plan` is probably stale.
 
+- **ChatGPT as an MCP client** (asked 2026-12-24, branch `cimd_auth_methods`): ChatGPT's Client
+  ID Metadata Document (`https://chatgpt.com/oauth/client.json`) declares
+  `token_endpoint_auth_method: private_key_jwt` and lists `none` in
+  `token_endpoint_auth_methods_supported` (outside RFC 7591); `ClientMetadataDocuments` refused
+  every method but `none`, so the consent page said the workspace didn't know the application. A
+  document is now taken when its method is `none` or `none` is among the supported ones (option
+  chosen by the user over implementing private_key_jwt); api.md, "How an application makes itself
+  known". Still to check on the live stack: how ChatGPT then calls `/oauth/token`.
+
 - **DuckDNS certificates** (asked 2026-12-23, branch `duckdns_tls`): the user's test server sits
   on a home connection (Iliadbox forwarding its port 49153 to the host's 443; ports 80 and 443
   not available from outside), so Let's Encrypt's HTTP and TLS-ALPN challenges are out. The user
