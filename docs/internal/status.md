@@ -713,6 +713,14 @@ Things that are not obvious from a single file, and that are easy to break.
   a form deleted here and taken back broke on a unique index; an object or a field archived here
   and taken back, or given a new field, was a server error, now a refusal in words.
 
+- **The first deployment, step by step** (merged on 2026-12-24, branch
+  `first_deploy_steps`): the ordered list and the restore of a backup in
+  [deployment.md](../deployment.md). Rehearsed on 2026-12-24 from a clean clone on `localhost`, in
+  a stack of its own: build, accounts, hosts, sign-in, backup, restore, `stack-up` again. Not tried:
+  a real domain, its certificate, a real email service. Seen on the way: installing
+  `fedale/registration` takes several minutes, `CachedMetadataRegistry` reading every
+  definition from the database at each record inside the install's transaction. Open.
+
 - **`make test-parallel`** (merged on 2026-12-24, branch `make_test_parallel`): the suite
   in about five minutes on eight workers. `compose.override.yaml` publishes no port for Redis, so
   the Symfony CLI gives no `REDIS_URL`: `tests/services.sh` takes the container's address, for this
