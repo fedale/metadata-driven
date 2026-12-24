@@ -104,6 +104,56 @@ To rotate it without breaking anyone's sign-in:
    ID tokens it signed are still checked.
 3. A day later, empty `OIDC_PUBLISHED_KEY`.
 
+## The first deployment, step by step
+
+On a new server, from nothing to the first sign-in. The sections below explain each part.
+`example.com` stands for your domain.
+
+1. **The server**: 64-bit Linux with Docker Engine and its Compose plugin, `git` and `make`. The
+   stack takes about 600 MB of memory at rest; the build needs more, and some gigabytes of disk.
+   Of the stack, only ports 80 and 443 are published (443 also on UDP, for HTTP/3): open them in
+   the provider's firewall, with SSH.
+2. **The DNS**: an `A` record (and `AAAA`, with IPv6) for `example.com` and one for `*.example.com`,
+   both to the server. Check with `dig +short example.com` and `dig +short anything.example.com`.
+3. **The certificate**: choose how the wildcard is issued (see [TLS](#tls)). It is the one part
+   that depends on who runs your DNS: settle it first.
+4. **The code**, a clean clone: `git clone <the repository> metadata-driven && cd metadata-driven`.
+   A private repository needs a read-only deploy key on the server.
+5. **The settings**: write `.env.docker.local` as in [The settings](#the-settings), readable by
+   you only (`chmod 600 .env.docker.local`). The secrets, each different:
+
+   ```bash
+   openssl rand -hex 16      # APP_SECRET
+   openssl rand -hex 24      # POSTGRES_PASSWORD, then again for APP_DB_PASSWORD
+   openssl rand -base64 32   # WORKFLOW_SECRETS_KEY, then again for SECURITY_TOTP_KEY
+   ```
+
+   Keep a copy of the file away from the server: without the two keys, the workflows' secrets and
+   the two-factor authentication of a restored backup are lost.
+6. **Start it**: `make stack-up`. It ends once every container is healthy.
+7. **The first account**, in the default workspace and on the system console:
+
+   ```bash
+   make stack-console CMD="access:sync"
+   make stack-console CMD="user:create you@example.com --first-name=Ada --last-name=Lovelace"
+   make stack-console CMD="rbac:assign you@example.com ROLE_SUPER_ADMIN"
+   make stack-console CMD="system:admin grant you@example.com"
+   ```
+
+8. **Check it**:
+   - `https://example.com` signs you in, its certificate valid, and so does
+     `https://console.example.com`; `https://nothing.example.com` answers 404;
+   - `make stack-console CMD="mailer:test you@example.com"` reaches your inbox, not the spam (the
+     sender's domain needs the SPF and DKIM records of your email service);
+   - an invitation sent from **Members** arrives too: that one goes through the worker;
+   - `make stack-logs` shows no error.
+9. **Backups**: schedule [the backup](#the-data) every day, copy it to another machine, and
+   restore it once somewhere before you need it.
+10. **Turn on two-factor authentication** for your account (`/account/security`), then create the
+    other workspaces on the console or with `workspace:create`. Installing a package with many
+    records takes minutes: `fedale/geo-italy`, which `fedale/registration` requires, writes about
+    8,000.
+
 ## Starting it
 
 ```bash
@@ -220,10 +270,27 @@ seen by the other threads on their next request, through the database and the sh
 Back up the database and `storage` together:
 
 ```bash
-docker compose -p metadata-driven-stack exec -T database pg_dump -U postgres app > app.sql
-docker run --rm -v metadata-driven-stack_storage:/storage -v "$PWD":/backup alpine \
+docker compose -p metadata-driven-stack exec -T database pg_dump -U postgres -Fc app > app.dump
+docker run --rm -v metadata-driven-stack_storage:/storage:ro -v "$PWD":/backup alpine \
     tar czf /backup/storage.tgz -C /storage .
 ```
+
+To restore them, in the stack they come from or in a new one started once with the same
+`WORKFLOW_SECRETS_KEY` and `SECURITY_TOTP_KEY`. **This replaces its database**:
+
+```bash
+docker compose -p metadata-driven-stack stop php worker cron
+docker compose -p metadata-driven-stack exec -T database psql -U postgres \
+    -c 'DROP DATABASE app WITH (FORCE)' -c 'CREATE DATABASE app OWNER app'
+docker compose -p metadata-driven-stack exec -T database \
+    pg_restore -U postgres -d app --exit-on-error < app.dump
+docker run --rm -v metadata-driven-stack_storage:/storage -v "$PWD":/backup:ro alpine \
+    tar xzf /backup/storage.tgz -C /storage
+make stack-up
+```
+
+The files stored after the backup stay in the volume. `make stack-up` runs the migrations newer
+than the backup.
 
 ## The database role
 
