@@ -1209,7 +1209,8 @@ user:delete <email> [--force]
 
 Turn an account's [two-factor authentication](access.md#two-factor-authentication) off without its
 password: for an account that lost its phone and its backup codes, once you know it is its owner
-asking. Its password alone then signs in, and it can turn 2FA on again from its account page.
+asking. Its password alone then signs in (its [passkeys](access.md#passkeys) are left as they
+are), and it can turn 2FA on again from its account page.
 
 ```
 user:2fa:disable <email>

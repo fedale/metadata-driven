@@ -760,6 +760,12 @@ user:
     invited_by_another: "%email% ha un invito in sospeso, inviato da %inviter%: revocalo prima."
     not_a_member: '%email% non è un membro attivo di questo workspace.'
     not_found: 'Nessun utente ha l''email "%email%".'
+    passkey:
+        expired: "L'aggiunta della passkey ha richiesto troppo tempo: ricomincia."
+        name: 'Dai alla passkey un nome di %length% caratteri al massimo.'
+        not_found: 'Questa passkey non c''è più.'
+        refused: 'La passkey non può essere verificata: riprova.'
+        unavailable: 'Le passkey non sono disponibili a questo indirizzo.'
     password_reset_not_found: "Questo link per reimpostare la password non è più valido: chiedine un altro."
     same_email: "Questo è già l'indirizzo email dell'account."
     email_change_not_found: "Questo link per cambiare l'email non è più valido: chiedine un altro."

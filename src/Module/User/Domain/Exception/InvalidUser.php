@@ -70,6 +70,31 @@ final class InvalidUser extends UserException
         return new self(new Message('user.two_factor.setup_expired', 'Turning two-factor authentication on took too long: start again.'));
     }
 
+    public static function passkeyRefused(): self
+    {
+        return new self(new Message('user.passkey.refused', 'The passkey could not be checked: try again.'));
+    }
+
+    public static function passkeyExpired(): self
+    {
+        return new self(new Message('user.passkey.expired', 'Adding the passkey took too long: start again.'));
+    }
+
+    public static function passkeyUnavailable(): self
+    {
+        return new self(new Message('user.passkey.unavailable', 'Passkeys are not available at this address.'));
+    }
+
+    public static function passkeyNotFound(): self
+    {
+        return new self(new Message('user.passkey.not_found', 'This passkey is no longer there.'));
+    }
+
+    public static function passkeyName(int $maxLength): self
+    {
+        return new self(new Message('user.passkey.name', 'Give the passkey a name of %length% characters at most.', ['length' => $maxLength]));
+    }
+
     public static function deletionEmailMismatch(): self
     {
         return new self(new Message('user.deletion.email_mismatch', 'Type the email of your account exactly, to confirm.'));

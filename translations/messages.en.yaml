@@ -251,6 +251,29 @@ account:
         invalid: 'Enter the new email and your current password.'
         sent: 'If %email% can be used, a link to confirm it is on its way there: it works for a day. Your email stays the same until you follow it.'
         done: 'Your email is now %email%: sign in with it.'
+    passkeys:
+        title: Passkeys
+        intro: 'Sign in with your fingerprint, your face or your device''s PIN, instead of your password and the code of two-factor authentication. Your password keeps working.'
+        none: 'No passkey yet.'
+        unavailable: 'Passkeys cannot be added at this address: they work on the installation''s own addresses only.'
+        add: 'Add a passkey'
+        add_intro: 'Your password first, then your browser asks where to keep the passkey: on this device, in a password manager, on your phone or on a security key.'
+        name: Name
+        name_example: 'My laptop'
+        continue: Continue
+        created: 'Added on %date%'
+        last_used: 'last used on %date%'
+        never_used: 'never used'
+        rename: Rename
+        save: Save
+        remove: Remove
+        remove_confirm: 'Remove the passkey "%name%"? It will no longer sign you in.'
+        added: 'The passkey is added: you can sign in with it from now on.'
+        renamed: 'The passkey is renamed.'
+        removed: 'The passkey is removed. Delete it from your device or password manager too.'
+        cancelled: 'Cancelled, or left too long: no passkey was added.'
+        known: 'This device already has a passkey of your account.'
+        failed: 'The passkey could not be added: try again.'
     two_factor:
         title: Two-factor authentication
         intro: 'Ask for a code of an authenticator app on your phone too, after your password: someone who learns the password still cannot sign in.'
@@ -411,6 +434,11 @@ login:
     remember_me: Keep me signed in
     submit: Sign in
     forgot: 'Forgot your password?'
+    passkey:
+        or: or
+        submit: 'Sign in with a passkey'
+        cancelled: 'Cancelled, or left too long: try again, or sign in with your password.'
+        failed: 'The passkey could not be used: try again, or sign in with your password.'
     takeover:
         title: 'Sign out your other sessions?'
         text: 'This account is signed in on another device or browser. Signing in here signs it out everywhere else.'

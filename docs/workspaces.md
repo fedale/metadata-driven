@@ -146,6 +146,8 @@ A workspace can answer on a domain of its own, `crm.acme.com`, as well as on its
 owner proves the domain is theirs with a DNS TXT record; once it's found, the domain answers and
 the subdomain redirects there.
 
+[Passkeys](access.md#passkeys) don't work on such a domain: its members sign in with their password there.
+
 A system admin sets it on the workspace's console page, under **Domain of its own**: the domain,
 the TXT record to publish, **Verify now**, **Remove the domain**, and its state (waiting for its
 record, verified, record missing since a date, no longer answering). The same with commands:

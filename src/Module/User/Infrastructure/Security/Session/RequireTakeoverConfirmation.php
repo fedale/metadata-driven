@@ -8,6 +8,7 @@ use App\Module\User\Application\Session\PendingTakeover;
 use App\Module\User\Application\Session\SessionPolicy;
 use App\Module\User\Application\Session\SessionRegistry;
 use App\Module\User\Application\Session\SessionTakeoverRequired;
+use App\Module\User\Infrastructure\Security\Passkey\PasskeyBadge;
 use App\Module\User\Infrastructure\Security\SecurityUser;
 use Symfony\Component\EventDispatcher\Attribute\AsEventListener;
 use Symfony\Component\HttpFoundation\RequestStack;
@@ -19,9 +20,10 @@ use Symfony\Component\Security\Http\Event\CheckPassportEvent;
  * elsewhere waits for a confirmation. The password was checked first (CheckCredentialsListener, at
  * priority 0): a wrong one fails as usual, and never tells whether the account is signed in.
  *
- * Only a typed password asks: the confirmation itself (SessionTakeoverAuthenticator), a
- * "keep me signed in" cookie and the sign-ins of the code (an invitation accepted, a password
- * changed) go on, and sign the other sessions out.
+ * Only a typed password, or a passkey (checked by its authenticator already), asks: the
+ * confirmation itself (SessionTakeoverAuthenticator), a "keep me signed in" cookie and the
+ * sign-ins of the code (an invitation accepted, a password changed) go on, and sign the other
+ * sessions out.
  */
 #[AsEventListener(priority: -16)]
 final class RequireTakeoverConfirmation
@@ -37,8 +39,14 @@ final class RequireTakeoverConfirmation
     {
         $passport = $event->getPassport();
         $request = $this->requests->getCurrentRequest();
-        if (!$this->policy->isSingleSession() || null === $request || !$request->hasSession()
-            || !$passport->hasBadge(PasswordCredentials::class) || !$passport->getBadge(PasswordCredentials::class)?->isResolved()) {
+        if (!$this->policy->isSingleSession() || null === $request || !$request->hasSession()) {
+            return;
+        }
+        $passkey = $passport->getBadge(PasskeyBadge::class);
+        if ($passkey instanceof PasskeyBadge && $passkey->confirmed) {
+            return;
+        }
+        if (null === $passkey && !$passport->getBadge(PasswordCredentials::class)?->isResolved()) {
             return;
         }
         $user = $passport->getUser();
@@ -53,6 +61,7 @@ final class RequireTakeoverConfirmation
             $user->getUserIdentifier(),
             $request->getPayload()->getBoolean('_remember_me'),
             $this->policy->now()->getTimestamp() + PendingTakeover::LIFETIME_SECONDS,
+            null !== $passkey,
         ))->store($request->getSession());
 
         throw new SessionTakeoverRequired();

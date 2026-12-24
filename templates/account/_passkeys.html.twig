@@ -1,0 +1,87 @@
+{#
+  The account's passkeys, on its security page: each with its name, renamed or removed, and a new
+  one added in a dialog (its name and the password), which needs JavaScript: without it, or in a
+  browser without passkeys, the button stays hidden. passkeys, passkeys_available (this host may
+  have them: PasskeyCeremony::isAvailableOn()).
+#}
+<div class="md-setting" id="passkeys">
+    <div class="md-setting__label">
+        <span class="md-setting__title">{{ 'account.passkeys.title'|trans }}</span>
+        <p class="md-setting__description">{{ 'account.passkeys.intro'|trans }}</p>
+    </div>
+    <div class="md-setting__controls">
+        {% if passkeys is empty %}
+            <p class="gv-muted md-passkeys__none">{{ 'account.passkeys.none'|trans }}</p>
+        {% else %}
+            <ul class="md-passkeys">
+                {% for passkey in passkeys %}
+                    <li class="md-passkeys__item">
+                        <div>
+                            <strong>{{ passkey.name }}</strong>
+                            <p class="md-setting__description">{{ 'account.passkeys.created'|trans({'%date%': passkey.createdAt|md_datetime}) }}
+                                · {{ passkey.lastUsedAt ? 'account.passkeys.last_used'|trans({'%date%': passkey.lastUsedAt|md_datetime}) : 'account.passkeys.never_used'|trans }}</p>
+                        </div>
+                        <div class="md-setting__actions">
+                            <details class="md-disclosure">
+                                <summary class="gv-btn gv-btn-sm">
+                                    <span class="md-disclosure__closed">{{ 'account.passkeys.rename'|trans }}</span>
+                                    <span class="md-disclosure__open">{{ 'account.password_cancel'|trans }}</span>
+                                </summary>
+                                <form method="post" action="{{ path('app_account_passkey_rename', {id: passkey.id}) }}" class="md-passkeys__rename md-disclosure__body">
+                                    <input type="hidden" name="_token" value="{{ csrf_token('submit') }}" data-controller="csrf-protection">
+                                    <input type="text" name="name" value="{{ passkey.name }}" maxlength="100" required class="gv-form-control" aria-label="{{ 'account.passkeys.name'|trans }}">
+                                    <button type="submit" class="gv-btn gv-btn-sm">{{ 'account.passkeys.save'|trans }}</button>
+                                </form>
+                            </details>
+                            <form method="post" action="{{ path('app_account_passkey_remove', {id: passkey.id}) }}"
+                                  data-turbo-confirm="{{ 'account.passkeys.remove_confirm'|trans({'%name%': passkey.name}) }}">
+                                <input type="hidden" name="_token" value="{{ csrf_token('submit') }}" data-controller="csrf-protection">
+                                <button type="submit" class="gv-btn gv-btn-sm gv-btn-danger">{{ 'account.passkeys.remove'|trans }}</button>
+                            </form>
+                        </div>
+                    </li>
+                {% endfor %}
+            </ul>
+        {% endif %}
+        {% if passkeys_available %}
+            <div data-controller="passkey"
+                 data-passkey-options-value="{{ path('app_account_passkey_options') }}"
+                 data-passkey-cancelled-value="{{ 'account.passkeys.cancelled'|trans }}"
+                 data-passkey-known-value="{{ 'account.passkeys.known'|trans }}"
+                 data-passkey-failed-value="{{ 'account.passkeys.failed'|trans }}">
+                <div hidden data-passkey-target="supported">
+                    <div class="md-confirm" data-controller="confirm-dialog">
+                        <dialog class="md-dialog" open data-confirm-dialog-target="dialog" aria-labelledby="passkey-add-title">
+                            <form method="post" action="{{ path('app_account_passkey_options') }}" class="md-form md-confirm__form" data-turbo="false" data-action="passkey#register">
+                                <h3 class="md-dialog__title" id="passkey-add-title">{{ 'account.passkeys.add'|trans }}</h3>
+                                <p>{{ 'account.passkeys.add_intro'|trans }}</p>
+                                <p role="alert" hidden data-passkey-target="error"></p>
+                                <input type="hidden" name="_token" value="{{ csrf_token('submit') }}" data-controller="csrf-protection">
+                                <div class="gv-form-row">
+                                    <label class="gv-form-label required" for="passkey-name">{{ 'account.passkeys.name'|trans }}</label>
+                                    <input type="text" id="passkey-name" name="name" maxlength="100" class="gv-form-control" placeholder="{{ 'account.passkeys.name_example'|trans }}" autocomplete="off" required>
+                                </div>
+                                <div class="gv-form-row">
+                                    <label class="gv-form-label required" for="passkey-password">{{ 'account.two_factor.password'|trans }}</label>
+                                    <input type="password" id="passkey-password" name="password" class="gv-form-control" autocomplete="current-password" required data-confirm-dialog-target="field">
+                                </div>
+                                <div class="md-dialog__actions">
+                                    <button type="button" class="gv-btn" hidden data-confirm-dialog-target="cancel" data-action="confirm-dialog#close">{{ 'account.two_factor.cancel'|trans }}</button>
+                                    <button type="submit" class="gv-btn gv-btn-primary" data-passkey-target="button">{{ 'account.passkeys.continue'|trans }}</button>
+                                </div>
+                            </form>
+                        </dialog>
+                        <button type="button" class="gv-btn gv-btn-primary" hidden data-confirm-dialog-target="opener" data-action="confirm-dialog#open">{{ 'account.passkeys.add'|trans }}</button>
+                    </div>
+                </div>
+                <form method="post" action="{{ path('app_account_passkey_add') }}" hidden data-passkey-target="answer">
+                    <input type="hidden" name="_token" value="{{ csrf_token('submit') }}" data-controller="csrf-protection">
+                    <input type="hidden" name="name" data-passkey-target="name">
+                    <input type="hidden" name="credential" data-passkey-target="credential">
+                </form>
+            </div>
+        {% else %}
+            <p class="gv-muted">{{ 'account.passkeys.unavailable'|trans }}</p>
+        {% endif %}
+    </div>
+</div>

@@ -59,4 +59,5 @@ return [
     '@codemirror/streamparser' => ['version' => '6.0.0'],
     'chart.js' => ['version' => '4.6.4'],
     '@kurkle/color' => ['version' => '0.6.6'],
+    '@simplewebauthn/browser' => ['version' => '14.2.0'],
 ];

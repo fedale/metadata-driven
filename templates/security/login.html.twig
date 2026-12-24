@@ -52,6 +52,25 @@
                 </div>
                 </fieldset>
             </form>
+            {% if passkeys|default(false) %}
+                {# A passkey instead of the email and the password (PasskeyAuthenticator): hidden until the
+                   browser is known to have them. #}
+                <div class="md-login__passkey" data-controller="passkey"
+                     data-passkey-options-value="{{ path('app_login_passkey_options') }}"
+                     data-passkey-cancelled-value="{{ 'login.passkey.cancelled'|trans }}"
+                     data-passkey-failed-value="{{ 'login.passkey.failed'|trans }}">
+                    <div hidden data-passkey-target="supported">
+                        <p class="md-login__or"><span>{{ 'login.passkey.or'|trans }}</span></p>
+                        <button type="button" class="gv-btn" data-passkey-target="button" data-action="passkey#signIn">{{ 'login.passkey.submit'|trans }}</button>
+                        <p role="alert" hidden data-passkey-target="error"></p>
+                    </div>
+                    <form method="post" action="{{ path('app_login_passkey') }}" hidden data-passkey-target="answer">
+                        <input type="hidden" name="_csrf_token" data-controller="csrf-protection" value="{{ csrf_token('authenticate') }}">
+                        <input type="hidden" name="credential" data-passkey-target="credential">
+                        <input type="hidden" name="_remember_me" value="on" disabled data-passkey-target="rememberMe">
+                    </form>
+                </div>
+            {% endif %}
             {% if branding.note %}
                 {# Markdown made HTML with its raw HTML escaped and unsafe links refused (PublicNote). #}
                 <div class="md-login__note">{{ branding.note|raw }}</div>

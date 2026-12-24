@@ -86,6 +86,8 @@ security:
             # the other sessions out, POST /login/takeover.
             custom_authenticators:
                 - App\Module\User\Infrastructure\Security\Session\SessionTakeoverAuthenticator
+                # A passkey instead of the password and the second factor, POST /login/passkey.
+                - App\Module\User\Infrastructure\Security\Passkey\PasskeyAuthenticator
             # The second factor, for the accounts that turned it on (scheb_2fa.yaml): the code's page,
             # and where it posts.
             two_factor:
@@ -138,6 +140,8 @@ security:
         - { path: ^/2fa, roles: IS_AUTHENTICATED_2FA_IN_PROGRESS }
         # The confirmation of a sign-in that signs the other sessions out (SessionTakeoverAuthenticator).
         - { path: ^/login/takeover$, roles: PUBLIC_ACCESS }
+        # Signing in with a passkey, and what the browser needs to (PasskeyAuthenticator).
+        - { path: ^/login/passkey(/options)?$, roles: PUBLIC_ACCESS }
         # An invitation's link: its token is the credential (InvitationController).
         - { path: ^/invitation/, roles: PUBLIC_ACCESS }
         # "Forgot your password?", and the link it sends: its token is the credential

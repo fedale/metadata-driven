@@ -6,6 +6,8 @@ namespace App\Module\User\Infrastructure\Security\Session;
 
 use App\Module\User\Application\Session\PendingTakeover;
 use App\Module\User\Application\Session\SessionPolicy;
+use App\Module\User\Infrastructure\Security\Passkey\PasskeyBadge;
+use App\Module\User\Infrastructure\Security\Passkey\PasskeyToken;
 use Symfony\Component\HttpFoundation\RedirectResponse;
 use Symfony\Component\HttpFoundation\Request;
 use Symfony\Component\HttpFoundation\Response;
@@ -60,8 +62,18 @@ final class SessionTakeoverAuthenticator extends AbstractAuthenticator implement
         if ($pending->rememberMe) {
             $badges[] = (new RememberMeBadge())->enable();
         }
+        if ($pending->passkey) {
+            $badges[] = new PasskeyBadge(confirmed: true);
+        }
 
         return new SelfValidatingPassport(new UserBadge($pending->email), $badges);
+    }
+
+    public function createToken(Passport $passport, string $firewallName): TokenInterface
+    {
+        return $passport->hasBadge(PasskeyBadge::class)
+            ? new PasskeyToken($passport->getUser(), $firewallName, $passport->getUser()->getRoles())
+            : parent::createToken($passport, $firewallName);
     }
 
     public function onAuthenticationSuccess(Request $request, TokenInterface $token, string $firewallName): Response

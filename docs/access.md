@@ -23,6 +23,7 @@ A user is two records, one-to-one:
 |---|---|
 | `core.app_user` | The login identity: email (unique, stored lowercase), password hash, active flag, last login, whether the password must be changed ([Accounts made for someone else](#accounts-made-for-someone-else)) |
 | `core.app_user_backup_code` | The backup codes of [two-factor authentication](#two-factor-authentication), as SHA-256 hashes |
+| `core.app_user_passkey` | The [passkeys](#passkeys): the public key of each, its name, when it was added and last used |
 | `core.app_user_session` | One row per browser signed in, in any workspace or on the console ([Sessions](#sessions)) |
 | `core.rememberme_token` | One row per "keep me signed in" cookie ([below](#keep-me-signed-in)) |
 | `core.app_user_profile` | The person: first and last name (the name shown in the top bar), the language of the application (see [Languages](i18n.md#languages-of-the-users)), the theme (light, dark, or null for the system's), the version of the photo |
@@ -120,6 +121,35 @@ memberships and its roles stay, and **Activate account** (or `user:activate <ema
 as it was. A workspace's admins see the account among their members, and can't change this: only
 the system does. The only system admin who can sign in is never deactivated, and a system admin
 doesn't deactivate their own account from the console.
+
+### Passkeys
+
+A passkey signs in with the device's fingerprint, face or PIN, instead of the password **and** the
+code of [two-factor authentication](#two-factor-authentication): the device checks who is using it,
+so it is two factors by itself. Each account adds its own, as many as it wants; its password keeps
+working, and is the way back in when a device is lost.
+
+- **Adding one**: **Add a passkey** on the account's security page, with a name and the password;
+  the browser then asks where to keep it (this device, a password manager, a phone, a security key).
+  The page lists the passkeys, when each was added and last used, and renames or removes them.
+  Removing one here does not delete it from the device: it only stops signing in.
+- **Signing in**: **Sign in with a passkey** on the sign-in page, on the system console too. No email
+  to type: the device offers the accounts it has. **Keep me signed in** counts for it as for the
+  password, and who may sign in is the same (an active member of the workspace, a system admin on
+  the console). With [one session per account](#one-session-per-account) the same dialog asks first.
+- **Where they work**: a passkey belongs to the installation's base host (`WORKSPACE_BASE_HOST`), so
+  one works in every workspace on a subdomain of it and on the console. It does **not** work on a
+  [workspace's own domain](workspaces.md): the browsers refuse it, so the button is not shown there
+  and none can be added. **Changing `WORKSPACE_BASE_HOST` makes every passkey useless**: the
+  accounts sign in with their password and add new ones. The site must be served over https (but on
+  `localhost`), and the base host must be a name, not an IP address. With a base host of one label,
+  as `localhost` in development, they work on that host only, not on `acme.localhost`: the browsers
+  refuse it. `WORKSPACE_BASE_HOST=app.localhost` tries them on subdomains.
+- The console's own account page does not manage them: use a workspace's.
+- **A new password keeps the passkeys**: after a password that may have been stolen, look at the
+  list and remove those you don't know.
+- The buttons need JavaScript, and a browser that has passkeys; they stay hidden otherwise.
+- A [portal](portal.md)'s users have none yet.
 
 ### Sessions
 
@@ -292,7 +322,7 @@ other on a narrow screen). A form saved comes back to its own page.
     in use is not the device's, **Use it** chooses the device's. See [Settings](settings.md#the-settings).
   - **Notifications**: **Also by email** sends every [notification](notifications.md) of every
     workspace to your email too, not only to the bell (off by default).
-- **Security**: the email, the password, [two-factor authentication](#two-factor-authentication)
+- **Security**: the email, the password, the [passkeys](#passkeys), [two-factor authentication](#two-factor-authentication)
   and, while it is on, the trusted devices.
 - **Email**: **Change email** asks for the new address and your current password, and mails a
   link to the new address; it works a day, once, and nothing changes until it's followed. The old
@@ -714,6 +744,7 @@ The [MCP server](mcp.md) takes the same three bearers, with the same rights.
 
 ## Not yet available
 
+- [Passkeys](#passkeys) on a workspace's own domain, and for a portal's users.
 - Managing users beyond the members of a workspace from the admin UI (console only).
 - Conditions in a package's roles: an exported role gives the action, without its conditions.
 - Sharing records: the Share permission and its conditions can be set on a role's grid, and do

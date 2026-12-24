@@ -48,9 +48,10 @@ final class HostWorkspaceListener
 
     /**
      * Signing in to the console: the form, the code of the second factor and where it posts, the
-     * confirmation of one session per account (SessionTakeoverAuthenticator), signing out.
+     * confirmation of one session per account (SessionTakeoverAuthenticator), a passkey
+     * (PasskeyAuthenticator), signing out.
      */
-    private const array SIGN_IN_PAGES = ['/login', '/2fa', '/2fa_check', '/login/takeover', '/logout'];
+    private const array SIGN_IN_PAGES = ['/login', '/2fa', '/2fa_check', '/login/takeover', '/login/passkey', '/login/passkey/options', '/logout'];
 
     public function __construct(
         private readonly WorkspaceRegistry $registry,

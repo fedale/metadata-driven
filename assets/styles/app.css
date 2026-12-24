@@ -696,6 +696,11 @@ a:hover { color: var(--gv-color-link-hover); }
     .md-login__picture { min-height: 10rem; max-height: 12rem; border-radius: var(--gv-radius) var(--gv-radius) 0 0; }
     .md-login--with-picture .md-login__card { border-radius: 0 0 var(--gv-radius) var(--gv-radius); }
 }
+.md-login__passkey > div:not([hidden]) { display: grid; gap: .75rem; margin-top: 1rem; }
+.md-login__passkey .gv-btn { justify-content: center; text-align: center; }
+.md-login__passkey .md-flash { margin: 0; }
+.md-login__or { display: flex; align-items: center; gap: .75rem; margin: 0; font-size: .85rem; color: var(--gv-color-text-muted); }
+.md-login__or::before, .md-login__or::after { content: ''; flex: 1; border-top: 1px solid var(--gv-color-border); }
 .md-login__actions { display: flex; align-items: center; justify-content: space-between; gap: 1rem; flex-wrap: wrap; }
 
 /* A confirmation over the page (the login's "sign out your other sessions?"): a native <dialog>,
@@ -1186,6 +1191,11 @@ fieldset.md-role-includes-field { min-inline-size: 0; max-inline-size: 56rem; }
 .md-setting__controls--fields { grid-template-columns: repeat(auto-fit, minmax(10rem, 1fr)); gap: 0 .75rem; }
 .md-setting__status { display: flex; flex-wrap: wrap; align-items: center; gap: .5rem; margin: 0; }
 .md-setting__actions { display: flex; flex-wrap: wrap; gap: .5rem; }
+.md-passkeys { display: grid; gap: .75rem; margin: 0; padding: 0; list-style: none; }
+.md-passkeys__item { display: flex; flex-wrap: wrap; justify-content: space-between; align-items: start; gap: .5rem 1rem; }
+.md-passkeys__item form { margin: 0; }
+.md-passkeys__rename { display: flex; flex-wrap: wrap; gap: .5rem; }
+.md-passkeys__none { margin: 0; }
 .md-setting .gv-form-row--switch { margin: 0; }
 /* The theme as cards (the account page): each draws its theme with the theme's own tokens, through
    color-scheme (light-dark() resolves per element); auto draws both halves. The radio is hidden,

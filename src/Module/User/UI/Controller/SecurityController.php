@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 namespace App\Module\User\UI\Controller;
 
+use App\Module\User\Application\Passkey\PasskeyCeremony;
 use App\Module\User\Application\Session\PendingTakeover;
 use App\Module\User\Application\Session\SessionPolicy;
 use App\Module\User\Application\Session\SessionTakeoverRequired;
@@ -23,7 +24,7 @@ use Symfony\Component\Security\Http\Authentication\AuthenticationUtils;
 final class SecurityController extends AbstractController
 {
     #[Route('/login', name: 'app_login', methods: ['GET', 'POST'])]
-    public function login(Request $request, AuthenticationUtils $authentication, SessionPolicy $sessionPolicy): Response
+    public function login(Request $request, AuthenticationUtils $authentication, SessionPolicy $sessionPolicy, PasskeyCeremony $passkeys): Response
     {
         if (null !== $this->getUser()) {
             return $this->redirectToRoute('app_home');
@@ -45,6 +46,7 @@ final class SecurityController extends AbstractController
             // A confirmation asked for is no error; one asked for too long ago signs in again.
             'error' => $error instanceof SessionTakeoverRequired ? null : $error,
             'takeover' => $takeover,
+            'passkeys' => $passkeys->isAvailableOn($request->getHost()),
         ]);
     }
 

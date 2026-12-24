@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 namespace App\Module\User\Application\TwoFactor;
 
+use App\Module\User\Application\AccountPassword;
 use App\Module\User\Application\Session\UserSessions;
 use App\Module\User\Domain\Exception\InvalidUser;
 use App\Module\User\Domain\Model\User;
@@ -12,9 +13,6 @@ use App\Module\User\Domain\Repository\UserRepository;
 use OTPHP\TOTP;
 use Psr\Clock\ClockInterface;
 use Symfony\Component\DependencyInjection\Attribute\Autowire;
-use Symfony\Component\PasswordHasher\Hasher\PasswordHasherFactoryInterface;
-use Symfony\Component\RateLimiter\RateLimiterFactoryInterface;
-use Symfony\Component\Security\Core\User\PasswordAuthenticatedUserInterface;
 use Symfony\Component\Uid\Uuid;
 
 /**
@@ -37,9 +35,7 @@ final class TwoFactorManager
         private readonly UserRepository $users,
         private readonly BackupCodeRepository $backupCodes,
         private readonly TotpKeyBox $keys,
-        private readonly PasswordHasherFactoryInterface $hashers,
-        // config/packages/rate_limiter.yaml: the same tries as changing the password.
-        private readonly RateLimiterFactoryInterface $passwordChangeLimiter,
+        private readonly AccountPassword $password,
         private readonly ClockInterface $clock,
         private readonly UserSessions $sessions,
         #[Autowire(param: 'app.mail.sender_name')]
@@ -107,7 +103,7 @@ final class TwoFactorManager
      */
     public function enable(string $email, #[\SensitiveParameter] string $password, #[\SensitiveParameter] string $secret, string $code, ?string $keepSessionId = null): array
     {
-        $user = $this->userWithPassword($email, $password);
+        $user = $this->password->check($email, $password);
         $digits = self::digits($code);
         if ('' === $digits || !$this->totp($secret)->verify($digits, null, $this->leeway())) {
             throw InvalidUser::wrongTwoFactorCode();
@@ -124,7 +120,7 @@ final class TwoFactorManager
      */
     public function regenerateBackupCodes(string $email, #[\SensitiveParameter] string $password): array
     {
-        $user = $this->userWithPassword($email, $password);
+        $user = $this->password->check($email, $password);
         if (!$user->isTotpEnabled()) {
             return [];
         }
@@ -134,7 +130,7 @@ final class TwoFactorManager
 
     public function disable(string $email, #[\SensitiveParameter] string $password): void
     {
-        $this->turnOff($this->userWithPassword($email, $password));
+        $this->turnOff($this->password->check($email, $password));
     }
 
     /**
@@ -208,20 +204,6 @@ final class TwoFactorManager
     private function totp(#[\SensitiveParameter] string $secret): TOTP
     {
         return TOTP::createFromSecret('' !== $secret ? $secret : throw InvalidUser::twoFactorSetupExpired(), $this->clock);
-    }
-
-    private function userWithPassword(string $email, #[\SensitiveParameter] string $password): User
-    {
-        $user = $this->user($email);
-        // The try taken before the check: concurrent requests can't make more.
-        if (!$this->passwordChangeLimiter->create($user->getEmail())->consume()->isAccepted()) {
-            throw InvalidUser::tooManyTries();
-        }
-        if (!$this->hashers->getPasswordHasher(PasswordAuthenticatedUserInterface::class)->verify($user->getPasswordHash(), $password)) {
-            throw InvalidUser::wrongPassword();
-        }
-
-        return $user;
     }
 
     private function user(string $email): User

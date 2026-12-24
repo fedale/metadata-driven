@@ -7,10 +7,10 @@ namespace App\Module\User\Application\Session;
 use Symfony\Component\HttpFoundation\Session\SessionInterface;
 
 /**
- * A sign-in waiting for its confirmation (one session per account): the password was right, but
- * the account has a session in use elsewhere. Kept in the session of the browser that gave the
- * password, for two minutes: confirming (POST /login/takeover) signs in as that account without
- * asking the password again.
+ * A sign-in waiting for its confirmation (one session per account): the password, or the passkey,
+ * was right, but the account has a session in use elsewhere. Kept in the session of the browser
+ * that gave it, for two minutes: confirming (POST /login/takeover) signs in as that account without
+ * asking the password again. A passkey's sign-in stays one: no second factor after it.
  */
 final readonly class PendingTakeover
 {
@@ -21,12 +21,13 @@ final readonly class PendingTakeover
         public string $email,
         public bool $rememberMe,
         public int $expiresAt,
+        public bool $passkey = false,
     ) {
     }
 
     public function store(SessionInterface $session): void
     {
-        $session->set(self::SESSION_KEY, ['email' => $this->email, 'remember_me' => $this->rememberMe, 'expires_at' => $this->expiresAt]);
+        $session->set(self::SESSION_KEY, ['email' => $this->email, 'remember_me' => $this->rememberMe, 'expires_at' => $this->expiresAt, 'passkey' => $this->passkey]);
     }
 
     /**
@@ -40,7 +41,7 @@ final readonly class PendingTakeover
             return null;
         }
 
-        return new self($stored['email'], true === ($stored['remember_me'] ?? false), $stored['expires_at']);
+        return new self($stored['email'], true === ($stored['remember_me'] ?? false), $stored['expires_at'], true === ($stored['passkey'] ?? false));
     }
 
     /**

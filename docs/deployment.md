@@ -70,7 +70,7 @@ ASSISTANT_DSN=
 | `SERVER_NAME` | `localhost, *.localhost` | The names the web server answers on with the certificate of `SERVER_TLS` |
 | `SERVER_TLS` | empty | A Caddy `tls` directive for those names (see [TLS](#tls)) |
 | `DEFAULT_URI` | `https://localhost` | The address in the links of the emails |
-| `WORKSPACE_BASE_HOST` | `localhost` | The base host: the workspaces are its subdomains |
+| `WORKSPACE_BASE_HOST` | `localhost` | The base host: the workspaces are its subdomains. Changing it later makes the accounts' [passkeys](access.md#passkeys) useless |
 | `MESSENGER_TRANSPORT_DSN`, `LOCK_DSN`, `SESSION_DSN`, `SHARED_CACHE_DSN` | the stack's Redis | The queue, the locks, the sessions and the caches of roles and permissions and of the settings, shared by the containers: a role changed in one (by a workflow in the worker, say), a setting changed on the web server, is seen at once by the others |
 | `HTTP_PORT`, `HTTPS_PORT` | `80`, `443` | The ports published on the host |
 | `CERTS_DIR` | `./docker/certs` | The host directory mounted at `/etc/caddy/certs` |
