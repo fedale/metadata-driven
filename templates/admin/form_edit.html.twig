@@ -57,45 +57,11 @@
                 <div class="md-form-editor__name">{{ form_row(form.name) }}</div>
             {% endif %}
 
-            <section class="md-editor" data-form-editor-target="card" aria-label="{{ 'admin.form.definition'|trans }}">
-                <div class="md-editor__bar" data-form-editor-target="bar" hidden>
-                    <div role="tablist" class="md-editor__tabs">
-                        <button type="button" role="tab" class="md-editor__tab" aria-selected="true" data-form-editor-target="yamlTab" data-action="form-editor#showYaml">
-                            {{ 'admin.form.yaml_tab'|trans }}<span class="md-editor__dirty" data-form-editor-target="dirty" hidden aria-label="{{ 'admin.form.unsaved'|trans }}">*</span>
-                        </button>
-                        {% if definition %}
-                            <button type="button" role="tab" class="md-editor__tab" aria-selected="false" data-form-editor-target="previewTab" data-action="form-editor#showPreview">{{ 'admin.form.preview_tab'|trans }}</button>
-                        {% endif %}
-                    </div>
-                    <div class="md-editor__tools">
-                        <button type="button" class="gv-btn md-icon-btn" title="{{ 'admin.form.format'|trans }}" data-action="form-editor#format">
-                            <svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M21 6H3M15 12H3M17 18H3"/></svg>
-                            <span class="md-visually-hidden">{{ 'admin.form.format'|trans }}</span>
-                        </button>
-                        <button type="button" class="gv-btn md-icon-btn" title="{{ 'admin.form.fullscreen'|trans }}" aria-pressed="false" data-form-editor-target="fullscreen" data-action="form-editor#toggleFullscreen">
-                            <svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M8 3H5a2 2 0 0 0-2 2v3M21 8V5a2 2 0 0 0-2-2h-3M3 16v3a2 2 0 0 0 2 2h3M16 21h3a2 2 0 0 0 2-2v-3"/></svg>
-                            <span class="md-visually-hidden">{{ 'admin.form.fullscreen'|trans }}</span>
-                        </button>
-                    </div>
-                </div>
-                <div class="md-editor__panel" data-form-editor-target="yamlPanel">
-                    {{ form_label(form.definition, null, {label_attr: {class: 'md-visually-hidden'}}) }}
-                    {{ form_widget(form.definition, {attr: {'data-form-editor-target': 'textarea'}}) }}
-                    {{ form_errors(form.definition) }}
-                    <div class="md-editor__host" data-form-editor-target="host"></div>
-                </div>
-                {% if definition %}
-                    <div class="md-editor__panel md-editor__preview" data-form-editor-target="previewPanel" hidden>
-                        <p class="gv-muted">{{ 'admin.form.preview_help'|trans }}</p>
-                        <iframe title="{{ 'admin.form.preview_tab'|trans }}" data-form-editor-target="frame" data-src="{{ path('form_new', {form: definition.name}) }}"></iframe>
-                    </div>
-                {% endif %}
-                <div class="md-editor__status" data-form-editor-target="statusBar" hidden>
-                    <span class="md-editor__validity" data-form-editor-target="validity"></span>
-                    <span data-form-editor-target="lines"></span>
-                    <span class="md-editor__cursor" data-form-editor-target="cursor"></span>
-                </div>
-            </section>
+            {{ include('admin/_yaml_editor.html.twig', {
+                field: form.definition,
+                preview: definition ? path('form_new', {form: definition.name}) : null,
+                preview_help: 'admin.form.preview_help'|trans,
+            }, with_context: false) }}
         {{ form_end(form) }}
 
         <div class="md-callout" role="note">

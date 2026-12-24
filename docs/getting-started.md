@@ -106,7 +106,7 @@ or import them for whoever may. A filter that matches nothing keeps the grid, to
 
 ### The home page
 
-**Records**, in the top bar, leads to the home page. Its sidebar has two entries, each with how
+**Records**, in the top bar, leads to the home page. Its sidebar has these entries, each with how
 many links it holds:
 
 - **Objects** (`/`, the home page): the objects and the grid views of the workspace's sections,
@@ -114,6 +114,8 @@ many links it holds:
   objects in no section and not hidden.
 - **Forms** (`/forms`): the forms of the sections, in their order; then **Other**, the forms in
   no section.
+- **Dashboards** (`/dashboards`), for whoever sees one or may create one: see
+  [Dashboards](dashboards.md).
 
 Each link is a tile: an icon for its kind (object, grid view, form), its label and what it opens;
 an object's tile shows on the right how many records it holds (the deleted ones left out).

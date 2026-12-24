@@ -437,6 +437,28 @@ home:
         object: Browse the records
         view: A saved grid view
         form: Fill it in
+dashboard:
+    title: Dashboards
+    empty: There is no dashboard for you yet.
+    edit: Edit
+    loading: Loading…
+    refresh: Refresh
+    refresh_tile: 'Refresh "%tile%"'
+    unavailable: Not available to you.
+    reason: 'Why, for who manages the dashboards: %reason%.'
+    no_records: No records.
+    total: Total
+    showing: 'The first %shown% of %total%'
+    more_groups: 'The first %shown% rows; the total counts them all'
+    none: (none)
+    'yes': 'Yes'
+    'no': 'No'
+    value:
+        count: Records
+        sum: 'Sum of %field%'
+        avg: 'Average of %field%'
+        min: 'Least %field%'
+        max: 'Greatest %field%'
 record:
     empty:
         no_fields: 'There are no %objects% yet, and no fields to describe them: add the first field to start.'
@@ -645,6 +667,7 @@ admin:
     add:
         object: Add object
         form: Add form
+        dashboard: Add dashboard
         section: Add section
         object_group: Add group
         package: Add package
@@ -1297,6 +1320,27 @@ admin:
         created: 'Form "%name%" created.'
         saved: Form saved.
         deleted: 'Form "%name%" deleted; its records stay.'
+    dashboards: Dashboards
+    dashboard:
+        intro: 'A dashboard is a page of tiles, each on the records of an object: a number, a table of counts and sums, a list of records. Each reader sees the records they may read.'
+        new: New dashboard
+        empty: No dashboards yet.
+        heading: Dashboard
+        seen_by: Seen by
+        everyone: Every member
+        tiles: Tiles
+        open: Open the dashboard
+        name_help: 'Lowercase letters, digits and underscores, starting with a letter. The dashboard opens at /d/<name>.'
+        preview_help: 'The saved dashboard: save to see your changes here.'
+        objects: Objects and fields
+        objects_help: 'What a tile may name: its object, and the fields it filters, groups, measures or shows.'
+        created: 'Dashboard "%name%" created.'
+        saved: Dashboard saved.
+        deleted: 'Dashboard "%name%" deleted.'
+        delete_title: Delete this dashboard
+        delete_help: 'The dashboard goes; the records it shows stay.'
+        delete_button: Delete dashboard
+        delete_confirm: 'Delete the dashboard %name%?'
     workflows: Workflows
     workflow:
         intro: 'When something happens to a record, run a series of steps: check or change it before it is written, or write other records after. Defined in YAML; only the active version runs.'

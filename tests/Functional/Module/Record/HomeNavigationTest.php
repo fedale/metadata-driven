@@ -98,9 +98,9 @@ final class HomeNavigationTest extends WebTestCase
         self::assertSame(['Shop' => ['Order'], 'Other' => ['Supply']], self::sectionsOf($crawler));
         self::assertSame('/f/order/new', $crawler->filter('a:contains("Order")')->attr('href'));
         self::assertSame('/admin/forms/new', $crawler->filter('.md-page__actions a:contains("Add form")')->attr('href'));
-        // The sidebar: both pages, this one current, each with how many links it holds.
+        // The sidebar: its pages, this one current, each with how many links it holds.
         self::assertSame(
-            [['/', 'Objects 3', null], ['/forms', 'Forms 2', 'page']],
+            [['/', 'Objects 3', null], ['/forms', 'Forms 2', 'page'], ['/dashboards', 'Dashboards 0', null]],
             $crawler->filter('.md-side-nav a')->each(static fn (Crawler $link): array => [$link->attr('href'), preg_replace('/\s+/', ' ', trim($link->text())), $link->attr('aria-current')]),
         );
     }

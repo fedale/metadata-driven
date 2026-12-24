@@ -63,6 +63,7 @@ final class WorkspaceScope
         'package_draft',
         'assistant_conversation',
         'assistant_usage',
+        'dashboard',
     ];
 
     /**

@@ -1,0 +1,35 @@
+{% extends 'base_sidebar.html.twig' %}
+
+{#
+  A dashboard (docs/dashboards.md): a grid of twelve columns, each tile a Turbo Frame that loads
+  on its own as it comes into view (dashboard/tile.html.twig). Until then, its title.
+#}
+
+{% block title %}{{ dashboard.label }}{% endblock %}
+
+{% block sidebar %}
+    {{ include('record/_sidebar.html.twig', {current: 'dashboards', dashboard: name}, with_context: false) }}
+{% endblock %}
+
+{% block body %}
+    <div class="md-page__header">
+        <h1>{{ dashboard.label }}</h1>
+        {% if can_administer %}
+            <div class="md-page__actions">
+                <a class="gv-btn" href="{{ path('admin_dashboard_edit', {name: name}) }}">{{ 'dashboard.edit'|trans }}</a>
+            </div>
+        {% endif %}
+    </div>
+    {% if dashboard.description %}<p class="gv-muted">{{ dashboard.description }}</p>{% endif %}
+
+    <div class="md-dashboard">
+        {% for tile in dashboard.tiles %}
+            <section class="md-dashboard__tile md-dashboard__tile--{{ tile.type.value }}" style="--span: {{ tile.width }}" aria-labelledby="tile-{{ loop.index }}-title">
+                <turbo-frame id="tile-{{ loop.index }}" src="{{ path('dashboard_tile', {name: name, number: loop.index}) }}" loading="lazy">
+                    <h2 id="tile-{{ loop.index }}-title" class="md-dashboard__title">{{ tile.label }}</h2>
+                    <p class="gv-muted">{{ 'dashboard.loading'|trans }}</p>
+                </turbo-frame>
+            </section>
+        {% endfor %}
+    </div>
+{% endblock %}

@@ -26,6 +26,7 @@ Renaming an **object** renames everything named after it:
 - the relation and `many_to_many` fields pointing at it, in every object (`target`), and the
   `many_to_many` fields going through it (`through`);
 - the forms naming it (`object:`);
+- the [dashboards](dashboards.md) naming it (their comments are lost, as a form's are);
 - the [workflows](workflows.md) naming it (see [below](#the-definitions-written-by-hand));
 - the [rollups](field-types.md#rollup) of other objects reading its records (their `source`);
 - its translations (`object.<name>.*`, `field.<name>.*`, `option.<name>.*`, ...);
@@ -42,6 +43,7 @@ Renaming a **field** renames everything naming it:
 - the views of its object: the `{field}` tokens of a form view, the columns, `{field}` tokens and
   sort of a grid view;
 - the forms: `fields`, `required`, the `{field}` tokens of a `layout`, and `via`;
+- the [dashboards](dashboards.md) naming it: filters, `value`, `values`, `group_by`, `fields`, `sort`;
 - the [workflows](workflows.md) naming it (see [below](#the-definitions-written-by-hand));
 - the [formulas](field-types.md#formula) of its object reading it (`{old}` becomes `{new}`), and the
   [rollups](field-types.md#rollup) reading it (their source, field and conditions);

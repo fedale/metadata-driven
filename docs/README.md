@@ -15,6 +15,7 @@ Objects are defined from the admin UI at `/admin` or from the console.
 | [Admin UI](admin.md) | The no-code builder at `/admin`: objects, fields, labels, search, views, translations, table status |
 | [Forms](forms.md) | One form writing a record and its related records (one-to-one and repeatable sections, nested), defined in YAML, laid out with `{token}` layouts |
 | [Views](views.md) | Layouts of the record form (HTML with a `{field}` token per field; forms use the same tokens) and columns of the record grid (YAML: order, labels, renderers, virtual columns, sort), from the admin UI or the console |
+| [Dashboards](dashboards.md) | Pages of tiles on the records of several objects: numbers, tables of counts and sums, lists of records; defined in YAML, seen by the roles chosen, each reader with their own rights |
 | [Languages](i18n.md) | Translations of the labels, options and titles, `{t:name}` texts in layouts, the language of each user |
 | [Importing records](import.md) | CSV files into an object, all or nothing: the wizard of the records page (columns mapped, a check first) and `record:import` |
 | [Users and permissions](access.md) | Signing in, users, the permissions of every object and of a restricted field, roles, permissions with conditions (some records, some fields) |

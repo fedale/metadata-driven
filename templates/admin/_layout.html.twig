@@ -2,7 +2,7 @@
 
 {#
   The layout of the admin's pages: in the sidebar, its sections, each shown to whoever holds its
-  permission (docs/admin.md): Objects (/admin, the admin's first page), Forms, Translations,
+  permission (docs/admin.md): Objects (/admin, the admin's first page), Forms, Dashboards, Translations,
   Navigation, Packages (admin.metadata), Members, Roles, Workflows, History, API, Settings (each
   its own). Objects (List, Groups), Translations, Packages, Members, Roles & Permissions, Workflows
   and Settings (General, Branding, Layout) open to their own pages, open
@@ -16,6 +16,7 @@
 
 {% set admin_route = app.request.attributes.get('_route', '') %}
 {% set admin_current = admin_route starts with 'admin_form_' ? 'forms'
+    : admin_route starts with 'admin_dashboard_' ? 'dashboards'
     : admin_route starts with 'admin_translation_' or admin_route == 'admin_text_index' ? 'translations'
     : admin_route starts with 'admin_navigation_' ? 'navigation'
     : admin_route starts with 'admin_package_' ? 'packages'
@@ -35,6 +36,7 @@
                 groups: {routes: ['admin_object_group_index'], label: 'admin.object_groups.nav'},
             }},
             forms: {route: 'admin_form_index', label: 'admin.forms', permission: 'admin.metadata', icon: '<path d="M14 3H6a2 2 0 0 0-2 2v14a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V9z"/><path d="M14 3v6h6M8 13h8M8 17h5"/>'},
+            dashboards: {route: 'admin_dashboard_index', label: 'admin.dashboards', permission: 'admin.metadata', icon: '<rect x="3" y="3" width="8" height="10" rx="1"/><rect x="13" y="3" width="8" height="6" rx="1"/><rect x="3" y="15" width="8" height="6" rx="1"/><rect x="13" y="11" width="8" height="10" rx="1"/>'},
             translations: {route: 'admin_translation_index', label: 'admin.translations', permission: 'admin.metadata', icon: '<path d="M4 5h8M8 3v2M6 5c0 4 2 7 6 9M10 5c0 4-3 8-6 9"/><path d="M13 21l4-9 4 9M14.5 18h5"/>'},
             navigation: {route: 'admin_navigation_index', label: 'admin.navigation.title', permission: 'admin.metadata', icon: '<path d="M3 6h18M3 12h12M3 18h6"/>'},
             packages: {route: 'admin_package_index', label: 'admin.packages', permission: 'admin.metadata', icon: '<path d="M21 8l-9-5-9 5 9 5 9-5z"/><path d="M3 8v8l9 5 9-5V8M12 13v8"/>', children: {

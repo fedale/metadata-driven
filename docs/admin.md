@@ -6,12 +6,12 @@ console. It needs the `admin.metadata` permission (or `ROLE_SUPER_ADMIN`), see
 [Users and permissions](access.md).
 
 The admin's pages share a sidebar, each entry shown to whoever holds its permission: **Objects**
-(**List**, `/admin/objects/list`, the first page `/admin` leads to, and **Groups**, `/admin/objects/groups`), **Forms**, **Translations**, **Navigation**, **Packages**
+(**List**, `/admin/objects/list`, the first page `/admin` leads to, and **Groups**, `/admin/objects/groups`), **Forms**, **Dashboards**, **Translations**, **Navigation**, **Packages**
 (`admin.metadata`), **Members** (`admin.members`), **Roles** (`admin.roles`), **Workflows**
 (`admin.workflows`), **History** (`admin.history`), **API** (`admin.api`), **Settings**
 (`admin.settings`); the page open is marked.
 Next to each page's title, its **Add …** button where it makes something: **Add object**, **Add
-form**, **Add package** and **Add workflow** open their page, **Add group**, **Add section**, **Add member**, **Add
+form**, **Add dashboard**, **Add package** and **Add workflow** open their page, **Add group**, **Add section**, **Add member**, **Add
 role** and **Add key** lead to the form at the bottom of the page. **Settings** is also linked in
 the top bar.
 
@@ -91,6 +91,13 @@ colours, Format, full screen and a preview of the saved form; under it the struc
 definition, the objects with their fields and relation fields (the form's own first, searchable),
 and **Delete form**. Saving reports every error of the definition at once, those of the `layout`s
 included. See [Forms](forms.md#admin-ui-and-console) and its [Layouts](forms.md#layouts).
+
+## Dashboards — `/admin/dashboards`
+
+The dashboards: pages of tiles showing numbers, tables and records of the objects. A dashboard's page
+is the same YAML editor as a form's, with the saved dashboard as its preview; under it, every object
+with its fields and their types, and **Delete dashboard**. Saving reports every error at once. See
+[Dashboards](dashboards.md).
 
 ## Groups of objects — `/admin/objects/groups`
 

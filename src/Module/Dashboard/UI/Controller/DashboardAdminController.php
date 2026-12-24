@@ -1,0 +1,224 @@
+<?php
+
+declare(strict_types=1);
+
+namespace App\Module\Dashboard\UI\Controller;
+
+use App\Module\Access\Contract\AccessCheckerInterface;
+use App\Module\Dashboard\Application\DashboardAdministration;
+use App\Module\Dashboard\Application\Dashboards;
+use App\Module\Dashboard\Domain\Exception\InvalidDashboard;
+use App\Module\Dashboard\Domain\Model\Dashboard;
+use App\Module\Metadata\Contract\MetadataRegistryInterface;
+use App\Shared\Message\MessageTranslator;
+use Symfony\Bundle\FrameworkBundle\Controller\AbstractController;
+use Symfony\Component\Form\Extension\Core\Type\FormType;
+use Symfony\Component\Form\Extension\Core\Type\TextareaType;
+use Symfony\Component\Form\Extension\Core\Type\TextType;
+use Symfony\Component\Form\FormError;
+use Symfony\Component\Form\FormFactoryInterface;
+use Symfony\Component\Form\FormInterface;
+use Symfony\Component\HttpFoundation\Request;
+use Symfony\Component\HttpFoundation\Response;
+use Symfony\Component\Routing\Attribute\Route;
+use Symfony\Contracts\Translation\TranslatorInterface;
+
+/**
+ * The dashboards of the no-code builder: each one is written in YAML, checked against the objects
+ * and the roles when it is saved.
+ */
+#[Route('/admin/dashboards', name: 'admin_dashboard_')]
+final class DashboardAdminController extends AbstractController
+{
+    private const string EXAMPLE = <<<'YAML'
+        label: Sales
+        # description: What it is about
+        # roles: [ROLE_SALES]                   # optional: every member when omitted
+        tiles:
+          - type: number                        # one number: count, or sum, avg, min or max of a field
+            label: Open deals
+            object: deal
+            value: count
+            filters:
+              - { field: stage, operator: neq, value: won }
+          - type: table                         # the records counted and measured by the values of a field
+            label: Deals by month
+            object: deal
+            group_by: closed_on
+            period: month                       # for a date: day, week, month, quarter or year
+            values: [count, sum.amount]
+          - type: records                       # some of the records, the newest first unless sorted
+            label: Largest deals
+            object: deal
+            fields: [name, amount]
+            sort: -amount
+            limit: 5
+            width: 12                           # of 12 columns
+        YAML;
+
+    public function __construct(
+        private readonly DashboardAdministration $administration,
+        private readonly Dashboards $dashboards,
+        private readonly MetadataRegistryInterface $metadata,
+        private readonly FormFactoryInterface $forms,
+        private readonly AccessCheckerInterface $access,
+        private readonly TranslatorInterface $translator,
+        private readonly MessageTranslator $messages,
+    ) {
+    }
+
+    #[Route('', name: 'index', methods: ['GET'])]
+    public function index(): Response
+    {
+        $this->denyUnlessAdministrator();
+        $definitions = [];
+        foreach ($this->administration->all() as $dashboard) {
+            $definitions[$dashboard->name] = $this->dashboards->definition($dashboard);
+        }
+
+        return $this->render('dashboard/admin/index.html.twig', ['dashboards' => $definitions]);
+    }
+
+    #[Route('/new', name: 'new', methods: ['GET', 'POST'])]
+    public function new(Request $request): Response
+    {
+        $this->denyUnlessAdministrator();
+        $form = $this->definitionForm(null)->handleRequest($request);
+        if ($form->isSubmitted() && $form->isValid()) {
+            $name = self::text($form, 'name');
+            if ($this->saved($form, fn () => $this->administration->create($name, self::text($form, 'definition')))) {
+                $this->addFlash('success', $this->translator->trans('admin.dashboard.created', ['%name%' => $name]));
+
+                return $this->redirectToRoute('admin_dashboard_edit', ['name' => $name], Response::HTTP_SEE_OTHER);
+            }
+        }
+
+        return $this->render('dashboard/admin/edit.html.twig', ['dashboard' => null, 'heading' => null, 'form' => $form, 'objects' => $this->objects()]);
+    }
+
+    #[Route('/{name}', name: 'edit', requirements: ['name' => Dashboard::NAME], methods: ['GET', 'POST'])]
+    public function edit(string $name, Request $request): Response
+    {
+        $this->denyUnlessAdministrator();
+        $dashboard = $this->dashboardOr404($name);
+        $form = $this->definitionForm($dashboard)->handleRequest($request);
+        if ($form->isSubmitted() && $form->isValid() && $this->saved($form, fn () => $this->administration->update($dashboard, self::text($form, 'definition')))) {
+            $this->addFlash('success', $this->translator->trans('admin.dashboard.saved'));
+
+            return $this->redirectToRoute('admin_dashboard_edit', ['name' => $name], Response::HTTP_SEE_OTHER);
+        }
+
+        return $this->render('dashboard/admin/edit.html.twig', [
+            'dashboard' => $dashboard,
+            'heading' => $this->dashboards->definition($dashboard)->label,
+            'form' => $form,
+            'objects' => $this->objects(),
+            'delete_form' => $this->deleteForm($dashboard)->createView(),
+        ]);
+    }
+
+    #[Route('/{name}/delete', name: 'delete', requirements: ['name' => Dashboard::NAME], methods: ['POST'])]
+    public function delete(string $name, Request $request): Response
+    {
+        $this->denyUnlessAdministrator();
+        $dashboard = $this->dashboardOr404($name);
+        $form = $this->deleteForm($dashboard)->handleRequest($request);
+        if ($form->isSubmitted() && $form->isValid()) {
+            $this->administration->delete($name);
+            $this->addFlash('success', $this->translator->trans('admin.dashboard.deleted', ['%name%' => $name]));
+        }
+
+        return $this->redirectToRoute('admin_dashboard_index', [], Response::HTTP_SEE_OTHER);
+    }
+
+    /**
+     * Every object by name, with the types of its fields: what a tile may name.
+     *
+     * @return array<string, array<string, string>> object => field => type
+     */
+    private function objects(): array
+    {
+        $objects = [];
+        foreach ($this->metadata->allObjects() as $object) {
+            $objects[$object->name] = [];
+            foreach ($object->fields as $name => $field) {
+                $objects[$object->name][$name] = $field->type;
+            }
+        }
+        ksort($objects);
+
+        return $objects;
+    }
+
+    /**
+     * @param FormInterface<mixed> $form
+     * @param \Closure(): void     $save
+     */
+    private function saved(FormInterface $form, \Closure $save): bool
+    {
+        try {
+            $save();
+
+            return true;
+        } catch (InvalidDashboard $e) {
+            $input = $form->get($e->ofName ? 'name' : 'definition');
+            foreach ($e->problems as $problem) {
+                $input->addError(new FormError($this->messages->trans($problem)));
+            }
+        }
+
+        return false;
+    }
+
+    /**
+     * The name is the identity of a dashboard: set at creation only.
+     *
+     * @return FormInterface<mixed>
+     */
+    private function definitionForm(?Dashboard $dashboard): FormInterface
+    {
+        $builder = $this->forms->createNamedBuilder('dashboard', FormType::class, ['definition' => $dashboard->source ?? self::EXAMPLE]);
+        if (null === $dashboard) {
+            $builder->add('name', TextType::class, ['label' => 'admin.machine_name', 'help' => 'admin.dashboard.name_help']);
+        }
+
+        return $builder
+            ->add('definition', TextareaType::class, [
+                'label' => 'admin.form.definition',
+                'attr' => ['rows' => 24, 'class' => 'md-code-input', 'spellcheck' => 'false'],
+            ])
+            ->getForm();
+    }
+
+    /**
+     * @return FormInterface<mixed>
+     */
+    private function deleteForm(Dashboard $dashboard): FormInterface
+    {
+        return $this->forms->createNamedBuilder('delete_dashboard', FormType::class, null, [
+            'action' => $this->generateUrl('admin_dashboard_delete', ['name' => $dashboard->name]),
+        ])->getForm();
+    }
+
+    /**
+     * @param FormInterface<mixed> $form
+     */
+    private static function text(FormInterface $form, string $child): string
+    {
+        $value = $form->get($child)->getData();
+
+        return \is_string($value) ? $value : '';
+    }
+
+    private function dashboardOr404(string $name): Dashboard
+    {
+        return $this->administration->find($name) ?? throw $this->createNotFoundException(\sprintf('There is no dashboard "%s".', $name));
+    }
+
+    private function denyUnlessAdministrator(): void
+    {
+        if (!$this->access->canAdminister()) {
+            throw $this->createAccessDeniedException('No permission to manage the dashboards.');
+        }
+    }
+}
