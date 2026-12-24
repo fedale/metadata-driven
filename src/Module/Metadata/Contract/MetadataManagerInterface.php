@@ -111,6 +111,14 @@ interface MetadataManagerInterface
     public function restrictField(string $objectName, string $fieldName, ?FieldRestriction $restriction): void;
 
     /**
+     * Makes an existing field required or unique, or no longer; null leaves a rule as it is.
+     * A rule is added only when the records already follow it, and "unique" stays while one
+     * record is found by the field (a portal's sign-in, an active workflow). See
+     * docs/field-types.md, "Changing the rules".
+     */
+    public function changeFieldRules(string $objectName, string $fieldName, ?bool $required = null, ?bool $unique = null): void;
+
+    /**
      * @param string|null       $handler null for the default handler
      * @param list<string>|null $fields  null for the default fields
      */

@@ -9,6 +9,7 @@ use App\Module\Metadata\Contract\Event\FieldArchiveChanged;
 use App\Module\Metadata\Contract\Event\FieldDefinitionCreated;
 use App\Module\Metadata\Contract\Event\FieldDefinitionPurged;
 use App\Module\Metadata\Contract\Event\FieldDefinitionRenamed;
+use App\Module\Metadata\Contract\Event\FieldRulesChanged;
 use App\Module\Metadata\Contract\Event\ObjectDefinitionCreated;
 use App\Module\Metadata\Contract\Event\ObjectDefinitionPurged;
 use App\Module\Metadata\Contract\Event\ObjectDefinitionRenamed;
@@ -59,6 +60,13 @@ final class SynchronizeSchemaOnDefinitionChange
     public function onUniqueTogetherConfigured(ObjectUniqueTogetherConfigured $event): void
     {
         $this->synchronizer->synchronize($event->objectName);
+    }
+
+    /** Its unique index is built or dropped; "required" has no DDL. */
+    #[AsEventListener]
+    public function onFieldRulesChanged(FieldRulesChanged $event): void
+    {
+        $this->synchronizer->reindex($event->before, $this->metadata->getObject($event->before->name));
     }
 
     #[AsEventListener]

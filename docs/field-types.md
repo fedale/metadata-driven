@@ -78,6 +78,29 @@ type is chosen when the object is made (**New object** in the admin, `metadata:o
   its permission, but a number tells how many records there are. UUIDs tell nothing, and stay
   unique across objects and instances.
 
+## Changing the rules
+
+Whether an existing field is required and unique can change, from its admin page (tab
+**Validation**), with `metadata:field:rules`, or through MCP (`update_field`).
+
+- **Taking a rule away** is always possible, with one exception: a field stays **unique** while
+  one record is found by it, that is while people sign in to a [portal](portal.md) with it, or
+  while an active workflow matches a record on it (`upsert_record`). The refusal names the use.
+- **Adding a rule** takes records that already follow it:
+  - **required**: every record has a value. Deleted records don't count, nor those the field
+    doesn't apply to (its [condition](#conditions)).
+  - **unique**: no two records hold the same value. Deleted records count, since the unique
+    index holds their values too. Empty values never clash.
+
+  Otherwise it's refused, without saying how many records are in the way nor which: whoever
+  changes the model may not be allowed to read them.
+- The conditions of a new field hold too: a system field has neither rule, a formula or a rollup
+  is never required, a password, a file or a `many_to_many` field is never unique. To be
+  required, a field [restricted](access.md#restricting-a-field) needs a default, and every form
+  of its object with a list of `fields` must have it there.
+
+The unique index is built or dropped in the same transaction.
+
 ## Changing settings
 
 The settings of an existing field can change, from its admin page (section **Settings**) or with

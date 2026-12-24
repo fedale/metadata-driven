@@ -42,6 +42,16 @@ interface SchemaSynchronizerInterface
     public function rename(ObjectDefinitionDto $before, ObjectDefinitionDto $after): SchemaPlan;
 
     /**
+     * Follows a field made unique, or no longer: drops the indexes the object no longer defines
+     * among those it defined before, then synchronizes, which builds the new ones. Only those: an
+     * index someone added to the table by hand stays (synchronize() reports it).
+     *
+     * @param ObjectDefinitionDto $before the object as it was
+     * @param ObjectDefinitionDto $after  the object as it is now, under the same name
+     */
+    public function reindex(ObjectDefinitionDto $before, ObjectDefinitionDto $after): SchemaPlan;
+
+    /**
      * Drops the table of a purged object, its records with it.
      */
     public function dropTable(ObjectDefinitionDto $object): SchemaPlan;

@@ -122,6 +122,14 @@ final class InvalidMetadataDefinition extends MetadataException
     }
 
     /**
+     * @param list<string|Message> $usages what finds one record by the field, one line each
+     */
+    public static function uniqueFieldInUse(string $objectName, string $fieldName, array $usages): self
+    {
+        return new self(new Message('metadata.in_use.remove_unique', 'Field "%object%.%field%" must stay unique, one record is found by it: %usages%. Remove these uses first.', ['object' => $objectName, 'field' => $fieldName, 'usages' => new MessageList($usages)]));
+    }
+
+    /**
      * @param list<Message> $problems
      */
     public static function cannotRestoreObject(string $objectName, array $problems): self
@@ -212,6 +220,24 @@ final class InvalidMetadataDefinition extends MetadataException
     public static function computedRequired(string $fieldName): self
     {
         return new self(new Message('metadata.computed_required', 'Field "%field%" is computed (nobody types it): it cannot be required.', ['field' => $fieldName]));
+    }
+
+    public static function cannotBeRequired(string $fieldName, Message $reason): self
+    {
+        return new self(new Message('metadata.cannot_be_required', 'Field "%field%" cannot be required: %reason%.', ['field' => $fieldName, 'reason' => $reason]));
+    }
+
+    /**
+     * @param list<Message> $forms the forms listing their fields without it, one line each
+     */
+    public static function missingFromForms(string $fieldName, array $forms): self
+    {
+        return new self(new Message('metadata.missing_from_forms', 'Field "%field%" cannot be required, these forms do not ask for it: %forms%. List it in their "fields" first.', ['field' => $fieldName, 'forms' => new MessageList($forms)]));
+    }
+
+    public static function cannotBeUnique(string $fieldName, Message $reason): self
+    {
+        return new self(new Message('metadata.cannot_be_unique', 'Field "%field%" cannot be unique: %reason%.', ['field' => $fieldName, 'reason' => $reason]));
     }
 
     public static function writeOnlyField(string $fieldName, FieldUse $use): self

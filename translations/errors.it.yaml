@@ -107,6 +107,8 @@ metadata:
     computed_required: 'Il campo "%field%" è calcolato (nessuno lo digita): non può essere obbligatorio.'
     archived_field_name_taken: 'L''oggetto "%object%" ha un campo archiviato chiamato "%field%": ripristinalo, o eliminalo definitivamente per liberare il nome.'
     archived_object_name_taken: 'Un oggetto archiviato si chiama "%name%": ripristinalo, o eliminalo definitivamente per liberare il nome.'
+    cannot_be_required: 'Il campo "%field%" non può essere obbligatorio: %reason%.'
+    cannot_be_unique: 'Il campo "%field%" non può essere univoco: %reason%.'
     cannot_restore:
         field: 'Il campo "%object%.%field%" non può essere ripristinato: %problems%.'
         object: 'L''oggetto "%object%" non può essere ripristinato: %problems%.'
@@ -215,6 +217,7 @@ metadata:
         archive_field: 'Il campo "%object%.%field%" non può essere archiviato, è ancora usato: %usages%. Rimuovi prima questi usi.'
         archive_object: 'L''oggetto "%object%" non può essere archiviato, è ancora usato: %usages%. Rimuovi prima questi usi.'
         purge_object: 'L''oggetto "%object%" non può essere eliminato definitivamente, è ancora usato: %usages%. Rimuovi prima questi usi.'
+        remove_unique: 'Il campo "%object%.%field%" deve restare univoco, serve a trovare un solo record: %usages%. Rimuovi prima questi usi.'
         remove_unique_together: 'Il gruppo univoco (%fields%) di "%object%" non può essere rimosso, è ancora usato: %usages%. Rimuovi prima questi usi.'
     input_invalid: '%input%: %errors%'
     invalid_condition: 'Il campo "%field%" non può avere questa condizione: %reason%.'
@@ -251,6 +254,7 @@ metadata:
         label: 'Il campo "%field%" è un campo %type%, senza un testo proprio: non può essere l''etichetta dei record.'
         searched: 'Il campo "%field%" è un campo %type%, senza un testo proprio: non si può cercare.'
         unique: 'Il campo "%field%" è un campo %type%, senza un testo proprio: non può essere univoco.'
+    missing_from_forms: 'Il campo "%field%" non può essere obbligatorio, questi form non lo chiedono: %forms%. Elencalo prima nei loro "fields".'
     not_unique_type: 'Il campo "%field%" è di tipo "%type%", che non può essere univoco.'
     object_group:
         already_there: 'L''oggetto "%object%" è già nel gruppo "%group%".'
@@ -267,6 +271,9 @@ metadata:
     option_still_used: 'L''opzione "%value%" del campo "%field%" non può essere rimossa: %reason%.'
     reserved_field_name: 'Il nome di campo "%name%" è riservato a una colonna di sistema.'
     restricted_label_field: 'Il campo "%field%" di "%object%" è riservato in lettura: non può dare il nome ai record, che vede chiunque legga l''oggetto. Togli prima la restrizione.'
+    required:
+        empty_records: 'alcuni record non hanno un valore. Compilali prima'
+        restricted: 'è riservato e non ha un valore predefinito: chi può creare record ma non scriverlo non potrebbe compilarlo. Dagli prima un valore predefinito'
     restriction:
         computed_write: 'è calcolato, nessuno lo scrive: restringilo in lettura'
         default_removed: 'è obbligatorio e riservato: chi può creare record ma non scriverlo prende il suo valore predefinito. Togli la restrizione prima di togliere il predefinito'
@@ -300,6 +307,8 @@ metadata:
         unknown_locale: '"%locale%" non è una lingua abilitata (%locales%).'
     undefined_text: '%where%: %tokens% non ha un testo: definisci %keys% in %locale% prima (Gestione > Traduzioni > Testi personalizzati).'
     undefined_texts: '%where%: %tokens% non hanno un testo: definisci %keys% in %locale% prima (Gestione > Traduzioni > Testi personalizzati).'
+    unique:
+        shared_values: 'alcuni record hanno lo stesso valore, e contano anche i valori dei record eliminati. Modificali prima'
     unique_together:
         already: 'questi campi sono già univoci insieme'
         duplicates: '%count% record hanno gli stessi valori di un altro; modificali o eliminali prima'
@@ -333,6 +342,7 @@ metadata:
         many_to_many_points_at: 'il campo molti-a-molti "%object%.%field%" punta qui'
         many_to_many_through: 'il campo molti-a-molti "%object%.%field%" passa di qui'
         relation_points_at: 'il campo relazione "%object%.%field%" punta qui'
+        form_without_field: '"%form%", %path%'
         unique_together: 'è univoco insieme a %fields%'
     view_named: 'Vista "%view%"'
     view_token_inside_tag: 'Vista "%view%": i token {field} vanno nel testo, non dentro un tag o un attributo.'
@@ -575,6 +585,7 @@ portal:
         not_a_portal_role: '"%role%" non è un ruolo del portale.'
         not_an_email_field: 'Il campo email deve essere uno dei campi email dell''oggetto: "%field%" non lo è.'
         reserved: 'Un oggetto chiamato "%object%" non può essere un oggetto del portale: l''indirizzo del suo portale è occupato. Rinominalo prima.'
+        signs_in_with: 'le persone accedono al portale di "%object%" con questo campo'
         unknown: 'L''oggetto "%object%" non esiste.'
     password:
         too_short: 'La password deve avere almeno %min% caratteri.'

@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 namespace App\Module\Metadata\Application;
 
+use App\Module\Metadata\Application\Command\ChangeFieldRulesCommand;
 use App\Module\Metadata\Application\Command\ConfigureFieldConditionCommand;
 use App\Module\Metadata\Application\Command\ConfigureFieldSettingsCommand;
 use App\Module\Metadata\Application\Command\ConfigureObjectLabelCommand;
@@ -20,6 +21,7 @@ use App\Module\Metadata\Application\Command\SaveFormCommand;
 use App\Module\Metadata\Application\Command\SaveViewCommand;
 use App\Module\Metadata\Application\Command\TranslateCommand;
 use App\Module\Metadata\Application\Handler\ArchiveHandler;
+use App\Module\Metadata\Application\Handler\ChangeFieldRulesHandler;
 use App\Module\Metadata\Application\Handler\ConfigureFieldConditionHandler;
 use App\Module\Metadata\Application\Handler\ConfigureFieldSettingsHandler;
 use App\Module\Metadata\Application\Handler\ConfigureObjectLabelHandler;
@@ -66,6 +68,7 @@ final class MetadataManager implements MetadataManagerInterface
         private readonly ConfigureUniqueTogetherHandler $configureUniqueTogether,
         private readonly ConfigureFieldConditionHandler $configureCondition,
         private readonly RestrictFieldHandler $restrict,
+        private readonly ChangeFieldRulesHandler $changeRules,
         private readonly ConfigureFieldSettingsHandler $configureSettings,
         private readonly SaveViewHandler $saveView,
         private readonly DeleteViewHandler $deleteView,
@@ -162,6 +165,11 @@ final class MetadataManager implements MetadataManagerInterface
     public function restrictField(string $objectName, string $fieldName, ?FieldRestriction $restriction): void
     {
         ($this->restrict)($this->valid(new RestrictFieldCommand($objectName, $fieldName, $restriction)));
+    }
+
+    public function changeFieldRules(string $objectName, string $fieldName, ?bool $required = null, ?bool $unique = null): void
+    {
+        ($this->changeRules)($this->valid(new ChangeFieldRulesCommand($objectName, $fieldName, $required, $unique)));
     }
 
     public function configureSearch(string $objectName, ?string $handler, ?array $fields): void

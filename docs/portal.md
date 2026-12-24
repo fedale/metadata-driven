@@ -78,8 +78,8 @@ What a person types on their portal's sign-in, next to the password:
 With several ticked, the sign-in box is labelled with them all ("Username, Tax code or Email")
 and the value is looked up in each. A value that names two different records (one record's
 username is another's tax code) signs no one in, with the usual error: whom it meant isn't
-guessed. A login field renamed follows; one deleted leaves the list; one made non-unique is
-skipped (a value would no longer name one record).
+guessed. A login field renamed follows; one deleted leaves the list; one of them can't be
+made non-unique while it's chosen (a value would no longer name one record).
 
 **Turn off** stops its records signing in. It's refused while any of them has access: remove
 their access first.

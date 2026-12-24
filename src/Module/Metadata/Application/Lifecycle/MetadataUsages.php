@@ -13,6 +13,7 @@ use App\Module\Metadata\Contract\Dto\ViewKind;
 use App\Module\Metadata\Contract\FieldTypeCatalogInterface;
 use App\Module\Metadata\Contract\MetadataDependentInterface;
 use App\Module\Metadata\Contract\MetadataRegistryInterface;
+use App\Module\Metadata\Contract\UniqueFieldDependentInterface;
 use App\Shared\Message\Message;
 use Symfony\Component\DependencyInjection\Attribute\AutowireIterator;
 
@@ -36,6 +37,9 @@ final class MetadataUsages
         /** @var iterable<MetadataDependentInterface> */
         #[AutowireIterator('app.metadata_dependent')]
         private readonly iterable $dependents = [],
+        /** @var iterable<UniqueFieldDependentInterface> */
+        #[AutowireIterator('app.unique_field_dependent')]
+        private readonly iterable $uniqueDependents = [],
     ) {
     }
 
@@ -148,6 +152,40 @@ final class MetadataUsages
         }
 
         return $usages;
+    }
+
+    /**
+     * What finds one record by the value of a unique field: it stays unique meanwhile.
+     *
+     * @return list<string|Message>
+     */
+    public function ofUniqueField(string $objectName, string $fieldName): array
+    {
+        $usages = [];
+        foreach ($this->uniqueDependents as $dependent) {
+            $usages = [...$usages, ...$dependent->usesOfUniqueField($objectName, $fieldName)];
+        }
+
+        return $usages;
+    }
+
+    /**
+     * The forms writing an object with a list of fields a field is not in.
+     *
+     * @return list<Message>
+     */
+    public function formsWithout(string $objectName, string $fieldName): array
+    {
+        $forms = [];
+        foreach ($this->metadata->allForms() as $form) {
+            foreach (self::nodes($form->root) as $path => $node) {
+                if ($node->object === $objectName && $node->via !== $fieldName && null !== $node->fields && !\in_array($fieldName, $node->fields, true)) {
+                    $forms[] = new Message('metadata.usage.form_without_field', '"%form%", %path%', ['form' => $form->name, 'path' => $path]);
+                }
+            }
+        }
+
+        return $forms;
     }
 
     /**

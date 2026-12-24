@@ -103,7 +103,7 @@ the step's output), a `type`, and its options.
 | `create_record` | `object`, `values` | Creates a record |
 | `update_record` | `object`, `id`, `values` | Changes the fields given |
 | `delete_record` | `object`, `id` | Deletes the record, with the delete rules of its relations |
-| `upsert_record` | `object`, `match` (a unique field), `values` (with the one matched) | Updates the record whose field holds the value, or creates one |
+| `upsert_record` | `object`, `match` (a unique field, which stays so while the workflow is active), `values` (with the one matched) | Updates the record whose field holds the value, or creates one |
 | `set_values` | `values` | Before a write only: changes the values written |
 | `refuse` | `message` | Before a write, refuses it; after one, ends the run as failed |
 | `search_records` | `object`, `where` (tests, all of which hold), `sort`, `direction` (`asc`, `desc`), `limit`; `act_as` | Reads the records of an object: the first ones in its order (see [Search and iterator](#search-and-iterator)) |

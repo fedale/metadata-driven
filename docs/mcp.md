@@ -259,7 +259,7 @@ is still the way: the person sees it before anything changes.
 | `update_object` | `object`, optional `label`, `plural`, `label_field` (empty for the default) | Changes its labels, or the field naming its records. Marked destructive |
 | `archive_object` | `object`, optional `archived` (`false` restores) | Archives the object or restores it; its records stay. Marked destructive |
 | `add_field` | `object`, `name`, `type`, `label`, optional `required`, `unique`, `settings` | Adds a field of a [type](field-types.md) of `describe_platform`, its column made at once |
-| `update_field` | `object`, `field`, optional `label`, `settings`, `restricted` (`none`, `write`, `read`) | Changes its label, some settings (the others keep their value) or its [restriction](access.md#restricting-a-field). Marked destructive |
+| `update_field` | `object`, `field`, optional `label`, `settings`, `required`, `unique`, `restricted` (`none`, `write`, `read`) | Changes its label, some settings (the others keep their value), its [rules](field-types.md#changing-the-rules) or its [restriction](access.md#restricting-a-field). Marked destructive |
 | `archive_field` | `object`, `field`, optional `archived` | Archives the field or restores it; its values stay. Marked destructive |
 | `get_form` | optional `form` | Without one, the forms (name, label); with one, its YAML definition. Reads only |
 | `save_form` | `form`, `definition` | Makes the [form](forms.md) or replaces its definition. Marked destructive |

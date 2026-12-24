@@ -13,6 +13,8 @@ use App\Module\Api\Application\Mcp\McpSwitch;
 use App\Module\Api\Domain\ApiKeyScope;
 use App\Module\Metadata\Contract\MetadataManagerInterface;
 use App\Module\Metadata\Contract\MetadataRegistryInterface;
+use App\Module\Record\Contract\Dto\RecordInput;
+use App\Module\Record\Contract\RecordManagerInterface;
 use App\Tests\Support\SignsIn;
 use Fedale\RbacBundle\Contract\RbacManagerInterface;
 use Psr\Cache\CacheItemPoolInterface;
@@ -83,6 +85,18 @@ final class McpModelToolsTest extends WebTestCase
         $priority = array_column(self::list($task['fields']), null, 'name')['priority'];
         self::assertSame(['Urgency', 'write', ['low', 'high', 'urgent']], [$priority['label'], $priority['restricted'], array_column(self::list(self::map($priority['settings'])['options']), 'value')]);
         self::assertNull(array_column(self::list($this->tool('update_field', ['object' => 'task', 'field' => 'priority', 'restricted' => 'none'])['fields']), null, 'name')['priority']['restricted']);
+        // The rules: added while the records follow them, taken away freely; one not given stays.
+        $title = array_column(self::list($this->tool('update_field', ['object' => 'task', 'field' => 'title', 'required' => false, 'unique' => true])['fields']), null, 'name')['title'];
+        self::assertSame([false, true], [$title['required'], $title['unique']]);
+        $title = array_column(self::list($this->tool('update_field', ['object' => 'task', 'field' => 'title', 'unique' => false])['fields']), null, 'name')['title'];
+        self::assertSame([false, false], [$title['required'], $title['unique']]);
+        // The key may not read the tasks: the refusal says neither how many nor which.
+        $records = self::getContainer()->get(RecordManagerInterface::class);
+        foreach (['Hush', 'Hush', null] as $value) {
+            $records->create(new RecordInput('task', ['title' => $value]));
+        }
+        self::assertSame('Field "title" cannot be unique: some records hold the same value, and the values of deleted records count too. Change them first.', $this->toolError('update_field', ['object' => 'task', 'field' => 'title', 'unique' => true]));
+        self::assertSame('Field "title" cannot be required: some records have no value in it. Fill them in first.', $this->toolError('update_field', ['object' => 'task', 'field' => 'title', 'required' => true]));
         self::assertStringContainsString('no field "nothing"', $this->toolError('update_field', ['object' => 'task', 'field' => 'nothing', 'label' => 'X']));
 
         $task = $this->tool('archive_field', ['object' => 'task', 'field' => 'priority']);

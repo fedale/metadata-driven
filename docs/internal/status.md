@@ -707,6 +707,16 @@ Things that are not obvious from a single file, and that are easy to break.
   a form deleted here and taken back broke on a unique index; an object or a field archived here
   and taken back, or given a new field, was a server error, now a refusal in words.
 
+- **Required and unique change on an existing field** (merged on 2026-12-24, branch
+  `field_required_unique`): the Validation tab of the field's page, `metadata:field:rules`,
+  `update_field` (`MetadataManagerInterface::changeFieldRules()`, `ChangeFieldRulesHandler`). A
+  rule is added only when the records follow it (`FieldRuleRecordsInterface`, yes or no: never how
+  many nor which, whoever changes the model may not read them); "unique" stays while a portal's
+  sign-in or an active workflow finds a record by the field (`UniqueFieldDependentInterface`). The
+  index is dropped by `SchemaSynchronizerInterface::reindex()`, only the one the definition had: an
+  index made by hand stays. No migration. An upgrade still refuses the change, and goes through
+  once it is made by hand; doing it in the upgrade is separate work.
+
 - **`aggregate_records`** (merged on 2026-12-24, branch
   `mcp_aggregate_records`): count, sum, avg, min, max of an object's records, by a field or a date's period, as an
   MCP tool that only reads (so the assistant in the application runs it without asking).
@@ -769,8 +779,8 @@ Things that are not obvious from a single file, and that are easy to break.
   - in `metadata-driven-package-format`, `key_order_is_no_change`: jsonb orders a map's keys its
     own way, so an upgrade saw every select, status and form written in another order as changed
     (false conflicts, patches refused). Released as 2.11.1, required here.
-  Still open from the same review: a field's required and unique cannot be changed anywhere, though the
-  upgrade's refusal says "change it by hand first".
+  From the same review: a field's required and unique could not be changed anywhere, though the
+  upgrade's refusal says "change it by hand first" (see `field_required_unique` above).
 
 - **The console's workspace page, reorganized** (asked 2026-12-20): laid out like the account's
   pages (`base_sidebar.html.twig`, the `md-account__*` nav, sections and cards of `md-setting`

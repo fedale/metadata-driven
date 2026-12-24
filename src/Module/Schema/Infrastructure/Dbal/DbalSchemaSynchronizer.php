@@ -229,6 +229,23 @@ final class DbalSchemaSynchronizer implements SchemaSynchronizerInterface
         });
     }
 
+    public function reindex(ObjectDefinitionDto $before, ObjectDefinitionDto $after): SchemaPlan
+    {
+        $q = $this->connection->quoteSingleIdentifier(...);
+        $statements = [];
+        foreach (array_diff($this->tables->objectNames($before)['indexes'], $this->tables->objectNames($after)['indexes']) as $name) {
+            // IF EXISTS: a table that was out of step has nothing to drop.
+            $statements[] = \sprintf('DROP INDEX IF EXISTS %s.%s', $q($this->workspace->dataSchema()), $q($name));
+        }
+        $dropped = new SchemaPlan($after->name, $this->workspace->dataSchema().'.'.$after->tableName, false, $statements, []);
+
+        return $this->transactions->run(function () use ($after, $dropped): SchemaPlan {
+            $this->execute($dropped);
+
+            return $this->synchronize($after->name);
+        });
+    }
+
     public function dropTable(ObjectDefinitionDto $object): SchemaPlan
     {
         $qualified = $this->workspace->dataSchema().'.'.$object->tableName;

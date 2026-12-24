@@ -1189,7 +1189,11 @@ admin:
         created: 'Field "%name%" created, with its column.'
         saved: Field saved.
         system_help: 'A system field: every object has it, and everyone who reads or writes the records reads or writes it. It is neither restricted, renamed nor archived.'
-        fixed_help: 'The type and the rules are fixed once the column exists, and so are the settings that shape it; the label, the other settings, the condition and the machine name can change.'
+        fixed_help: 'The type is fixed once the column exists, and so are the settings that shape it; the label, the rules, the other settings, the condition and the machine name can change.'
+        required_change_help: 'Added only when every record it applies to has a value.'
+        unique_change_help: 'Backed by a unique index. Added only when no two records share a value, the deleted ones counted; it stays while a portal sign-in or an active workflow relies on it.'
+        save_rules: Save the rules
+        rules_saved: Rules saved.
         fixed_setting: 'Fixed: it shapes the column.'
         choose_object: Choose an object
         save_settings: Save settings
