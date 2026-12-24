@@ -5,6 +5,11 @@ numbered and released: [docs/releasing.md](docs/releasing.md).
 
 ## Unreleased
 
+- Dashboards: pages of tiles on the records of one or more objects (a number, a table of counts and
+  sums, a list of records), written in YAML at `/admin/dashboards`, seen at `/dashboards` by every
+  member or by the roles chosen, each with their own rights ([docs/dashboards.md](docs/dashboards.md)).
+  A migration: run `doctrine:migrations:migrate`.
+
 ## 1.0.0
 
 The first numbered version: everything built until then, the version itself included (`VERSION`,

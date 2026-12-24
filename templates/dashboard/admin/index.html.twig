@@ -1,0 +1,38 @@
+{% extends 'admin/_layout.html.twig' %}
+
+{% block title %}{{ 'admin.dashboards'|trans }} · {{ 'admin.title'|trans }}{% endblock %}
+
+{% block body %}
+    <div class="md-page__header">
+        <h1>{{ 'admin.dashboards'|trans }}</h1>
+        <a class="gv-btn gv-btn-primary" href="{{ path('admin_dashboard_new') }}">{{ 'admin.add.dashboard'|trans }}</a>
+    </div>
+    <p class="gv-muted">{{ 'admin.dashboard.intro'|trans }}</p>
+
+    {% if dashboards is empty %}
+        <p class="gv-muted">{{ 'admin.dashboard.empty'|trans }}</p>
+    {% else %}
+        <table class="md-table">
+            <thead>
+                <tr>
+                    <th scope="col">{{ 'admin.dashboard.heading'|trans }}</th>
+                    <th scope="col">{{ 'admin.machine_name'|trans }}</th>
+                    <th scope="col">{{ 'admin.dashboard.seen_by'|trans }}</th>
+                    <th scope="col">{{ 'admin.dashboard.tiles'|trans }}</th>
+                    <th scope="col"><span class="md-visually-hidden">{{ 'admin.actions'|trans }}</span></th>
+                </tr>
+            </thead>
+            <tbody>
+                {% for name, dashboard in dashboards %}
+                    <tr>
+                        <td><a href="{{ path('admin_dashboard_edit', {name: name}) }}">{{ dashboard.label }}</a></td>
+                        <td><code>{{ name }}</code></td>
+                        <td>{{ dashboard.roles is null ? 'admin.dashboard.everyone'|trans : dashboard.roles|join(', ') }}</td>
+                        <td>{{ dashboard.tiles|length }}</td>
+                        <td><a href="{{ path('dashboard_show', {name: name}) }}">{{ 'admin.open'|trans }}</a></td>
+                    </tr>
+                {% endfor %}
+            </tbody>
+        </table>
+    {% endif %}
+{% endblock %}

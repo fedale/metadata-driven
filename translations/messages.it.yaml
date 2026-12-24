@@ -436,6 +436,28 @@ home:
         object: Sfoglia i record
         view: Una vista salvata della griglia
         form: Compilalo
+dashboard:
+    title: Dashboard
+    empty: Non c'è ancora nessuna dashboard per te.
+    edit: Modifica
+    loading: Caricamento…
+    refresh: Aggiorna
+    refresh_tile: 'Aggiorna "%tile%"'
+    unavailable: Non disponibile per te.
+    reason: 'Perché, per chi gestisce le dashboard: %reason%.'
+    no_records: Nessun record.
+    total: Totale
+    showing: 'I primi %shown% di %total%'
+    more_groups: 'Le prime %shown% righe; il totale le conta tutte'
+    none: (nessuno)
+    'yes': 'Sì'
+    'no': 'No'
+    value:
+        count: Record
+        sum: 'Somma di %field%'
+        avg: 'Media di %field%'
+        min: 'Minimo di %field%'
+        max: 'Massimo di %field%'
 record:
     empty:
         no_fields: 'Non ci sono ancora %objects%, né campi per descriverli: aggiungi il primo campo per cominciare.'
@@ -641,6 +663,7 @@ admin:
     add:
         object: Aggiungi oggetto
         form: Aggiungi modulo
+        dashboard: Aggiungi dashboard
         section: Aggiungi sezione
         object_group: Aggiungi gruppo
         package: Aggiungi pacchetto
@@ -1293,6 +1316,27 @@ admin:
         created: 'Modulo "%name%" creato.'
         saved: Modulo salvato.
         deleted: 'Modulo "%name%" eliminato; i suoi record restano.'
+    dashboards: Dashboard
+    dashboard:
+        intro: 'Una dashboard è una pagina di riquadri, ognuno sui record di un oggetto: un numero, una tabella di conteggi e somme, un elenco di record. Ognuno vede i record che può leggere.'
+        new: Nuova dashboard
+        empty: Ancora nessuna dashboard.
+        heading: Dashboard
+        seen_by: Visibile a
+        everyone: Tutti i membri
+        tiles: Riquadri
+        open: Apri la dashboard
+        name_help: 'Lettere minuscole, cifre e trattini bassi, a partire da una lettera. La dashboard si apre a /d/<nome>.'
+        preview_help: 'La dashboard salvata: salva per vedere qui le modifiche.'
+        objects: Oggetti e campi
+        objects_help: 'Quello che un riquadro può nominare: il suo oggetto e i campi che filtra, raggruppa, misura o mostra.'
+        created: 'Dashboard "%name%" creata.'
+        saved: Dashboard salvata.
+        deleted: 'Dashboard "%name%" eliminata.'
+        delete_title: Elimina questa dashboard
+        delete_help: 'Sparisce la dashboard; i record che mostra restano.'
+        delete_button: Elimina dashboard
+        delete_confirm: 'Eliminare la dashboard %name%?'
     workflows: Workflow
     workflow:
         intro: 'Quando succede qualcosa a un record, esegue una serie di passi: lo controlla o lo cambia prima che venga scritto, o scrive altri record dopo. Definito in YAML; gira solo la versione attiva.'

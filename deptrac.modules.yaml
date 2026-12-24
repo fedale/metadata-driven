@@ -192,6 +192,15 @@ deptrac:
       collectors:
         - { type: directory, value: src/Module/Portal/Contract/.* }
 
+    - name: Dashboard
+      collectors:
+        - type: bool
+          must: [{ type: directory, value: src/Module/Dashboard/.* }]
+          must_not: [{ type: directory, value: src/Module/Dashboard/Contract/.* }]
+    - name: DashboardContract
+      collectors:
+        - { type: directory, value: src/Module/Dashboard/Contract/.* }
+
   ruleset:
     Shared: ~
 
@@ -262,3 +271,8 @@ deptrac:
     # column on them through the Record module's extension points.
     Portal: [PortalContract, MetadataContract, RecordContract, AccessContract, PreferenceContract, RuleContract, Shared]
     PortalContract: [Shared]
+
+    # The dashboards (docs/dashboards.md): tiles read through the Record module's Contract, with
+    # the reader's own permissions.
+    Dashboard: [DashboardContract, MetadataContract, RecordContract, AccessContract, PreferenceContract, RuleContract, Shared]
+    DashboardContract: [Shared]

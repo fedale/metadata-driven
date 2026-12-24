@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 namespace App\Tests\Integration\Shared;
 
+use App\Module\Dashboard\Application\DashboardAdministration;
 use App\Module\Record\Contract\Dto\RecordInput;
 use App\Module\Record\Contract\RecordManagerInterface;
 use App\Module\User\Contract\UserManagerInterface;
@@ -136,6 +137,7 @@ final class WorkspaceLifecycleCommandsTest extends KernelTestCase
         $globex = $this->workspace('globex');
         self::getContainer()->get(WorkspaceSessions::class)->within($globex, static function (): void {
             self::getContainer()->get(RecordManagerInterface::class)->create(new RecordInput('gadget', []));
+            self::getContainer()->get(DashboardAdministration::class)->create('gadgets', "label: Gadgets\ntiles: [{ type: number, label: Gadgets, object: gadget }]");
         });
         // Pending: a super admin's (kept) and a clerk's (revoked).
         $users = self::getContainer()->get(UserManagerInterface::class);
@@ -161,6 +163,7 @@ final class WorkspaceLifecycleCommandsTest extends KernelTestCase
         self::assertFalse($files->fileExists(strtolower($globex->id).'/ab/stored.txt'), 'Its files\' bytes are gone.');
         self::assertFalse($this->connection->fetchOne('SELECT 1 FROM core.metadata_object WHERE workspace_id = ?', [$globex->id]));
         self::assertNull($this->connection->fetchOne('SELECT to_regclass(?)', [$globex->dataSchema.'.gadget']), 'Its table is gone.');
+        self::assertFalse($this->connection->fetchOne('SELECT 1 FROM core.dashboard WHERE workspace_id = ?', [$globex->id]));
         self::assertFalse($this->connection->fetchOne('SELECT 1 FROM core.api_key WHERE workspace_id = ?', [$globex->id]));
         self::assertNotFalse(
             $this->connection->fetchOne(\sprintf("SELECT 1 FROM %s.auth_item WHERE name = 'admin.metadata'", $globex->dataSchema)),

@@ -1,0 +1,62 @@
+{#
+  The frame of a tile: its title with the links to refresh it and to open its object's records,
+  then the number, the table or the records. A link that leaves the tile targets the page.
+#}
+<turbo-frame id="tile-{{ number }}">
+    <div class="md-dashboard__head">
+        <h2 id="tile-{{ number }}-title" class="md-dashboard__title">{{ tile.label }}</h2>
+        <a class="md-dashboard__refresh" href="{{ path('dashboard_tile', {name: name, number: number}) }}" title="{{ 'dashboard.refresh'|trans }}">
+            <svg viewBox="0 0 24 24" width="14" height="14" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M20 11a8 8 0 1 0-2.3 6.3M20 4v7h-7"/></svg>
+            <span class="md-visually-hidden">{{ 'dashboard.refresh_tile'|trans({'%tile%': tile.label}) }}</span>
+        </a>
+    </div>
+    {% if content is null %}
+        <p class="gv-muted">{{ 'dashboard.unavailable'|trans }}</p>
+        {% if reason %}<p class="gv-muted"><small>{{ 'dashboard.reason'|trans({'%reason%': reason|message}) }}</small></p>{% endif %}
+    {% else %}
+        {% if tile.type.value == 'number' %}
+            <p class="md-dashboard__number">{{ content.value == '' ? '—' : content.value }}</p>
+        {% elseif content.rows is empty %}
+            <p class="gv-muted">{{ 'dashboard.no_records'|trans }}</p>
+        {% else %}
+            <div class="md-table-scroll" tabindex="0" role="region" aria-labelledby="tile-{{ number }}-title">
+                <table class="md-table md-dashboard__table">
+                    <thead>
+                        <tr>
+                            {% for column in content.columns %}<th scope="col"{% if column.numeric %} class="md-dashboard__numeric"{% endif %}>{{ column.label }}</th>{% endfor %}
+                        </tr>
+                    </thead>
+                    <tbody>
+                        {% for row in content.rows %}
+                            <tr>
+                                {% for cell in row.cells %}
+                                    <td{% if content.columns[loop.index0].numeric %} class="md-dashboard__numeric"{% endif %}>
+                                        {%- if loop.first and row.record is not null -%}
+                                            <a href="{{ path('record_edit', {object: content.object, id: row.record}) }}" data-turbo-frame="_top">{{ cell == '' ? '—' : cell }}</a>
+                                        {%- else -%}
+                                            {{ cell }}
+                                        {%- endif -%}
+                                    </td>
+                                {% endfor %}
+                            </tr>
+                        {% endfor %}
+                    </tbody>
+                    {% if content.totals is not empty %}
+                        <tfoot>
+                            <tr>
+                                <th scope="row">{{ 'dashboard.total'|trans }}</th>
+                                {% for total in content.totals %}<td class="md-dashboard__numeric">{{ total }}</td>{% endfor %}
+                            </tr>
+                        </tfoot>
+                    {% endif %}
+                </table>
+            </div>
+        {% endif %}
+        <p class="md-dashboard__foot">
+            <a href="{{ path('record_index', {object: content.object}) }}" data-turbo-frame="_top">{{ content.objectLabel }}</a>
+            {% if content.more %}
+                <span class="gv-muted">{{ (tile.type.value == 'records' ? 'dashboard.showing' : 'dashboard.more_groups')|trans({'%shown%': content.rows|length|md_number, '%total%': content.records|md_number}) }}</span>
+            {% endif %}
+        </p>
+    {% endif %}
+</turbo-frame>

@@ -1,0 +1,94 @@
+{% extends 'admin/_layout.html.twig' %}
+
+{#
+  A dashboard's editor (docs/dashboards.md), also the page of a new one: the YAML editor of the
+  forms (admin/_yaml_editor.html.twig), with the saved dashboard as its preview; the objects with
+  their fields and types, for the tiles to name; the deletion, apart.
+#}
+
+{% set title = heading ?? 'admin.dashboard.new'|trans %}
+
+{% block title %}{{ title }} · {{ 'admin.dashboards'|trans }} · {{ 'admin.title'|trans }}{% endblock %}
+
+{% block body %}
+    <div class="md-form-editor" data-controller="form-editor"
+         data-form-editor-valid-value="{{ 'admin.form.yaml_valid'|trans }}"
+         data-form-editor-lines-value="{{ 'admin.form.lines'|trans }}"
+         data-form-editor-cursor-value="{{ 'admin.form.cursor'|trans }}">
+        <header class="md-form-editor__header">
+            <div class="md-page__header">
+                <div class="md-form-editor__heading">
+                    <h1>{{ title }}</h1>
+                    {% if dashboard %}<code class="md-chip">{{ dashboard.name }}</code>{% endif %}
+                </div>
+                <div class="md-page__actions">
+                    {% if dashboard %}
+                        <a class="gv-btn md-form-editor__open" href="{{ path('dashboard_show', {name: dashboard.name}) }}">{{ 'admin.dashboard.open'|trans }}</a>
+                    {% endif %}
+                    <button type="submit" form="dashboard-definition" class="gv-btn gv-btn-primary">
+                        {{ 'admin.save'|trans }}
+                        <kbd class="md-kbd" data-form-editor-target="shortcut" hidden>Ctrl S</kbd>
+                    </button>
+                </div>
+            </div>
+        </header>
+
+        {{ form_start(form, {attr: {id: 'dashboard-definition', class: 'md-form-editor__form', novalidate: 'novalidate', 'data-form-editor-target': 'form'}}) }}
+            {{ form_errors(form) }}
+            {% if form.name is defined %}
+                <div class="md-form-editor__name">{{ form_row(form.name) }}</div>
+            {% endif %}
+            {{ include('admin/_yaml_editor.html.twig', {
+                field: form.definition,
+                preview: dashboard ? path('dashboard_show', {name: dashboard.name}) : null,
+                preview_help: 'admin.dashboard.preview_help'|trans,
+            }, with_context: false) }}
+        {{ form_end(form) }}
+
+        <section class="md-card md-form-objects" aria-labelledby="dashboard-objects" data-controller="tile-filter">
+            <h2 id="dashboard-objects" class="md-card__title">{{ 'admin.dashboard.objects'|trans }}</h2>
+            <p class="md-card__description">{{ 'admin.dashboard.objects_help'|trans }}</p>
+            <div class="md-home__search md-form-objects__search">
+                <input type="search" class="gv-form-control" placeholder="{{ 'admin.form.search_objects'|trans }}" aria-label="{{ 'admin.form.search_objects'|trans }}" autocomplete="off"
+                       data-tile-filter-target="input" data-action="input->tile-filter#filter input->form-editor#showAllObjects keydown.esc->tile-filter#clear">
+                <svg class="md-home__search-icon" data-tile-filter-target="lens" viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><circle cx="11" cy="11" r="7"/><path d="M20 20l-3.5-3.5"/></svg>
+                <button type="button" class="md-home__search-reset" data-tile-filter-target="reset" data-action="tile-filter#reset" hidden title="{{ 'home.search.reset'|trans }}" aria-label="{{ 'home.search.reset'|trans }}">
+                    <svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><path d="M6 6l12 12M18 6L6 18"/></svg>
+                </button>
+            </div>
+            <p class="gv-muted" data-tile-filter-target="empty" hidden>{{ 'home.search.none'|trans }}</p>
+            <div class="md-form-objects__group" data-tile-filter-target="section">
+                <div class="md-form-objects__list" data-form-editor-target="others">
+                    {% for name, fields in objects %}
+                        <details class="md-form-object" data-tile-filter-target="tile" data-label="{{ name }} {{ fields|keys|join(' ') }}">
+                            <summary>
+                                <span class="md-form-object__dot" aria-hidden="true"></span>
+                                <code>{{ name }}</code>
+                                <span class="md-form-object__count">{{ 'admin.form.fields_count'|trans({'%count%': fields|length}) }}</span>
+                            </summary>
+                            <div class="md-form-object__fields">
+                                {% for field, type in fields %}<code class="md-chip" title="{{ type }}">{{ field }}: {{ type }}</code>
+                                {% endfor %}
+                            </div>
+                        </details>
+                    {% endfor %}
+                </div>
+                {% if objects|length > 5 %}
+                    <button type="button" class="md-text-btn md-form-objects__more" data-form-editor-target="showAll" data-action="form-editor#showAllObjects" hidden>{{ 'admin.form.show_all'|trans }}</button>
+                {% endif %}
+            </div>
+        </section>
+
+        {% if delete_form is defined %}
+            <section class="md-danger-zone md-form-editor__delete" aria-labelledby="delete-dashboard">
+                <div class="md-danger-zone__text">
+                    <h3 id="delete-dashboard">{{ 'admin.dashboard.delete_title'|trans }}</h3>
+                    <p>{{ 'admin.dashboard.delete_help'|trans }}</p>
+                </div>
+                {{ form_start(delete_form, {attr: {class: 'md-delete-form', 'data-turbo-confirm': 'admin.dashboard.delete_confirm'|trans({'%name%': dashboard.name})}}) }}
+                    <button type="submit" class="gv-btn gv-btn-danger">{{ 'admin.dashboard.delete_button'|trans }}</button>
+                {{ form_end(delete_form) }}
+            </section>
+        {% endif %}
+    </div>
+{% endblock %}

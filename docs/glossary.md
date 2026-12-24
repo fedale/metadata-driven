@@ -38,6 +38,7 @@ code, the commands, the admin UI and the documentation.
 | **Renderer** | How a grid cell is drawn (a link, a badge, a thumbnail...) |
 | **Token** | A placeholder in a layout: `{field}` for a field, `{section}` for a section of a form, `{t:name}` for a translated text |
 | **Form** | One page writing a record **and the records related to it** in one transaction, defined in YAML (see [Forms](forms.md)). Opened at `/f/<form>` |
+| **Dashboard** | One page of **tiles**, each showing the records of an object: a number, a table of counts and sums, or a list, defined in YAML (see [Dashboards](dashboards.md)). Opened at `/d/<dashboard>` |
 | **Root** | The record a form is about, and the part of the form writing it |
 | **Section** | A part of a form writing the records of another object related to the root or to an outer section: one record, or a repeatable list (`mode: many`) |
 | **Service field** | A field of a form that is checked and then dropped: no column stores it (a "I accept the terms" box) |

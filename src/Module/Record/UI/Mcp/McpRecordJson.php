@@ -4,14 +4,10 @@ declare(strict_types=1);
 
 namespace App\Module\Record\UI\Mcp;
 
-use App\Module\Access\Contract\AccessCheckerInterface;
-use App\Module\Access\Contract\RecordAction;
 use App\Module\Metadata\Contract\Dto\ObjectDefinitionDto;
 use App\Module\Metadata\Contract\MetadataRegistryInterface;
-use App\Module\Record\Application\RecordLabels;
+use App\Module\Record\Application\RecordNames;
 use App\Module\Record\Contract\Dto\RecordOutput;
-use App\Module\Record\Contract\FieldAccessInterface;
-use App\Module\Record\Contract\RecordLookupInterface;
 use App\Module\Record\UI\Api\RecordJson;
 
 /**
@@ -31,11 +27,8 @@ final readonly class McpRecordJson
 
     public function __construct(
         private RecordJson $json,
-        private RecordLookupInterface $lookup,
-        private RecordLabels $labels,
+        private RecordNames $names,
         private MetadataRegistryInterface $metadata,
-        private AccessCheckerInterface $access,
-        private FieldAccessInterface $fields,
     ) {
     }
 
@@ -140,21 +133,7 @@ final readonly class McpRecordJson
      */
     public function namesOf(string $target, array $ids): array
     {
-        if (!$this->metadata->hasObject($target) || !$this->access->canRecords($target, RecordAction::Read)) {
-            return [];
-        }
-        $object = $this->metadata->getObject($target);
-        $label = $this->labels->fieldFor($object);
-        if (null === $label || !$this->fields->canRead($object, $label)) {
-            return [];
-        }
-
-        // Only the records in their read scope; a short form of its id is no name.
-        return array_filter(
-            $this->lookup->labels($target, $ids),
-            static fn (string $name, string|int $id): bool => RecordLabels::fallback((string) $id) !== $name,
-            \ARRAY_FILTER_USE_BOTH,
-        );
+        return $this->names->of($target, $ids);
     }
 
     /**
