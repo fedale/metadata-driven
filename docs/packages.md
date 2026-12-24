@@ -595,21 +595,26 @@ instance holds now.
   your own objects, views and forms.
 - **All or nothing**, as an install: one transaction, a step the app refuses rolls it all back,
   and `--dry-run` goes all the way then rolls back.
+- **A field made required or unique, or no longer**, follows the [rules of a change by
+  hand](field-types.md#changing-the-rules); the list of changes says so (`change field
+  acme.product.seats (now required)`). A rule is taken away before anything is written, and added
+  at the end: a migration step or a seed of the same version may fill the field first, and a form
+  of the version ask for it. If the records don't follow it even then, or one of your forms
+  doesn't ask for a field made required, the upgrade is refused with the reason, and nothing
+  changes. A workflow the new version removes no longer keeps a field unique.
 - **Refused before anything changes**: a version that is not newer than the installed one; a
   new object or form named like one of this instance's; a new field named like one you added to
   the same object (`objects/product.yaml: field acme.product.weight: object "product" already
   has a field "weight" of this instance: rename it first.`: your field stays yours, rename it
   and upgrade again); and the changes the app cannot make to
-  an existing item yet: a field's type, whether it is required or unique, an object's icon, a
-  field moved to another object (`objects/product.yaml: field acme.product.seats: its type
-  changed from number to text, which an upgrade cannot do yet: change it by hand first.`;
-  whether a field is required or unique can be [changed by
-  hand](field-types.md#changing-the-rules), and the upgrade then goes through); a requirement as
-  installed that the new version doesn't allow, and a new version that would break a package
-  requiring it (see [Packages requiring packages](#packages-requiring-packages)). A change of an
-  object's `key` is refused even in a new major version, which the format allows (`objects/product.yaml: object acme.product: its key
-  changed from uuid to integer: the key of an object is fixed once it exists.`): every table
-  pointing at the object holds keys of its type.
+  an existing item yet: a field's type, an object's icon, a field moved to another object
+  (`objects/product.yaml: field acme.product.seats: its type changed from number to text, which
+  an upgrade cannot do yet: change it by hand first.`); a requirement as installed that the new
+  version doesn't allow, and a new version that would break a package requiring it (see
+  [Packages requiring packages](#packages-requiring-packages)). A change of an object's `key` is
+  refused even in a new major version, which the format allows (`objects/product.yaml: object
+  acme.product: its key changed from uuid to integer: the key of an object is fixed once it
+  exists.`): every table pointing at the object holds keys of its type.
   The app's own rules apply too: a setting fixed once a field exists (a text's `maxLength`)
   cannot change.
 

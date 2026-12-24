@@ -23,7 +23,9 @@ use App\Module\Record\Contract\RecordFinderInterface;
 use App\Module\Record\Contract\RecordManagerInterface;
 use App\Module\User\Contract\UserManagerInterface;
 use App\Module\User\Infrastructure\Security\UserProvider;
+use App\Module\Workflow\Application\WorkflowManager;
 use App\Module\Workflow\Contract\PackagedWorkflowsInterface;
+use App\Module\Workflow\Domain\Repository\WorkflowRepository;
 use App\Tests\Support\ExamplePackage;
 use Fedale\RbacBundle\Contract\RbacManagerInterface;
 use Symfony\Bundle\FrameworkBundle\Test\KernelTestCase;
@@ -305,6 +307,36 @@ final class UpgradeFromDraftTest extends KernelTestCase
         self::assertSame(['workflows/check.yaml: remove workflow acme.workflow.check'], array_map(strval(...), $this->upgrade($draft)->applied));
         // Left to the workspace.
         self::assertCount(1, self::getContainer()->get(PackagedWorkflowsInterface::class)->all());
+    }
+
+    /**
+     * The workflow finding a tool by its brand keeps it unique, unless the version stops it too.
+     */
+    public function testAFieldAWorkflowMatchesOnIsFreedWithTheWorkflow(): void
+    {
+        $this->allow(Permissions::WORKFLOWS, 'record.tool.create', 'record.tool.update', 'record.tool.delete');
+        $unique = ['objects/tool.yaml' => ['name: brand, type: text, label: Brand' => 'name: brand, type: text, label: Brand, unique: true']];
+        $matching = ['workflows/match.yaml' => <<<'YAML'
+            format: metadata-driven/v2
+            kind: Workflow
+            id: acme.workflow.match
+            spec:
+              name: Match a tool
+              definition:
+                trigger: { on: deleted, object: acme.tool, when: after }
+                steps: [{ key: up, type: upsert_record, object: acme.tool, match: brand, values: { brand: Bosch, code: BSH } }]
+            YAML];
+        $this->upgrade($this->newVersion('1.1.0', $unique, $matching));
+        $workflows = self::getContainer()->get(WorkflowRepository::class);
+        foreach ($workflows->all() as $workflow) {
+            if ('Match a tool' === $workflow->getName()) {
+                self::getContainer()->get(WorkflowManager::class)->activate($workflow);
+            }
+        }
+
+        self::assertStringContainsString('Field "tool.brand" must stay unique, one record is found by it: workflow "Match a tool"', implode(' ', $this->refused($this->newVersion('1.2.0', [], $matching))->reasons));
+        $this->upgrade($this->newVersion('2.0.0', [], ['workflows/match.yaml' => null]));
+        self::assertFalse(self::getContainer()->get(MetadataRegistryInterface::class)->getObject('tool')->field('brand')->isUnique);
     }
 
     /**

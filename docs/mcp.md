@@ -237,8 +237,8 @@ checks it, shows what the install would make, and installs it once the person sa
   say which object or field stops them, unless the caller may read every record they would look
   at: of a required package's object, when a seed's relation points at it; of an object whose
   fields become unique together, or written while it has such a set or a unique field (and those
-  fields); of a field
-  losing an option; of an object with a `restrict` relation to a record the new version deletes.
+  fields); of a field losing an option, or made required or unique; of an object with a
+  `restrict` relation to a record the new version deletes.
   The packages page and the console are not concerned.
 - **Files**: `package.yaml`, then a directory and a file (`objects/deal.yaml`,
   `seeds/companies.csv`); a document is read only if a pattern of the manifest's `resources`

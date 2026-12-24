@@ -25,6 +25,7 @@ use Fedale\PackageFormat\SeedRecords;
  * - the records of a required package a seed's relation points at, by their key;
  * - those of an object whose fields become unique together, or that is written while it has such
  *   a set or a unique field (a field left out of a new record takes its default);
+ * - those of a field that becomes required or unique (and the field its condition reads);
  * - those holding an option the new version drops;
  * - those referring to a record the new version deletes, or to one deleted with it.
  */
@@ -89,6 +90,10 @@ final readonly class TrialReads
                 $settings = $this->settings($type, $new['settings'] ?? null);
                 if ([] !== array_diff($this->fieldTypes->conditionValues($type, $this->settings($type, $old['settings'] ?? null)) ?? [], $this->fieldTypes->conditionValues($type, $settings) ?? [])) {
                     $reads[] = new RecordsRead($names->objectOfField($id), [$names->field($id)], $path);
+                }
+                if (\in_array(true, $change->rules(), true)) {
+                    $condition = \is_array($new['condition'] ?? null) ? $new['condition']['field'] ?? null : null;
+                    $reads[] = new RecordsRead($names->objectOfField($id), [$names->field($id), ...self::known([$condition], $names)], $path);
                 }
             }
         }

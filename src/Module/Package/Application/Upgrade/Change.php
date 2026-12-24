@@ -5,6 +5,7 @@ declare(strict_types=1);
 namespace App\Module\Package\Application\Upgrade;
 
 use App\Shared\Message\Message;
+use App\Shared\Message\MessageList;
 use Fedale\PackageFormat\Versions\ItemState;
 
 /**
@@ -39,12 +40,49 @@ final readonly class Change
     }
 
     /**
-     * "objects/product.yaml: add object acme.product", to read in the user's language.
+     * The rules of a field already here that the new version changes: "required" and "unique",
+     * true when it adds one, false when it takes it away.
+     *
+     * @return array<'required'|'unique', bool>
+     */
+    public function rules(): array
+    {
+        $new = $this->theirs?->value;
+        $old = $this->mine?->value;
+        if ('field' !== $this->state()->kind || !\is_array($new) || !\is_array($old)) {
+            return [];
+        }
+        $rules = [];
+        foreach (['required', 'unique'] as $rule) {
+            $holds = true === ($new[$rule] ?? false);
+            if ($holds !== (true === ($old[$rule] ?? false))) {
+                $rules[$rule] = $holds;
+            }
+        }
+
+        return $rules;
+    }
+
+    /**
+     * "objects/product.yaml: add object acme.product", to read in the user's language; a field
+     * made required or unique, or no longer, says so: it changes which records are accepted.
      */
     public function describe(): Message
     {
         $state = $this->state();
         $parameters = ['path' => $state->document->path, 'kind' => self::kind($state->kind), 'id' => $state->id];
+        $rules = [];
+        foreach ($this->rules() as $rule => $holds) {
+            $rules[] = match ([$rule, $holds]) {
+                ['required', true] => new Message('package.upgrade.rule.required', 'now required'),
+                ['required', false] => new Message('package.upgrade.rule.not_required', 'no longer required'),
+                ['unique', true] => new Message('package.upgrade.rule.unique', 'now unique'),
+                ['unique', false] => new Message('package.upgrade.rule.not_unique', 'no longer unique'),
+            };
+        }
+        if ([] !== $rules) {
+            return new Message('package.upgrade.change.change_rules', '%path%: change %kind% %id% (%rules%)', $parameters + ['rules' => new MessageList($rules, ', ')]);
+        }
 
         return match ($this->action) {
             ChangeAction::Add => new Message('package.upgrade.change.add', '%path%: add %kind% %id%', $parameters),
