@@ -8,8 +8,6 @@ use App\Module\Access\Contract\WorkspaceRolesInterface;
 use App\Module\Dashboard\Domain\Model\FilterType;
 use App\Module\Dashboard\Domain\Model\PeriodPreset;
 use App\Module\Dashboard\Domain\Model\TileType;
-use App\Module\FieldType\Contract\Dto\WidgetKind;
-use App\Module\FieldType\Contract\FieldTypeRegistryInterface;
 use App\Module\Metadata\Contract\Dto\FieldDefinitionDto;
 use App\Module\Metadata\Contract\MetadataRegistryInterface;
 use App\Module\Record\Contract\Dto\RecordFilter;
@@ -30,7 +28,6 @@ final readonly class DashboardCatalogue
     public function __construct(
         #[Target('localizedMetadata')]
         private MetadataRegistryInterface $metadata,
-        private FieldTypeRegistryInterface $fieldTypes,
         private DashboardFields $fields,
         private WorkspaceRolesInterface $roles,
         private RuleVariablesInterface $variables,
@@ -82,9 +79,7 @@ final readonly class DashboardCatalogue
      */
     private function field(FieldDefinitionDto $field): array
     {
-        $kind = $this->fieldTypes->get($field->type)->widget($field->settings)->kind;
-        // One value, in a column: what the search groups and filters on.
-        $single = $field->storesColumn() && !\in_array($kind, [WidgetKind::Tags, WidgetKind::Media, WidgetKind::Password], true);
+        $single = $this->fields->isGroupable($field);
         $choices = [];
         foreach ($this->fields->choices($field) as $value => $label) {
             $choices[] = ['value' => (string) $value, 'label' => $label];
@@ -93,7 +88,7 @@ final readonly class DashboardCatalogue
         return [
             'label' => $field->label,
             'date' => $single && $this->fields->isDate($field),
-            'number' => $single && \in_array($kind, [WidgetKind::Integer, WidgetKind::Number], true),
+            'number' => $single && $this->fields->isNumber($field),
             'groupable' => $single,
             'shown' => !\in_array($field->type, DashboardTiles::NOT_SHOWN, true),
             'target' => $single ? $field->relation()?->target : null,

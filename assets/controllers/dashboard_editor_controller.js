@@ -35,6 +35,7 @@ export default class extends Controller {
         this.canvasTarget.addEventListener('dragover', this.dragOver);
         this.canvasTarget.addEventListener('drop', this.drop);
         this.load(this.textarea.value);
+        this.initial = this.source;
     }
 
     disconnect() {
@@ -123,6 +124,15 @@ export default class extends Controller {
         if (undefined !== text) {
             this.dispatch('write', { detail: { text } });
             this.load(text);
+        }
+    }
+
+    /** A dashboard is asked for to start from: once something is written, Turbo asks first. */
+    start({ target }) {
+        if (this.textarea.value === this.initial) {
+            delete target.dataset.turboConfirm;
+        } else {
+            target.dataset.turboConfirm = target.dataset.confirm;
         }
     }
 

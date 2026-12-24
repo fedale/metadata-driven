@@ -53,6 +53,12 @@ final readonly class DashboardAdministration
         return $this->repository->find($name);
     }
 
+    /** Whether a new dashboard may have the name, whose shape is right. */
+    public function isFree(string $name): bool
+    {
+        return self::RESERVED_NAME !== $name && null === $this->repository->find($name);
+    }
+
     /**
      * @throws InvalidDashboard
      */

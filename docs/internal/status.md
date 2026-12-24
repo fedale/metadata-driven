@@ -718,8 +718,9 @@ Things that are not obvious from a single file, and that are easy to break.
   pie charts with Chart.js, filters common to the page, the records behind a value, grouping by a field
   of a related record) merged on 2026-12-24 (branch `dashboards_phase_2`), no migration.
   Phase 3 (the visual editor: tiles added, dragged, resized and set up with a live preview, the YAML
-  still there) merged on 2026-12-24 (branch `dashboards_phase_3`), no migration. Next: phase 4, a first dashboard proposed from an
-  object or a form.
+  still there) merged on 2026-12-24 (branch `dashboards_phase_3`), no migration. Phase 4 (a first dashboard proposed from an
+  object or a form) merged on 2026-12-25 (branch `dashboards_phase_4`), no migration. Next:
+  phase 5, the integration (navigation, packages, translations, MCP tools).
 - **The application's version** (merged on 2026-12-24, branch `app_version`): the file
   `VERSION` (1.0.0, the first), `App\Shared\AppVersion`, `app_version` in Twig, `system:version`,
   the footer for whoever manages the model and on the console, `/mcp`'s `serverInfo`. The commit

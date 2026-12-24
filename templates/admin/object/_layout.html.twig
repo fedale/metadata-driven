@@ -42,6 +42,7 @@
                 <svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M19 12H5M12 19l-7-7 7-7"/></svg>
                 {{ 'admin.object.back'|trans }}
             </a>
+            {% if can('admin.metadata') %}<a class="gv-btn" href="{{ path('admin_dashboard_new', {from: 'object:' ~ object.name}) }}">{{ 'admin.dashboard.proposal.button'|trans }}</a>{% endif %}
             <a class="gv-btn" href="{{ path('record_index', {object: object.name}) }}">{{ 'admin.object.show_records'|trans }}</a>
         </div>
     </div>

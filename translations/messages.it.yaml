@@ -1359,6 +1359,14 @@ admin:
         open: Apri la dashboard
         name_help: 'Lettere minuscole, cifre e trattini bassi, a partire da una lettera. La dashboard si apre a /d/<nome>.'
         example: Un esempio dello YAML
+        proposal:
+            by: '%value% per %field%'
+            latest: 'Ultimi %objects%'
+            button: Proponi una dashboard
+            from: Parti da
+            propose: Proponi
+            help: 'Una proposta, in base ai tipi dei campi: cambia quello che vuoi. Nulla è salvato finché non lo fai tu.'
+            replace: 'La proposta sostituisce quello che hai scritto. Vuoi continuare?'
         editor:
             add: Aggiungi un riquadro
             page: 'Titolo, ruoli e filtri'

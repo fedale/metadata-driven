@@ -163,6 +163,8 @@ change in one is in the other: **Visual**, and the YAML editor of the
 [forms](forms.md#admin-ui-and-console). Under them, the objects with their fields, and an example.
 Without JavaScript there is the YAML alone.
 
+A new one starts empty, or from a [proposal](#a-first-one-proposed).
+
 In the **Visual** tab:
 
 - **Add a tile** adds one at the end. A click on a tile, or its pencil, opens its settings: the type,
@@ -183,6 +185,27 @@ Saving checks everything and reports every error, by its place: `tiles.2.width` 
 `width` of the second tile. Objects, fields, roles and variables must exist; then each tile is read
 once, so that a sum of a text or a date compared with a word is refused here and not met by a reader.
 
+### A first one, proposed
+
+**Propose a dashboard**, on the admin page of an object or of a form, or **Start from** above a new
+dashboard, opens the editor with a first dashboard to change as one likes. Nothing is saved until
+**Save**. It is made from the types of the fields and their order, not from the records:
+
+- a number: how many records, and up to two of its number fields: the sum of one with decimals,
+  taken for an amount, the average of a whole one;
+- a line along the first date; a pie for each of the first two selects, statuses or yes/no (bars from 8
+  options on); bars by the first related record. The line and the bars by related record draw the first sum,
+  where there is one;
+- the latest records, with their first five fields;
+- filters on the first date, the first related record and the first select or status.
+
+From a **form**, the fields are those it shows and the computed ones. For up to four objects of
+its sections there are also how many records, where a section takes several, and up to two charts; the
+filters hold for the first level of sections too, through their relation.
+
+The system's fields and those [only some may read](access.md) are left out. No role is set: every
+member sees the dashboard, each with their own rights, unless roles are chosen. The titles are in the language of whoever asks for the proposal.
+
 An object or a field a dashboard names can't be [archived](lifecycle.md); renaming one rewrites the
 dashboard, whose comments are then lost.
 
@@ -195,7 +218,6 @@ it is shown: nothing is cached.
 
 ## Not yet
 
-- A first dashboard proposed from an object or a form.
 - Dashboards in the navigation's sections, in packages, through the MCP server, from the console;
   translated labels; dates such as "the first day of this month" in a tile's own filters.
 - Several series in one chart.
