@@ -34,7 +34,7 @@ final readonly class SaveFormTool implements McpTool
 
     public function description(): string
     {
-        return 'Makes a form of the model, or replaces the definition of the one of that name: the YAML of a form\'s spec.definition in a package (describe_platform), as get_form gives it. A form is opened from the navigation (change_navigation).';
+        return 'Makes a form of the model, or replaces the definition of the one of that name: its YAML definition, as get_form gives it. It is the spec.definition of a package\'s form, but naming objects and fields by name (object: deal, via: company), not by id. A form is opened from the navigation (change_navigation).';
     }
 
     public function inputSchema(): array

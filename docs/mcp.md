@@ -91,8 +91,8 @@ filters must hold. The operators are those of the API:
 - `empty` and `not_empty` take none.
 
 A field the caller may not read cannot be filtered or sorted on. `sort` is a field's name, with a
-`-` in front for descending order (`-created_at`). A cursor works only with the object, filters
-and sort it came from.
+`-` in front for descending order (`-amount`); without `sort`, the oldest record comes first. A
+cursor works only with the object, filters and sort it came from.
 
 ### Writing records
 
@@ -202,9 +202,12 @@ is still the way: the person sees it before anything changes.
   only with record actions the caller holds with no condition. Its other permissions, the roles it
   includes and its conditions stay: those, and assigning roles to people, are done on the admin
   pages.
-- **Not here**: purging an archived object or field, renaming one, the translations, the search
-  settings, the fields unique together, the conditions of a field. Those cannot be undone or
-  need a look at the page: the admin pages make them.
+- **Forms name by name**: `save_form` takes the definition as `get_form` gives it, its objects and
+  relations by name (`object: deal`), where a package's form has their ids (`acme.deal`).
+- **Not here**: renaming an object or a field, the translations, the search settings, the fields
+  unique together, the conditions of a field, which need a look at the page: the admin pages make
+  them. Purging an archived object or field, which cannot be undone, is done from the console only
+  ([`metadata:purge`](console.md#metadatapurge)).
 
 ## The prompts
 

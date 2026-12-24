@@ -75,6 +75,38 @@ final class PackageInstallerTest extends KernelTestCase
         self::assertArrayHasKey('objects/product.yaml', $installation->getSnapshot());
     }
 
+    /**
+     * A formula declared before the field it reads, a rollup in a file read before the one of the
+     * relation it goes through: created last, whatever the order.
+     */
+    public function testComputedFieldsMayComeBeforeWhatTheyRead(): void
+    {
+        $package = self::changed(ExamplePackage::package(), 'objects/category.yaml', static function (array $spec): array {
+            self::assertIsArray($spec['fields']);
+
+            return ['fields' => [
+                ['id' => 'acme.category.places', 'name' => 'places', 'type' => 'rollup', 'label' => 'Places', 'settings' => ['source' => 'product.category', 'function' => 'sum', 'field' => 'pairs', 'where' => ['kind = chair']]],
+                ...$spec['fields'],
+            ]] + $spec;
+        });
+        $package = self::changed($package, 'objects/product.yaml', static function (array $spec): array {
+            self::assertIsArray($spec['fields']);
+
+            return ['fields' => [
+                ['id' => 'acme.product.pairs', 'name' => 'pairs', 'type' => 'formula', 'label' => 'Pairs', 'settings' => ['expression' => '{seats} * 2']],
+                ...$spec['fields'],
+            ]] + $spec;
+        });
+
+        self::assertSame(11, $this->install($package)->fields);
+        $places = [];
+        foreach (self::getContainer()->get(RecordFinderInterface::class)->each('category') as $category) {
+            $places[self::text($category->values['title'])] = $category->values['places'];
+        }
+        // The Oslo chair: 4 seats.
+        self::assertSame('8.00', $places['Chairs'] ?? null);
+    }
+
     public function testWritesTheRecordsOfTheSeedsReferencesByKey(): void
     {
         self::assertSame(6, $this->install(ExamplePackage::package())->records);

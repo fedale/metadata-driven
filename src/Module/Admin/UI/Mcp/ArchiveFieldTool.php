@@ -10,7 +10,7 @@ use Symfony\Component\DependencyInjection\Attribute\AutoconfigureTag;
 
 /**
  * archive_field: a field taken out of the application, or put back. Purging one, which cannot be
- * undone, is left to the admin pages.
+ * undone, is left to the console (metadata:purge).
  */
 #[AutoconfigureTag(McpTool::TAG)]
 final readonly class ArchiveFieldTool implements McpTool
@@ -33,7 +33,7 @@ final readonly class ArchiveFieldTool implements McpTool
 
     public function description(): string
     {
-        return 'Takes a field out of the application (archived: true, the default): nobody sees it any more, its values stay and come back with archived: false. Refused while a view, a form, a condition or a cascade uses it. Deleting it for good is done on the admin pages only.';
+        return 'Takes a field out of the application (archived: true, the default): nobody sees it any more, its values stay and come back with archived: false. Refused while a view, a form, a condition or a cascade uses it. Deleting it for good is done from the server\'s console only.';
     }
 
     public function inputSchema(): array

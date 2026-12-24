@@ -69,7 +69,7 @@ final readonly class SearchRecordsTool implements McpTool
                         'additionalProperties' => false,
                     ],
                 ],
-                'sort' => ['type' => 'string', 'description' => 'A field to sort on, "-" in front for descending (e.g. "-created_at"). Oldest first without.', 'maxLength' => 65],
+                'sort' => ['type' => 'string', 'description' => 'A field to sort on, "-" in front for descending (e.g. "-amount"). Oldest record first without; the creation date is no field to sort on.', 'maxLength' => 65],
                 'limit' => ['type' => 'integer', 'minimum' => 1, 'maximum' => self::MAX_LIMIT, 'description' => 'Records a page, 20 by default.'],
                 'cursor' => ['type' => 'string', 'description' => 'The "next" of the page before, with the same object, filters and sort.', 'maxLength' => 500],
             ],

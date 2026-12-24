@@ -117,6 +117,10 @@ spec:                             # the item, as its kind describes it
   view's is its YAML, both written as literal blocks; inside them, fields are named by name,
   within their object. A form's `definition` is the YAML it was saved with, `object`
   and `via` turned into ids (its comments are lost).
+- **Computed fields name what they read by name**, as the app stores them: a
+  [rollup](field-types.md#rollup)'s `source`, `field` and `where` (`source: deal.company`), a
+  [formula](field-types.md#formula)'s `expression`. The install and the upgrade create them after
+  every other field, so it doesn't matter which file, or where in it, declares them.
 - **Translations, per language.** The labels in every language but the default one (in the
   default language the metadata itself is the text), and the `{t:name}` texts the exported
   layouts use, in every language.
