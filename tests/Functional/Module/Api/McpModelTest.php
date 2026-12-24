@@ -69,6 +69,10 @@ final class McpModelTest extends WebTestCase
         self::assertArrayHasKey('status', $types);
         self::assertArrayHasKey('transitions', self::map(self::map($types['status'])['settings']));
         self::assertArrayHasKey('Object', self::map($platform['schemas']));
+        // What the schemas leave open: how these are written.
+        self::assertStringContainsString('md-columns', (string) self::scalar($platform['views']));
+        self::assertStringContainsString('service_fields', (string) self::scalar($platform['forms']));
+        self::assertStringContainsString('search_records', (string) self::scalar($platform['workflows']));
         self::assertArrayHasKey('package.yaml', self::map($platform['example']));
         self::assertSame(['project'], self::map($platform['workspace'])['objects']);
 
@@ -88,6 +92,8 @@ final class McpModelTest extends WebTestCase
         self::assertSame(['company', 'contact', 'deal'], $wouldMake['objects']);
         self::assertSame(1, $wouldMake['records']);
         self::assertSame(['ROLE_SALES'], $wouldMake['roles']);
+        self::assertSame(['company_card'], $wouldMake['forms']);
+        self::assertSame(['Announce a won deal', 'Check a won deal'], $wouldMake['workflows']);
         // Rolled back.
         self::assertFalse(self::getContainer()->get(MetadataRegistryInterface::class)->hasObject('deal'));
 
@@ -112,14 +118,14 @@ final class McpModelTest extends WebTestCase
         $this->tool('write_draft', ['draft' => 'acme/crm', 'files' => [
             'package.yaml' => str_replace('id: acme/crm', 'id: acme/other', PlatformGuide::EXAMPLE['package.yaml']),
             'objects/project.yaml' => str_replace(['acme.company', 'company', 'Company', 'Companies'], ['acme.project', 'project', 'Project', 'Projects'], PlatformGuide::EXAMPLE['objects/company.yaml']),
-            'forms/nothing.yaml' => "format: metadata-driven/v2\nkind: Form\n",
+            'translations/nothing.yaml' => "format: metadata-driven/v2\nkind: Translations\n",
         ]]);
         $problems = self::lines($this->tool('validate_draft', ['draft' => 'acme/crm'])['problems']);
         self::assertStringContainsString('package.yaml: id: The manifest\'s id is the draft\'s name', $problems);
-        self::assertStringContainsString('forms/nothing.yaml: No pattern of the manifest\'s spec.resources matches this file', $problems);
+        self::assertStringContainsString('translations/nothing.yaml: No pattern of the manifest\'s spec.resources matches this file', $problems);
 
         // Valid, but this workspace has a project already.
-        $this->tool('write_draft', ['draft' => 'acme/crm', 'files' => ['package.yaml' => PlatformGuide::EXAMPLE['package.yaml'], 'forms/nothing.yaml' => null]]);
+        $this->tool('write_draft', ['draft' => 'acme/crm', 'files' => ['package.yaml' => PlatformGuide::EXAMPLE['package.yaml'], 'translations/nothing.yaml' => null]]);
         self::assertTrue($this->tool('validate_draft', ['draft' => 'acme/crm'])['valid']);
         $preview = $this->tool('preview_draft', ['draft' => 'acme/crm']);
         self::assertFalse($preview['installable']);

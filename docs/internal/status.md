@@ -672,6 +672,16 @@ Things that are not obvious from a single file, and that are easy to break.
   `DUCKDNS_API_TOKEN`): a Caddyfile block can't sit on the one line of an env variable.
   deployment.md, "TLS" and "Behind a home router". Workspaces' own domains still need 80/443.
 
+- **Views, forms and workflows in `describe_platform`** (merged on 2026-12-24, branch
+  `mcp_guide_workflows_forms_views`): the schemas leave a view's
+  source and the definitions of forms and workflows open, so an assistant had to guess them.
+  `PlatformGuide::VIEWS`, `FORMS`, `WORKFLOWS`; the example package has two views, a form and two
+  workflows. `PlatformGuideTest` holds the texts to the engine's own lists (triggers, steps and
+  their options, operators, renderers): a new step type fails it until the guide names it.
+  Found on the way, not fixed: the object of a `notify` step's `link` is known to neither
+  `WorkflowReferences` (so a package writes it by name, as the guide says) nor `DefinitionNames`
+  (so renaming the object leaves the link on the old name, and archiving it is not refused).
+
 - **`league/commonmark` 2.11.2** (merged on 2026-12-24, branch `commonmark_2_11_1`):
   GHSA-3jp3-hwvj-8g9p, a small Markdown text with many tables could exhaust the memory.
   The assistant's replies render tables (`AssistantMarkdown`); the public note does not. No code
@@ -688,8 +698,7 @@ Things that are not obvious from a single file, and that are easy to break.
     own way, so an upgrade saw every select, status and form written in another order as changed
     (false conflicts, patches refused). Released as 2.11.1, required here.
   Still open from the same review: the upgrade as MCP tools (`preview_upgrade`, `upgrade_draft`,
-  `export_draft`), `aggregate_records`, labels of related records, the workflows in
-  `describe_platform`; a field's required and unique cannot be changed anywhere, though the
+  `export_draft`), `aggregate_records`, labels of related records; a field's required and unique cannot be changed anywhere, though the
   upgrade's refusal says "change it by hand first".
 
 - **The console's workspace page, reorganized** (asked 2026-12-20): laid out like the account's

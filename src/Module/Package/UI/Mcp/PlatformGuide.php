@@ -14,8 +14,9 @@ use Fedale\PackageFormat\FieldTypes\FieldTypeCatalog;
 /**
  * What an assistant needs to know to build an application on the platform (describe_platform,
  * the resource metadata-driven://platform): how a model is written, as a package of the format;
+ * how views, forms and workflows are written, which their schemas leave open;
  * the field types and their settings and the JSON Schema of each kind, read from the format
- * library itself so that they never drift; an example package, which PlatformGuideTest installs;
+ * library itself so that they never drift; an example package, which McpModelTest installs;
  * and, for whoever administers the model, what the workspace already holds, which a package may
  * not take again (the names of objects and forms a caller may not read are not theirs to know).
  */
@@ -51,12 +52,69 @@ final readonly class PlatformGuide
 
         - package.yaml, kind Package, id the package's name (vendor/name, as acme/crm): spec.version (1.0.0), label, description, license (proprietary, or an SPDX id), requires ({format: metadata-driven/v2}) and resources, the directories read ("objects/*.yaml", "seeds/*.yaml", "roles/*.yaml", "navigation/*.yaml", "forms/*.yaml", "views/*.yaml", "workflows/*.yaml", "translations/*.yaml").
         - objects/<name>.yaml, kind Object, id <vendor>.<object> (acme.deal): spec.name, label, plural, label_field (the id of the field naming a record), fields. Each field: id <vendor>.<object>.<field>, name (lowercase, underscores), type, label, required and unique when true, settings that differ from their default. Items point at each other by id, not by name: a relation's settings.target is the object's id, a form's object and via are ids. Four places name fields by name: a formula's expression, a rollup's source, field and where, a view's source, a form's lists of fields and layout.
-        - Every object gets its table, its form and its list (grid) at once: views are optional, write them only to lay a form out (views/<object>.form.<name>.yaml, spec.source an HTML layout with {field} tokens) or to choose a list's columns.
+        - Every object gets its table, its form and its list (grid) at once: views are optional, write them only to lay a form out (views/<object>.form.<name>.yaml, spec.source an HTML layout with {field} tokens) or to choose a list's columns (see views).
         - seeds/<object>.yaml, kind Seed: records written at install, spec.object (its id), spec.key (a unique field naming each record), spec.records, a list of maps of field name to value. A relation holds the key of a record of the target's seed.
         - roles/<name>.yaml, kind Role: spec.name (ROLE_SALES), label, description, records [{object: id, actions: [read, create, update, delete]}]. Installed assigned to no one: an admin gives it to members. Never an admin.* permission.
         - navigation/<vendor>.yaml, kind Navigation: spec.sections [{id, name, label, items: [{object: id}, {form: id}]}] on the home page, and hidden, the objects opened only through others.
-        - workflows/<name>.yaml, kind Workflow: automations, installed as drafts an admin activates.
+        - forms/<name>.yaml, kind Form: a page writing a record and those related to it together (see forms).
+        - workflows/<name>.yaml, kind Workflow: automations, installed as drafts an admin activates (see workflows).
         - An install is all or nothing, refused when the workspace already has an object, a form, a role or a section of the same name, or the package already installed: choose new names (see workspace).
+        TEXT;
+
+    /** How a view's source is written: docs/views.md in short. */
+    public const string VIEWS = <<<'TEXT'
+        A view is a document of kind View: spec.object (the object's id), spec.kind (form or grid), spec.name (snake_case), spec.default, spec.source, a text written as a literal block (source: |). Inside the source, fields are named by name, not by id. save_view takes the same source.
+
+        - kind form, the layout of a record's form: HTML with a {field} token where each field goes, its label, input and errors included. Each field once at most; those not placed follow the layout. A token goes in the text, never inside a tag or an attribute. <fieldset> with a <legend> frames a group, <div class="md-columns"> puts its children side by side. The HTML is sanitized: no script, style, form, input or button, no style attribute. {t:name} is a text in the user's language, which must be defined first (kind Translations): write plain text unless the application has several languages. At most 20,000 characters.
+        - kind grid, the list of records, in YAML: columns (the whole list: a field left out is not shown), sort ({close_date: desc}, a field that sorts, or created_at, updated_at) and page_size (1 to 500, 25 by default). A column is a field's name, or a map: field, label, hidden (true: off until the user turns it on), sortable, filter (false: none), renderer and options. A virtual column has a name of its own (no field's) and a template joining fields: {name: person, label: Person, template: '{first_name} {last_name}'}, none of them a relation, many_to_many, file or tags field.
+        - renderers: truncate (options.length), badge (options.tones: a stored value to neutral, info, success, warning or danger), date (options.format, a PHP date format).
+        - many_to_many, file and tags columns never sort; a password cannot be listed.
+        - The first view of a kind is its object's default; default: true makes another one the default.
+        TEXT;
+
+    /** How a form's definition is written: docs/forms.md in short. */
+    public const string FORMS = <<<'TEXT'
+        Every object has its own form already. A document of kind Form is for writing a record and the records related to it on one page, all or nothing (a company and its contacts): spec.name (snake_case) and spec.definition. It opens at /f/<name>/new; put it in the navigation ({form: <its id>}) for people to find it.
+
+        - The definition: label, object (the root record's), description, fields (names, in order; all by default), required (fields this form asks for though the object does not), service_fields, columns (1 to 4) or layout (HTML with {field} tokens, as a form view's), sections.
+        - A section is the records of another object that point at its parent's record: name, label, object, via (the relation field of that object pointing at the parent's object), mode (one, by default, or many: rows added and removed), min and max (many only), inline: true (the fields on one line, for a few short ones, without columns or layout), fields, required, service_fields, columns, layout, and sections of its own, up to 4 levels. via is set by the form: never list it in fields.
+        - In a package, object and via are ids (acme.contact, acme.contact.company); fields, required and the tokens are names. With save_form, object and via are names too (contact, company).
+        - fields may not leave out a field its object requires. via is a relation, never a many_to_many, which is a field as any other.
+        - A layout may place its node's fields, service fields and, in a section, its sub-sections; the root's sections are cards of their own.
+        - service_fields are asked and not kept (I accept the terms): name, type (any but relation, many_to_many and file), label, required, ask (always or create), settings.
+        - Saving an existing record through a form deletes the rows removed, with their relations' onDelete rules: whoever saves needs create, update and delete on every object of the form.
+        TEXT;
+
+    /** How a workflow's definition is written: docs/workflows.md in short; PlatformGuideTest holds it to the engine's own lists. */
+    public const string WORKFLOWS = <<<'TEXT'
+        A workflow is a document of kind Workflow: spec.name (as people read it, unique), description, and definition: a trigger and its steps. No tool writes one in place: it comes with a package, or an admin writes it on /admin/workflows. It is installed as a draft, and runs nothing until an admin activates it there: say so to the person. preview_draft checks its structure and the ids it names; its fields, paths and roles are checked on activation only, so check their names yourself.
+
+        Names: trigger.object, a step's object and a run_workflow's workflow are ids (acme.deal, acme.workflow.follow_up). Everything else is by name: fields, transitions, roles (ROLE_SALES), and the object of a notify's link, which is a name (deal), not an id.
+
+        trigger, by its on:
+        - created, updated, created_or_updated, deleted: object, when, and for the two with an update, fields (run only when one of them changes).
+        - transitioned: object, field (its status field), transition (one, or none for any), when.
+        - when: before runs inside the write, to change it (set_values) or refuse it (refuse): no http_request, no wait. after runs in the background once it is written, and never undoes it.
+        - manual: object, label (its button, required), form (inputs asked first: [{name, label, type: text|number|date|boolean|select, required, options}]), selection (each or all: on the rows selected in the list). Run by the roles that name it in their spec.workflows (by id).
+        - schedule: cron, five fields in UTC ('0 8 * * 1', Mondays at 8). webhook: nothing else, its address is made by an admin. No one is behind these two: every step reading or writing records needs act_as.
+        - called: input ([{name, type, required}]), run by another workflow's run_workflow step, ended by a return.
+
+        steps, each with a key (unique in the workflow, naming its output), a type, and its options (? when optional):
+        - if: branches [{when, steps}], the last may go without when (the else). filter: when, goes on only if it holds.
+        - create_record: object, values. update_record: object, id, values. delete_record: object, id. upsert_record: object, match (a unique field), values. transition: object, id, field, name, the only way to change a status field. These five also take act_as? (a role to act as, instead of whoever triggered it) and emit_events? (true: what they write starts workflows too).
+        - set_values: values, on the record being written, before only. refuse: message, shown to the user.
+        - search_records: object, where? ([{field, op, value}], all must hold), sort?, direction? (asc, desc), limit?, act_as?. Outputs records, first, count, total.
+        - iterator: items (one path to a list, '{{ found.records }}'), steps, which read <key>.item and <key>.index.
+        - wait: for ('2 days'; minutes, hours, days or weeks) or until (a date), a first-level step only, not in a called workflow.
+        - http_request: url, method?, headers?, body?, timeout?, retries?, fail_on_error?. Outputs status, headers, body. Its url, headers and body may read {{ $secrets.name }}, which an admin sets: never write a secret in a package.
+        - run_workflow: workflow, input?. return: values?, in a called workflow only.
+        - send_email: to, subject, body (text). notify: to, title, text?, link? ({object: deal, id: '{{ ... }}'}). to is a list of {role: ROLE_SALES}, {member: '{{ $user.email }}'} and, for an email only, {field: '{{ $trigger.record.email }}'}, an email field: no address as written.
+
+        Paths, read as '{{ path }}' (quoted) in the options, and bare in a condition's field: $trigger.record.<field> and .id, $trigger.before.<field> (an update's), $trigger.changed, $trigger.transition.name, .from and .to, $trigger.input.<name>, $trigger.records (selection: all), $trigger.body and $trigger.query (webhook), $user.email, $user.roles, $workspace.slug, $workspace.name, $now, $today, <key>.<output> of a step run before, $last. Only a path goes between the braces: no expression, no function, no filter.
+
+        Conditions: {field: $trigger.record.amount, op: gt, value: 1000}, or {all: [...]}, or {any: [...]}. op: eq, neq, lt, lte, gt, gte, contains, not_contains, starts_with, ends_with, in (a list), between (two values), empty, not_empty (no value for these two). In a search's where, field is a field's name, not a path.
+
+        At most 50 steps, branches included. Files are not written by a workflow. A formula or a rollup is better than a workflow to compute a value; required, unique and a relation's onDelete better than one to check it.
         TEXT;
 
     /**
@@ -75,7 +133,7 @@ final readonly class PlatformGuide
               description: Companies, their contacts, and the deals of a sales pipeline.
               license: proprietary
               requires: { format: metadata-driven/v2 }
-              resources: ['objects/*.yaml', 'seeds/*.yaml', 'roles/*.yaml', 'navigation/*.yaml']
+              resources: ['objects/*.yaml', 'seeds/*.yaml', 'roles/*.yaml', 'navigation/*.yaml', 'views/*.yaml', 'forms/*.yaml', 'workflows/*.yaml']
             YAML,
         'objects/company.yaml' => <<<'YAML'
             format: metadata-driven/v2
@@ -177,7 +235,85 @@ final readonly class PlatformGuide
                 - id: acme.navigation.sales
                   name: sales
                   label: Sales
-                  items: [{ object: acme.deal }, { object: acme.company }, { object: acme.contact }]
+                  items: [{ object: acme.deal }, { object: acme.company }, { object: acme.contact }, { form: acme.company_card }]
+            YAML,
+        'views/deal.form.main.yaml' => <<<'YAML'
+            format: metadata-driven/v2
+            kind: View
+            id: acme.deal.form.main
+            spec:
+              object: acme.deal
+              kind: form
+              name: main
+              default: true
+              source: |
+                <div class="md-columns">
+                  <fieldset><legend>Deal</legend>{title} {company} {contacts}</fieldset>
+                  <fieldset><legend>Forecast</legend>{amount} {close_date} {stage}</fieldset>
+                </div>
+            YAML,
+        'views/deal.grid.main.yaml' => <<<'YAML'
+            format: metadata-driven/v2
+            kind: View
+            id: acme.deal.grid.main
+            spec:
+              object: acme.deal
+              kind: grid
+              name: main
+              default: true
+              source: |
+                columns:
+                  - title
+                  - company
+                  - { field: stage, renderer: badge, options: { tones: { won: success, lost: danger } } }
+                  - amount
+                  - close_date
+                sort: { close_date: asc }
+            YAML,
+        'forms/company_card.yaml' => <<<'YAML'
+            format: metadata-driven/v2
+            kind: Form
+            id: acme.company_card
+            spec:
+              name: company_card
+              definition:
+                label: Company and contacts
+                object: acme.company
+                fields: [name, website, industry]
+                sections:
+                  - { name: contacts, label: Contacts, object: acme.contact, via: acme.contact.company, mode: many, inline: true, fields: [full_name, email] }
+            YAML,
+        'workflows/check_won_deal.yaml' => <<<'YAML'
+            format: metadata-driven/v2
+            kind: Workflow
+            id: acme.workflow.check_won_deal
+            spec:
+              name: Check a won deal
+              description: A deal is not won without its amount.
+              definition:
+                trigger: { on: transitioned, object: acme.deal, field: stage, transition: win, when: before }
+                steps:
+                  - key: priced
+                    type: if
+                    branches:
+                      - when: { field: $trigger.record.amount, op: empty }
+                        steps: [{ key: no_amount, type: refuse, message: Give the deal its amount before marking it won. }]
+            YAML,
+        'workflows/announce_won_deal.yaml' => <<<'YAML'
+            format: metadata-driven/v2
+            kind: Workflow
+            id: acme.workflow.announce_won_deal
+            spec:
+              name: Announce a won deal
+              description: Tells the sales team.
+              definition:
+                trigger: { on: transitioned, object: acme.deal, field: stage, transition: win, when: after }
+                steps:
+                  - key: tell
+                    type: notify
+                    to: [{ role: ROLE_SALES }]
+                    title: 'Won: {{ $trigger.record.title }}'
+                    link: { object: deal, id: '{{ $trigger.record.id }}' }
             YAML,
     ];
 
@@ -202,6 +338,9 @@ final readonly class PlatformGuide
         $guide = [
             'format' => self::FORMAT,
             'fieldTypes' => $types,
+            'views' => self::VIEWS,
+            'forms' => self::FORMS,
+            'workflows' => self::WORKFLOWS,
             'schemas' => self::schemas(),
             'example' => self::EXAMPLE,
         ];
