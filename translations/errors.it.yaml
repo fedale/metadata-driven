@@ -420,6 +420,7 @@ package:
         change:
             add: '%path%: aggiungi %kind% %id%'
             change: '%path%: modifica %kind% %id%'
+            change_rules: '%path%: modifica %kind% %id% (%rules%)'
             remove: '%path%: rimuovi %kind% %id%'
         changed_here_too: '%change%, con modifiche anche qui'
         copy_values:
@@ -452,6 +453,11 @@ package:
         refused: 'Il pacchetto non si può aggiornare: %reason%'
         refused_many: 'Il pacchetto non si può aggiornare (%count% motivi): %reasons%'
         role_taken: 'questa istanza ha già un ruolo "%name%".'
+        rule:
+            not_required: 'non più obbligatorio'
+            not_unique: 'non più univoco'
+            required: 'ora obbligatorio'
+            unique: 'ora univoco'
         section_taken: 'questa istanza ha già una sezione di navigazione "%name%".'
         seed:
             added_exists_here: 'il record %key%, nuovo in questa versione, esiste già qui'
@@ -467,9 +473,7 @@ package:
             icon: 'la sua icona è cambiata'
             moved: 'spostato in un altro oggetto'
             refused: '%what%, cosa che un aggiornamento non sa ancora fare: cambialo prima a mano.'
-            required: 'è cambiato se è obbligatorio'
             type: 'il suo tipo è cambiato da %from% a %to%'
-            unique: 'è cambiato se è univoco'
         workflow_taken: 'questa istanza ha già un workflow "%name%".'
 package_format:
     archive_entry_twice: '"%path%" c''è due volte.'

@@ -124,6 +124,29 @@ final class DraftTrialReadsTest extends KernelTestCase
         self::assertStringContainsString('2 records share their values', implode(' ', $this->refusals($draft)));
     }
 
+    /**
+     * Refused, it would tell that a value is there: a seed may write the one it asks about.
+     */
+    public function testRecordsOfAFieldMadeRequiredOrUnique(): void
+    {
+        self::getContainer()->get(TokenStorageInterface::class)->setToken(null);
+        foreach (['HAM', 'SAW'] as $code) {
+            $this->update($code, ['wear' => 'worn', 'brand' => 'Bosch']);
+        }
+        $this->allow();
+        $wear = 'name: wear, type: select, label: Wear, ';
+        $refused = ['It was not tried: it looks at the "wear" of the records of "tool" (objects/tool.yaml), which you may not read.'];
+
+        self::assertSame($refused, $this->refusals($this->newVersion('1.1.0', 'objects/tool.yaml', $wear, $wear.'unique: true, ')));
+        // The field its condition reads too.
+        self::assertSame($refused, $this->refusals($this->newVersion('1.2.0', 'objects/tool.yaml', 'label: Note }', 'label: Note, required: true, condition: { field: acme.tool.wear, values: [worn] } }')));
+        // A rule taken away looks at no record.
+        self::assertSame([], $this->refusals($this->newVersion('1.3.0', 'objects/tool.yaml', 'name: code, type: text, label: Code, required: true,', 'name: code, type: text, label: Code,')));
+
+        $this->allow('field.tool.wear.read');
+        self::assertStringContainsString('some records hold the same value', implode(' ', $this->refusals($this->newVersion('1.4.0', 'objects/tool.yaml', $wear, $wear.'unique: true, '))));
+    }
+
     public function testRecordsHoldingAnOptionDropped(): void
     {
         // Written by the application, not by who tries the draft.

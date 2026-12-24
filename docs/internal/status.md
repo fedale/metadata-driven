@@ -707,6 +707,14 @@ Things that are not obvious from a single file, and that are easy to break.
   a form deleted here and taken back broke on a unique index; an object or a field archived here
   and taken back, or given a new field, was a server error, now a refusal in words.
 
+- **Upgrades change required and unique** (merged on 2026-12-24, branch
+  `upgrade_field_rules`): a package's new version may make a field required or unique, or no
+  longer (`PackageUpgrader::changeRules()`, `Change::rules()`), instead of being refused. Taken
+  away before anything is written, added last (after the migration steps, the seeds and the forms),
+  under the checks of a change by hand; the list of changes names the rule. The workflows a version
+  removes are stopped first. A draft's trial looks at the records of such a field, so it asks for the
+  right to read them (`TrialReads`). Still refused: a field's type, its object, an object's icon.
+
 - **Required and unique change on an existing field** (merged on 2026-12-24, branch
   `field_required_unique`): the Validation tab of the field's page, `metadata:field:rules`,
   `update_field` (`MetadataManagerInterface::changeFieldRules()`, `ChangeFieldRulesHandler`). A
@@ -714,8 +722,8 @@ Things that are not obvious from a single file, and that are easy to break.
   many nor which, whoever changes the model may not read them); "unique" stays while a portal's
   sign-in or an active workflow finds a record by the field (`UniqueFieldDependentInterface`). The
   index is dropped by `SchemaSynchronizerInterface::reindex()`, only the one the definition had: an
-  index made by hand stays. No migration. An upgrade still refuses the change, and goes through
-  once it is made by hand; doing it in the upgrade is separate work.
+  index made by hand stays. No migration. The upgrades make the change too since
+  `upgrade_field_rules`, above.
 
 - **`aggregate_records`** (merged on 2026-12-24, branch
   `mcp_aggregate_records`): count, sum, avg, min, max of an object's records, by a field or a date's period, as an

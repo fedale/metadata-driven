@@ -14,7 +14,10 @@ use App\Module\Package\Application\Upgrade\Strategy;
 use App\Module\Package\Application\Upgrade\UpgradeReport;
 use App\Module\Package\Domain\Exception\UpgradeRefused;
 use App\Module\Package\Domain\Repository\PackageInstallationRepository;
+use App\Module\Record\Contract\Dto\RecordInput;
 use App\Module\Record\Contract\RecordFinderInterface;
+use App\Module\Record\Contract\RecordManagerInterface;
+use App\Module\Schema\Contract\SchemaSynchronizerInterface;
 use App\Tests\Support\ExamplePackage;
 use Doctrine\ORM\EntityManagerInterface;
 use Fedale\PackageFormat\Document;
@@ -214,17 +217,73 @@ final class PackageUpgraderTest extends KernelTestCase
         self::assertFalse($registry->hasForm('catalogue'));
     }
 
+    public function testChangesWhetherAFieldIsRequiredAndUnique(): void
+    {
+        $newVersion = $this->newVersion(['objects/product.yaml' => static fn (array $spec): array => ['fields' => self::withField(self::withField(self::withField($spec['fields'], 'acme.product.name', ['required' => false]), 'acme.product.seats', ['required' => true]), 'acme.product.kind', ['unique' => true])] + $spec]);
+        $changes = [
+            'objects/product.yaml: change field acme.product.name (no longer required)',
+            'objects/product.yaml: change field acme.product.kind (now unique)',
+            'objects/product.yaml: change field acme.product.seats (now required)',
+        ];
+
+        self::assertSame($changes, array_map(strval(...), $this->upgrade($newVersion, dryRun: true)->applied));
+        self::assertSame([true, false], $this->rules('name'));
+
+        self::assertSame($changes, array_map(strval(...), $this->upgrade($newVersion)->applied));
+        // Required where it applies: the table has no seats.
+        self::assertSame([[false, false], [true, false], [false, true]], [$this->rules('name'), $this->rules('seats'), $this->rules('kind')]);
+        self::assertTrue(self::getContainer()->get(SchemaSynchronizerInterface::class)->plan('product')->isEmpty());
+        self::assertSame([], $this->upgrade($this->newVersion(['objects/product.yaml' => static fn (array $spec): array => ['fields' => self::withField(self::withField(self::withField($spec['fields'], 'acme.product.name', ['required' => false]), 'acme.product.seats', ['required' => true]), 'acme.product.kind', ['unique' => true])] + $spec], '1.2.0'))->applied);
+    }
+
+    public function testARuleTheRecordsDoNotFollowRefusesTheUpgrade(): void
+    {
+        $id = iterator_to_array(self::getContainer()->get(RecordFinderInterface::class)->each('product'), false)[0]->id;
+        self::getContainer()->get(RecordManagerInterface::class)->update($id, new RecordInput('product', ['sku' => null]));
+        $newVersion = $this->newVersion(['objects/product.yaml' => static fn (array $spec): array => ['label' => 'Item', 'fields' => self::withField($spec['fields'], 'acme.product.sku', ['required' => true])] + $spec]);
+
+        $this->assertRefused($newVersion, 'objects/product.yaml: field acme.product.sku: Field "sku" cannot be required: some records have no value in it. Fill them in first.');
+        // All or nothing.
+        self::assertSame('Product', $this->label('product'));
+        self::assertSame([false, true], $this->rules('sku'));
+    }
+
+    public function testAMigrationStepFillsAFieldBeforeItIsRequired(): void
+    {
+        $metadata = self::getContainer()->get(MetadataManagerInterface::class);
+        // The first version gives a note no one fills in, and a form that does not ask for it.
+        $this->upgrade($this->newVersion(['objects/product.yaml' => self::withNote(...)]));
+        $metadata->saveForm('own', "label: Own\nobject: product\nfields: [name]\n");
+        $package = $this->newVersion(['objects/product.yaml' => static function (array $spec): array {
+            $spec = self::withNote($spec);
+
+            return ['fields' => self::withField($spec['fields'], 'acme.product.note', ['required' => true, 'unique' => true])] + $spec;
+        }], '2.0.0');
+        $manifest = new Document($package->manifest->kind, $package->manifest->id, ['migrations' => ['2.0.0' => [['op' => 'copy_values', 'from' => 'acme.product.name', 'to' => 'acme.product.note']]]] + $package->manifest->spec, $package->manifest->path);
+        $newVersion = new Package($manifest, $package->documents, $package->directory);
+
+        $this->assertRefused($newVersion, 'objects/product.yaml: field acme.product.note: Field "note" cannot be required, these forms do not ask for it: "own", (root). List it in their "fields" first.');
+        $metadata->deleteForm('own');
+        $this->upgrade($newVersion);
+        self::assertSame([true, true], $this->rules('note'));
+    }
+
+    public function testARuleChangedHereTooIsAConflict(): void
+    {
+        self::getContainer()->get(MetadataManagerInterface::class)->relabelField('product', 'seats', 'Places');
+        $newVersion = $this->newVersion(['objects/product.yaml' => static fn (array $spec): array => ['fields' => self::withField($spec['fields'], 'acme.product.seats', ['required' => true])] + $spec]);
+
+        $this->assertRefused($newVersion, 'objects/product.yaml: change field acme.product.seats (now required), changed here too');
+        $this->upgrade($newVersion, Strategy::Keep);
+        self::assertSame([false, false], $this->rules('seats'));
+    }
+
     public function testRefusesWhatItCannotUpgrade(): void
     {
         $this->assertRefused(
             $this->newVersion(['objects/product.yaml' => static fn (array $spec): array => ['fields' => self::withField($spec['fields'], 'acme.product.seats', ['type' => 'text', 'settings' => []])] + $spec]),
             'objects/product.yaml: field acme.product.seats: its type changed from number to text, which an upgrade cannot do yet: change it by hand first.',
         );
-        // A rule changed by hand first, as the refusal says, the upgrade goes through.
-        $required = $this->newVersion(['objects/product.yaml' => static fn (array $spec): array => ['fields' => self::withField($spec['fields'], 'acme.product.seats', ['required' => true])] + $spec]);
-        $this->assertRefused($required, 'objects/product.yaml: field acme.product.seats: whether it is required changed, which an upgrade cannot do yet: change it by hand first.');
-        self::getContainer()->get(MetadataManagerInterface::class)->changeFieldRules('product', 'seats', required: true);
-        self::assertTrue($this->upgrade($required, dryRun: true)->dryRun);
         $this->assertRefused($this->newVersion([], '1.0.0'), 'acme/shop 1.0.0 is installed: 1.0.0 is not newer.');
         self::getContainer()->get(MetadataManagerInterface::class)->createObject('tag_group', 'Tag group', 'Tag groups');
         $this->assertRefused(
@@ -362,6 +421,26 @@ final class PackageUpgraderTest extends KernelTestCase
         } catch (UpgradeRefused $e) {
             self::assertContains($reason, array_map(strval(...), $e->reasons), implode("\n", $e->reasons));
         }
+    }
+
+    /**
+     * @param array<string, mixed> $spec
+     *
+     * @return array<string, mixed>
+     */
+    private static function withNote(array $spec): array
+    {
+        return ['fields' => [...self::map($spec['fields']), ['id' => 'acme.product.note', 'name' => 'note', 'type' => 'text', 'label' => 'Note']]] + $spec;
+    }
+
+    /**
+     * @return array{bool, bool} whether a field of the products is required, and unique
+     */
+    private function rules(string $field): array
+    {
+        $definition = self::getContainer()->get(MetadataRegistryInterface::class)->getObject('product')->field($field);
+
+        return [$definition->isRequired, $definition->isUnique];
     }
 
     private function label(string $object): string

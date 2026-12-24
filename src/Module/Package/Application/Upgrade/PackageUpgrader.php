@@ -72,8 +72,12 @@ use Symfony\Component\Yaml\Yaml;
  * archived (their data kept), workflows deactivated and roles detached, both left to the instance
  * (a role keeps its permissions and its members: taking them away would lock people out).
  *
- * Changes the app cannot make to an existing item (a field's type, whether it is required or
- * unique, an object's icon, a field moved to another object) refuse the upgrade.
+ * A field no longer required or unique is so before anything is written; one made required or
+ * unique is so at the end, once the migration steps and the seeds have filled it and the forms
+ * ask for it. Its records not following the rule even then refuse the upgrade.
+ *
+ * Changes the app cannot make to an existing item (a field's type, an object's icon, a field
+ * moved to another object) refuse the upgrade.
  *
  * Packages requiring packages: the new version is checked against its requirements as
  * installed (one missing or outside its constraint refuses it: upgrade the requirement first),
@@ -372,6 +376,20 @@ final class PackageUpgrader
             }
         }
 
+        // Stopped, and left to the instance: its runs, its versions stay. Before the rules, since
+        // a workflow running may need a field unique.
+        $gone = [];
+        foreach ($byKind['workflow']['remove'] ?? [] as $change) {
+            $localId = $this->localId(ItemKind::Workflow, $change->state()->id, $theirs->name());
+            if (null !== $localId) {
+                $this->workflows->deactivate($localId);
+                $gone[] = $localId;
+            }
+        }
+        foreach ($byKind['field']['change'] ?? [] as $change) {
+            $this->changeRules($change, $names, adding: false);
+        }
+
         foreach ($byKind['object']['add'] ?? [] as $change) {
             $new = self::value($change->theirs);
             $localId = $this->step($change, fn (): string => $this->metadata->createObject(self::string($new['name']), self::string($new['label']), self::string($new['plural']), \is_string($new['icon']) ? $new['icon'] : null, PackageInstaller::keyType($new['key'] ?? null)));
@@ -445,7 +463,7 @@ final class PackageUpgrader
         foreach ([...$byKind['workflow']['change'] ?? [], ...$byKind['workflow']['add'] ?? []] as $change) {
             $items = [...$items, ...$this->saveWorkflow($change, $theirs, $names)];
         }
-        [$roles, $gone] = $this->saveRoles([...$byKind['role']['change'] ?? [], ...$byKind['role']['add'] ?? []], $theirs, $mine, $names, $required['items'], $items);
+        [$roles, $formerRoles] = $this->saveRoles([...$byKind['role']['change'] ?? [], ...$byKind['role']['add'] ?? []], $theirs, $mine, $names, $required['items'], $items);
         $items = [...$items, ...$roles];
 
         // What the new version removed, last: nothing of it may still be in use.
@@ -456,7 +474,7 @@ final class PackageUpgrader
                 $this->step($change, fn () => $this->metadata->translate($locale, $key, null));
             }
         }
-        $gone = [...$gone, ...$forgotten];
+        $gone = [...$gone, ...$formerRoles, ...$forgotten];
         foreach ($byKind['role']['remove'] ?? [] as $change) {
             // Left to the instance, as it is: only no longer the package's.
             $gone[] = $this->localId(ItemKind::Role, $change->state()->id, $theirs->name());
@@ -470,13 +488,9 @@ final class PackageUpgrader
             $this->step($change, fn () => $this->metadata->deleteForm(self::string(self::value($change->mine)['name'])));
             $gone[] = $this->localId(ItemKind::Form, $change->state()->id, $theirs->name());
         }
-        foreach ($byKind['workflow']['remove'] ?? [] as $change) {
-            // Stopped, and left to the instance: its runs, its versions stay.
-            $localId = $this->localId(ItemKind::Workflow, $change->state()->id, $theirs->name());
-            if (null !== $localId) {
-                $this->workflows->deactivate($localId);
-                $gone[] = $localId;
-            }
+        // The records are written and the forms are those of the new version.
+        foreach ($byKind['field']['change'] ?? [] as $change) {
+            $this->changeRules($change, $names, adding: true);
         }
         foreach ($byKind['field']['remove'] ?? [] as $change) {
             $id = $change->state()->id;
@@ -629,6 +643,20 @@ final class PackageUpgrader
                 null === $condition ? [] : array_values(array_filter(self::map($condition['values'] ?? []), is_string(...))),
             ));
         }
+    }
+
+    /**
+     * Whether the field is required and unique as the new version says, in one of two passes: the
+     * rules taken away, then those added.
+     */
+    private function changeRules(Change $change, CurrentNames $names, bool $adding): void
+    {
+        $rules = array_filter($change->rules(), static fn (bool $holds): bool => $holds === $adding);
+        if ([] === $rules) {
+            return;
+        }
+        $id = $change->state()->id;
+        $this->step($change, fn () => $this->metadata->changeFieldRules($names->objectOfField($id), $names->field($id), $rules['required'] ?? null, $rules['unique'] ?? null));
     }
 
     /**
@@ -968,8 +996,6 @@ final class PackageUpgrader
             $what = match (true) {
                 'field' === $kind && $new['object'] !== $old['object'] => new Message('package.upgrade.unsupported.moved', 'moved to another object'),
                 'field' === $kind && $new['type'] !== $old['type'] => new Message('package.upgrade.unsupported.type', 'its type changed from %from% to %to%', ['from' => self::string($old['type']), 'to' => self::string($new['type'])]),
-                'field' === $kind && $new['required'] !== $old['required'] => new Message('package.upgrade.unsupported.required', 'whether it is required changed'),
-                'field' === $kind && $new['unique'] !== $old['unique'] => new Message('package.upgrade.unsupported.unique', 'whether it is unique changed'),
                 'object' === $kind && $new['icon'] !== $old['icon'] => new Message('package.upgrade.unsupported.icon', 'its icon changed'),
                 default => null,
             };
