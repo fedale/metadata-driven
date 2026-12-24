@@ -713,6 +713,11 @@ Things that are not obvious from a single file, and that are easy to break.
   a form deleted here and taken back broke on a unique index; an object or a field archived here
   and taken back, or given a new field, was a server error, now a refusal in words.
 
+- **The email check in the deployment guide** (merged on 2026-12-24, branch
+  `deploy_guide_mail`): it named Symfony's `mailer:test`, not the application's `mail:test`, and
+  did not say that without `MAILER_DSN` the emails are dropped in silence. Found on 2026-12-24 on
+  the stack of the home server, updated to `9a6358fc` that day, whose settings have no `MAILER_DSN`.
+
 - **Packages with many records install faster** (merged on 2026-12-24, branch
   `faster_package_install`): inside a transaction `CachedMetadataRegistry` read every definition
   from the database at each call, several times per record. It keeps them in memory now, until
