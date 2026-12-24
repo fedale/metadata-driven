@@ -325,7 +325,7 @@ Two layouts, one template each; a page picks one with `{% extends %}`:
 | Template | Layout | Used by |
 |---|---|---|
 | `base.html.twig` | Header (`header` block, the top bar), content (`body` block), footer (`footer` block) | Every page by default |
-| `base_sidebar.html.twig` | Header, a sidebar next to the content (`sidebar` block), footer | **My account** (`account/_layout.html.twig`), whose sidebar links its pages; the Records pages (`/` and `/forms`), whose sidebar switches between objects and forms (`md-side-nav`); an object's admin pages (`admin/object/_layout.html.twig`), whose sidebar links its four pages (`md-side-nav`); the admin's list pages (`admin/_layout.html.twig`), whose sidebar links the admin's sections |
+| `base_sidebar.html.twig` | Header, a sidebar next to the content (`sidebar` block), footer | **My account** (`account/_layout.html.twig`), whose sidebar links its pages; the Records pages (`/`, `/forms`, `/dashboards` and `/d/<name>`), whose one sidebar (`record/_sidebar.html.twig`, `md-side-nav`) switches between objects, forms and dashboards; an object's admin pages (`admin/object/_layout.html.twig`), whose sidebar links its four pages (`md-side-nav`); the admin's list pages (`admin/_layout.html.twig`), whose sidebar links the admin's sections |
 
 - **Width**: the content is centred and no wider than `--md-layout-max-width` (80rem, 1280px);
   below it, the layout follows the window. The header and the footer span the window, their
