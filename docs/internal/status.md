@@ -707,14 +707,14 @@ Things that are not obvious from a single file, and that are easy to break.
   a form deleted here and taken back broke on a unique index; an object or a field archived here
   and taken back, or given a new field, was a server error, now a refusal in words.
 
-- **A `notify` link by id in packages** (waiting for the user's review, branch
+- **A `notify` link by id in packages** (merged on 2026-12-24, branch
   `notify_link_by_name` here, `notify_link_by_id` in `metadata-driven-package-format`): a package
   writes the link's object as an id, by name before (still read). The library's `WorkflowLinks`
   turns names into ids; `ItemStates` compares them so, the upgrade and `export_draft` too with the
   objects of the required packages (an installation's snapshot may hold names: no migration).
-  Export refuses a link to an object it does not carry. **To release**: the library's 2.12.0, then
-  `composer require fedale/metadata-driven-package-format:^2.12` here (until then its files are
-  copied by hand into `vendor/`), and the catalog's dependency raised.
+  Export refuses a link to an object it does not carry.
+  Released as the library's 2.12.0, required here. Open: the catalog
+  (`metadata-driven-packages`) still checks with the version it had.
 
 - **Upgrades change required and unique** (merged on 2026-12-24, branch
   `upgrade_field_rules`): a package's new version may make a field required or unique, or no
