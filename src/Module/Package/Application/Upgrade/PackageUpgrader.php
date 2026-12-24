@@ -217,7 +217,7 @@ final class PackageUpgrader
             ],
             [...$this->unsupported($undisputed, $mine), ...$this->collisions($undisputed, $mine)],
             $this->trialReads->ofUpgrade($undisputed, $seeds, $steps, $theirs, $mine, $required['packages'], $required['items']),
-            $this->trialReads->writes($seeds, $steps, $theirs, $mine),
+            $this->trialReads->writes($undisputed, $seeds, $steps, $theirs, $mine, $required['items']),
             $undisputed,
         );
     }

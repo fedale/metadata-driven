@@ -151,6 +151,88 @@ final class UpgradeFromDraftTest extends KernelTestCase
     }
 
     /**
+     * Deleting by hand asks for the right on what the delete cascades to: so does an upgrade,
+     * through any number of relations, by the rule the new version gives them.
+     */
+    public function testRecordsDeletedByCascadeAreDeletedByWhoMayDeleteThem(): void
+    {
+        $metadata = self::getContainer()->get(MetadataManagerInterface::class);
+        $metadata->createObject('loan', 'Loan', 'Loans');
+        $metadata->createField('loan', 'tool', 'relation', 'Tool', settings: ['target' => 'tool', 'onDelete' => 'cascade']);
+        $metadata->createObject('fine', 'Fine', 'Fines');
+        $metadata->createField('fine', 'loan', 'relation', 'Loan', settings: ['target' => 'loan', 'onDelete' => 'cascade']);
+        $this->allow('record.tool.delete');
+        $records = self::getContainer()->get(RecordManagerInterface::class);
+        foreach (self::getContainer()->get(RecordFinderInterface::class)->each('tool') as $record) {
+            $loan = $records->create(new RecordInput('loan', ['tool' => $record->id]));
+            $records->create(new RecordInput('fine', ['loan' => $loan->id]));
+        }
+        $draft = $this->newVersion('1.0.1', ['seeds/tool.yaml' => ['    - { code: SAW }' => '']]);
+
+        $refusal = static fn (string $object): string => \sprintf('It would delete records of "%s" (seeds), which you may not do, or not to all of them.', $object);
+        self::assertSame([$refusal('loan'), $refusal('fine')], self::getContainer()->get(PackageDrafts::class)->previewUpgrade($draft)->refusals);
+        self::assertSame([$refusal('loan'), $refusal('fine')], $this->refused($draft)->reasons);
+        self::assertSame([2, 2, 2], [$this->recordCount('tool'), $this->recordCount('loan'), $this->recordCount('fine')]);
+
+        $this->allow('record.loan.delete', 'record.fine.delete');
+        $this->upgrade($draft);
+        self::assertSame([1, 1, 1], [$this->recordCount('tool'), $this->recordCount('loan'), $this->recordCount('fine')]);
+    }
+
+    /**
+     * A relation this version adds, filled by a migration step, or whose rule it changes.
+     */
+    public function testACascadeOfTheNewVersionCounts(): void
+    {
+        $crate = <<<'YAML'
+            format: metadata-driven/v2
+            kind: Object
+            id: acme.crate
+            spec:
+              name: crate
+              label: Crate
+              plural: Crates
+              fields:
+                - { id: acme.crate.tool, name: tool, type: relation, label: Tool, settings: { target: acme.tool } }
+            YAML;
+        $this->upgrade($this->newVersion('1.1.0', [], ['objects/crate.yaml' => $crate]));
+        $this->allow('record.tool.delete', 'record.crate.read', 'record.crate.update');
+        $seeds = ['    - { code: SAW }' => ''];
+        $refusal = 'It would delete records of "crate" (seeds), which you may not do, or not to all of them.';
+
+        $changed = $this->newVersion('2.0.0', ['seeds/tool.yaml' => $seeds], ['objects/crate.yaml' => str_replace('target: acme.tool', 'target: acme.tool, onDelete: cascade', $crate)]);
+        self::assertSame([$refusal], $this->refused($changed)->reasons);
+
+        $added = $this->newVersion('2.0.0', [
+            'package.yaml' => ['version: 1.0.0' => "version: 2.0.0, migrations: { '2.0.0': [{ op: copy_values, from: acme.crate.tool, to: acme.crate.held }] }"],
+            'seeds/tool.yaml' => $seeds,
+        ], ['objects/crate.yaml' => $crate."\n    - { id: acme.crate.held, name: held, type: relation, label: Held, settings: { target: acme.tool, onDelete: cascade } }"]);
+        self::assertSame([$refusal], $this->refused($added)->reasons);
+    }
+
+    /**
+     * Copied from a field this version adds, empty, it would clear one the workspace filled.
+     */
+    public function testAStepFromANewFieldWritesTheRecordsToo(): void
+    {
+        $this->allow('record.tool.update');
+        foreach (self::getContainer()->get(RecordFinderInterface::class)->each('tool') as $record) {
+            self::getContainer()->get(RecordManagerInterface::class)->update($record->id, new RecordInput('tool', ['brand' => 'Mine']));
+        }
+        self::getContainer()->get(RbacManagerInterface::class)->revoke(self::OWNER, 'record.tool.update');
+        $this->allow();
+        $draft = $this->newVersion('2.0.0', [
+            'package.yaml' => ['version: 1.0.0' => "version: 2.0.0, migrations: { '2.0.0': [{ op: copy_values, from: acme.tool.maker, to: acme.tool.brand }] }"],
+            'objects/tool.yaml' => ['    - { id: acme.tool.brand' => "    - { id: acme.tool.maker, name: maker, type: text, label: Maker }\n    - { id: acme.tool.brand"],
+        ]);
+
+        self::assertSame(['It would update records of "tool" (spec.migrations), which you may not do, or not to all of them.'], $this->refused($draft)->reasons);
+        foreach (self::getContainer()->get(RecordFinderInterface::class)->each('tool') as $record) {
+            self::assertSame('Mine', $record->values['brand']);
+        }
+    }
+
+    /**
      * The record module refuses it, as any write of theirs: a seed's row and a migration step.
      */
     public function testAFieldRestrictedForWritingIsNotWritten(): void
@@ -223,6 +305,23 @@ final class UpgradeFromDraftTest extends KernelTestCase
         self::assertSame(['workflows/check.yaml: remove workflow acme.workflow.check'], array_map(strval(...), $this->upgrade($draft)->applied));
         // Left to the workspace.
         self::assertCount(1, self::getContainer()->get(PackagedWorkflowsInterface::class)->all());
+    }
+
+    /**
+     * Its draft may be one someone is writing. A workflow this version adds is nobody's yet.
+     */
+    public function testAWorkflowIsChangedByWhoManagesThem(): void
+    {
+        $changed = $this->newVersion('1.1.0', ['workflows/check.yaml' => ['Tools stay.' => 'They go.']]);
+        self::assertSame(['It would change the workflow "acme.workflow.check", which needs the permission to manage them (admin.workflows).'], $this->refused($changed)->reasons);
+
+        $this->upgrade($this->newVersion('1.1.0', [], [
+            'workflows/other.yaml' => str_replace(['acme.workflow.check', 'Check a tool'], ['acme.workflow.other', 'Check it again'], self::FILES['workflows/check.yaml']),
+        ]));
+        self::assertCount(2, self::getContainer()->get(PackagedWorkflowsInterface::class)->all());
+
+        $this->allow(Permissions::WORKFLOWS);
+        $this->upgrade($this->newVersion('1.2.0', ['workflows/check.yaml' => ['Tools stay.' => 'They go.']]));
     }
 
     public function testWhatWasRemovedHereComesBackOrIsRefusedInWords(): void
@@ -329,6 +428,11 @@ final class UpgradeFromDraftTest extends KernelTestCase
         $tool = self::getContainer()->get(MetadataRegistryInterface::class)->getObject('tool');
 
         return [$tool->labelSingular, $tool->field('brand')->label, self::getContainer()->get(PackageInstallationRepository::class)->findByName('acme/tools')?->getVersion()];
+    }
+
+    private function recordCount(string $object): int
+    {
+        return iterator_count(self::getContainer()->get(RecordFinderInterface::class)->each($object));
     }
 
     private function allow(string ...$permissions): void
