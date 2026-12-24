@@ -4,7 +4,7 @@ CONSOLE := $(SYMFONY) console
 PHP     := $(SYMFONY) php
 
 .DEFAULT_GOAL := help
-.PHONY: help up down db db-test assets cs cs-fix phpstan deptrac test test-parallel qa stack-up stack-down stack-logs stack-console
+.PHONY: help up down db db-test assets cs cs-fix phpstan deptrac test test-parallel qa stack-up stack-down stack-logs stack-console stack-backup
 
 help: ## List available targets
 	@grep -E '^[a-zA-Z_-]+:.*?## ' $(MAKEFILE_LIST) | awk 'BEGIN {FS = ":.*?## "}; {printf "  %-14s %s\n", $$1, $$2}'
@@ -67,3 +67,6 @@ stack-logs: ## Follow the production stack's logs
 
 stack-console: ## Run a console command in the production stack: make stack-console CMD="workspace:list"
 	$(STACK) exec php php bin/console $(CMD)
+
+stack-backup: ## Back up the production stack: BACKUP_DIR=backups, BACKUP_KEEP=7
+	STACK_ENV=$(STACK_ENV) bash docker/backup.sh

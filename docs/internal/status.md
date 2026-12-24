@@ -713,6 +713,12 @@ Things that are not obvious from a single file, and that are easy to break.
   a form deleted here and taken back broke on a unique index; an object or a field archived here
   and taken back, or given a new field, was a server error, now a refusal in words.
 
+- **`make stack-backup`** (merged on 2026-12-24, branch `stack_backup`):
+  `docker/backup.sh` dumps the database and archives the uploaded files of the running stack, in a
+  directory per backup, the newest `BACKUP_KEEP` kept. Tried on a stack of its own: three backups
+  keeping two, the dump restored in a second database, the files compared. Not tried: a dump that
+  fails halfway. Open: scheduling it on the home server, the copy on another machine.
+
 - **The email check in the deployment guide** (merged on 2026-12-24, branch
   `deploy_guide_mail`): it named Symfony's `mailer:test`, not the application's `mail:test`, and
   did not say that without `MAILER_DSN` the emails are dropped in silence. Found on 2026-12-24 on
