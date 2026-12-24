@@ -26,7 +26,7 @@ final readonly class PlatformResource implements McpResources
             'uri' => self::URI,
             'name' => 'platform',
             'title' => 'How to build on metadata-driven',
-            'description' => 'The package format, the field types, the schemas and an example package.',
+            'description' => 'The package format, the field types, how views, forms and workflows are written, the schemas and an example package.',
             'mimeType' => 'application/json',
         ]];
     }

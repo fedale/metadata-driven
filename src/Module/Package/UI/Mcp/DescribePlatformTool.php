@@ -30,7 +30,7 @@ final readonly class DescribePlatformTool implements McpTool
 
     public function description(): string
     {
-        return 'Explains how to build an application on metadata-driven (its objects, fields, relations, statuses, seeds, roles and navigation), as a package: the format, every field type and its settings, the JSON Schema of each kind of document, a complete example package (a small CRM), and the names the workspace already uses. Read it before write_draft; the design_app prompt gives the questions to ask the person first.';
+        return 'Explains how to build an application on metadata-driven (its objects, fields, relations, statuses, seeds, roles, navigation, views, forms and workflows), as a package: the format, every field type and its settings, how a view, a form and a workflow are written, the JSON Schema of each kind of document, a complete example package (a small CRM), and the names the workspace already uses. Read it before write_draft; the design_app prompt gives the questions to ask the person first.';
     }
 
     public function inputSchema(): array
