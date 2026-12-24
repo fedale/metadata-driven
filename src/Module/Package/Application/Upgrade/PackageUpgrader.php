@@ -1037,7 +1037,8 @@ final class PackageUpgrader
     }
 
     /**
-     * New fields, one naming another new field (a cascade, a junction) after it.
+     * New fields, one naming another new field (a cascade, a junction) after it, the computed ones
+     * last (PackageInstaller::creationRank()).
      *
      * @param list<Change> $changes
      *
@@ -1068,6 +1069,8 @@ final class PackageUpgrader
                 unset($pending[$id]);
             }
         }
+        $rank = static fn (Change $change): int => PackageInstaller::creationRank(self::string(self::value($change->theirs)['type']));
+        usort($ordered, static fn (Change $a, Change $b): int => $rank($a) <=> $rank($b));
 
         return $ordered;
     }

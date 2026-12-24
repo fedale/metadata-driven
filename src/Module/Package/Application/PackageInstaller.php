@@ -445,8 +445,8 @@ final class PackageInstaller
 
     /**
      * Every field of every object, a field naming another one (dependsOn, dependsVia,
-     * throughSource, throughTarget) after it. The checker has made sure every reference
-     * resolves; a cycle would be refused by the app anyway, so it is reported here as such.
+     * throughSource, throughTarget) after it, the computed ones last (creationRank()). The
+     * checker has made sure every reference resolves; a cycle would be refused by the app anyway, so it is reported here as such.
      * A field of a package it requires exists already: nothing to wait for.
      *
      * @param list<Document> $objects
@@ -484,7 +484,24 @@ final class PackageInstaller
             }
         }
 
+        usort($ordered, static fn (array $a, array $b): int => self::creationRank(self::string($a[2]['type'] ?? null)) <=> self::creationRank(self::string($b[2]['type'] ?? null)));
+
         return $ordered;
+    }
+
+    /**
+     * When a field is created among others, by its type: a formula after the fields it may read, a
+     * rollup after those and the relation of another object it goes through. They name them by
+     * name, in settings the format takes as plain texts: no reference of theirs to follow
+     * (FieldTypeCatalog::references()), while the app refuses one naming a field not there yet.
+     */
+    public static function creationRank(string $type): int
+    {
+        return match ($type) {
+            'rollup' => 2,
+            'formula' => 1,
+            default => 0,
+        };
     }
 
     private function configureObject(Document $object, PackageNames $names): void

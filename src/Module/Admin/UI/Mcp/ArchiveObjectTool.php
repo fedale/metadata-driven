@@ -10,7 +10,7 @@ use Symfony\Component\DependencyInjection\Attribute\AutoconfigureTag;
 
 /**
  * archive_object: an object taken out of the application, or put back. Purging one, which cannot
- * be undone, is left to the admin pages.
+ * be undone, is left to the console (metadata:purge).
  */
 #[AutoconfigureTag(McpTool::TAG)]
 final readonly class ArchiveObjectTool implements McpTool
@@ -33,7 +33,7 @@ final readonly class ArchiveObjectTool implements McpTool
 
     public function description(): string
     {
-        return 'Takes an object out of the application (archived: true, the default): nobody sees it or its records any more, which stay and come back with archived: false. Refused while other objects relate to it. Deleting it for good is done on the admin pages only.';
+        return 'Takes an object out of the application (archived: true, the default): nobody sees it or its records any more, which stay and come back with archived: false. Refused while other objects relate to it. Deleting it for good is done from the server\'s console only.';
     }
 
     public function inputSchema(): array

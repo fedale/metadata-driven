@@ -29,7 +29,7 @@ final readonly class PlatformGuide
         'date' => 'A date, or with settings.includeTime a date and time.',
         'time' => 'A time of day.',
         'formula' => 'Computed by the database from other fields of the record (settings.expression), never typed.',
-        'rollup' => 'Computed from related records (count, sum, avg, min, max over a relation\'s inverse), never typed.',
+        'rollup' => 'Computed from related records, never typed: settings.source ("deal.company", the relation of another object pointing here, or "tags", a many-to-many field of this object), function (count, sum, avg, min, max), field (the related records\' field it reads, none for count), where (a list of conditions: ["stage = won", "amount > 100", "closed_on is empty"]). These name objects and fields by name, not by id.',
         'email' => 'An email address.',
         'tel' => 'A phone number.',
         'url' => 'A web address.',
@@ -50,7 +50,7 @@ final readonly class PlatformGuide
         A model is written as a package: YAML documents, each with four keys, format: metadata-driven/v2, kind, id and spec. Draft them with write_draft, check them with validate_draft, try them with preview_draft, install them with install_draft once the person agrees.
 
         - package.yaml, kind Package, id the package's name (vendor/name, as acme/crm): spec.version (1.0.0), label, description, license (proprietary, or an SPDX id), requires ({format: metadata-driven/v2}) and resources, the directories read ("objects/*.yaml", "seeds/*.yaml", "roles/*.yaml", "navigation/*.yaml", "forms/*.yaml", "views/*.yaml", "workflows/*.yaml", "translations/*.yaml").
-        - objects/<name>.yaml, kind Object, id <vendor>.<object> (acme.deal): spec.name, label, plural, label_field (the id of the field naming a record), fields. Each field: id <vendor>.<object>.<field>, name (lowercase, underscores), type, label, required and unique when true, settings that differ from their default. Items point at each other by id, never by name: a relation's settings.target is the object's id.
+        - objects/<name>.yaml, kind Object, id <vendor>.<object> (acme.deal): spec.name, label, plural, label_field (the id of the field naming a record), fields. Each field: id <vendor>.<object>.<field>, name (lowercase, underscores), type, label, required and unique when true, settings that differ from their default. Items point at each other by id, not by name: a relation's settings.target is the object's id, a form's object and via are ids. Four places name fields by name: a formula's expression, a rollup's source, field and where, a view's source, a form's lists of fields and layout.
         - Every object gets its table, its form and its list (grid) at once: views are optional, write them only to lay a form out (views/<object>.form.<name>.yaml, spec.source an HTML layout with {field} tokens) or to choose a list's columns.
         - seeds/<object>.yaml, kind Seed: records written at install, spec.object (its id), spec.key (a unique field naming each record), spec.records, a list of maps of field name to value. A relation holds the key of a record of the target's seed.
         - roles/<name>.yaml, kind Role: spec.name (ROLE_SALES), label, description, records [{object: id, actions: [read, create, update, delete]}]. Installed assigned to no one: an admin gives it to members. Never an admin.* permission.

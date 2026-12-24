@@ -63,6 +63,23 @@ final class PackageUpgraderTest extends KernelTestCase
         self::assertSame('2.0.0', self::getContainer()->get(PackageInstallationRepository::class)->findByName('acme/shop')?->getVersion());
     }
 
+    public function testAddsComputedFieldsAfterWhatTheyRead(): void
+    {
+        $this->upgrade($this->newVersion([
+            'objects/category.yaml' => static fn (array $spec): array => ['fields' => [['id' => 'acme.category.stock', 'name' => 'stock', 'type' => 'rollup', 'label' => 'Stock', 'settings' => ['source' => 'product.family', 'function' => 'sum', 'field' => 'doubled']], ...self::map($spec['fields'])]] + $spec,
+            'objects/product.yaml' => static fn (array $spec): array => ['fields' => [
+                ['id' => 'acme.product.doubled', 'name' => 'doubled', 'type' => 'formula', 'label' => 'Doubled', 'settings' => ['expression' => '{pieces} * 2']],
+                ['id' => 'acme.product.pieces', 'name' => 'pieces', 'type' => 'number', 'label' => 'Pieces'],
+                ['id' => 'acme.product.family', 'name' => 'family', 'type' => 'relation', 'label' => 'Family', 'settings' => ['target' => 'acme.category']],
+                ...self::map($spec['fields']),
+            ]] + $spec,
+        ]));
+
+        $registry = self::getContainer()->get(MetadataRegistryInterface::class);
+        self::assertTrue($registry->getObject('product')->hasField('doubled'));
+        self::assertSame('product.family', $registry->getObject('category')->field('stock')->rollup()?->source);
+    }
+
     public function testKeepsWhatOnlyTheInstanceChanged(): void
     {
         $metadata = self::getContainer()->get(MetadataManagerInterface::class);
