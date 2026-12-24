@@ -176,7 +176,9 @@ consumer defines an interface in its own `Contract`, the provider implements it.
 Metadata validates field settings through `FieldTypeCatalogInterface`, implemented by FieldType;
 Validation checks unique values through `UniqueValueCheckerInterface`, implemented by Record;
 Metadata counts the records breaking a new set unique together through
-`DuplicateRecordsInterface`, implemented by Record too.
+`DuplicateRecordsInterface`, and asks whether the records follow a field's new rule through
+`FieldRuleRecordsInterface`, implemented by Record too; a field is kept unique by the modules
+finding a record by it (Portal, Workflow) through `UniqueFieldDependentInterface`.
 
 `MetadataRegistryInterface` has two implementations. The default one serves the metadata as
 written; the pages and the validation of the records get the one in the user's language with

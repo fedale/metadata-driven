@@ -220,6 +220,11 @@ final class PackageUpgraderTest extends KernelTestCase
             $this->newVersion(['objects/product.yaml' => static fn (array $spec): array => ['fields' => self::withField($spec['fields'], 'acme.product.seats', ['type' => 'text', 'settings' => []])] + $spec]),
             'objects/product.yaml: field acme.product.seats: its type changed from number to text, which an upgrade cannot do yet: change it by hand first.',
         );
+        // A rule changed by hand first, as the refusal says, the upgrade goes through.
+        $required = $this->newVersion(['objects/product.yaml' => static fn (array $spec): array => ['fields' => self::withField($spec['fields'], 'acme.product.seats', ['required' => true])] + $spec]);
+        $this->assertRefused($required, 'objects/product.yaml: field acme.product.seats: whether it is required changed, which an upgrade cannot do yet: change it by hand first.');
+        self::getContainer()->get(MetadataManagerInterface::class)->changeFieldRules('product', 'seats', required: true);
+        self::assertTrue($this->upgrade($required, dryRun: true)->dryRun);
         $this->assertRefused($this->newVersion([], '1.0.0'), 'acme/shop 1.0.0 is installed: 1.0.0 is not newer.');
         self::getContainer()->get(MetadataManagerInterface::class)->createObject('tag_group', 'Tag group', 'Tag groups');
         $this->assertRefused(

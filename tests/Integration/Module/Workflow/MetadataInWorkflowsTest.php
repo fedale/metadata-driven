@@ -77,6 +77,19 @@ final class MetadataInWorkflowsTest extends KernelTestCase
         $this->metadata->archiveField('person', 'manager');
     }
 
+    public function testAFieldAnActiveWorkflowMatchesOnStaysUnique(): void
+    {
+        $this->metadata->createField('person', 'code', 'text', 'Code', unique: true);
+        $this->metadata->createField('person', 'match', 'text', 'Match', unique: true);
+        $this->workflows->activate($this->workflows->create('Match', null, "trigger: { on: updated, object: pet, when: after }\nsteps: [{ key: up, type: upsert_record, object: person, match: code, values: { code: x, match: y } }]"));
+
+        // Written only, not matched on: free to change, whatever its name.
+        $this->metadata->changeFieldRules('person', 'match', unique: false);
+        $this->expectException(MetadataException::class);
+        $this->expectExceptionMessage('must stay unique, one record is found by it: workflow "Match" (steps.0.match).');
+        $this->metadata->changeFieldRules('person', 'code', unique: false);
+    }
+
     public function testADraftDoesNotKeepAnythingFromBeingArchived(): void
     {
         $this->workflows->create('Stamp', null, self::STAMP);

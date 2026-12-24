@@ -495,6 +495,7 @@ final class AdminController extends AbstractController
             'form' => $labelForm,
             'validation_form' => $validationForm,
             'condition_form' => $this->conditionForm($object, $field)->createView(),
+            'rules_form' => $this->rulesForm($object, $field)->createView(),
             'restriction_form' => $this->restrictionForm($object, $field)->createView(),
             'access' => $this->access($object, $field),
             'role_access' => $field->isSystem ? [] : $this->roleAccess($object, $field),
@@ -549,6 +550,27 @@ final class AdminController extends AbstractController
         }
 
         return $this->redirectToRoute('admin_field_edit', ['object' => $definition->name, 'field' => $field, 'tab' => 'condition'], Response::HTTP_SEE_OTHER);
+    }
+
+    #[Route('/objects/{object}/fields/{field}/rules', name: 'field_rules', methods: ['POST'])]
+    public function changeFieldRules(string $object, string $field, Request $request): Response
+    {
+        $this->denyUnlessAdministrator();
+        $definition = $this->objectOr404($object);
+        if (!$definition->hasField($field)) {
+            throw $this->createNotFoundException(\sprintf('Object "%s" has no field "%s".', $object, $field));
+        }
+        $form = $this->rulesForm($definition, $definition->field($field))->handleRequest($request);
+        if ($form->isSubmitted() && $form->isValid()) {
+            // A rule the field cannot have is not in the form: left as it is.
+            $rule = static fn (string $name): ?bool => $form->has($name) ? true === $form->get($name)->getData() : null;
+            $this->applyAndFlash(
+                fn () => $this->manager->changeFieldRules($definition->name, $field, $rule('required'), $rule('unique')),
+                $this->translator->trans('admin.field.rules_saved'),
+            );
+        }
+
+        return $this->redirectToRoute('admin_field_edit', ['object' => $definition->name, 'field' => $field, 'tab' => 'validation'], Response::HTTP_SEE_OTHER);
     }
 
     #[Route('/objects/{object}/fields/{field}/restriction', name: 'field_restriction', methods: ['POST'])]
@@ -906,6 +928,28 @@ final class AdminController extends AbstractController
                 'help' => [] === $help ? 'admin.field.no_deciding_field' : $this->translator->trans('admin.field.values_help', ['%values%' => implode(' · ', $help)]),
             ])
             ->getForm();
+    }
+
+    /**
+     * Whether the field is required and unique: only the rules it can have (a system field none, a
+     * computed one is never required, some types are never unique).
+     *
+     * @return FormInterface<mixed>
+     */
+    private function rulesForm(ObjectDefinitionDto $object, FieldDefinitionDto $field): FormInterface
+    {
+        $type = $this->fieldTypes->get($field->type);
+        $builder = $this->forms->createNamedBuilder('rules', FormType::class, ['required' => $field->isRequired, 'unique' => $field->isUnique], [
+            'action' => $this->generateUrl('admin_field_rules', ['object' => $object->name, 'field' => $field->name]),
+        ]);
+        if (!$field->isSystem && !$type->isComputed()) {
+            $builder->add('required', CheckboxType::class, ['label' => 'admin.field.required', 'required' => false, 'help' => 'admin.field.required_change_help']);
+        }
+        if (!$field->isSystem && $type->supportsUnique() && !$type->isWriteOnly() && null === $field->manyToMany()) {
+            $builder->add('unique', CheckboxType::class, ['label' => 'admin.field.unique', 'required' => false, 'help' => 'admin.field.unique_change_help']);
+        }
+
+        return $builder->getForm();
     }
 
     /**

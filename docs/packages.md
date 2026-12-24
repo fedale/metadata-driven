@@ -602,11 +602,12 @@ instance holds now.
   and upgrade again); and the changes the app cannot make to
   an existing item yet: a field's type, whether it is required or unique, an object's icon, a
   field moved to another object (`objects/product.yaml: field acme.product.seats: its type
-  changed from number to text, which an upgrade cannot do yet: change it by hand first.`); a
-  requirement as installed that the new version doesn't allow, and a new version that would
-  break a package requiring it (see [Packages requiring
-  packages](#packages-requiring-packages)). A change of an object's `key` is refused even in a
-  new major version, which the format allows (`objects/product.yaml: object acme.product: its key
+  changed from number to text, which an upgrade cannot do yet: change it by hand first.`;
+  whether a field is required or unique can be [changed by
+  hand](field-types.md#changing-the-rules), and the upgrade then goes through); a requirement as
+  installed that the new version doesn't allow, and a new version that would break a package
+  requiring it (see [Packages requiring packages](#packages-requiring-packages)). A change of an
+  object's `key` is refused even in a new major version, which the format allows (`objects/product.yaml: object acme.product: its key
   changed from uuid to integer: the key of an object is fixed once it exists.`): every table
   pointing at the object holds keys of its type.
   The app's own rules apply too: a setting fixed once a field exists (a text's `maxLength`)

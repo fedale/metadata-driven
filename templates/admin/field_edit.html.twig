@@ -71,11 +71,21 @@
         {% if tab == 'validation' %}
             <section class="md-card">
                 {{ page.card('admin.field.tab.validation'|trans, 'admin.field.validation_help'|trans) }}
-                {# Fixed once the column exists: shown, not editable. #}
-                <dl class="md-facts">
-                    <dt>{{ 'admin.rule.required'|trans }}</dt><dd>{{ (field.isRequired ? 'admin.field.yes' : 'admin.field.no')|trans }}</dd>
-                    <dt>{{ 'admin.rule.unique'|trans }}</dt><dd>{{ (field.isUnique ? 'admin.field.yes' : 'admin.field.no')|trans }}</dd>
-                </dl>
+                {# The rules the field can't have are shown, not editable. #}
+                {% if rules_form.required is not defined or rules_form.unique is not defined %}
+                    <dl class="md-facts">
+                        {% if rules_form.required is not defined %}<dt>{{ 'admin.rule.required'|trans }}</dt><dd>{{ (field.isRequired ? 'admin.field.yes' : 'admin.field.no')|trans }}</dd>{% endif %}
+                        {% if rules_form.unique is not defined %}<dt>{{ 'admin.rule.unique'|trans }}</dt><dd>{{ (field.isUnique ? 'admin.field.yes' : 'admin.field.no')|trans }}</dd>{% endif %}
+                    </dl>
+                {% endif %}
+                {% if rules_form.required is defined or rules_form.unique is defined %}
+                    {{ form_start(rules_form, {attr: {class: 'md-form', novalidate: 'novalidate'}}) }}
+                        {{ form_rest(rules_form) }}
+                        <button type="submit" class="gv-btn gv-btn-primary">{{ 'admin.field.save_rules'|trans }}</button>
+                    {{ form_end(rules_form) }}
+                {% else %}
+                    {% do rules_form.setRendered %}
+                {% endif %}
                 <p class="gv-muted">{{ 'admin.field.fixed_help'|trans }}</p>
                 {% if validation_form.settings|length > 0 %}
                     {{ form_start(validation_form, {attr: {class: 'md-form', novalidate: 'novalidate'}}) }}
@@ -90,6 +100,7 @@
                 {% endif %}
             </section>
         {% else %}
+            {% do rules_form.setRendered %}
             {% do validation_form.setRendered %}
         {% endif %}
 

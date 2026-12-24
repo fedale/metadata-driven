@@ -5,6 +5,7 @@ declare(strict_types=1);
 namespace App\Module\Workflow\Application;
 
 use App\Module\Metadata\Contract\MetadataDependentInterface;
+use App\Module\Metadata\Contract\UniqueFieldDependentInterface;
 use App\Module\Workflow\Application\Definition\DefinitionNames;
 use App\Module\Workflow\Application\Definition\WorkflowYaml;
 use App\Module\Workflow\Application\Engine\ActiveWorkflows;
@@ -20,14 +21,15 @@ use Symfony\Component\Yaml\Yaml;
  * The workflows of the workspace, for the metadata's lifecycle.
  *
  * Archiving: only the active versions use an object or a field. A draft, or a version that is
- * not running, is checked again when it is activated, and fails there with its reason.
+ * not running, is checked again when it is activated, and fails there with its reason. The same
+ * holds for a field an active version matches a record on: it stays unique.
  *
  * Renaming: the active version, the draft and a deactivated version (the one a stopped workflow
  * is started again from) follow the new name, source and compiled definition alike; an archived
  * version stays as it ran. A source only changes when it names the old name, and is then written
  * back from its data: its comments are lost, as a form's are.
  */
-final class MetadataInWorkflows implements MetadataDependentInterface
+final class MetadataInWorkflows implements MetadataDependentInterface, UniqueFieldDependentInterface
 {
     /** The versions a rename rewrites. */
     private const array FOLLOWING = [VersionStatus::Draft, VersionStatus::Active, VersionStatus::Deactivated];
@@ -46,6 +48,15 @@ final class MetadataInWorkflows implements MetadataDependentInterface
     public function usesOfField(string $objectName, string $fieldName): array
     {
         return $this->uses(static fn (array $reference): bool => $reference['object'] === $objectName && $reference['field'] === $fieldName);
+    }
+
+    /**
+     * The steps matching a record on it (upsert_record): with two records sharing the value, one
+     * of them would be updated at random.
+     */
+    public function usesOfUniqueField(string $objectName, string $fieldName): array
+    {
+        return $this->uses(static fn (array $reference): bool => $reference['object'] === $objectName && $reference['field'] === $fieldName && 1 === preg_match('/(^|\.)steps\.\d+\.match$/', $reference['at']));
     }
 
     public function objectRenamed(string $oldName, string $newName): array

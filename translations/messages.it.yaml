@@ -1185,7 +1185,11 @@ admin:
         created: 'Campo "%name%" creato, con la sua colonna.'
         saved: Campo salvato.
         system_help: 'Un campo di sistema: lo ha ogni oggetto, e chi legge o scrive i record lo legge o lo scrive. Non si restringe, non si rinomina e non si archivia.'
-        fixed_help: 'Il tipo e le regole non cambiano più una volta creata la colonna, e nemmeno le impostazioni che le danno forma; l''etichetta, le altre impostazioni, la condizione e il nome tecnico possono cambiare.'
+        fixed_help: 'Il tipo non cambia più una volta creata la colonna, e nemmeno le impostazioni che le danno forma; l''etichetta, le regole, le altre impostazioni, la condizione e il nome tecnico possono cambiare.'
+        required_change_help: 'Si aggiunge solo se ogni record a cui si applica ha un valore.'
+        unique_change_help: 'Garantito da un indice univoco. Si aggiunge solo se due record non hanno mai lo stesso valore, contando anche quelli eliminati; resta finché un accesso al portale o un workflow attivo ne ha bisogno.'
+        save_rules: Salva le regole
+        rules_saved: Regole salvate.
         fixed_setting: 'Fissa: dà forma alla colonna.'
         choose_object: Scegli un oggetto
         save_settings: Salva le impostazioni

@@ -330,6 +330,15 @@ class ObjectDefinition
     }
 
     /**
+     * @internal the rules are ChangeFieldRulesHandler's: they need the field types and the records
+     */
+    public function changeFieldRules(string $fieldName, bool $isRequired, bool $isUnique): void
+    {
+        $this->getField($fieldName)->changeRules($isRequired, $isUnique);
+        $this->updatedAt = new \DateTimeImmutable();
+    }
+
+    /**
      * @internal the rules are RestrictFieldHandler's: they need the field types
      */
     public function restrictField(string $fieldName, ?FieldRestriction $restriction): void

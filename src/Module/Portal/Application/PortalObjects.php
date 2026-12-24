@@ -13,6 +13,7 @@ use App\Module\Metadata\Contract\Event\FieldDefinitionRenamed;
 use App\Module\Metadata\Contract\Event\ObjectDefinitionPurged;
 use App\Module\Metadata\Contract\Event\ObjectDefinitionRenamed;
 use App\Module\Metadata\Contract\MetadataRegistryInterface;
+use App\Module\Metadata\Contract\UniqueFieldDependentInterface;
 use App\Module\Portal\Contract\Event\PortalObjectRenamed;
 use App\Module\Portal\Domain\Exception\PortalRefused;
 use App\Module\Portal\Domain\Model\PortalObject;
@@ -26,7 +27,7 @@ use Symfony\Contracts\EventDispatcher\EventDispatcherInterface;
  * Which objects of the workspace are portal objects, and their email field; kept in step with
  * the model (an object or a field renamed or purged), inside the transaction that changes it.
  */
-final class PortalObjects
+final class PortalObjects implements UniqueFieldDependentInterface
 {
     /** The field type an identity takes its address from. */
     public const string EMAIL_TYPE = 'email';
@@ -166,9 +167,8 @@ final class PortalObjects
     /**
      * The fields an object's people may sign in with, by name: its own unique fields of a login
      * type, and its email fields (the one chosen as the email field signs in through the
-     * identities' addresses, unique or not; enable() refuses another that is not unique). A field
-     * made non-unique later is skipped at sign-in (PortalSignIn), as a value would no longer name
-     * one record.
+     * identities' addresses, unique or not; enable() refuses another that is not unique). One
+     * chosen stays unique (usesOfUniqueField()).
      *
      * @return array<string, string> field name => label
      */
@@ -182,6 +182,20 @@ final class PortalObjects
         }
 
         return $fields;
+    }
+
+    /**
+     * A field the object's people sign in with, other than the email field (which signs in through
+     * the identities' own addresses): no longer unique, it would name no one (PortalSignIn).
+     */
+    public function usesOfUniqueField(string $objectName, string $fieldName): array
+    {
+        $portalObject = $this->objects->find($objectName);
+        if (null === $portalObject || $fieldName === $portalObject->emailField || !\in_array($fieldName, $portalObject->loginFields, true)) {
+            return [];
+        }
+
+        return [new Message('portal.object.signs_in_with', 'people sign in to the portal of "%object%" with it', ['object' => $objectName])];
     }
 
     #[AsEventListener]

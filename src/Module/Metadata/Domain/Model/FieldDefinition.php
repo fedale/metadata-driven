@@ -117,6 +117,16 @@ class FieldDefinition
         $this->updatedAt = new \DateTimeImmutable();
     }
 
+    /**
+     * @internal checked by ChangeFieldRulesHandler, use ObjectDefinition::changeFieldRules()
+     */
+    public function changeRules(bool $isRequired, bool $isUnique): void
+    {
+        $this->isRequired = $isRequired;
+        $this->isUnique = $isUnique;
+        $this->updatedAt = new \DateTimeImmutable();
+    }
+
     public function getRestriction(): ?FieldRestriction
     {
         return null === $this->restriction ? null : FieldRestriction::from($this->restriction);

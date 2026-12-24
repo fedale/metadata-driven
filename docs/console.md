@@ -13,6 +13,7 @@ symfony console <command> --help        # the same reference, from the command i
 | [`metadata:object:create`](#metadataobjectcreate) | Create an object, and its table |
 | [`metadata:field:create`](#metadatafieldcreate) | Add a field to an object, and its column |
 | [`metadata:field:settings`](#metadatafieldsettings) | Change some settings of an existing field |
+| [`metadata:field:rules`](#metadatafieldrules) | Make an existing field required or unique, or no longer |
 | [`metadata:field:condition`](#metadatafieldcondition) | Make a field apply only while another field holds some values |
 | [`metadata:field:restrict`](#metadatafieldrestrict) | Restrict a field for writing, or for reading and writing, or lift its restriction |
 | [`metadata:object:label`](#metadataobjectlabel) | Choose the field that names the records of an object |
@@ -275,6 +276,33 @@ symfony console metadata:field:settings profile zipcode '{"pattern":null}'
 Fails when a setting is invalid (every error is listed), when it shapes the column (see
 [Changing settings](field-types.md#changing-settings)), or when an option to remove is still held
 by records or named by a condition. No DDL.
+
+## `metadata:field:rules`
+
+Make an existing field required or unique, or no longer. See [Changing the
+rules](field-types.md#changing-the-rules).
+
+```
+metadata:field:rules [--required|--no-required] [--unique|--no-unique] <object> <field>
+```
+
+| Argument / option | Description |
+|---|---|
+| `object`, `field` | The field |
+| `--required`, `--no-required` | A record must have a value in it, or no longer |
+| `--unique`, `--no-unique` | No two records share a value of it, or no longer |
+
+A rule not given stays as it is; at least one is needed.
+
+```bash
+symfony console metadata:field:rules product code --required --unique
+symfony console metadata:field:rules product code --no-unique
+```
+
+Fails when the records don't follow the rule yet, when the field can't have it, when a form
+listing its fields doesn't ask for a field to be required, and when a portal's sign-in or an
+active workflow needs the field to stay unique. `--unique` builds the unique index, `--no-unique`
+drops it; required has no DDL.
 
 ## `metadata:field:condition`
 

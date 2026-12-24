@@ -41,7 +41,7 @@ email field. Next to the title, **Return to Objects**
 
 | Page | Part | What it does | Console equivalent |
 |---|---|---|---|
-| Fields | Fields | Every field with its column, type, rules and settings; **Add a field**, **Edit** (label, settings, condition, restriction, machine name, archive); the archived fields, with **Restore** | `metadata:field:create`, `metadata:field:condition`, `metadata:field:restrict`, `metadata:list <object>` |
+| Fields | Fields | Every field with its column, type, rules and settings; **Add a field**, **Edit** (label, rules, settings, condition, restriction, machine name, archive); the archived fields, with **Restore** | `metadata:field:create`, `metadata:field:rules`, `metadata:field:condition`, `metadata:field:restrict`, `metadata:list <object>` |
 | | Pointed at by | The relation and `many_to_many` fields of other objects pointing at this one, with their delete rule | |
 | Views | Views | The layouts of the record form and the columns of the record grid; **Add a view**, **Edit**, **Delete** (see [Views](views.md)) | `metadata:view:save`, `metadata:view:delete` |
 | Label & Search | Labels | Rename the singular and plural labels | |
@@ -308,10 +308,13 @@ end, and leaving the page asks first. A system field has no **Who reads and writ
 **Advanced**; a type without settings outside validation has no **Settings**.
 
 - **General**: the field's type, column and when it applies; **Label** renames it.
-- **Validation**: whether it's required and unique (fixed once the field exists), and the
-  settings deciding which values are accepted: a text's length and pattern, a number's bounds, a
-  password's rules, a file's types and size, how many tags or linked records. Saved apart from
-  the other settings: each keeps its value when the other part is saved.
+- **Validation**: whether it's **Required** and **Unique**, saved with **Save the rules**; a rule
+  the field can't have is shown, not offered. A rule is added only when the records already
+  follow it, and refused with the reason otherwise: see [Changing the
+  rules](field-types.md#changing-the-rules). Then the settings deciding which values are
+  accepted: a text's length and pattern, a number's bounds, a password's rules, a file's types
+  and size, how many tags or linked records. Saved apart from the other settings: each keeps its
+  value when the other part is saved.
 - **Settings**: the type's other settings, with the current values; those that shape the column
   are shown disabled (see [Changing settings](field-types.md#changing-settings)). A formula's
   **Check** is here.
@@ -332,7 +335,7 @@ end, and leaving the page asks first. A system field has no **Who reads and writ
 
 ## What cannot be changed
 
-Once a field exists its type and rules are fixed, and so are the settings that shape its column;
-its label, its other settings, its condition and its machine name can change. Objects and fields
+Once a field exists its type is fixed, and so are the settings that shape its column; its label,
+its rules, its other settings, its condition and its machine name can change. Objects and fields
 are archived from the admin, and only deleted for good from the console (`metadata:purge`), see
 [Renaming and archiving](lifecycle.md).
