@@ -131,7 +131,7 @@ final class PackageUpgrader
             throw UpgradeRefused::conflicts($unresolved);
         }
         $changes = $plan->toApply($resolution);
-        $refusals = [...$this->unsupported($changes), ...$this->collisions($changes, $mine)];
+        $refusals = [...$this->unsupported($changes, $mine), ...$this->collisions($changes, $mine)];
         if ([] !== $refusals) {
             throw new UpgradeRefused($refusals);
         }
@@ -186,17 +186,20 @@ final class PackageUpgrader
      * What an upgrade would do, without doing any of it: the changes no one disputes, the
      * conflicts with both versions of each, and the refusals. For the admin, before it asks the
      * user to choose.
+     *
+     * @param Resolution $resolution what is already chosen: the changes are then those the
+     *                               upgrade makes with it, the conflicts still all of them
      */
-    public function preview(Package $theirs): UpgradePreview
+    public function preview(Package $theirs, Resolution $resolution = new Resolution()): UpgradePreview
     {
         try {
-            [$installation, , $mine, $plan, $seeds, $steps, $required, $theirs] = $this->prepare($theirs, new Resolution());
+            [$installation, , $mine, $plan, $seeds, $steps, $required, $theirs] = $this->prepare($theirs, $resolution);
         } catch (UpgradeRefused $e) {
             $installed = $this->installations->findByName($theirs->name());
 
             return new UpgradePreview($theirs->name(), $installed?->getVersion() ?? '', $theirs->version(), [], [], $e->reasons);
         }
-        $undisputed = $plan->toApply(new Resolution());
+        $undisputed = $plan->toApply($resolution);
 
         return new UpgradePreview(
             $theirs->name(),
@@ -212,8 +215,10 @@ final class PackageUpgrader
                 ), $plan->conflicts()),
                 ...array_map(static fn (array $conflict): ConflictView => new ConflictView($conflict['key'], $conflict['description']), $seeds->conflicts),
             ],
-            [...$this->unsupported($undisputed), ...$this->collisions($undisputed, $mine)],
+            [...$this->unsupported($undisputed, $mine), ...$this->collisions($undisputed, $mine)],
             $this->trialReads->ofUpgrade($undisputed, $seeds, $steps, $theirs, $mine, $required['packages'], $required['items']),
+            $this->trialReads->writes($seeds, $steps, $theirs, $mine),
+            $undisputed,
         );
     }
 
@@ -700,6 +705,8 @@ final class PackageUpgrader
             true === $new['default'],
         ));
         if (null === $old) {
+            // One the user deleted, back: its old record goes.
+            $this->forget($theirs->name(), $this->localId(ItemKind::View, $change->state()->id, $theirs->name()));
             $items[] = $this->item($theirs, ItemKind::View, $change->state()->id, $localId);
         }
 
@@ -722,7 +729,13 @@ final class PackageUpgrader
             $old = null;
         }
 
-        return null === $old ? [$this->item($theirs, ItemKind::Form, $change->state()->id, $localId)] : [];
+        if (null !== $old) {
+            return [];
+        }
+        // One the user deleted, back: its old record goes.
+        $this->forget($theirs->name(), $this->localId(ItemKind::Form, $change->state()->id, $theirs->name()));
+
+        return [$this->item($theirs, ItemKind::Form, $change->state()->id, $localId)];
     }
 
     /**
@@ -914,17 +927,34 @@ final class PackageUpgrader
     }
 
     /**
-     * Changes the app cannot make to an item it already has.
+     * Changes the app cannot make to an item it already has, or no longer has: an object or a
+     * field archived here.
      *
      * @param list<Change> $changes
+     * @param Package      $mine    what the instance holds of the package now
      *
      * @return list<Message>
      */
-    private function unsupported(array $changes): array
+    private function unsupported(array $changes, Package $mine): array
     {
+        $objects = [];
+        foreach ($mine->documentsOf(DocumentKind::Object) as $object) {
+            $objects[$object->id] = true;
+        }
+        foreach ($changes as $change) {
+            if ('object' === $change->state()->kind && ChangeAction::Add === $change->action) {
+                $objects[$change->state()->id] = true;
+            }
+        }
         $reasons = [];
         foreach ($changes as $change) {
             $kind = $change->state()->kind;
+            $object = \in_array($kind, ['field', 'view'], true) ? self::value($change->state())['object'] ?? null : null;
+            if ((ChangeAction::Change === $change->action && null === $change->mine && \in_array($kind, ['object', 'field'], true))
+                || (ChangeAction::Remove !== $change->action && \is_string($object) && !isset($objects[$object]))) {
+                $reasons[] = InstallRefused::located($change->state()->document->path, $change->item(), new Message('package.upgrade.unsupported.archived', 'it, or its object, was archived here: restore it first, or leave it as it was in this version.'));
+                continue;
+            }
             if (ChangeAction::Change !== $change->action || null === $change->mine || !\in_array($kind, ['object', 'field'], true)) {
                 continue;
             }

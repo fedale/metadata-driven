@@ -8,8 +8,8 @@ use App\Module\Access\Contract\AccessCheckerInterface;
 use App\Module\Access\Contract\Permissions;
 use App\Module\Access\Contract\Policy\RecordPoliciesInterface;
 use App\Module\Access\Contract\RecordAction;
+use App\Module\Access\Contract\RoleEditabilityInterface;
 use App\Module\Access\Contract\WorkspaceRolesInterface;
-use App\Module\Admin\UI\RoleEditability;
 use App\Shared\Mcp\McpTool;
 use App\Shared\Mcp\McpToolFailed;
 use Symfony\Component\DependencyInjection\Attribute\AutoconfigureTag;
@@ -26,7 +26,7 @@ final readonly class SaveRoleTool implements McpTool
         private McpModel $mcp,
         private McpRoles $describer,
         private WorkspaceRolesInterface $roles,
-        private RoleEditability $editability,
+        private RoleEditabilityInterface $editability,
         private AccessCheckerInterface $access,
         private RecordPoliciesInterface $policies,
     ) {

@@ -146,7 +146,8 @@ checks it, shows what the install would make, and installs it once the person sa
 | `preview_draft` | `draft` | The whole install, rolled back, as `metadata:package:install --dry-run`: `installable`, what it `would_make` (objects, fields, views, forms, records, roles, sections) or the `problems` the workspace finds (a name it already has). Reads only |
 | `install_draft` | `draft` | Installs it, all or nothing, as any package: listed on the packages page, its roles assigned to no one, its workflows as drafts an admin activates |
 | `export_draft` | `package`, then optionally `replace` | A package installed from a draft, written back as a draft of the caller's, to write its next version: its items as the workspace holds them now, its seeds as installed. Gives what was `changed_here` since the install, and the fields and views added by hand to its objects, `left_out`: they are the workspace's, and stay. The workspace is not touched. `replace: true` replaces the draft of that name. Marked destructive |
-| `preview_upgrade` | `draft` | What the draft would change in the package installed ([Upgrading a package](packages.md#upgrading-a-package)): `upgradable`, the `changes`, the `conflicts` (each with the workspace's version, `here`, and the draft's, `new`) and the `problems` that refuse it. With neither conflicts nor problems, the whole upgrade is tried and rolled back. Reads only. No tool applies it yet |
+| `preview_upgrade` | `draft` | What the draft would change in the package installed ([Upgrading a package](packages.md#upgrading-a-package)): `upgradable`, the `changes`, the `conflicts` (each with the workspace's version, `here`, and the draft's, `new`) and the `problems` that refuse it. With neither conflicts nor problems, the whole upgrade is tried and rolled back. Reads only |
+| `upgrade_draft` | `draft`, then `choices` when there are conflicts (each `item` of `preview_upgrade` → `here`, the workspace's version, or `new`, the draft's) | Upgrades the package installed to the draft, all or nothing: the `changes` made and the conflicts `kept`. A conflict without a choice stops it, named; there is no choice for all at once. Marked destructive |
 | `delete_draft` | `draft` | Deletes the draft; what it installed stays. Marked destructive |
 
 - **Who**: the model's administrators, holding `admin.metadata` (the packages page asks the
@@ -165,11 +166,19 @@ checks it, shows what the install would make, and installs it once the person sa
   no [condition](access.md#conditional-permissions)), and their
   [restricted fields](access.md#restricting-a-field). Its roles and workflows come with it, as in
   the export of the packages page.
+- **An upgrade's reach**: only a package installed from a draft, as an export. The draft is written
+  by whoever upgrades, so it does to the workspace only what they could do there by hand (the
+  packages page, which takes an author's package, asks for `admin.metadata` alone): create, change
+  or delete the records of an object with that right on it and no condition; change a role the
+  workspace has with `admin.roles`, as on the [roles page](access.md#the-roles-page--adminroles),
+  giving it no right they don't hold, but on what the version adds; stop a workflow with
+  `admin.workflows`. `preview_upgrade` says so among its `problems`.
 - **What a trial tells**: an install or an upgrade refused may say that a record is gone, or how
-  many share a value. `preview_draft`, `install_draft` and `preview_upgrade` are not tried, and
+  many share a value. `preview_draft`, `install_draft`, `preview_upgrade` and `upgrade_draft` are not tried, and
   say which object or field stops them, unless the caller may read every record they would look
   at: of a required package's object, when a seed's relation points at it; of an object whose
-  fields become unique together, or written while it has such a set (and those fields); of a field
+  fields become unique together, or written while it has such a set or a unique field (and those
+  fields); of a field
   losing an option; of an object with a `restrict` relation to a record the new version deletes.
   The packages page and the console are not concerned.
 - **Files**: `package.yaml`, then a directory and a file (`objects/deal.yaml`,

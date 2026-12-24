@@ -98,7 +98,7 @@ final class DraftTrialReadsTest extends KernelTestCase
         $drafts->install($drafts->write(self::OWNER, 'acme/places', self::PLACES));
         $drafts->install($drafts->write(self::OWNER, 'acme/tools', self::TOOLS));
         self::getContainer()->get(UserManagerInterface::class)->createUser(self::OWNER, 'correct horse battery staple', 'Ada', 'Lovelace');
-        $this->allow(Permissions::ADMINISTER, 'record.tool.read');
+        $this->allow(Permissions::ADMINISTER, 'record.tool.read', 'record.tool.create', 'record.tool.update', 'record.tool.delete');
     }
 
     public function testARecordOfARequiredPackageGone(): void
@@ -153,6 +153,19 @@ final class DraftTrialReadsTest extends KernelTestCase
         self::assertSame(['It was not tried: it looks at the records of "claim" (seeds), which you may not read, or not all of them.'], $this->refusals($draft));
         $this->allow('record.claim.read');
         self::assertStringContainsString('1 Claims (Loan) still refer to it', implode(' ', $this->refusals($draft)));
+    }
+
+    /**
+     * A new record takes the default of a unique field its seed leaves out: refused, it would tell
+     * that another record holds it.
+     */
+    public function testARecordTakingTheDefaultOfAUniqueField(): void
+    {
+        self::getContainer()->get(MetadataManagerInterface::class)->createField('tool', 'slot', 'text', 'Slot', unique: true);
+        self::getContainer()->get(MetadataManagerInterface::class)->restrictField('tool', 'slot', FieldRestriction::Read);
+        $draft = $this->newVersion('1.0.1', 'seeds/tool.yaml', '- { code: SAW }', "- { code: SAW }\n    - { code: AXE }");
+
+        self::assertContains('It was not tried: it looks at the "slot" of the records of "tool" (seeds/tool.yaml), which you may not read.', $this->refusals($draft));
     }
 
     public function testAnInstallTellsNoMore(): void

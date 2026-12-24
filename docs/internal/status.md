@@ -677,8 +677,7 @@ Things that are not obvious from a single file, and that are easy to break.
   `PackageExporter::ownedState()`: nothing recorded, unlike an export), and what a draft would
   change (`PackageDrafts::previewUpgrade()`: `PackageUpgrader::preview()`, then its dry run).
   Decided: only packages installed from a draft; the draft starts from the workspace's current
-  state, hand changes included. To do: `upgrade_draft`, with a choice per conflict (no global
-  overwrite), then drop "no tool applies it yet" from the texts.
+  state, hand changes included.
 
 - **Managed seeds follow renames** (merged on 2026-12-24, branch
   `managed_seeds_follow_renames`): rows, fingerprints and writes went by field name, so a rename (by the new
@@ -697,6 +696,16 @@ Things that are not obvious from a single file, and that are easy to break.
   fingerprints. A base an earlier upgrade recorded cannot be told right from wrong: said in
   `packages.md`. Fixed with it: a version changing an existing translation crashed the upgrade
   (`PackageUpgrader::unsupported()`).
+
+- **`upgrade_draft`** (merged on 2026-12-24, branch `mcp_upgrade_draft`): the
+  draft applied as the installed package's next version, a choice per conflict (`here`, `new`), none
+  for all. `PackageDrafts::planned()` is what the preview and the upgrade share: the plan with
+  the choices made (`PackageUpgrader::preview($package, $resolution)`), then who may
+  (`SeedRecordAccess`, `UpgradeRights`: records, roles, workflows, since the draft's author is who
+  runs it). `RoleEditability` moved from Admin to Access, behind `RoleEditabilityInterface`. Fixed
+  with it: a unique field's default told of a duplicate (`TrialReads`, security review); a view or
+  a form deleted here and taken back broke on a unique index; an object or a field archived here
+  and taken back, or given a new field, was a server error, now a refusal in words.
 
 - **A trial tells of no record the caller may not read** (merged on 2026-12-24, branch
   `preview_tells_no_records`): the errors of the rolled back upgrade

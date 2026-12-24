@@ -9,9 +9,9 @@ use App\Module\Access\Contract\Policy\PolicyPart;
 use App\Module\Access\Contract\Policy\RecordPoliciesInterface;
 use App\Module\Access\Contract\Policy\RecordPolicy;
 use App\Module\Access\Contract\RecordAction;
+use App\Module\Access\Contract\RoleEditabilityInterface;
 use App\Module\Access\Contract\WorkspaceRolesInterface;
 use App\Module\Admin\UI\PolicySummary;
-use App\Module\Admin\UI\RoleEditability;
 use App\Module\Metadata\Contract\Dto\ObjectDefinitionDto;
 use App\Module\Metadata\Contract\MetadataRegistryInterface;
 use App\Module\Record\Contract\RecordRuleSchemaInterface;
@@ -52,7 +52,7 @@ final class AdminRolePolicyController extends AbstractController
         private readonly AccessCheckerInterface $access,
         private readonly RecordPoliciesInterface $policies,
         private readonly RecordRuleSchemaInterface $schemas,
-        private readonly RoleEditability $editability,
+        private readonly RoleEditabilityInterface $editability,
         #[Target('localizedMetadata')]
         private readonly MetadataRegistryInterface $metadata,
         private readonly FormFactoryInterface $forms,

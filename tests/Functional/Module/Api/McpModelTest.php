@@ -252,6 +252,34 @@ final class McpModelTest extends WebTestCase
         self::assertStringContainsString('label: Sale', (string) self::scalar($conflict['new']));
     }
 
+    public function testAPackageUpgradedToItsDraft(): void
+    {
+        $this->tool('write_draft', ['draft' => 'acme/crm', 'files' => PlatformGuide::EXAMPLE]);
+        self::assertStringContainsString('is not installed', $this->toolError('upgrade_draft', ['draft' => 'acme/crm']));
+        $this->tool('install_draft', ['draft' => 'acme/crm']);
+        self::getContainer()->get(RbacManagerInterface::class)->addChild('ROLE_BUILDER', 'record.company.read');
+        self::getContainer()->get(MetadataManagerInterface::class)->relabelObject('deal', 'Opportunity', 'Opportunities');
+
+        $deal = str_replace('label: Deal', 'label: Sale', PlatformGuide::EXAMPLE['objects/deal.yaml'])."\n    - { id: acme.deal.source, name: source, type: text, label: Source }\n";
+        $this->tool('write_draft', ['draft' => 'acme/crm', 'files' => ['objects/deal.yaml' => $deal]]);
+        $this->setVersion('1.1.0');
+        self::assertStringContainsString('Nothing was upgraded, the person has to choose: "object:acme.deal"', $this->toolError('upgrade_draft', ['draft' => 'acme/crm']));
+        self::assertStringContainsString('choices', $this->toolError('upgrade_draft', ['draft' => 'acme/crm', 'choices' => ['object:acme.deal' => 'mine']]));
+        self::assertFalse(self::getContainer()->get(MetadataRegistryInterface::class)->getObject('deal')->hasField('source'));
+
+        $upgraded = $this->tool('upgrade_draft', ['draft' => 'acme/crm', 'choices' => ['object:acme.deal' => 'here']]);
+        self::assertSame(['upgraded' => 'acme/crm 1.1.0', 'from' => '1.0.0', 'changes' => ['objects/deal.yaml: add field acme.deal.source'], 'kept' => ['objects/deal.yaml: change object acme.deal']], $upgraded);
+        $object = self::getContainer()->get(MetadataRegistryInterface::class)->getObject('deal');
+        self::assertSame(['Opportunity', true], [$object->labelSingular, $object->hasField('source')]);
+        // Upgraded again from its export: the draft is the installed package's next version still.
+        $this->tool('export_draft', ['package' => 'acme/crm', 'replace' => true]);
+        $this->setVersion('1.1.1');
+        self::assertTrue($this->tool('preview_upgrade', ['draft' => 'acme/crm'])['upgradable']);
+
+        $this->token = self::getContainer()->get(ApiKeyManager::class)->create('Clerk', 'ROLE_CLERK', null, null)->token;
+        self::assertStringContainsString('admin.metadata', $this->toolError('upgrade_draft', ['draft' => 'acme/crm']));
+    }
+
     public function testThePreviewTellsOfRecordsToWhoMayReadThemAll(): void
     {
         $this->tool('write_draft', ['draft' => 'acme/crm', 'files' => PlatformGuide::EXAMPLE]);

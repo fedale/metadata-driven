@@ -2,19 +2,14 @@
 
 declare(strict_types=1);
 
-namespace App\Module\Admin\UI;
+namespace App\Module\Access\Application;
 
 use App\Module\Access\Contract\AccessCheckerInterface;
 use App\Module\Access\Contract\Permissions;
+use App\Module\Access\Contract\RoleEditabilityInterface;
 use App\Module\Access\Contract\WorkspaceRolesInterface;
 
-/**
- * Who may change a role from the admin, as the role pages (AdminRoleController,
- * AdminRolePolicyController) check it: editing a role changes every role containing it, so each
- * must give nothing you don't hold, and whoever holds any of them must hold nothing you couldn't
- * give. The super admin role is never edited there.
- */
-final class RoleEditability
+final class RoleEditability implements RoleEditabilityInterface
 {
     public function __construct(
         private readonly WorkspaceRolesInterface $roles,
@@ -46,13 +41,6 @@ final class RoleEditability
         return true;
     }
 
-    /**
-     * Who holds the role, directly or through a role containing it: members or not, from the
-     * assignments themselves (a member removed keeps theirs; an email may get one ahead of its
-     * account).
-     *
-     * @return list<string> emails
-     */
     public function holdersOf(string $role): array
     {
         $emails = [];

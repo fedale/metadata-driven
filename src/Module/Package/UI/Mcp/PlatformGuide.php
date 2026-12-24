@@ -59,7 +59,7 @@ final readonly class PlatformGuide
         - forms/<name>.yaml, kind Form: a page writing a record and those related to it together (see forms).
         - workflows/<name>.yaml, kind Workflow: automations, installed as drafts an admin activates (see workflows).
         - An install is all or nothing, refused when the workspace already has an object, a form, a role or a section of the same name, or the package already installed: choose new names (see workspace).
-        - The next version of a package installed from a draft: export_draft writes it back as a draft, as the workspace holds it now; change it, raise spec.version (a patch for labels and layouts, a minor for additions and settings, a major for a removal or a rename), and see what it would change with preview_upgrade. Keep the ids: a new name under the same id is a rename, the data kept; a new id is another item.
+        - The next version of a package installed from a draft: export_draft writes it back as a draft, as the workspace holds it now; change it, raise spec.version (a patch for labels and layouts, a minor for additions and settings, a major for a removal or a rename), see what it would change with preview_upgrade, and apply it with upgrade_draft once the person agrees, with their choice for each conflict. Keep the ids: a new name under the same id is a rename, the data kept; a new id is another item.
         TEXT;
 
     /** How a view's source is written: docs/views.md in short. */

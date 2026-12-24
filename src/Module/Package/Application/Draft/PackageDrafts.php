@@ -9,14 +9,18 @@ use App\Module\Package\Application\PackageExporter;
 use App\Module\Package\Application\PackageInstaller;
 use App\Module\Package\Application\RequiredPackages;
 use App\Module\Package\Application\Upgrade\PackageUpgrader;
+use App\Module\Package\Application\Upgrade\Resolution;
 use App\Module\Package\Application\Upgrade\Snapshot;
+use App\Module\Package\Application\Upgrade\Strategy;
 use App\Module\Package\Application\Upgrade\TrialReads;
 use App\Module\Package\Application\Upgrade\UpgradePreview;
+use App\Module\Package\Application\Upgrade\UpgradeReport;
 use App\Module\Package\Domain\Draft\PackageDraft;
 use App\Module\Package\Domain\Draft\PackageDraftStorage;
 use App\Module\Package\Domain\Exception\InstallRefused;
 use App\Module\Package\Domain\Exception\UpgradeRefused;
 use App\Module\Package\Domain\Repository\PackageInstallationRepository;
+use App\Shared\Message\Message;
 use Fedale\PackageFormat\DocumentCodec;
 use Fedale\PackageFormat\DocumentKind;
 use Fedale\PackageFormat\Format;
@@ -60,6 +64,7 @@ final readonly class PackageDrafts
         private PackageExporter $exporter,
         private SeedRecordAccess $access,
         private TrialReads $trialReads,
+        private UpgradeRights $rights,
     ) {
     }
 
@@ -180,22 +185,9 @@ final readonly class PackageDrafts
     public function previewUpgrade(PackageDraft $draft): UpgradePreview
     {
         $package = $this->package($draft);
-        $installation = $this->installations->findByName($package->name());
-        if (null !== $installation) {
-            // The preview tells which records of its seeds are here: to whoever may read them.
-            $mine = $this->exporter->ownedState($package->name());
-            $refusals = [...$this->access->refusals($package, $mine), ...$this->access->refusals(Snapshot::toPackage($installation->getSnapshot()), $mine)];
-            if ([] !== $refusals) {
-                return new UpgradePreview($package->name(), $installation->getVersion(), $package->version(), [], [], array_values(array_unique($refusals)));
-            }
-        }
-        $preview = $this->upgrader->preview($package);
+        $preview = $this->planned($package, new Resolution());
         if ([] !== $preview->conflicts || [] !== $preview->refusals) {
             return $preview;
-        }
-        $refusals = $this->access->trialRefusals($preview->reads);
-        if ([] !== $refusals) {
-            return new UpgradePreview($preview->name, $preview->from, $preview->to, $preview->changes, [], $refusals);
         }
         try {
             $this->upgrader->upgrade($package, self::source($draft), dryRun: true);
@@ -204,6 +196,69 @@ final readonly class PackageDrafts
         }
 
         return $preview;
+    }
+
+    /**
+     * Upgrades the installed package of the draft's name to it, all or nothing.
+     *
+     * @param array<string, Strategy> $choices who wins each conflict, by its key (ConflictView)
+     *
+     * @throws InvalidPackage
+     * @throws UpgradeRefused nothing was changed; its conflicts, those without a choice
+     */
+    public function upgrade(PackageDraft $draft, array $choices): UpgradeReport
+    {
+        $package = $this->package($draft);
+        $resolution = new Resolution(items: $choices);
+        $preview = $this->planned($package, $resolution);
+        if ([] !== $preview->refusals) {
+            throw new UpgradeRefused($preview->refusals);
+        }
+        $conflicts = [];
+        foreach ($preview->conflicts as $conflict) {
+            $conflicts[$conflict->key] = $conflict->description;
+        }
+        $unknown = array_diff_key($choices, $conflicts);
+        if ([] !== $unknown) {
+            throw new UpgradeRefused(array_map(static fn (string|int $item): string => \sprintf('"%s" is no conflict of this upgrade: preview_upgrade names them.', $item), array_keys($unknown)));
+        }
+        $undecided = array_diff_key($conflicts, $choices);
+        if ([] !== $undecided) {
+            throw UpgradeRefused::conflicts(array_map(static fn (string $item, string|Message $what): string => \sprintf('"%s" (%s).', $item, $what), array_keys($undecided), $undecided));
+        }
+
+        return $this->upgrader->upgrade($package, self::source($draft), $resolution);
+    }
+
+    /**
+     * The plan, refused when it would tell of records whoever asks may not read, or do what they
+     * may not.
+     */
+    private function planned(Package $package, Resolution $resolution): UpgradePreview
+    {
+        $installation = $this->installations->findByName($package->name());
+        if (null === $installation) {
+            return $this->upgrader->preview($package, $resolution);
+        }
+        if (!str_starts_with($installation->getSource(), self::SOURCE)) {
+            return new UpgradePreview($package->name(), $installation->getVersion(), $package->version(), [], [], [\sprintf('"%s" was not installed from a draft: its next versions are its author\'s.', $package->name())]);
+        }
+        // The plan tells which records of its seeds are here: to whoever may read them.
+        $mine = $this->exporter->ownedState($package->name());
+        $refusals = [...$this->access->refusals($package, $mine), ...$this->access->refusals(Snapshot::toPackage($installation->getSnapshot()), $mine)];
+        if ([] !== $refusals) {
+            return new UpgradePreview($package->name(), $installation->getVersion(), $package->version(), [], [], array_values(array_unique($refusals)));
+        }
+        $preview = $this->upgrader->preview($package, $resolution);
+        if ([] !== $preview->refusals) {
+            return $preview;
+        }
+        $required = $this->required->items(array_map(static fn (Package $requirement): string => $requirement->name(), $this->required->installed($package)));
+
+        return new UpgradePreview($preview->name, $preview->from, $preview->to, $preview->changes, $preview->conflicts, [
+            ...$this->access->trialRefusals($preview->reads),
+            ...$this->rights->refusals($preview->planned, $preview->writes, $package, $mine, $required),
+        ]);
     }
 
     /**
