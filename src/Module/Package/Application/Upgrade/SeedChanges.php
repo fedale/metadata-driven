@@ -26,6 +26,9 @@ final class SeedChanges
     /** @var list<array{key: string, description: Message}> */
     public array $conflicts = [];
 
+    /** @var array<string, array<string, string>> seed path => key => the fingerprint kept: the record is the user's */
+    private array $kept = [];
+
     public function write(Document $seed, int $i, ?string $id, Message $what): void
     {
         $this->writes[$seed->path][$i] = $id;
@@ -41,6 +44,37 @@ final class SeedChanges
     public function conflict(Document $seed, string $key, Message $what): void
     {
         $this->conflicts[] = ['key' => \sprintf('record:%s:%s', $seed->path, $key), 'description' => self::in($seed, $what)];
+    }
+
+    /**
+     * The record stays the user's after this upgrade: the fingerprint it no longer matches is
+     * kept for the next one.
+     */
+    public function keep(Document $seed, string $key, string $fingerprint): void
+    {
+        $this->kept[$seed->path][$key] = $fingerprint;
+    }
+
+    /**
+     * The record is written after all: it is the package's again.
+     */
+    public function release(Document $seed, string $key): void
+    {
+        unset($this->kept[$seed->path][$key]);
+    }
+
+    /**
+     * @param array<string, array<string, string>> $now seed path => key => fingerprint of the record now
+     *
+     * @return array<string, array<string, string>> those of the user's records as they were
+     */
+    public function fingerprints(array $now): array
+    {
+        foreach ($this->kept as $path => $kept) {
+            $now[$path] = $kept + ($now[$path] ?? []);
+        }
+
+        return $now;
     }
 
     private static function in(Document $seed, Message $what): Message

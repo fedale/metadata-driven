@@ -584,7 +584,13 @@ instance holds now.
   the new version is renamed here, its column, values and every reference following.
 - **Conflicts** stop the upgrade, listed, unless you choose: `--strategy=keep` keeps this
   instance's version of each, `--strategy=overwrite` takes the new one. A conflict resolved
-  once is not asked again: the next upgrade compares against the version installed now.
+  once is not asked again until a version changes that item again.
+- **What was changed here stays this instance's**, upgrade after upgrade: the version installed
+  is remembered as the package has it, not as the instance changed it, so a later version that
+  changes the same item is a conflict too. An item deleted here does not come back by itself
+  either. A package upgraded before 2026-12-24 is the exception: those upgrades took a change made
+  here for the package's, and a later version that changes the same item overwrites it. Look for
+  such items in the preview's changes before its next upgrade.
 - **What the package does not own is never touched**: a field you added to one of its objects,
   your own objects, views and forms.
 - **All or nothing**, as an install: one transaction, a step the app refuses rolls it all back,
@@ -623,7 +629,8 @@ compared by the fields' ids, and written under the names they have here. The val
 archived here are left out.
 
 The instance keeps a fingerprint of every record a seed wrote, as written: that is how it tells
-whether the user changed it.
+whether the user changed it. An upgrade that does not write a record the user changed leaves its
+fingerprint as it was: the record stays the user's.
 
 ### Migration steps
 

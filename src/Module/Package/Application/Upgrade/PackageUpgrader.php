@@ -102,6 +102,7 @@ final class PackageUpgrader
         private readonly SeedWriter $seedWriter,
         private readonly RecordActivityScopeInterface $recordActivity,
         private readonly SeedFingerprints $fingerprints,
+        private readonly NextBase $nextBase,
         private readonly RequiredPackages $required,
         private readonly PackagedWorkflowsInterface $workflows,
         private readonly PackageRoles $roles,
@@ -119,7 +120,7 @@ final class PackageUpgrader
     {
         $resolution = $resolution instanceof Resolution ? $resolution : new Resolution($resolution);
         $prepared = $this->prepare($theirs, $resolution);
-        [$installation, , $mine, $plan, $seeds, $steps, $required, $theirs] = $prepared;
+        [$installation, $base, $mine, $plan, $seeds, $steps, $required, $theirs] = $prepared;
 
         $unresolved = [
             ...array_map(static fn (Change $change): Message => new Message('package.upgrade.changed_here_too', '%change%, changed here too', ['change' => $change->describe()]), array_values(array_filter($plan->conflicts(), static fn (Change $change): bool => null === $resolution->for($change->key())))),
@@ -150,11 +151,14 @@ final class PackageUpgrader
             ],
         );
         try {
-            return $this->transactions->run(function () use ($theirs, $mine, $changes, $steps, $seeds, $required, $installation, $source, $report, $dryRun): UpgradeReport {
+            return $this->transactions->run(function () use ($theirs, $base, $mine, $changes, $steps, $seeds, $required, $installation, $source, $report, $dryRun): UpgradeReport {
                 $this->recordActivity->within(new RecordActivitySource(RecordActivityPath::Package, $theirs->name(), $theirs->name().' '.$theirs->version()), fn () => $this->apply($theirs, $mine, $changes, $steps, $seeds, $required));
                 // The references to the required packages as the new version names them: ids.
                 $owned = $this->exporter->ownedState($theirs->name(), $required['names']);
-                $snapshot = Snapshot::of($owned, $theirs, $this->seedRecords, $this->fingerprints->of($owned, $theirs));
+                // What the user changed stays the user's: neither an item nor a record of theirs
+                // is taken for the package's.
+                $next = $this->nextBase->of($base, $theirs, $mine, $changes, $owned);
+                $snapshot = Snapshot::of($next, $theirs, $this->seedRecords, $seeds->fingerprints($this->fingerprints->of($next, $theirs, $owned)));
                 // A dry run leaves the installation alone: the entity would keep the new version
                 // in memory after the rollback.
                 if ($dryRun) {
@@ -918,12 +922,12 @@ final class PackageUpgrader
     {
         $reasons = [];
         foreach ($changes as $change) {
-            if (ChangeAction::Change !== $change->action || null === $change->mine) {
+            $kind = $change->state()->kind;
+            if (ChangeAction::Change !== $change->action || null === $change->mine || !\in_array($kind, ['object', 'field'], true)) {
                 continue;
             }
             $new = self::value($change->theirs);
             $old = self::value($change->mine);
-            $kind = $change->state()->kind;
             if ('object' === $kind && PackageInstaller::keyType($new['key'] ?? null) !== PackageInstaller::keyType($old['key'] ?? null)) {
                 // Never by hand either: the tables pointing at the object hold keys of its type.
                 $reasons[] = InstallRefused::located($change->state()->document->path, $change->item(), new Message('package.upgrade.key_changed', 'its key changed from %from% to %to%: the key of an object is fixed once it exists.', ['from' => PackageInstaller::keyType($old['key'] ?? null)->value, 'to' => PackageInstaller::keyType($new['key'] ?? null)->value]));
