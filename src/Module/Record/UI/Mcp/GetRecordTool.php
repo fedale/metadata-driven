@@ -4,7 +4,6 @@ declare(strict_types=1);
 
 namespace App\Module\Record\UI\Mcp;
 
-use App\Module\Record\UI\Api\RecordJson;
 use App\Shared\Mcp\McpTool;
 use Symfony\Component\DependencyInjection\Attribute\AutoconfigureTag;
 
@@ -16,7 +15,7 @@ final readonly class GetRecordTool implements McpTool
 {
     public function __construct(
         private McpObjects $objects,
-        private RecordJson $json,
+        private McpRecordJson $json,
     ) {
     }
 
@@ -32,7 +31,8 @@ final readonly class GetRecordTool implements McpTool
 
     public function description(): string
     {
-        return 'Gives one record of an object by its id: its values (only the fields you may read), its dates, and the rows of its many-to-many fields that go through another object.';
+        return 'Gives one record of an object by its id: its values (only the fields you may read), its dates, and the rows of its many-to-many fields that go through another object. '
+            .McpRecordJson::NAMES;
     }
 
     public function inputSchema(): array

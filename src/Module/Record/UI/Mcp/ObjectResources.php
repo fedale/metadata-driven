@@ -6,7 +6,6 @@ namespace App\Module\Record\UI\Mcp;
 
 use App\Module\Metadata\Contract\Dto\ObjectDefinitionDto;
 use App\Module\Record\UI\Api\ObjectJson;
-use App\Module\Record\UI\Api\RecordJson;
 use App\Shared\Mcp\McpResources;
 use Symfony\Component\DependencyInjection\Attribute\AutoconfigureTag;
 
@@ -23,7 +22,7 @@ final readonly class ObjectResources implements McpResources
     public function __construct(
         private ObjectJson $objectJson,
         private McpObjects $objects,
-        private RecordJson $recordJson,
+        private McpRecordJson $recordJson,
     ) {
     }
 

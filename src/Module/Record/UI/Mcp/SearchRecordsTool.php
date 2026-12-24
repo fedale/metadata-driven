@@ -8,7 +8,6 @@ use App\Module\Record\Contract\Dto\RecordFilter;
 use App\Module\Record\Contract\Exception\InvalidRecordSearch;
 use App\Module\Record\Contract\RecordFinderInterface;
 use App\Module\Record\UI\Api\ApiCursor;
-use App\Module\Record\UI\Api\RecordJson;
 use App\Shared\Mcp\McpTool;
 use App\Shared\Mcp\McpToolFailed;
 use Symfony\Component\DependencyInjection\Attribute\AutoconfigureTag;
@@ -26,7 +25,7 @@ final readonly class SearchRecordsTool implements McpTool
     public function __construct(
         private McpObjects $objects,
         private RecordFinderInterface $finder,
-        private RecordJson $json,
+        private McpRecordJson $json,
         private ApiCursor $cursors,
     ) {
     }
@@ -45,7 +44,8 @@ final readonly class SearchRecordsTool implements McpTool
     {
         return 'Searches the records of an object: by text (as the search box of its list), by filters on its fields (all must hold), sorted by a field. Gives a page of records with their values (only the fields you may read), the total count, and a cursor for the next page (null on the last). '
             .'Operators: eq, neq, lt, lte, gt, gte, contains, not_contains, starts_with, ends_with (one value); in (a list); between (two values); empty, not_empty (no value). '
-            .'Values as the fields keep them: a select\'s key, a date YYYY-MM-DD, a relation\'s record id.';
+            .'Values as the fields keep them: a select\'s key, a date YYYY-MM-DD, a relation\'s record id. '
+            .McpRecordJson::NAMES;
     }
 
     public function inputSchema(): array

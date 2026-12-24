@@ -81,6 +81,24 @@ them without asking.
 | `get_record` | `object`, `id` | One record, as [`GET …/records/<id>`](api.md#get-apiv1objectsobjectrecordsid) |
 | `record_history` | `object`, `id`, then optionally `limit` (1–50, 20 by default) and `offset` | `entries` newest first, and `next`, the offset of the next page or `null`, as [the API's history](api.md#get-apiv1objectsobjectrecordsidhistory) |
 
+A record holds the ids of the records it points at. For the assistant to say who they are without
+a call for each, every tool that gives a record adds their `names`, by field and id:
+
+```json
+{
+  "id": "0198…",
+  "values": { "department": "0197…", "skills": ["0196…", "0195…"] },
+  "names": { "department": { "0197…": "Sales" }, "skills": { "0196…": "SQL" } }
+}
+```
+
+- A name is the related record's label field, as in the application's lists.
+- Only for the records the caller may read ([conditions](access.md#conditional-permissions)
+  included), and whose label field they may read. A record left out may also be deleted, or have no
+  name: the answer doesn't tell which. Without any, `names` is not there.
+- The rows of a many-to-many field through another object have their own `names`.
+- The REST API's records don't have it.
+
 A filter of `search_records` is `{"field": "level", "operator": "eq", "value": "senior"}`. All the
 filters must hold. The operators are those of the API:
 

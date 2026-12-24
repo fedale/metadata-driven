@@ -6,6 +6,8 @@ namespace App\Tests\Functional\Module\Api;
 
 use App\Module\Access\Application\PermissionSynchronizer;
 use App\Module\Access\Contract\Permissions;
+use App\Module\Access\Contract\Policy\RecordPoliciesInterface;
+use App\Module\Access\Contract\Policy\RecordPolicy;
 use App\Module\Access\Contract\RecordAction;
 use App\Module\Access\Contract\WorkspaceRolesInterface;
 use App\Module\Api\Application\ApiKeyManager;
@@ -13,10 +15,12 @@ use App\Module\Api\Application\Mcp\McpSwitch;
 use App\Module\Api\Application\OAuth\OAuthApps;
 use App\Module\Api\Domain\ApiKeyScope;
 use App\Module\Metadata\Contract\Dto\FieldRestriction;
+use App\Module\Metadata\Contract\Dto\KeyType;
 use App\Module\Metadata\Contract\MetadataManagerInterface;
 use App\Module\Record\Contract\Dto\RecordInput;
 use App\Module\Record\Contract\Dto\RecordOutput;
 use App\Module\Record\Contract\RecordManagerInterface;
+use App\Module\Rule\Contract\RuleJson;
 use App\Tests\Support\SignsIn;
 use Fedale\RbacBundle\Contract\RbacManagerInterface;
 use Psr\Cache\CacheItemPoolInterface;
@@ -259,6 +263,90 @@ final class McpTest extends WebTestCase
         $history = $this->tool('record_history', ['object' => 'employee', 'id' => $ada->id]);
         self::assertNotEmpty(self::list($history['entries']));
         self::assertNull($history['next']);
+    }
+
+    /**
+     * The names of the records a record points at, beside their ids, for whoever may read them.
+     */
+    public function testTheNamesOfRelatedRecords(): void
+    {
+        $this->enable();
+        $container = self::getContainer();
+        $metadata = $container->get(MetadataManagerInterface::class);
+        $records = $container->get(RecordManagerInterface::class);
+        $roles = $container->get(WorkspaceRolesInterface::class);
+        $metadata->createField('employee', 'department', 'relation', 'Department', settings: ['target' => 'department']);
+        $metadata->createField('employee', 'visits', 'many_to_many', 'Visits', settings: ['target' => 'department']);
+        $sales = $records->create(new RecordInput('department', ['name' => 'Sales']))->id;
+        $legal = $records->create(new RecordInput('department', ['name' => 'Legal']))->id;
+        $ada = $records->create(new RecordInput('employee', ['name' => 'Ada', 'department' => $sales, 'visits' => [$sales, $legal]]))->id;
+        $records->create(new RecordInput('employee', ['name' => 'Grace']));
+
+        // Departments are not the key's to read: their ids only, as before.
+        $record = $this->tool('get_record', ['object' => 'employee', 'id' => $ada]);
+        self::assertSame($sales, self::map($record['values'])['department']);
+        self::assertArrayNotHasKey('names', $record);
+
+        $container->get(PermissionSynchronizer::class)->syncAll();
+        $roles->setPermissions('ROLE_READER', [Permissions::record('employee', RecordAction::Read), Permissions::record('department', RecordAction::Read)]);
+        $record = $this->tool('get_record', ['object' => 'employee', 'id' => $ada]);
+        self::assertSame($sales, self::map($record['values'])['department']);
+        $names = self::map($record['names']);
+        self::assertSame([$sales => 'Sales'], $names['department']);
+        self::assertEqualsCanonicalizing([$sales => 'Sales', $legal => 'Legal'], $names['visits']);
+
+        $page = self::list($this->tool('search_records', ['object' => 'employee', 'sort' => 'name'])['records']);
+        self::assertSame([$sales => 'Sales'], self::map($page[0]['names'])['department']);
+        self::assertArrayNotHasKey('names', $page[1]);
+
+        $contents = self::list($this->rpc('resources/read', ['uri' => 'metadata-driven://objects/employee/records/'.$ada])['contents']);
+        self::assertStringContainsString('"names":{"department":{"'.$sales.'":"Sales"}', (string) self::scalar($contents[0]['text']));
+
+        // Of the departments in their read scope only.
+        $policies = $container->get(RecordPoliciesInterface::class);
+        $onlyLegal = RuleJson::decodeString('{"field":"name","op":"eq","value":"Legal"}');
+        $policies->save(new RecordPolicy('ROLE_READER', 'department', RecordAction::Read, $onlyLegal));
+        self::assertSame(['visits' => [$legal => 'Legal']], $this->tool('get_record', ['object' => 'employee', 'id' => $ada])['names']);
+
+        // And whose name they may read.
+        $metadata->createField('department', 'floor', 'number', 'Floor');
+        $policies->save(new RecordPolicy('ROLE_READER', 'department', RecordAction::Read, null, ['floor']));
+        self::assertArrayNotHasKey('names', $this->tool('get_record', ['object' => 'employee', 'id' => $ada]));
+    }
+
+    /**
+     * The rows of a junction object are records too; an integer key's ids are the names' keys; a
+     * record without a name has none.
+     */
+    public function testTheNamesInJunctionRows(): void
+    {
+        $this->enable();
+        $container = self::getContainer();
+        $metadata = $container->get(MetadataManagerInterface::class);
+        $records = $container->get(RecordManagerInterface::class);
+        $metadata->createObject('skill', 'Skill', 'Skills', keyType: KeyType::Integer);
+        $metadata->createField('skill', 'title', 'text', 'Title');
+        $metadata->createObject('person_skill', 'Person skill', 'Person skills');
+        $metadata->createField('person_skill', 'employee', 'relation', 'Employee', required: true, settings: ['target' => 'employee', 'onDelete' => 'cascade']);
+        $metadata->createField('person_skill', 'skill', 'relation', 'Skill', required: true, settings: ['target' => 'skill', 'onDelete' => 'cascade']);
+        $metadata->addUniqueTogether('person_skill', ['employee', 'skill']);
+        $metadata->createField('employee', 'mastered', 'many_to_many', 'Mastered', settings: ['target' => 'skill', 'through' => 'person_skill', 'throughSource' => 'employee', 'throughTarget' => 'skill']);
+        $ada = $records->create(new RecordInput('employee', ['name' => 'Ada']))->id;
+        $poetry = $records->create(new RecordInput('skill', ['title' => 'Poetry']))->id;
+        $unnamed = $records->create(new RecordInput('skill', []))->id;
+        foreach ([$poetry, $unnamed] as $skill) {
+            $records->create(new RecordInput('person_skill', ['employee' => $ada, 'skill' => $skill]));
+        }
+        $container->get(PermissionSynchronizer::class)->syncAll();
+        $container->get(WorkspaceRolesInterface::class)->setPermissions('ROLE_READER', array_map(static fn (string $object): string => Permissions::record($object, RecordAction::Read), ['employee', 'skill', 'person_skill']));
+
+        $record = $this->tool('get_record', ['object' => 'employee', 'id' => $ada]);
+        self::assertSame(['mastered' => [(int) $poetry => 'Poetry']], $record['names']);
+        $rows = array_column(self::list(self::map($record['rows'])['mastered']), 'names');
+        self::assertEqualsCanonicalizing([
+            ['employee' => [$ada => 'Ada'], 'skill' => [(int) $poetry => 'Poetry']],
+            ['employee' => [$ada => 'Ada']],
+        ], $rows);
     }
 
     public function testTheArgumentsAreChecked(): void

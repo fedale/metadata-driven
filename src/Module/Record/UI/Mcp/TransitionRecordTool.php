@@ -6,7 +6,6 @@ namespace App\Module\Record\UI\Mcp;
 
 use App\Module\Access\Contract\RecordAction;
 use App\Module\Record\Contract\RecordTransitionsInterface;
-use App\Module\Record\UI\Api\RecordJson;
 use App\Shared\Mcp\McpTool;
 use Symfony\Component\DependencyInjection\Attribute\AutoconfigureTag;
 
@@ -19,7 +18,7 @@ final readonly class TransitionRecordTool implements McpTool
     public function __construct(
         private McpRecordWrites $writes,
         private RecordTransitionsInterface $transitions,
-        private RecordJson $json,
+        private McpRecordJson $json,
     ) {
     }
 

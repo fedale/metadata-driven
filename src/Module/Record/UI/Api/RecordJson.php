@@ -49,7 +49,7 @@ final readonly class RecordJson
     }
 
     /**
-     * @return array<string, mixed>
+     * @return array{id: string, createdAt: string, updatedAt: string, values: array<string, mixed>, rows?: array<string, list<array<string, mixed>>>}
      */
     public function one(ObjectDefinitionDto $object, RecordOutput $record): array
     {
@@ -72,7 +72,7 @@ final readonly class RecordJson
     /**
      * @param array<string, StoredFile> $files
      *
-     * @return array<string, mixed>
+     * @return array{id: string, createdAt: string, updatedAt: string, values: array<string, mixed>}
      */
     private function record(ObjectDefinitionDto $object, RecordOutput $record, array $files): array
     {

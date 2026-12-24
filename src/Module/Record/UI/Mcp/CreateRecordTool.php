@@ -7,7 +7,6 @@ namespace App\Module\Record\UI\Mcp;
 use App\Module\Access\Contract\RecordAction;
 use App\Module\Record\Contract\Dto\RecordInput;
 use App\Module\Record\Contract\RecordManagerInterface;
-use App\Module\Record\UI\Api\RecordJson;
 use App\Shared\Mcp\McpTool;
 use Symfony\Component\DependencyInjection\Attribute\AutoconfigureTag;
 
@@ -20,7 +19,7 @@ final readonly class CreateRecordTool implements McpTool
     public function __construct(
         private McpRecordWrites $writes,
         private RecordManagerInterface $records,
-        private RecordJson $json,
+        private McpRecordJson $json,
     ) {
     }
 
