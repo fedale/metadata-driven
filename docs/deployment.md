@@ -73,6 +73,7 @@ ASSISTANT_DSN=
 | `MESSENGER_TRANSPORT_DSN`, `LOCK_DSN`, `SESSION_DSN`, `SHARED_CACHE_DSN` | the stack's Redis | The queue, the locks, the sessions and the caches of roles and permissions and of the settings, shared by the containers: a role changed in one (by a workflow in the worker, say), a setting changed on the web server, is seen at once by the others |
 | `HTTP_PORT`, `HTTPS_PORT` | `80`, `443` | The ports published on the host |
 | `CERTS_DIR` | `./docker/certs` | The host directory mounted at `/etc/caddy/certs` |
+| `DUCKDNS_API_TOKEN` | empty | The DuckDNS token, for `SERVER_TLS=import tls_duckdns` |
 | `FRANKENPHP_CONFIG`, `FRANKENPHP_LOOP_MAX` | worker mode on | See [Worker mode](#worker-mode) |
 | `STACK_NAME` | `metadata-driven-stack` | The Compose project's name |
 | `IMAGE_NAME`, `IMAGE_TAG` | `metadata-driven`, `latest` | The image built |
@@ -132,19 +133,44 @@ with its port directly.
 
 - **The base host and its subdomains** (the workspaces, the console) need a wildcard certificate.
   Let's Encrypt issues wildcards only through a DNS challenge, which needs the module of your DNS
-  provider in Caddy. This image doesn't include one. Either:
-  - put the certificate and its key in `docker/certs/` (ignored by git; readable by
+  provider in Caddy. The image builds FrankenPHP again with [xcaddy](https://frankenphp.dev/docs/docker/#how-to-install-more-caddy-modules),
+  adding the modules of the build argument `CADDY_MODULES`: DuckDNS's by default. Either:
+  - with [DuckDNS](https://www.duckdns.org) (a free dynamic DNS, whose name's subdomains all
+    point at its address): set `DUCKDNS_API_TOKEN` to the account's token and
+    `SERVER_TLS=import tls_duckdns` (a snippet of `docker/frankenphp/Caddyfile`). Caddy asks
+    Let's Encrypt and renews by itself; no port needs to be reachable from the Internet, so the
+    stack can sit behind any port the router forwards (see [Behind a home router](#behind-a-home-router));
+  - with another DNS provider: build with its module
+    (`docker compose ... build --build-arg CADDY_MODULES="--with github.com/caddy-dns/<provider>"`),
+    and add a snippet like `tls_duckdns` for it to the Caddyfile;
+  - or put the certificate and its key in `docker/certs/` (ignored by git; readable by
     `www-data`, uid 33, inside the container) and set
     `SERVER_TLS=tls /etc/caddy/certs/fullchain.pem /etc/caddy/certs/privkey.pem`. Renew them
-    there and restart `php`;
-  - or build an image with the provider's module (`xcaddy build --with
-    github.com/caddy-dns/<provider>`, see [FrankenPHP's docs](https://frankenphp.dev/docs/docker/#adding-extra-caddy-modules))
-    and set `SERVER_TLS=tls { dns <provider> {env.<TOKEN>} }`.
+    there and restart `php`.
 - **A workspace's own domain** (see [Workspaces](workspaces.md#a-domain-of-its-own)) gets its
   certificate on demand from Let's Encrypt, the first time it is asked for. Before issuing one,
   Caddy asks the application whether the domain is a workspace's (`/_domain-allowed`, on a port
   inside the container only). Ports 80 and 443 must be reachable from the Internet.
 - The certificates are kept in the `caddy_data` volume.
+
+### Behind a home router
+
+With DuckDNS the server can run on a home connection, its HTTPS on a port of the router's choice
+(the router forwarding, say, its port 49153 to the host's port 443):
+
+```dotenv
+SERVER_NAME=myname.duckdns.org, *.myname.duckdns.org
+SERVER_TLS=import tls_duckdns
+DUCKDNS_API_TOKEN=<the token at the top of duckdns.org's page>
+DEFAULT_URI=https://myname.duckdns.org:49153
+WORKSPACE_BASE_HOST=myname.duckdns.org
+```
+
+The port goes in `DEFAULT_URI` only: the links to the workspaces and the console take it from
+there. DuckDNS knows nothing of ports. A workspace's own domain can't get its certificate this
+way (it needs ports 80 or 443), and DuckDNS holds one TXT record at a time: the base host's
+certificate and the wildcard's are issued one after the other, and the first attempt of one may
+fail and be retried a minute later.
 
 No proxy sits in front of the web server, so `SYMFONY_TRUSTED_PROXIES` stays empty. If you put
 one in front (several applications on one server), set it to the proxy's address, and pass the

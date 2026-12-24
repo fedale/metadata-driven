@@ -24,9 +24,18 @@
 	php_server
 }
 
+# SERVER_TLS=import tls_duckdns: the certificates of SERVER_NAME, its wildcard included, from
+# Let's Encrypt through the DNS challenge on DuckDNS (DUCKDNS_API_TOKEN, the account's token). No
+# port needs to be reachable from the Internet.
+(tls_duckdns) {
+	tls {
+		dns duckdns {$DUCKDNS_API_TOKEN}
+	}
+}
+
 # The base host and its subdomains (the workspaces, the console). SERVER_TLS says where their
-# certificate comes from: a wildcard needs files (tls <cert> <key>) or a DNS provider's module;
-# empty, Caddy's own local authority for *.localhost.
+# certificate comes from: a wildcard needs files (tls <cert> <key>) or a DNS provider's module
+# (import tls_duckdns); empty, Caddy's own local authority for *.localhost.
 {$SERVER_NAME:localhost, *.localhost} {
 	{$SERVER_TLS}
 	import app
