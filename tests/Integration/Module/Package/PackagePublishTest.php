@@ -45,7 +45,8 @@ final class PackagePublishTest extends KernelTestCase
         $output = $this->command(['directory' => $source]);
 
         $target = $this->catalog.'/packages/acme/shop/1.0.0';
-        self::assertStringContainsString('Copied into '.$this->catalog.'/packages/acme/shop/1.0.0.', $output);
+        // A long temporary directory breaks the path in two lines.
+        self::assertStringContainsString('Copiedinto'.$this->catalog.'/packages/acme/shop/1.0.0.', str_replace(' ', '', $output));
         self::assertStringContainsString('git checkout -b add_acme_shop_1_0_0 main', $output);
         self::assertStringContainsString('git commit -m "Add acme/shop 1.0.0"', $output);
         foreach (['package.yaml', 'objects/product.yaml', 'seeds/products.csv', 'files/products/oslo.png', 'README.md'] as $file) {

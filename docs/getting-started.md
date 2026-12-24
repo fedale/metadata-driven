@@ -226,6 +226,7 @@ Open `/o/author`, create an author, then `/o/book` and create a book pointing at
 ```bash
 make qa        # coding standard, PHPStan (level max), Deptrac, the test suite
 make test      # tests only (starts the database and builds the styles if needed)
+make test-parallel   # the same, several files at a time: faster, on databases of its own
 ```
 
 Integration and functional tests run against the real PostgreSQL test database; each test is

@@ -1561,7 +1561,8 @@ changes, date).
 | `make phpstan` | Static analysis, level max |
 | `make deptrac` | Check layer and module boundaries (two rulesets) |
 | `make test` | The test suite (starts the database and builds the styles first) |
-| `make qa` | All of the above checks |
+| `make test-parallel` | The same, several files at a time (`JOBS=8` by default, at most one per core; `TESTS=tests/Unit` for a part), each worker on a database of its own, created and dropped by the run; ends with the failures in short, their whole output in `var/test-parallel/` |
+| `make qa` | The coding standard, PHPStan, Deptrac and `make test` |
 
 The `core` schema (definitions, logs, settings) is managed by Doctrine migrations; the workspaces'
 data schemas only by the commands above, but for the tables of the roles, created with the workspace

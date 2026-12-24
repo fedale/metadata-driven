@@ -4,7 +4,7 @@ CONSOLE := $(SYMFONY) console
 PHP     := $(SYMFONY) php
 
 .DEFAULT_GOAL := help
-.PHONY: help up down db db-test assets cs cs-fix phpstan deptrac test qa stack-up stack-down stack-logs stack-console
+.PHONY: help up down db db-test assets cs cs-fix phpstan deptrac test test-parallel qa stack-up stack-down stack-logs stack-console
 
 help: ## List available targets
 	@grep -E '^[a-zA-Z_-]+:.*?## ' $(MAKEFILE_LIST) | awk 'BEGIN {FS = ":.*?## "}; {printf "  %-14s %s\n", $$1, $$2}'
@@ -46,6 +46,9 @@ assets: ## Compile the Sass stylesheets (the pages fail to render without them)
 
 test: up assets ## Run the test suite (starts the database and builds the styles if needed)
 	$(PHP) bin/phpunit
+
+test-parallel: up assets ## The same, several files at a time: JOBS=8, TESTS=tests/Unit
+	bash tests/parallel.sh $(TESTS)
 
 qa: cs phpstan deptrac test ## Run every quality check
 
