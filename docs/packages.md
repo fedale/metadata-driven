@@ -618,6 +618,10 @@ Records are matched by their key.
   deleted, is a conflict, resolved by `--strategy` as the other items are.
 - A **`once` seed**: nothing happens; its records are the user's.
 
+A field or an object renamed, by the new version or on this instance, changes no record: rows are
+compared by the fields' ids, and written under the names they have here. The values of a field
+archived here are left out.
+
 The instance keeps a fingerprint of every record a seed wrote, as written: that is how it tells
 whether the user changed it.
 

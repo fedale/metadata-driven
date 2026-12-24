@@ -6,6 +6,7 @@ namespace App\Module\Package\Application;
 
 use App\Module\FieldType\Contract\Dto\FileUpload;
 use App\Module\FieldType\Contract\IsoCodesInterface;
+use App\Module\Package\Application\Upgrade\CurrentNames;
 use App\Module\Package\Domain\Exception\InstallRefused;
 use App\Module\Record\Contract\Dto\RecordInput;
 use App\Module\Record\Contract\Exception\RecordValidationFailed;
@@ -45,10 +46,13 @@ final class SeedWriter
      *                                                          record of every seed (an install)
      * @param array<string, array<string, string>>        $keys object id => key => record id, for the
      *                                                          records already there (an upgrade)
+     * @param CurrentNames|null                           $here the names the objects and fields have in
+     *                                                          this instance, which may have renamed
+     *                                                          them (an upgrade); null for the package's
      *
      * @return int the records written
      */
-    public function write(Package $package, PackageNames $names, ?array $only = null, array $keys = []): int
+    public function write(Package $package, PackageNames $names, ?array $only = null, array $keys = [], ?CurrentNames $here = null): int
     {
         $fields = [];
         foreach ($package->documentsOf(DocumentKind::Object) as $object) {
@@ -63,6 +67,7 @@ final class SeedWriter
         foreach ($this->inOrder($package->documentsOf(DocumentKind::Seed), $fields) as $seed) {
             $object = self::string($seed->spec['object'] ?? null);
             $key = self::string($seed->spec['key'] ?? null);
+            $objectName = null === $here ? $names->object($object) : $here->object($object);
             $deferred = [];
             foreach ($this->seedRecords->of($package, $seed) as $i => $record) {
                 if (null !== $only && !\array_key_exists($i, $only[$seed->path] ?? [])) {
@@ -70,7 +75,7 @@ final class SeedWriter
                 }
                 $existing = null === $only ? null : $only[$seed->path][$i];
                 [$values, $later] = $this->values($seed, $i, $package, $object, $record, $fields[$object] ?? [], $keys, null !== $existing);
-                $id = $this->save($seed, $i, $names->object($object), $existing, $values);
+                $id = $this->save($seed, $i, $objectName, $existing, self::named($values, $fields[$object] ?? [], $here));
                 $keys[$object][trim(self::string(self::scalar($record[$key] ?? null)))] = $id;
                 if ([] !== $later) {
                     $deferred[] = [$i, $id, $later];
@@ -84,7 +89,7 @@ final class SeedWriter
                     $ids = array_map(static fn (string $reference): string => $keys[$object][$reference], $references);
                     $values[$name] = 'many_to_many' === $type ? $ids : ($ids[0] ?? null);
                 }
-                $this->save($seed, $i, $names->object($object), $id, $values);
+                $this->save($seed, $i, $objectName, $id, self::named($values, $fields[$object] ?? [], $here));
             }
         }
 
@@ -186,6 +191,32 @@ final class SeedWriter
         }
 
         return $ordered;
+    }
+
+    /**
+     * The values under the names their fields have here; those of a field archived here left out.
+     *
+     * @param array<string, mixed>        $values
+     * @param array<string, array<mixed>> $fields the object's fields in the package, by name
+     *
+     * @return array<string, mixed>
+     */
+    private static function named(array $values, array $fields, ?CurrentNames $here): array
+    {
+        if (null === $here) {
+            return $values;
+        }
+        $named = [];
+        foreach ($values as $name => $value) {
+            $id = $fields[$name]['id'] ?? null;
+            if (!\is_string($id)) {
+                $named[$name] = $value;
+            } elseif ($here->hasField($id)) {
+                $named[$here->field($id)] = $value;
+            }
+        }
+
+        return $named;
     }
 
     /**

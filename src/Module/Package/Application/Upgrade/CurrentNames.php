@@ -77,6 +77,16 @@ final class CurrentNames
         $this->sections[$id] = $name;
     }
 
+    public function hasObject(string $id): bool
+    {
+        return isset($this->objects[$id]);
+    }
+
+    public function hasField(string $id): bool
+    {
+        return isset($this->fields[$id]);
+    }
+
     /**
      * Adds the objects and fields of the packages it requires, as they are named here now: the
      * package references them by id, never renames or adds any.

@@ -58,7 +58,7 @@ final class InstalledPackageDraftsTest extends KernelTestCase
             format: metadata-driven/v2
             kind: Seed
             id: acme.seed.tool
-            spec: { object: acme.tool, key: code, mode: once, source: seeds/tools.csv }
+            spec: { object: acme.tool, key: code, mode: managed, source: seeds/tools.csv }
             YAML,
         'seeds/tools.csv' => "code,cost,note\nHAM,10,\"Heavy, old\"\nSAW,12,\n",
     ];
@@ -83,7 +83,7 @@ final class InstalledPackageDraftsTest extends KernelTestCase
         self::assertSame(['objects/tool.yaml', 'package.yaml', 'seeds/tool.yaml', 'seeds/tools.csv'], array_keys($exported->draft->files));
         self::assertSame("sku,cost\nHAM,10\nSAW,12\n", $exported->draft->files['seeds/tools.csv']);
         self::assertStringContainsString('key: sku', $exported->draft->files['seeds/tool.yaml']);
-        self::assertStringContainsString('mode: once', $exported->draft->files['seeds/tool.yaml']);
+        self::assertStringContainsString('mode: managed', $exported->draft->files['seeds/tool.yaml']);
         self::assertSame(['objects/tool.yaml: change field acme.tool.code', 'objects/tool.yaml: remove field acme.tool.note'], array_map(strval(...), $exported->changedHere));
         self::assertSame([], self::getContainer()->get(PackageDrafts::class)->problems($exported->draft));
 

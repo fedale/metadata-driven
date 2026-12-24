@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 namespace App\Module\Package\Application\Upgrade;
 
+use App\Module\Package\Application\SeedNames;
 use App\Shared\Message\Message;
 use Fedale\PackageFormat\Document;
 use Fedale\PackageFormat\DocumentKind;
@@ -39,14 +40,6 @@ final class SeedPlanner
     {
         $changes = new SeedChanges();
         $baseSeeds = self::byObject($base);
-        $mineObjects = [];
-        foreach ($mine->documentsOf(DocumentKind::Object) as $object) {
-            $mineObjects[$object->id] = $object;
-        }
-        $theirObjects = [];
-        foreach ($theirs->documentsOf(DocumentKind::Object) as $object) {
-            $theirObjects[$object->id] = $object;
-        }
 
         foreach ($theirs->documentsOf(DocumentKind::Seed) as $seed) {
             $objectId = self::string($seed->spec['object'] ?? null);
@@ -55,12 +48,15 @@ final class SeedPlanner
             if (null !== $baseSeed && !$managed) {
                 continue;
             }
-            $fields = self::fields($theirObjects[$objectId] ?? null);
+            [$baseObject, $theirObject, $mineObject] = array_map(static fn (Package $package): ?Document => SeedNames::object($package, $objectId), [$base, $theirs, $mine]);
+            if (null !== $baseObject && null === $mineObject) {
+                // Archived here, its records with it.
+                continue;
+            }
+            $fields = self::fields($theirObject);
             $key = self::string($seed->spec['key'] ?? null);
-            $mineObject = $mineObjects[$objectId] ?? null;
-            [$current, $mineFields] = null === $mineObject
-                ? [[], []]
-                : [$this->fingerprints->current(self::string($mineObject->spec['name'] ?? null), self::mineName($mineObject, $theirObjects[$objectId] ?? null, $key)), SeedFingerprints::fieldNames($mineObject)];
+            // The new version may rename the key in this very upgrade, or the user have renamed it.
+            $current = null === $mineObject ? [] : $this->fingerprints->current(self::string($mineObject->spec['name'] ?? null), SeedNames::between($theirObject, $mineObject)[$key] ?? $key);
 
             $theirRows = $this->seedRecords->of($theirs, $seed);
             if (null === $baseSeed) {
@@ -76,12 +72,16 @@ final class SeedPlanner
                 continue;
             }
 
+            // The rows installed, under the names of the new version: a rename is no change of them.
+            $renamed = SeedNames::between($baseObject, $theirObject);
             $baseRows = [];
             foreach ($this->seedRecords->of($base, $baseSeed) as $row) {
+                $row = SeedNames::row($row, $renamed);
                 $baseRows[self::key($row, $key)] = $row;
             }
             $printed = Snapshot::fingerprints($snapshot, $baseSeed->path);
-            $changedHere = static fn (string $value): bool => isset($printed[$value], $current[$value]) && SeedFingerprints::fingerprint($current[$value], $mineFields) !== $printed[$value];
+            $written = SeedNames::between($baseObject, $mineObject);
+            $changedHere = static fn (string $value): bool => isset($printed[$value], $current[$value]) && SeedFingerprints::fingerprint($current[$value], $written) !== $printed[$value];
             foreach ($theirRows as $i => $row) {
                 $value = self::key($row, $key);
                 $record = $current[$value] ?? null;
@@ -200,26 +200,6 @@ final class SeedPlanner
         }
 
         return $fields;
-    }
-
-    /**
-     * The name the key field has here: the new version may rename it in this very upgrade.
-     */
-    private static function mineName(Document $mine, ?Document $theirs, string $key): string
-    {
-        $id = null;
-        foreach (self::fields($theirs) as $name => $field) {
-            if ($name === $key) {
-                $id = $field['id'] ?? null;
-            }
-        }
-        foreach (self::fields($mine) as $name => $field) {
-            if (null !== $id && ($field['id'] ?? null) === $id) {
-                return $name;
-            }
-        }
-
-        return $key;
     }
 
     /**

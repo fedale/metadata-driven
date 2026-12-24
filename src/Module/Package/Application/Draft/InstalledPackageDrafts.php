@@ -8,6 +8,7 @@ use App\Module\Access\Contract\AccessCheckerInterface;
 use App\Module\Access\Contract\RecordAction;
 use App\Module\Metadata\Contract\MetadataRegistryInterface;
 use App\Module\Package\Application\PackageExporter;
+use App\Module\Package\Application\SeedNames;
 use App\Module\Package\Application\Upgrade\Change;
 use App\Module\Package\Application\Upgrade\Snapshot;
 use App\Module\Package\Application\Upgrade\UpgradePlan;
@@ -106,7 +107,7 @@ final readonly class InstalledPackageDrafts
     private function seed(Document $seed, Package $base, Package $mine): ?Document
     {
         $objectId = $seed->spec['object'] ?? null;
-        $object = self::object($mine, $objectId);
+        $object = SeedNames::object($mine, $objectId);
         $objectName = $object?->spec['name'] ?? null;
         if (null === $object || !\is_string($objectName)) {
             return null;
@@ -115,24 +116,16 @@ final readonly class InstalledPackageDrafts
             throw new DraftRefused(\sprintf('The package holds records of "%s" (%s), which you may not read.', $objectName, $seed->path));
         }
         $definition = $this->metadata->getObject($objectName);
-        $now = array_flip(self::fieldIds($object));
-        $names = [];
-        foreach (self::fieldIds(self::object($base, $objectId)) as $was => $id) {
-            // A field archived since: its values go with it.
-            $names[$was] = $now[$id] ?? null;
-        }
+        // The values of a field archived since go with it.
+        $names = SeedNames::between(SeedNames::object($base, $objectId), $object);
+        $now = SeedNames::ids($object);
         $records = [];
         foreach (\is_array($seed->spec['records'] ?? null) ? $seed->spec['records'] : [] as $record) {
-            $renamed = [];
-            foreach (\is_array($record) ? $record : [] as $field => $value) {
-                $field = \array_key_exists($field, $names) ? $names[$field] : (string) $field;
-                if (null === $field) {
-                    continue;
-                }
+            $renamed = array_intersect_key(SeedNames::row(self::keyed($record), $names), $now);
+            foreach (array_keys($renamed) as $field) {
                 if ($definition->hasField($field) && !$this->fields->canRead($definition, $definition->field($field))) {
                     throw new DraftRefused(\sprintf('The package holds records of "%s" (%s) with their "%s", which you may not read.', $objectName, $seed->path, $field));
                 }
-                $renamed[$field] = $value;
             }
             $records[] = $renamed;
         }
@@ -208,30 +201,16 @@ final readonly class InstalledPackageDrafts
         return $leftOut;
     }
 
-    private static function object(Package $package, mixed $id): ?Document
-    {
-        foreach ($package->documentsOf(DocumentKind::Object) as $object) {
-            if ($object->id === $id) {
-                return $object;
-            }
-        }
-
-        return null;
-    }
-
     /**
-     * @return array<string, string> field name => id
+     * @return array<string, mixed>
      */
-    private static function fieldIds(?Document $object): array
+    private static function keyed(mixed $map): array
     {
-        $fields = $object->spec['fields'] ?? null;
-        $ids = [];
-        foreach (\is_array($fields) ? $fields : [] as $field) {
-            if (\is_array($field) && \is_string($field['name'] ?? null) && \is_string($field['id'] ?? null)) {
-                $ids[$field['name']] = $field['id'];
-            }
+        $keyed = [];
+        foreach (\is_array($map) ? $map : [] as $key => $value) {
+            $keyed[(string) $key] = $value;
         }
 
-        return $ids;
+        return $keyed;
     }
 }
