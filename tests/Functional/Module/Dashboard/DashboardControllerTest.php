@@ -89,6 +89,8 @@ final class DashboardControllerTest extends WebTestCase
         self::assertSelectorExists('#tile-2[src="/d/sales/tiles/2"]');
         self::assertSelectorExists('.md-dashboard__tile--records[style="--span: 12"]');
         self::assertSelectorTextContains('.md-side-nav__child--current', 'Sales');
+        // The counts of the Records pages' sidebar are here too: objects, forms, dashboards.
+        self::assertSame(['2', '0', '1'], $this->client->getCrawler()->filter('.md-side-nav__count')->each(static fn ($count): string => $count->text()));
 
         $this->client->request('GET', '/');
         self::assertSelectorExists('.md-side-nav a[href="/dashboards"]');

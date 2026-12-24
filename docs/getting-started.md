@@ -117,6 +117,8 @@ many links it holds:
 - **Dashboards** (`/dashboards`), for whoever sees one or may create one: see
   [Dashboards](dashboards.md).
 
+The sidebar, counts included, is the same on the pages of the dashboards.
+
 Each link is a tile: an icon for its kind (object, grid view, form), its label and what it opens;
 an object's tile shows on the right how many records it holds (the deleted ones left out).
 Each user sees only what they may open: an object whose records they may read, a form whose

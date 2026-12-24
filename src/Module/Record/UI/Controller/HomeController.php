@@ -7,7 +7,6 @@ namespace App\Module\Record\UI\Controller;
 use App\Module\Access\Contract\AccessCheckerInterface;
 use App\Module\Preference\Contract\BrandingInterface;
 use App\Module\Record\Application\Home\HomePage;
-use App\Module\Record\Application\Home\HomeSection;
 use Symfony\Bundle\FrameworkBundle\Controller\AbstractController;
 use Symfony\Component\HttpFoundation\Response;
 use Symfony\Component\Routing\Attribute\Route;
@@ -42,7 +41,7 @@ final class HomeController extends AbstractController
     private function page(string $current): Response
     {
         $pages = $this->home->build();
-        $counts = array_map(self::count(...), $pages);
+        $counts = array_map(HomePage::countLinks(...), $pages);
 
         return $this->render('record/home.html.twig', [
             'current' => $current,
@@ -52,13 +51,5 @@ final class HomeController extends AbstractController
             'search' => $counts[$current] > $this->branding->current()->searchThreshold(),
             'can_administer' => $this->access->canAdminister(),
         ]);
-    }
-
-    /**
-     * @param list<HomeSection> $sections
-     */
-    private static function count(array $sections): int
-    {
-        return array_sum(array_map(static fn (HomeSection $section): int => \count($section->links), $sections));
     }
 }
