@@ -6,8 +6,8 @@ namespace App\Module\Admin\UI\Mcp;
 
 use App\Module\Access\Contract\Permissions;
 use App\Module\Access\Contract\Policy\RecordPoliciesInterface;
+use App\Module\Access\Contract\RoleEditabilityInterface;
 use App\Module\Access\Contract\WorkspaceRolesInterface;
-use App\Module\Admin\UI\RoleEditability;
 
 /**
  * The roles as the MCP tools give them: a role's record permissions by object, its other
@@ -19,7 +19,7 @@ final readonly class McpRoles
     public function __construct(
         private WorkspaceRolesInterface $roles,
         private RecordPoliciesInterface $policies,
-        private RoleEditability $editability,
+        private RoleEditabilityInterface $editability,
     ) {
     }
 

@@ -9,9 +9,9 @@ use App\Module\Access\Contract\Permissions;
 use App\Module\Access\Contract\Policy\RecordPoliciesInterface;
 use App\Module\Access\Contract\RecordAction;
 use App\Module\Access\Contract\RoleAudience;
+use App\Module\Access\Contract\RoleEditabilityInterface;
 use App\Module\Access\Contract\WorkspaceRolesInterface;
 use App\Module\Admin\UI\PolicySummary;
-use App\Module\Admin\UI\RoleEditability;
 use App\Module\Admin\UI\RoleInclusions;
 use App\Module\Metadata\Contract\MetadataRegistryInterface;
 use Symfony\Bundle\FrameworkBundle\Controller\AbstractController;
@@ -61,7 +61,7 @@ final class AdminRoleController extends AbstractController implements ResetInter
         private readonly MetadataRegistryInterface $metadata,
         private readonly FormFactoryInterface $forms,
         private readonly TranslatorInterface $translator,
-        private readonly RoleEditability $editability,
+        private readonly RoleEditabilityInterface $editability,
         private readonly RecordPoliciesInterface $policies,
         private readonly PolicySummary $summaries,
         private readonly RoleInclusions $inclusions,

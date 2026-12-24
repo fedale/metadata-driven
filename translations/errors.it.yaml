@@ -453,6 +453,7 @@ package:
             update: 'aggiorna il record %key%'
         key_changed: "la sua chiave è cambiata da %from% a %to%: la chiave di un oggetto non cambia dopo la creazione."
         unsupported:
+            archived: 'qui è archiviato, lui o il suo oggetto: prima ripristinalo, o lascialo com''era in questa versione.'
             icon: 'la sua icona è cambiata'
             moved: 'spostato in un altro oggetto'
             refused: '%what%, cosa che un aggiornamento non sa ancora fare: cambialo prima a mano.'

@@ -35,7 +35,7 @@ final readonly class PreviewUpgradeTool implements McpTool
 
     public function description(): string
     {
-        return 'Compares a draft with the installed package of the same name, and changes nothing. Gives the changes the upgrade would make, the conflicts (what both the draft and the workspace changed since the version installed: here, the workspace\'s; new, the draft\'s; null when one removed it), and the problems that refuse it (a version not newer, or too small for what changed: labels take a patch, additions and settings a minor, a removal or a rename a major). upgradable is true when there is neither: the whole upgrade was then tried and rolled back. Show the person the conflicts, and let them choose: the draft can take the workspace\'s version of an item. There is no tool to apply the upgrade yet: say so.';
+        return 'Compares a draft with the installed package of the same name, and changes nothing. Gives the changes the upgrade would make, the conflicts (what both the draft and the workspace changed since the version installed: here, the workspace\'s; new, the draft\'s; null when one removed it), and the problems that refuse it (a package not installed from a draft, records or roles you may not change, a version not newer, or too small for what changed: labels take a patch, additions and settings a minor, a removal or a rename a major). upgradable is true when there is neither: the whole upgrade was then tried and rolled back. Show the person the conflicts, and let them choose: upgrade_draft takes a choice for each, and applies the upgrade once they agree.';
     }
 
     public function inputSchema(): array

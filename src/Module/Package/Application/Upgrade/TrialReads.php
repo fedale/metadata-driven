@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 namespace App\Module\Package\Application\Upgrade;
 
+use App\Module\Access\Contract\RecordAction;
 use App\Module\Metadata\Contract\Dto\ManyToManyOnDelete;
 use App\Module\Metadata\Contract\Dto\OnDelete;
 use App\Module\Metadata\Contract\FieldTypeCatalogInterface;
@@ -22,7 +23,8 @@ use Fedale\PackageFormat\SeedRecords;
  * another. Whoever tries it with an assistant must be allowed to read them (SeedRecordAccess).
  *
  * - the records of a required package a seed's relation points at, by their key;
- * - those of an object whose fields become unique together, or are written while they are;
+ * - those of an object whose fields become unique together, or that is written while it has such
+ *   a set or a unique field (a field left out of a new record takes its default);
  * - those holding an option the new version drops;
  * - those referring to a record the new version deletes, or to one deleted with it.
  */
@@ -109,10 +111,16 @@ final readonly class TrialReads
                 $written[$names->objectOfField($step['from'])] ??= 'spec.migrations';
             }
         }
-        // A record written is compared with the others on the sets its object already has.
+        // A record written is compared with the others on what its object already has unique.
         foreach ($written as $object => $path) {
-            foreach ($this->metadata->getObject($object)->uniqueTogether as $set) {
+            $definition = $this->metadata->getObject($object);
+            foreach ($definition->uniqueTogether as $set) {
                 $reads[] = new RecordsRead($object, $set, $path);
+            }
+            foreach ($definition->fields as $name => $field) {
+                if ($field->isUnique) {
+                    $reads[] = new RecordsRead($object, [$name], $path);
+                }
             }
         }
 
@@ -124,6 +132,40 @@ final readonly class TrialReads
         }
 
         return $reads;
+    }
+
+    /**
+     * The records an upgrade creates, changes and deletes, of the objects already here.
+     *
+     * @param list<array{version: string, from: string, to: string}> $steps
+     *
+     * @return list<RecordsWritten>
+     */
+    public function writes(SeedChanges $seeds, array $steps, Package $theirs, Package $mine): array
+    {
+        $names = new CurrentNames($this->formatTypes);
+        $names->learn($mine);
+        $writes = [];
+        foreach ($theirs->documentsOf(DocumentKind::Seed) as $seed) {
+            $object = \is_string($seed->spec['object'] ?? null) ? $seed->spec['object'] : '';
+            if ($names->hasObject($object)) {
+                foreach ($seeds->writes[$seed->path] ?? [] as $record) {
+                    $writes[] = new RecordsWritten($names->object($object), null === $record ? RecordAction::Create : RecordAction::Update, $seed->path);
+                }
+            }
+        }
+        foreach ($seeds->deletes as [$object]) {
+            if ($names->hasObject($object)) {
+                $writes[] = new RecordsWritten($names->object($object), RecordAction::Delete, 'seeds');
+            }
+        }
+        foreach ($steps as $step) {
+            if ($names->hasField($step['from'])) {
+                $writes[] = new RecordsWritten($names->objectOfField($step['from']), RecordAction::Update, 'spec.migrations');
+            }
+        }
+
+        return $writes;
     }
 
     /**
