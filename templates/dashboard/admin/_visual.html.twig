@@ -1,0 +1,20 @@
+{#
+  The visual editor of a dashboard, filled by dashboard_editor_controller.js from the YAML: the tiles
+  as their readers see them, and the settings of the one chosen, or of the page.
+#}
+<div class="md-visual" data-action="keydown.enter->dashboard-editor#keep">
+    <div class="md-visual__bar">
+        <button type="button" class="gv-btn gv-btn-primary" data-dashboard-editor-target="add" data-action="dashboard-editor#add">{{ 'admin.dashboard.editor.add'|trans }}</button>
+        <button type="button" class="gv-btn" data-action="dashboard-editor#choosePage">{{ 'admin.dashboard.editor.page'|trans }}</button>
+        <button type="button" class="gv-btn" data-dashboard-editor-target="undo" data-action="dashboard-editor#undo" disabled>{{ 'admin.dashboard.editor.undo'|trans }}</button>
+        <span class="md-visually-hidden" role="status" data-dashboard-editor-target="status"></span>
+    </div>
+    <p class="md-visual__broken" data-dashboard-editor-target="broken" hidden>{{ 'admin.dashboard.editor.broken'|trans }}</p>
+    <div class="md-visual__area" data-dashboard-editor-target="area">
+        <div>
+            <div class="md-dashboard md-visual__canvas" data-dashboard-editor-target="canvas"></div>
+            <p class="gv-muted" data-dashboard-editor-target="empty" hidden>{{ 'admin.dashboard.editor.empty'|trans }}</p>
+        </div>
+        <div class="md-visual__panel" data-dashboard-editor-target="panel"></div>
+    </div>
+</div>

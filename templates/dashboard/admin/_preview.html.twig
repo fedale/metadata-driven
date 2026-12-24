@@ -1,0 +1,8 @@
+{# A tile as the visual editor shows it (DashboardAdminController::preview()), or why it can't be one. #}
+{% if problems is not empty %}
+    <ul class="md-visual__problems">
+        {% for problem in problems %}<li>{{ problem }}</li>{% endfor %}
+    </ul>
+{% else %}
+    {{ include('dashboard/_tile_body.html.twig', {tile: tile, content: content, reason: reason, labelled_by: null, route: null, not_filtered: []}, with_context: false) }}
+{% endif %}

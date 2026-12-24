@@ -1325,6 +1325,7 @@ admin:
         sections_count: '{0} no sections|{1} 1 section|]1,Inf[ %count% sections'
         yaml_tab: YAML definition
         preview_tab: Preview
+        visual_tab: Visual
         unsaved: Unsaved changes
         format: Format
         fullscreen: Full screen
@@ -1361,7 +1362,80 @@ admin:
         tiles: Tiles
         open: Open the dashboard
         name_help: 'Lowercase letters, digits and underscores, starting with a letter. The dashboard opens at /d/<name>.'
-        preview_help: 'The saved dashboard: save to see your changes here.'
+        example: An example of the YAML
+        editor:
+            add: Add a tile
+            page: Title, roles and filters
+            undo: Undo
+            broken: 'The YAML has an error: fix it in its tab to go on here.'
+            empty: No tiles yet. Add the first one.
+            tile: Tile
+            new_tile: New tile
+            copy: '%label% (copy)'
+            edit: 'Edit "%tile%"'
+            duplicate: 'Duplicate "%tile%"'
+            remove: 'Remove "%tile%"'
+            earlier: 'Move "%tile%" earlier'
+            later: 'Move "%tile%" later'
+            drag: Drag to move
+            width: 'Width, of 12 columns'
+            type: Type
+            label: Title
+            object: Object
+            group_by: Group by
+            period: Period
+            value: Value
+            values: Columns
+            fields: Fields
+            sort: Order
+            limit: At most
+            filters: Only the records where
+            field: Field
+            operator: Operator
+            filter_value: Value
+            list_help: 'Several values, separated by commas.'
+            range_help: 'The lowest and the highest, separated by a comma.'
+            variable_help: 'A value, or a variable such as $TODAY.'
+            add_row: Add
+            add_filter: Add a filter
+            default_sort: Default
+            ascending: '%by%, ascending'
+            descending: '%by%, descending'
+            by_group: Group
+            none: None
+            description: Description
+            roles: Seen by
+            roles_help: 'None ticked: every member.'
+            page_filters: Filters of the page
+            page_filters_help: Chosen by the reader, for all the tiles. They are not applied here.
+            filter_name: Name in the address
+            filter_name_help: 'Lowercase letters, digits and underscores.'
+            default: At first
+            not_filtered: Not filtered
+            choose: Choose…
+            loading: Loading…
+            failed: The preview could not be loaded.
+            failed_change: "This can't be changed here: change it in the YAML."
+            moved: 'Moved to place %place%.'
+            removed: Removed.
+            done: Close
+            types:
+                number: Number
+                table: Table
+                records: List of records
+                bar: Bars
+                line: Line
+                pie: Pie
+            filter_types:
+                period: Period
+                record: Record
+                choice: Choice
+            periods:
+                day: Day
+                week: Week
+                month: Month
+                quarter: Quarter
+                year: Year
         objects: Objects and fields
         objects_help: 'What a tile may name: its object, and the fields it filters, groups, measures or shows.'
         created: 'Dashboard "%name%" created.'

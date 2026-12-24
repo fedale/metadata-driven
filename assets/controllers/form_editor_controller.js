@@ -16,11 +16,13 @@ import { parseDocument } from 'yaml';
  * - A star on the tab while the text differs from the saved one.
  * - Full screen, left with Esc; Ctrl/Cmd+S saves, from anywhere on the page.
  * - The Preview tab loads the saved form (the "Open the form" page) in a frame, on first show.
+ * - With a Visual tab (a dashboard's), it is shown first; its controller writes the text through
+ *   write(), as if it was typed: it can be undone here too.
  * - The other objects show their first five, then all on "Show all" or once one searches.
  */
 export default class extends Controller {
     static targets = ['form', 'card', 'textarea', 'host', 'bar', 'statusBar', 'validity', 'lines', 'cursor',
-        'dirty', 'yamlTab', 'previewTab', 'yamlPanel', 'previewPanel', 'frame', 'fullscreen', 'shortcut',
+        'dirty', 'yamlTab', 'previewTab', 'visualTab', 'visualPanel', 'yamlPanel', 'previewPanel', 'frame', 'fullscreen', 'shortcut',
         'others', 'showAll'];
 
     static values = { valid: String, lines: String, cursor: String };
@@ -63,6 +65,9 @@ export default class extends Controller {
         }
         this.check();
         this.position();
+        if (this.hasVisualPanelTarget) {
+            this.showVisual();
+        }
     }
 
     disconnect() {
@@ -118,8 +123,17 @@ export default class extends Controller {
         this.view?.requestMeasure();
     }
 
+    write({ detail: { text } }) {
+        const length = this.view?.state.doc.length;
+        this.view?.dispatch({ changes: { from: 0, to: length, insert: text } });
+    }
+
+    showVisual() {
+        this.select('visual');
+    }
+
     showYaml() {
-        this.select(false);
+        this.select('yaml');
         this.view?.focus();
     }
 
@@ -127,15 +141,21 @@ export default class extends Controller {
         if (!this.frameTarget.getAttribute('src')) {
             this.frameTarget.setAttribute('src', this.frameTarget.dataset.src);
         }
-        this.select(true);
+        this.select('preview');
     }
 
-    select(preview) {
-        this.yamlTabTarget.setAttribute('aria-selected', String(!preview));
-        this.previewTabTarget.setAttribute('aria-selected', String(preview));
-        this.yamlPanelTarget.hidden = preview;
-        this.previewPanelTarget.hidden = !preview;
-        this.statusBarTarget.hidden = preview;
+    select(shown) {
+        for (const [name, tabs, panels] of [
+            ['visual', this.visualTabTargets, this.visualPanelTargets],
+            ['yaml', this.yamlTabTargets, this.yamlPanelTargets],
+            ['preview', this.previewTabTargets, this.previewPanelTargets],
+        ]) {
+            tabs.forEach((tab) => tab.setAttribute('aria-selected', String(name === shown)));
+            panels.forEach((panel) => {
+                panel.hidden = name !== shown;
+            });
+        }
+        this.statusBarTarget.hidden = 'yaml' !== shown;
     }
 
     collapseOthers() {

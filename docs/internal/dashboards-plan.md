@@ -2,7 +2,8 @@
 
 Status: **approved** on 2026-12-24, with the recommended choices. Phase 1 merged
 into `main` on 2026-12-24 (branch `dashboards_phase_1`; see "Phase 1 as delivered"). Phase 2 merged
-on 2026-12-24 (branch `dashboards_phase_2`; see "Phase 2 as delivered").
+on 2026-12-24 (branch `dashboards_phase_2`; see "Phase 2 as delivered"). Phase 3 merged on
+2026-12-24 (branch `dashboards_phase_3`; see "Phase 3 as delivered").
 
 Asked on 2026-12-24: dashboards made from one or more objects (or forms), interactive, using what
 Hotwire and JavaScript offer.
@@ -70,3 +71,19 @@ opens the records; the filters live in the URL, so that a view can be sent to so
   rather than showing more.
 - `/d/<name>/tiles/<n>/records?group=`: the records behind a value (`DashboardTiles::behind()`). The grid
   was left alone: its filters can't say everything a tile's can.
+
+## Phase 3 as delivered
+
+- The YAML stays the only source, and the server's checks the only ones. `assets/dashboard/model.js` changes
+  it value by value through the `yaml` library's document, so that comments survive;
+  `dashboard_editor_controller.js` draws the tiles and the settings, and writes the text through
+  `form-editor`'s `write`, which holds the textarea.
+- `DashboardCatalogue`: what the editor offers to choose from. A new tile type or operator reaches it
+  by itself, with a text under `admin.dashboard.editor`; a new key of a tile needs its control.
+- `POST /admin/dashboards/new/preview`: the YAML of a dashboard with the tile alone; the tile's HTML, or 422 with what is
+  wrong. It asks for `admin.metadata` and reads with the rights of whoever asks. `new` was already no
+  name for a dashboard, so the address clashes with none.
+- `_tile_body.html.twig` is shared by the page and the preview, which has no links.
+- A new dashboard starts empty; the commented example is under the editor.
+- The JavaScript has no automated test (the project has no runner for it): checked by hand in a
+  browser. The page, the catalogue, the texts and the preview have functional ones.

@@ -6,10 +6,14 @@ namespace App\Module\Dashboard\UI\Controller;
 
 use App\Module\Access\Contract\AccessCheckerInterface;
 use App\Module\Dashboard\Application\DashboardAdministration;
+use App\Module\Dashboard\Application\DashboardCatalogue;
 use App\Module\Dashboard\Application\Dashboards;
+use App\Module\Dashboard\Application\DashboardTiles;
+use App\Module\Dashboard\Application\TileUnavailable;
 use App\Module\Dashboard\Domain\Exception\InvalidDashboard;
 use App\Module\Dashboard\Domain\Model\Dashboard;
 use App\Module\Metadata\Contract\MetadataRegistryInterface;
+use App\Shared\Message\Message;
 use App\Shared\Message\MessageTranslator;
 use Symfony\Bundle\FrameworkBundle\Controller\AbstractController;
 use Symfony\Component\Form\Extension\Core\Type\FormType;
@@ -24,12 +28,15 @@ use Symfony\Component\Routing\Attribute\Route;
 use Symfony\Contracts\Translation\TranslatorInterface;
 
 /**
- * The dashboards of the no-code builder: each one is written in YAML, checked against the objects
- * and the roles when it is saved.
+ * The dashboards of the no-code builder: each one is a YAML, written by hand or by the visual editor
+ * (dashboard_editor_controller.js), checked against the objects and the roles when it is saved.
  */
 #[Route('/admin/dashboards', name: 'admin_dashboard_')]
 final class DashboardAdminController extends AbstractController
 {
+    /** A new one: a title to write, and the tiles to add. */
+    private const string EMPTY = "label: ''\ntiles: []\n";
+
     private const string EXAMPLE = <<<'YAML'
         label: Sales
         # description: What it is about
@@ -71,6 +78,8 @@ final class DashboardAdminController extends AbstractController
         private readonly Dashboards $dashboards,
         private readonly MetadataRegistryInterface $metadata,
         private readonly FormFactoryInterface $forms,
+        private readonly DashboardCatalogue $catalogue,
+        private readonly DashboardTiles $tiles,
         private readonly AccessCheckerInterface $access,
         private readonly TranslatorInterface $translator,
         private readonly MessageTranslator $messages,
@@ -103,7 +112,36 @@ final class DashboardAdminController extends AbstractController
             }
         }
 
-        return $this->render('dashboard/admin/edit.html.twig', ['dashboard' => null, 'heading' => null, 'form' => $form, 'objects' => $this->objects()]);
+        return $this->render('dashboard/admin/edit.html.twig', ['dashboard' => null, 'heading' => null, 'form' => $form, 'objects' => $this->objects(), 'catalogue' => $this->catalogue->all(), 'example' => self::EXAMPLE]);
+    }
+
+    /**
+     * The first tile of a dashboard not saved yet, as its reader would see it: what the visual editor
+     * shows as one writes. Only reads, with the rights of whoever writes; what can't be saved is
+     * refused with the reasons (422).
+     */
+    #[Route('/new/preview', name: 'preview', methods: ['POST'])]
+    public function preview(Request $request): Response
+    {
+        $this->denyUnlessAdministrator();
+        $content = $reason = $tile = null;
+        $problems = [];
+        try {
+            $tile = $this->administration->verified($request->request->getString('definition'))->tiles[0];
+            $content = $this->tiles->show($tile);
+        } catch (InvalidDashboard $e) {
+            // The only tile there is: its place says nothing.
+            $problems = array_map(fn (Message $problem): string => (string) preg_replace('/\btiles\.1(\.|: )/', '', $this->messages->trans($problem)), $e->problems);
+        } catch (TileUnavailable $e) {
+            $reason = $e->reason;
+        }
+
+        return $this->render('dashboard/admin/_preview.html.twig', [
+            'tile' => $tile,
+            'content' => $content,
+            'reason' => $reason,
+            'problems' => $problems,
+        ], new Response(status: [] === $problems ? Response::HTTP_OK : Response::HTTP_UNPROCESSABLE_ENTITY));
     }
 
     #[Route('/{name}', name: 'edit', requirements: ['name' => Dashboard::NAME], methods: ['GET', 'POST'])]
@@ -123,6 +161,8 @@ final class DashboardAdminController extends AbstractController
             'heading' => $this->dashboards->definition($dashboard)->label,
             'form' => $form,
             'objects' => $this->objects(),
+            'catalogue' => $this->catalogue->all(),
+            'example' => self::EXAMPLE,
             'delete_form' => $this->deleteForm($dashboard)->createView(),
         ]);
     }
@@ -187,7 +227,7 @@ final class DashboardAdminController extends AbstractController
      */
     private function definitionForm(?Dashboard $dashboard): FormInterface
     {
-        $builder = $this->forms->createNamedBuilder('dashboard', FormType::class, ['definition' => $dashboard->source ?? self::EXAMPLE]);
+        $builder = $this->forms->createNamedBuilder('dashboard', FormType::class, ['definition' => $dashboard->source ?? self::EMPTY]);
         if (null === $dashboard) {
             $builder->add('name', TextType::class, ['label' => 'admin.machine_name', 'help' => 'admin.dashboard.name_help']);
         }

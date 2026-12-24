@@ -836,6 +836,58 @@ a:hover { color: var(--gv-color-link-hover); }
 .md-dashboard-filters button[hidden] { display: none; }
 .md-dashboard-filters__reset { margin: .75rem 0 0; font-size: .875rem; }
 .md-dashboard__foot { display: flex; flex-wrap: wrap; gap: .25rem 1rem; justify-content: space-between; font-size: .8rem; }
+/* The visual editor of a dashboard (dashboard/admin/_visual.html.twig): its tiles as their readers
+   see them, each with a grip and an edge to pull, next to the settings of the one chosen; above
+   them where there is no room for both. */
+.md-visual { container: md-visual / inline-size; padding: 1rem; }
+.md-visual__bar { display: flex; flex-wrap: wrap; gap: .5rem; margin-bottom: 1rem; }
+.md-visual__broken { margin: 0; }
+.md-visual button:disabled { opacity: .4; cursor: default; }
+.md-visual__area { display: grid; grid-template-columns: minmax(0, 1fr) 19rem; align-items: start; gap: 1.25rem; }
+.md-visual__canvas { margin-top: 0; }
+.md-visual__canvas .md-visual__tile { position: relative; grid-column: span var(--span, 6); display: flex; flex-direction: column; gap: .75rem; padding: .75rem 1rem; cursor: pointer; }
+.md-visual__tile .md-dashboard__head { justify-content: flex-start; }
+.md-visual__tile .md-dashboard__title { flex: 1; min-width: 0; overflow-wrap: anywhere; }
+.md-visual__tile--chosen { border-color: var(--gv-color-primary); box-shadow: 0 0 0 1px var(--gv-color-primary); }
+.md-visual__tile--dragged { opacity: .4; }
+/* Where the tile dragged would go. */
+.md-visual__tile--before::before, .md-visual__tile--after::before { content: ""; position: absolute; inset-block: 0; left: calc(-.5rem - 2px); width: 4px; border-radius: 2px; background: var(--gv-color-primary); }
+.md-visual__tile--after::before { left: auto; right: calc(-.5rem - 2px); }
+.md-visual__grip, .md-visual__edit { display: grid; place-items: center; flex: none; width: 1.75rem; height: 1.75rem; margin-top: -.25rem; padding: 0; border: 0; border-radius: var(--gv-radius); background: none; color: var(--gv-color-text-muted); cursor: pointer; }
+.md-visual__grip { width: 1.25rem; margin-left: -.5rem; cursor: grab; }
+.md-visual__edit { margin-right: -.4rem; }
+.md-visual__grip:hover, .md-visual__edit:hover { background: var(--gv-color-bg-hover); color: var(--gv-color-text); }
+.md-visual__content { display: flex; flex-direction: column; flex: 1; gap: .75rem; }
+.md-visual__content[aria-busy] { opacity: .6; }
+.md-visual__resize { position: absolute; inset-block: 0; right: -.45rem; width: .9rem; cursor: ew-resize; touch-action: none; }
+.md-visual__resize::after { content: ""; position: absolute; inset-block: 0; left: 50%; width: 4px; height: 2rem; margin: auto 0; border-radius: 2px; background: var(--gv-color-border); transform: translateX(-50%); }
+.md-visual__resize:hover::after, .md-visual__resize:focus-visible::after, .md-visual__tile--resized .md-visual__resize::after { background: var(--gv-color-primary); }
+.md-visual__problems { margin: 0; padding-left: 1.1rem; color: var(--gv-danger-color); font-size: .875rem; overflow-wrap: anywhere; }
+.md-visual__panel { position: sticky; top: 1rem; max-height: calc(100vh - 2rem); overflow: auto; padding: 1rem; border: 1px solid var(--gv-color-border); border-radius: calc(var(--gv-radius) * 2); background: var(--gv-color-bg-subtle); }
+.md-visual__panel-head h2 { margin: 0 0 .5rem; font-size: 1rem; overflow-wrap: anywhere; }
+.md-visual__panel-tools { display: flex; gap: .25rem; margin-bottom: .75rem; }
+.md-visual__panel-tools > :last-child { margin-left: auto; }
+.md-visual__settings { display: grid; grid-template-columns: minmax(0, 1fr); gap: .75rem; }
+.md-visual__settings .gv-form-row { margin: 0; }
+.md-visual__settings p { margin: 0; font-size: .8rem; }
+.md-visual__settings :is(input, select, textarea).gv-form-control { width: 100%; min-width: 0; }
+.md-visual__settings fieldset { display: grid; grid-template-columns: minmax(0, 1fr); gap: .4rem; min-width: 0; margin: 0; padding: 0; border: 0; }
+.md-visual__settings legend { padding: 0 0 .25rem; }
+.md-visual__settings .md-text-btn { justify-self: start; }
+.md-visual__item { display: flex; gap: .25rem; }
+.md-visual__check { display: flex; align-items: baseline; gap: .35rem; font-size: .875rem; overflow-wrap: anywhere; }
+.md-visual__settings .md-visual__filter { padding: .6rem; border: 1px solid var(--gv-color-border); border-radius: var(--gv-radius); background: var(--gv-color-bg); }
+.md-visual__filter > .md-icon-btn { justify-self: end; }
+.md-visual__filter--page legend { font-weight: 600; }
+.md-editor--fullscreen .md-visual { height: 100%; overflow: auto; }
+@container md-visual (max-width: 46rem) {
+    .md-visual__area { grid-template-columns: minmax(0, 1fr); }
+    .md-visual__panel { position: static; order: -1; max-height: none; }
+}
+@container md-visual (max-width: 34rem) {
+    .md-visual__canvas .md-visual__tile { grid-column: 1 / -1; }
+    .md-visual__resize { display: none; }
+}
 @media (max-width: 1100px) { .md-dashboard__tile { grid-column: span max(6, var(--span, 6)); } }
 @media (max-width: 700px) { .md-dashboard__tile { grid-column: 1 / -1; } }
 
@@ -1736,6 +1788,7 @@ fieldset.md-role-includes-field { min-inline-size: 0; max-inline-size: 56rem; }
    editor (CodeMirror over the textarea it replaces) with its tabs and status bar, the structure
    of the saved form, its objects, and the deletion apart. */
 .md-form-editor { display: grid; grid-template-columns: minmax(0, 1fr); gap: 1.25rem; min-width: 0; }
+.md-form-editor__header .md-page__header { flex-wrap: wrap; row-gap: 0; }
 .md-form-editor__heading { display: flex; flex-wrap: wrap; align-items: center; gap: .6rem; }
 .md-form-editor__heading h1 { margin-block: .67em; }
 /* Under the title, closer than the h1's own bottom margin. */
@@ -1755,7 +1808,7 @@ fieldset.md-role-includes-field { min-inline-size: 0; max-inline-size: 56rem; }
 .md-editor__dirty { margin-left: .2rem; color: var(--gv-danger-color); }
 .md-editor__tools { display: flex; gap: .25rem; padding: .35rem 0; }
 .md-editor__panel > textarea { display: block; width: 100%; min-height: 28rem; border: 0; border-radius: 0; }
-.md-editor__panel > .gv-form-error, .md-editor__panel > ul { margin: .5rem 1rem; }
+.md-editor > :is(.gv-form-error, .gv-form-errors, ul), .md-editor__panel > .gv-form-error, .md-editor__panel > ul { margin: .5rem 1rem; }
 .md-editor--ready .md-editor__panel > textarea { display: none; }
 .md-editor__host:empty { display: none; }
 .md-editor__host .cm-editor { max-height: 40rem; font-size: .85rem; background: var(--gv-input-bg); color: var(--gv-color-text); }

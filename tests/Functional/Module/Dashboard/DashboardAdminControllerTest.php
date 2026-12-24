@@ -10,6 +10,7 @@ use App\Tests\Support\CreatesPetObject;
 use App\Tests\Support\SignsIn;
 use Symfony\Bundle\FrameworkBundle\KernelBrowser;
 use Symfony\Bundle\FrameworkBundle\Test\WebTestCase;
+use Symfony\Component\DomCrawler\Crawler;
 
 /**
  * Dashboards written and checked from the admin UI.
@@ -40,7 +41,7 @@ final class DashboardAdminControllerTest extends WebTestCase
         $this->client->submitForm('Save', ['dashboard[name]' => 'pets', 'dashboard[definition]' => "label: Pets\ntiles: [{ type: number, label: Pets, object: pet }]"]);
         self::assertResponseRedirects('/admin/dashboards/pets', 303);
         $crawler = $this->client->followRedirect();
-        self::assertSame('/d/pets', $crawler->filter('iframe')->attr('data-src'));
+        self::assertSame('/d/pets', $crawler->filter('.md-form-editor__open')->attr('href'));
 
         $this->client->submitForm('Save', ['dashboard[definition]' => "label: All the pets\nroles: [ROLE_SUPER_ADMIN]\ntiles: [{ type: number, label: Pets, object: pet }]"]);
         self::assertResponseRedirects('/admin/dashboards/pets', 303);
@@ -167,6 +168,72 @@ final class DashboardAdminControllerTest extends WebTestCase
         self::assertSame([], self::getContainer()->get(DashboardAdministration::class)->all());
     }
 
+    public function testTheVisualEditorHasWhatToChooseFrom(): void
+    {
+        self::signInAsSuperAdmin($this->client);
+        $crawler = $this->client->request('GET', '/admin/dashboards/new');
+        $editor = $crawler->filter('[data-controller~="dashboard-editor"]');
+        self::assertSame('/admin/dashboards/new/preview', $editor->attr('data-dashboard-editor-preview-value'));
+        self::assertSame("label: ''\ntiles: []\n", $crawler->filter('textarea[name="dashboard[definition]"]')->text(normalizeWhitespace: false));
+        self::assertSelectorExists('[data-form-editor-target="visualPanel"] [data-dashboard-editor-target="canvas"]');
+
+        /** @var array{objects: array<string, array{fields: array<string, array<string, mixed>>}>, types: array<string, array{keys: list<string>}>, variables: list<string>} $catalogue */
+        $catalogue = json_decode((string) $editor->attr('data-dashboard-editor-catalogue-value'), true, flags: \JSON_THROW_ON_ERROR);
+        $fields = $catalogue['objects']['pet']['fields'];
+        self::assertTrue($fields['born_on']['date']);
+        self::assertTrue($fields['age']['number']);
+        self::assertFalse($fields['name']['number']);
+        self::assertTrue($fields['species']['groupable']);
+        self::assertNotSame([], $fields['species']['choices']);
+        self::assertSame(['value'], $catalogue['types']['number']['keys']);
+        self::assertContains('$TODAY', $catalogue['variables']);
+
+        // Every text the editor shows is translated, in both languages.
+        foreach (['en', 'it'] as $locale) {
+            $crawler = $this->client->request('GET', '/admin/dashboards/new', server: ['HTTP_ACCEPT_LANGUAGE' => $locale]);
+            $texts = json_decode((string) $crawler->filter('[data-controller~="dashboard-editor"]')->attr('data-dashboard-editor-texts-value'), true, flags: \JSON_THROW_ON_ERROR);
+            self::assertIsArray($texts);
+            self::assertSame([], array_filter($texts, static fn (mixed $text): bool => !\is_string($text) || 1 === preg_match('/^(admin|dashboard|rule)\./', $text)));
+        }
+    }
+
+    public function testPreviewsATileNotSaved(): void
+    {
+        self::signInAsSuperAdmin($this->client);
+        $crawler = $this->preview('{ type: number, label: Pets, object: pet }');
+        self::assertResponseIsSuccessful();
+        self::assertSame('0', trim($crawler->filter('.md-dashboard__number')->text()));
+        self::assertCount(0, $crawler->filter('a'));
+        self::assertCount(0, $crawler->filter('turbo-frame'));
+        $this->preview('{ type: bar, label: Pets, object: pet, group_by: species }');
+        self::assertResponseIsSuccessful();
+
+        // What is wrong, without the place of a tile that is alone.
+        $crawler = $this->preview('{ type: table, label: Pets, object: pet, group_by: colour, width: 13 }');
+        self::assertResponseStatusCodeSame(422);
+        self::assertSame('width must be a whole number from 1 to 12.', $crawler->filter('.md-visual__problems li')->text());
+        $crawler = $this->preview('{ type: table, label: Pets, object: pet, group_by: colour }');
+        self::assertResponseStatusCodeSame(422);
+        self::assertSame('"pet" has no field "colour".', $crawler->filter('.md-visual__problems li')->text());
+        $this->client->request('POST', '/admin/dashboards/new/preview');
+        self::assertResponseStatusCodeSame(422);
+        self::assertSame([], self::getContainer()->get(DashboardAdministration::class)->all());
+    }
+
+    public function testThePreviewHasTheRightsOfWhoWrites(): void
+    {
+        self::signIn($this->client, 'model@example.com', [Permissions::ADMINISTER]);
+        $this->preview('{ type: number, label: Pets, object: pet }');
+        self::assertResponseIsSuccessful();
+        self::assertSelectorNotExists('.md-dashboard__number');
+        self::assertSelectorTextContains('body', 'Not available to you.');
+    }
+
+    private function preview(string $tile): Crawler
+    {
+        return $this->client->request('POST', '/admin/dashboards/new/preview', ['definition' => "label: x\ntiles: [".$tile.']']);
+    }
+
     public function testANameIsTakenOnce(): void
     {
         self::signInAsSuperAdmin($this->client);
@@ -180,7 +247,7 @@ final class DashboardAdminControllerTest extends WebTestCase
     {
         self::getContainer()->get(DashboardAdministration::class)->create('pets', "label: Pets\ntiles: [{ type: number, label: Pets, object: pet }]");
         self::signIn($this->client, 'members@example.com', [Permissions::MEMBERS]);
-        foreach ([['GET', '/admin/dashboards'], ['GET', '/admin/dashboards/new'], ['GET', '/admin/dashboards/pets'], ['POST', '/admin/dashboards/pets/delete']] as [$method, $path]) {
+        foreach ([['GET', '/admin/dashboards'], ['GET', '/admin/dashboards/new'], ['GET', '/admin/dashboards/pets'], ['POST', '/admin/dashboards/pets/delete'], ['POST', '/admin/dashboards/new/preview']] as [$method, $path]) {
             $this->client->request($method, $path);
             self::assertResponseStatusCodeSame(403, $path);
         }
