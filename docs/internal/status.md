@@ -48,6 +48,11 @@ Last updated: 2026-12-24.
   when a bundle changes, and this file.
 - Run `make qa` before reporting a task as done. Tests need the Symfony CLI
   (`symfony php bin/phpunit` / `make`) to get the Docker `DATABASE_URL`.
+- Test files may run at the same time, each process with a `TEST_TOKEN` of its own: it gives it a
+  database, a cache on disk (the rate limiters' counts), the import drafts (`when@test` in
+  `doctrine.yaml`, `cache.yaml`, `services.yaml`) and a temporary directory (`tests/bootstrap.php`,
+  `/tmp/md-tests<token>`). Two processes sharing one fail at random. A test that writes elsewhere
+  on disk needs the same.
 - Browser checks: never seed the dev database (objects created there cannot be removed without
   `metadata:purge`). Use a throw-away database with `APP_ENV=prod APP_DEBUG=1 APP_SECRET=…` and
   `php -d variables_order=EGPCS -S …`, and run commands with `php bin/console` (with the copy's
@@ -706,6 +711,11 @@ Things that are not obvious from a single file, and that are easy to break.
   with it: a unique field's default told of a duplicate (`TrialReads`, security review); a view or
   a form deleted here and taken back broke on a unique index; an object or a field archived here
   and taken back, or given a new field, was a server error, now a refusal in words.
+
+- **Tests that failed when run in parallel** (merged on 2026-12-24, branch
+  `parallel_tests`): processes on databases of their own still shared the rate limiters' cache
+  (one's `clear()` gave another its tries back), the import drafts (one's cleanup deleted
+  another's files) and `/tmp` (`md-package-*`). Each has its own by `TEST_TOKEN` now. Tests only.
 
 - **A `notify` link by id in packages** (merged on 2026-12-24, branch
   `notify_link_by_name` here, `notify_link_by_id` in `metadata-driven-package-format`): a package

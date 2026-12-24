@@ -228,7 +228,8 @@ when@test:
         # The tests' own key: never one of an installation's.
         app.workflow.secrets_key: 'dGVzdC10ZXN0LXRlc3QtdGVzdC10ZXN0LXRlc3QtMzI='
         app.workflow.http_retry_delay_ms: 0
-        app.import.drafts_dir: '%kernel.cache_dir%/imports'
+        # One per TEST_TOKEN, as the database: the tests of one process delete every draft they find.
+        app.import.drafts_dir: '%kernel.cache_dir%/imports%env(default::TEST_TOKEN)%'
         # Small enough for a test file to go to the background, in batches.
         app.import.max_rows: 3
         app.import.batch_size: 2
