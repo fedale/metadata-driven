@@ -78,6 +78,28 @@ final class DefinitionNamesTest extends TestCase
         self::assertSame('reminder', self::at($renamed, 'steps.1.object'));
     }
 
+    /**
+     * The record a notification leads to, in a branch too.
+     */
+    public function testANotificationsLinkFollowsItsObject(): void
+    {
+        $notify = ['key' => 'tell', 'type' => 'notify', 'to' => [['role' => 'ROLE_SALES']], 'title' => 'Due', 'link' => ['object' => 'invoice', 'id' => '{{ $trigger.record.invoice }}']];
+        $data = [
+            'trigger' => ['on' => 'created', 'object' => 'reminder', 'when' => 'after'],
+            'steps' => [$notify, ['key' => 'if', 'type' => 'if', 'branches' => [['steps' => [['key' => 'again'] + $notify]]]]],
+        ];
+
+        self::assertContains(['object' => 'invoice', 'field' => null, 'at' => 'steps.0.link.object'], DefinitionNames::references($data));
+        self::assertContains(['object' => 'invoice', 'field' => null, 'at' => 'steps.1.branches.0.steps.0.link.object'], DefinitionNames::references($data));
+
+        $renamed = DefinitionNames::renameObject($data, 'invoice', 'bill');
+        self::assertSame(['object' => 'bill', 'id' => '{{ $trigger.record.invoice }}'], self::at($renamed, 'steps.0.link'));
+        self::assertSame('bill', self::at($renamed, 'steps.1.branches.0.steps.0.link.object'));
+        self::assertSame($data, DefinitionNames::renameObject($data, 'customer', 'client'));
+        // Its id still reads the trigger's record.
+        self::assertSame('{{ $trigger.record.bill }}', self::at(DefinitionNames::renameField($data, 'reminder', 'invoice', 'bill'), 'steps.0.link.id'));
+    }
+
     public function testTheCompiledDefinitionRenamesAsItsSource(): void
     {
         $parser = new DefinitionParser();

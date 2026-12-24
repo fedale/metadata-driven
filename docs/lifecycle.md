@@ -103,7 +103,7 @@ first. Archiving an object is refused while:
 
 - a relation or `many_to_many` field of another object points at it, or goes through it;
 - a form has a node on it;
-- an active [workflow](workflows.md) names it: its trigger, a step's `object`.
+- an active [workflow](workflows.md) names it: its trigger, a step's `object`, a notification's `link`.
 - a [rollup](field-types.md#rollup) of another object reads its records.
 
 Archiving a field is refused while:

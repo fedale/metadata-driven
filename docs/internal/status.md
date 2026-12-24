@@ -678,9 +678,11 @@ Things that are not obvious from a single file, and that are easy to break.
   `PlatformGuide::VIEWS`, `FORMS`, `WORKFLOWS`; the example package has two views, a form and two
   workflows. `PlatformGuideTest` holds the texts to the engine's own lists (triggers, steps and
   their options, operators, renderers): a new step type fails it until the guide names it.
-  Found on the way, not fixed: the object of a `notify` step's `link` is known to neither
-  `WorkflowReferences` (so a package writes it by name, as the guide says) nor `DefinitionNames`
-  (so renaming the object leaves the link on the old name, and archiving it is not refused).
+  Found on the way: the object of a `notify` step's `link` was followed by no rename and kept
+  no object from being archived. Fixed in `DefinitionNames` (branch `notify_link_follows_object`,
+  merged on 2026-12-24). Open: a package still writes that object by name, not by id
+  (`WorkflowReferences`, the format library's checker), as the guide says; changing it touches the
+  format and the packages that exist.
 
 - **`league/commonmark` 2.11.2** (merged on 2026-12-24, branch `commonmark_2_11_1`):
   GHSA-3jp3-hwvj-8g9p, a small Markdown text with many tables could exhaust the memory.
