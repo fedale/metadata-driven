@@ -24,6 +24,8 @@ use Symfony\Contracts\Service\ResetInterface;
  *
  * Read before the item it keys: a change committed in between is then cached under the old
  * key, which no one reads any more, never the old metadata under the new key.
+ *
+ * Inside a transaction, uncommitted() reads it at each call: see there.
  */
 #[AsEventListener(event: MetadataChanged::class, method: 'reset')]
 // Kept in memory for one workspace: forgotten when the request switches to another.
@@ -54,6 +56,24 @@ final class MetadataRevision implements ResetInterface
         }
 
         return $this->current;
+    }
+
+    /**
+     * The state of the metadata as the current transaction sees it, its own uncommitted writes
+     * included, read from the database at each call. Null when the workspace has no row yet (it is
+     * being created).
+     *
+     * The revision alone would not do: rolled back to a savepoint, it goes back too, and the next
+     * write takes the same number again. The row's xmin tells the two apart, since what is
+     * written after a savepoint has a transaction id of its own.
+     */
+    public function uncommitted(): ?string
+    {
+        $state = $this->connection->fetchOne(
+            \sprintf("SELECT instance || '.' || revision || '.' || xmin FROM core.metadata_state WHERE workspace_id = %s", WorkspaceScope::CURRENT),
+        );
+
+        return \is_string($state) ? $state : null;
     }
 
     public function reset(): void

@@ -6,6 +6,7 @@ namespace App\Tests\Integration\Module\Metadata;
 
 use App\Module\Metadata\Contract\Dto\ViewKind;
 use App\Module\Metadata\Contract\MetadataManagerInterface;
+use App\Module\Metadata\Contract\MetadataRegistryInterface;
 use App\Module\Metadata\Infrastructure\Cache\MetadataRevision;
 use App\Shared\Database\WorkspaceScope;
 use App\Tests\Support\CreatesPetObject;
@@ -57,6 +58,53 @@ final class MetadataRevisionTest extends KernelTestCase
         $after = $revision->current();
         self::assertNotSame($before, $after);
         self::assertSame(strtok($before, '.'), strtok($after, '.'), 'The instance keeps its id.');
+    }
+
+    /**
+     * Rolled back to a savepoint, the revision goes back too and the next write takes its number
+     * again: the registry must not take the definitions of the first for those of the second.
+     */
+    public function testInsideATransactionTheRegistryFollowsWhatIsWrittenAndRolledBack(): void
+    {
+        $container = self::getContainer();
+        self::createPetObject($container);
+        $registry = $container->get(MetadataRegistryInterface::class);
+        $connection = $container->get(Connection::class);
+        $relabel = static fn (string $label): int|string => $connection->executeStatement("UPDATE core.metadata_object SET label_singular = ? WHERE name = 'pet'", [$label]);
+        // As after a rollback in the application: the entities read are forgotten.
+        $label = static function () use ($registry, $container): string {
+            $container->get('doctrine')->getManager()->clear();
+
+            return $registry->getObject('pet')->labelSingular;
+        };
+        $revision = $container->get(MetadataRevision::class);
+
+        $connection->beginTransaction();
+        try {
+            $before = $label();
+            $state = $revision->uncommitted();
+            self::assertIsString($state);
+            self::assertSame($state, $revision->uncommitted());
+
+            $connection->beginTransaction();
+            $relabel('First');
+            $first = $this->revision();
+            $firstState = $revision->uncommitted();
+            self::assertSame('First', $label());
+            $connection->rollBack();
+            self::assertSame($state, $revision->uncommitted());
+
+            $connection->beginTransaction();
+            $relabel('Second');
+            self::assertSame($first, $this->revision(), 'The number is taken again.');
+            self::assertNotSame($firstState, $revision->uncommitted());
+            self::assertSame('Second', $label());
+            $connection->commit();
+        } finally {
+            $connection->rollBack();
+        }
+
+        self::assertSame($before, $label());
     }
 
     private function revision(): int

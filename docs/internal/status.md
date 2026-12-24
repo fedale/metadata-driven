@@ -713,13 +713,20 @@ Things that are not obvious from a single file, and that are easy to break.
   a form deleted here and taken back broke on a unique index; an object or a field archived here
   and taken back, or given a new field, was a server error, now a refusal in words.
 
+- **Packages with many records install faster** (merged on 2026-12-24, branch
+  `faster_package_install`): inside a transaction `CachedMetadataRegistry` read every definition
+  from the database at each call, several times per record. It keeps them in memory now, until
+  `MetadataRevision::uncommitted()` changes: the revision plus the row's `xmin`, since a rollback
+  to a savepoint gives the same number to the next write; also forgotten when the entity manager
+  is cleared. `fedale/geo-italy` (8,000 records), dry run on the dev machine: 3 min 32 s before,
+  52 s after. No change to the database.
+
 - **The first deployment, step by step** (merged on 2026-12-24, branch
   `first_deploy_steps`): the ordered list and the restore of a backup in
   [deployment.md](../deployment.md). Rehearsed on 2026-12-24 from a clean clone on `localhost`, in
   a stack of its own: build, accounts, hosts, sign-in, backup, restore, `stack-up` again. Not tried:
   a real domain, its certificate, a real email service. Seen on the way: installing
-  `fedale/registration` takes several minutes, `CachedMetadataRegistry` reading every
-  definition from the database at each record inside the install's transaction. Open.
+  `fedale/registration` took several minutes (see the entry above).
 
 - **`make test-parallel`** (merged on 2026-12-24, branch `make_test_parallel`): the suite
   in about five minutes on eight workers. `compose.override.yaml` publishes no port for Redis, so

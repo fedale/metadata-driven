@@ -89,6 +89,53 @@ final class CachedMetadataRegistryTest extends TestCase
     }
 
     /**
+     * A package writes thousands of records in one transaction: the metadata they all read is
+     * loaded once, and again only when the state the transaction sees is another.
+     */
+    public function testInsideATransactionTheSnapshotIsReadAgainOnlyWhenTheStateChanges(): void
+    {
+        $state = 'instance.7.100';
+        $connection = $this->createStub(Connection::class);
+        $connection->method('isTransactionActive')->willReturn(true);
+        $connection->method('fetchOne')->willReturnCallback(static function () use (&$state): mixed {
+            return $state;
+        });
+        $loads = 0;
+        $objects = $this->createStub(ObjectDefinitionRepository::class);
+        $objects->method('findAll')->willReturnCallback(static function () use (&$loads): array {
+            ++$loads;
+
+            return [new ObjectDefinition(Uuid::v7(), 'pet', 'Pet', 'Pets')];
+        });
+        $registry = new CachedMetadataRegistry(
+            new MetadataSnapshotLoader($objects, $this->catalog([]), new FieldReach()),
+            new FormSnapshotLoader($this->noForms()),
+            new TagAwareAdapter(new ArrayAdapter()),
+            $connection,
+            $this->catalog([]),
+            new MetadataRevision($connection),
+        );
+        $reads = static function () use ($registry, &$loads): int {
+            $loads = 0;
+            $registry->getObject('pet');
+            $registry->allObjects();
+
+            return $loads;
+        };
+
+        self::assertSame(1, $reads());
+        self::assertSame(0, $reads());
+        $state = 'instance.8.100';
+        self::assertSame(1, $reads(), 'a write');
+        $state = 'instance.8.101';
+        self::assertSame(1, $reads(), 'the same revision, taken again after a savepoint was rolled back');
+        $registry->onClear();
+        self::assertSame(1, $reads(), 'the entity manager was cleared');
+        $state = false;
+        self::assertSame(2, $reads(), 'a workspace with no state yet: nothing is kept');
+    }
+
+    /**
      * @param array<string, mixed> $booleanDefaults
      */
     private function registry(TagAwareAdapter $pool, array $booleanDefaults, string $object = 'pet', string $instance = self::INSTANCE, int $revision = 7): CachedMetadataRegistry
