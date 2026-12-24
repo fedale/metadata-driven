@@ -6,6 +6,7 @@ namespace App\Tests\Integration\Module\Package;
 
 use App\Module\Access\Application\PermissionSynchronizer;
 use App\Module\Access\Contract\Permissions;
+use App\Module\Metadata\Contract\MetadataManagerInterface;
 use App\Module\Package\Application\Command\ExportPackageCommand;
 use App\Module\Package\Application\PackageExporter;
 use App\Module\Package\Application\PackageInstaller;
@@ -15,6 +16,7 @@ use App\Module\Package\Domain\Exception\InstallRefused;
 use App\Module\Package\Domain\Exception\InvalidExport;
 use App\Module\Package\Domain\Exception\UpgradeRefused;
 use App\Module\Package\Domain\Model\ItemKind;
+use App\Module\Package\Domain\Repository\PackageInstallationRepository;
 use App\Module\Package\Domain\Repository\PackageItemRepository;
 use App\Module\User\Contract\UserManagerInterface;
 use App\Module\User\Infrastructure\Security\UserProvider;
@@ -26,6 +28,7 @@ use Fedale\PackageFormat\Document;
 use Fedale\PackageFormat\DocumentKind;
 use Fedale\PackageFormat\Package;
 use Fedale\RbacBundle\Contract\RbacManagerInterface;
+use PHPUnit\Framework\Attributes\TestWith;
 use Symfony\Bundle\FrameworkBundle\Test\KernelTestCase;
 use Symfony\Component\Security\Core\Authentication\Token\Storage\TokenStorageInterface;
 use Symfony\Component\Security\Core\Authentication\Token\UsernamePasswordToken;
@@ -114,6 +117,65 @@ final class PackageWorkflowsTest extends KernelTestCase
         self::assertSame('^1.0', self::at($manifest->spec, 'requires.acme/shop'));
         $this->manager()->create('Lonely', null, "trigger: { on: manual, object: product, label: Go }\nsteps: [{ key: a, type: run_workflow, workflow: Mine }]");
         self::assertSame('Workflow "Lonely" names workflow "Mine", which is not exported: add it to the export.', $export('Lonely'));
+    }
+
+    /**
+     * By id or by name (before the format's 2.12), it is the object as named here, and an id once
+     * exported.
+     */
+    #[TestWith(['acme.product'])]
+    #[TestWith(['product'])]
+    public function testANotificationLinksToThePackagesObject(string $written): void
+    {
+        $this->install(self::linkingTo($written));
+
+        self::assertStringContainsString('object: product, id:', $this->linkHere());
+        $exporter = self::getContainer()->get(PackageExporter::class);
+        $exported = $exporter->export(new ExportPackageCommand('acme/shop', '1.1.0', ['category', 'product', 'tag'], ['catalogue'], workflows: ['Restock', 'Tag name']));
+        self::assertSame('acme.product', self::at($exported->documentsOf(DocumentKind::Workflow)[0]->spec, 'definition.steps.0.branches.0.steps.0.link.object'));
+
+        // Renamed here, the new version's link follows.
+        self::getContainer()->get(MetadataManagerInterface::class)->renameObject('product', 'article');
+        $this->upgrade($this->package(self::linkingTo($written, 'Sold out'), '1.1.0'));
+        self::assertStringContainsString('Sold out', (string) $this->manager()->draft($this->workflow('Restock'))?->getSource());
+        self::assertStringContainsString('object: article, id:', $this->linkHere());
+    }
+
+    /**
+     * An installation made when a package could only write the name: its snapshot has it.
+     */
+    public function testALinkByNameBecomingAnIdIsNoChange(): void
+    {
+        $this->install(self::linkingTo('product'));
+        $installations = self::getContainer()->get(PackageInstallationRepository::class);
+        $installation = $installations->findByName('acme/shop') ?? self::fail('Not installed.');
+        $snapshot = $installation->getSnapshot();
+        $snapshot['workflows/restock.yaml'] = ['kind' => 'Workflow', 'id' => 'acme.workflow.restock', 'spec' => self::linkingTo('product')['workflows/restock.yaml']([])];
+        $installation->upgradeTo('1.0.0', $installation->getSource(), $snapshot);
+        $installations->save($installation);
+
+        $preview = self::getContainer()->get(PackageUpgrader::class)->preview($this->package(self::linkingTo('acme.product'), '1.0.1'));
+
+        self::assertSame([[], [], []], [array_map(strval(...), $preview->changes), $preview->conflicts, array_map(strval(...), $preview->refusals)]);
+    }
+
+    public function testALinkToAnObjectThePackageDoesNotHave(): void
+    {
+        $this->assertInstallRefused($this->package(self::linkingTo('acme.order')), 'workflows/restock.yaml: spec.definition.steps.0.branches.0.steps.0.link.object: No object of the package has the id "acme.order".');
+
+        // By name, it is an object of the workspace.
+        self::getContainer()->get(MetadataManagerInterface::class)->createObject('task', 'Task', 'Tasks');
+        $this->install(self::linkingTo('task'));
+        self::assertStringContainsString('object: task, id:', $this->linkHere());
+        self::assertSame('task', self::at(self::getContainer()->get(PackageExporter::class)->ownedState('acme/shop')->documentsOf(DocumentKind::Workflow)[0]->spec, 'definition.steps.0.branches.0.steps.0.link.object'));
+        // Changed in another place, the name stays.
+        $this->upgrade($this->package(self::linkingTo('task', 'Sold out'), '1.1.0'));
+        self::assertStringContainsString('object: task, id:', $this->linkHere());
+
+        // An export would carry a link to nothing.
+        $this->expectException(InvalidExport::class);
+        $this->expectExceptionMessage('Workflow "Restock" names object "task", which is not exported');
+        self::getContainer()->get(PackageExporter::class)->export(new ExportPackageCommand('acme/shop', '1.2.0', ['category', 'product', 'tag'], ['catalogue'], workflows: ['Restock', 'Tag name']));
     }
 
     public function testAnUpgradeWritesTheNewVersionAsADraftAndTheActiveOneRunsOn(): void
@@ -220,9 +282,12 @@ final class PackageWorkflowsTest extends KernelTestCase
         return new Package(new Document($fixture->manifest->kind, $fixture->manifest->id, $spec, $fixture->manifest->path), $changed, $fixture->directory);
     }
 
-    private function install(): \App\Module\Package\Application\InstallReport
+    /**
+     * @param array<string, (\Closure(array<string, mixed>): array<string, mixed>)|null> $changes
+     */
+    private function install(array $changes = []): \App\Module\Package\Application\InstallReport
     {
-        return self::getContainer()->get(PackageInstaller::class)->install($this->package(), ExamplePackage::DIRECTORY);
+        return self::getContainer()->get(PackageInstaller::class)->install($this->package($changes), ExamplePackage::DIRECTORY);
     }
 
     private function upgrade(Package $package, ?Strategy $strategy = null): void
@@ -258,6 +323,32 @@ final class PackageWorkflowsTest extends KernelTestCase
     private function workflow(string $name): Workflow
     {
         return self::getContainer()->get(WorkflowRepository::class)->findByName($name) ?? self::fail(\sprintf('No workflow "%s".', $name));
+    }
+
+    /**
+     * Restock telling the admins, in a branch, with a link to a record of an object.
+     *
+     * @return array{'workflows/restock.yaml': \Closure(array<string, mixed>): array<string, mixed>}
+     */
+    private static function linkingTo(string $object, string $title = 'Empty'): array
+    {
+        $tell = ['key' => 'tell', 'type' => 'notify', 'to' => [['role' => 'ROLE_ADMIN']], 'title' => $title, 'link' => ['object' => $object, 'id' => '{{ $trigger.record.id }}']];
+
+        $steps = [['key' => 'check', 'type' => 'if', 'branches' => [['steps' => [$tell]]]]];
+
+        return ['workflows/restock.yaml' => static fn (): array => ['name' => 'Restock', 'definition' => ['steps' => $steps] + self::RESTOCK]];
+    }
+
+    /**
+     * The link of Restock's draft, as written here.
+     */
+    private function linkHere(): string
+    {
+        $source = (string) $this->manager()->draft($this->workflow('Restock'))?->getSource();
+        $link = strstr($source, 'link:');
+        self::assertIsString($link, $source);
+
+        return (string) preg_replace('/\s*\n\s*/', ', ', $link);
     }
 
     /**

@@ -55,6 +55,7 @@ use Fedale\PackageFormat\SeedRecords;
 use Fedale\PackageFormat\Versions\ItemState;
 use Fedale\PackageFormat\Versions\ItemStates;
 use Fedale\PackageFormat\Versions\VersionCheck;
+use Fedale\PackageFormat\WorkflowLinks;
 use Symfony\Component\Uid\Uuid;
 use Symfony\Component\Yaml\Yaml;
 
@@ -241,7 +242,6 @@ final class PackageUpgrader
         if ([] !== $problems) {
             throw new UpgradeRefused(array_map(strval(...), $problems));
         }
-        $theirs = $this->withCanonicalWorkflows($theirs);
         $installation = $this->installations->findByName($theirs->name()) ?? throw UpgradeRefused::notInstalled($theirs->name());
         if (!version_compare($theirs->version(), $installation->getVersion(), '>')) {
             throw UpgradeRefused::notNewer($theirs->name(), $installation->getVersion(), $theirs->version());
@@ -251,8 +251,12 @@ final class PackageUpgrader
         $names = array_values(array_unique([...array_map(static fn (Package $requirement): string => $requirement->name(), $required), ...$this->required->requiredBy($theirs->name())]));
         $requirements = ['packages' => $required, 'names' => $names, 'items' => $this->required->items($names)];
 
+        // Links by id, as the instance's state has them: a version written, or installed, when a
+        // package could only name their object must not look changed.
+        $objectIds = $requirements['items']->objectIds();
+        $theirs = $this->withCanonicalWorkflows(WorkflowLinks::toIds($theirs, $objectIds));
         $mine = $this->exporter->ownedState($theirs->name());
-        $base = Snapshot::toPackage($installation->getSnapshot());
+        $base = WorkflowLinks::toIds(Snapshot::toPackage($installation->getSnapshot()), $objectIds);
         $baseStates = $this->states->of($base);
         $theirStates = $this->states->of($theirs);
         $steps = self::migrations($theirs, $installation->getVersion());
@@ -777,7 +781,7 @@ final class PackageUpgrader
         $new = self::value($change->theirs);
         $name = self::string($new['name']);
         $description = \is_string($new['description']) ? $new['description'] : null;
-        $definition = WorkflowReferences::map(self::map($new['definition']), $names->object(...), $names->workflow(...));
+        $definition = WorkflowReferences::toNames(self::map($new['definition']), $names->object(...), $names->workflow(...));
         $localId = null === $change->mine ? null : $this->localId(ItemKind::Workflow, $change->state()->id, $theirs->name());
         try {
             if (null !== $localId) {

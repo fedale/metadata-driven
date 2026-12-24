@@ -90,7 +90,7 @@ final readonly class PlatformGuide
     public const string WORKFLOWS = <<<'TEXT'
         A workflow is a document of kind Workflow: spec.name (as people read it, unique), description, and definition: a trigger and its steps. No tool writes one in place: it comes with a package, or an admin writes it on /admin/workflows. It is installed as a draft, and runs nothing until an admin activates it there: say so to the person. preview_draft checks its structure and the ids it names; its fields, paths and roles are checked on activation only, so check their names yourself.
 
-        Names: trigger.object, a step's object and a run_workflow's workflow are ids (acme.deal, acme.workflow.follow_up). Everything else is by name: fields, transitions, roles (ROLE_SALES), and the object of a notify's link, which is a name (deal), not an id.
+        Names: trigger.object, a step's object, the object of a notify's link and a run_workflow's workflow are ids (acme.deal, acme.workflow.follow_up). Everything else is by name: fields, transitions, roles (ROLE_SALES).
 
         trigger, by its on:
         - created, updated, created_or_updated, deleted: object, when, and for the two with an update, fields (run only when one of them changes).
@@ -109,7 +109,7 @@ final readonly class PlatformGuide
         - wait: for ('2 days'; minutes, hours, days or weeks) or until (a date), a first-level step only, not in a called workflow.
         - http_request: url, method?, headers?, body?, timeout?, retries?, fail_on_error?. Outputs status, headers, body. Its url, headers and body may read {{ $secrets.name }}, which an admin sets: never write a secret in a package.
         - run_workflow: workflow, input?. return: values?, in a called workflow only.
-        - send_email: to, subject, body (text). notify: to, title, text?, link? ({object: deal, id: '{{ ... }}'}). to is a list of {role: ROLE_SALES}, {member: '{{ $user.email }}'} and, for an email only, {field: '{{ $trigger.record.email }}'}, an email field: no address as written.
+        - send_email: to, subject, body (text). notify: to, title, text?, link? ({object: acme.deal, id: '{{ ... }}'}). to is a list of {role: ROLE_SALES}, {member: '{{ $user.email }}'} and, for an email only, {field: '{{ $trigger.record.email }}'}, an email field: no address as written.
 
         Paths, read as '{{ path }}' (quoted) in the options, and bare in a condition's field: $trigger.record.<field> and .id, $trigger.before.<field> (an update's), $trigger.changed, $trigger.transition.name, .from and .to, $trigger.input.<name>, $trigger.records (selection: all), $trigger.body and $trigger.query (webhook), $user.email, $user.roles, $workspace.slug, $workspace.name, $now, $today, <key>.<output> of a step run before, $last. Only a path goes between the braces: no expression, no function, no filter.
 
@@ -314,7 +314,7 @@ final readonly class PlatformGuide
                     type: notify
                     to: [{ role: ROLE_SALES }]
                     title: 'Won: {{ $trigger.record.title }}'
-                    link: { object: deal, id: '{{ $trigger.record.id }}' }
+                    link: { object: acme.deal, id: '{{ $trigger.record.id }}' }
             YAML,
     ];
 

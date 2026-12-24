@@ -6,6 +6,7 @@ namespace App\Module\Package\Application\Draft;
 
 use App\Module\Metadata\Contract\MetadataRegistryInterface;
 use App\Module\Package\Application\PackageExporter;
+use App\Module\Package\Application\RequiredPackages;
 use App\Module\Package\Application\SeedNames;
 use App\Module\Package\Application\Upgrade\Change;
 use App\Module\Package\Application\Upgrade\Snapshot;
@@ -20,6 +21,7 @@ use Fedale\PackageFormat\Format;
 use Fedale\PackageFormat\Package;
 use Fedale\PackageFormat\SeedRecords;
 use Fedale\PackageFormat\Versions\ItemStates;
+use Fedale\PackageFormat\WorkflowLinks;
 
 /**
  * A package installed from a draft, written back as a draft: the start of its next version.
@@ -39,6 +41,7 @@ final readonly class InstalledPackageDrafts
         private PackageInstallationRepository $installations,
         private PackageItemRepository $items,
         private PackageExporter $exporter,
+        private RequiredPackages $required,
         private MetadataRegistryInterface $metadata,
         private ItemStates $states,
         private DocumentCodec $codec,
@@ -62,7 +65,8 @@ final readonly class InstalledPackageDrafts
             throw new DraftRefused(\sprintf('You already have a draft "%s", which this would replace: read it with get_draft, or call again with replace: true once the person agrees to lose it.', $name));
         }
 
-        $base = Snapshot::toPackage($installation->getSnapshot());
+        // Its links by id, as the workspace's state has them, whatever it was installed with.
+        $base = WorkflowLinks::toIds(Snapshot::toPackage($installation->getSnapshot()), $this->required->items($this->required->requiredBy($name))->objectIds());
         $mine = $this->exporter->ownedState($name);
         $refusals = $this->access->refusals($base, $mine);
         if ([] !== $refusals) {

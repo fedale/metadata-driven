@@ -591,7 +591,8 @@ its writes and its requests are done already.
 A package carries workflows (`metadata:package:export --workflow=<name>`), installed and upgraded
 as **drafts**: an admin activates them here, and their steps act with that admin's permissions.
 A new version of a package changes a workflow's draft; its active version runs on until the
-draft is activated. See [Packages](packages.md#workflows).
+draft is activated. There, the object a `notify` step links to is an id, as the other objects.
+See [Packages](packages.md#workflows).
 
 ## The system admin's workflows
 

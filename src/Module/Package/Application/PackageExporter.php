@@ -521,7 +521,8 @@ final class PackageExporter
 
     /**
      * A workflow's document: its objects, and the workflows it calls, as ids (a reference to
-     * an item the package does not own, in an installed package's state, is "local:<name>").
+     * an item the package does not own, in an installed package's state, is "local:<name>"; the
+     * object of a link, its name).
      *
      * @param array<string, string> $workflowIds workflow name => id
      */
@@ -535,6 +536,7 @@ final class PackageExporter
             $workflow->definition,
             static fn (string $object): string => $refs->object($object),
             static fn (string $called): string => $workflowIds[$called] ?? ItemReferences::LOCAL.$called,
+            static fn (string $linked): string => $refs->linkedObject($linked),
         );
         $segments = explode('.', $id);
 
