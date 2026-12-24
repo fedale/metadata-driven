@@ -125,23 +125,36 @@ final readonly class McpRecordJson
 
         $names = [];
         foreach ($ids as $target => $of) {
-            if (!$this->metadata->hasObject($target) || !$this->access->canRecords($target, RecordAction::Read)) {
-                continue;
-            }
-            $object = $this->metadata->getObject($target);
-            $label = $this->labels->fieldFor($object);
-            if (null === $label || !$this->fields->canRead($object, $label)) {
-                continue;
-            }
-            // Only the records in their read scope; a short form of its id is no name.
-            $names[$target] = array_filter(
-                $this->lookup->labels($target, array_values($of)),
-                static fn (string $name, string|int $id): bool => RecordLabels::fallback((string) $id) !== $name,
-                \ARRAY_FILTER_USE_BOTH,
-            );
+            $names[$target] = $this->namesOf($target, array_values($of));
         }
 
         return $names;
+    }
+
+    /**
+     * The names of records of an object, for those the caller may read.
+     *
+     * @param list<string> $ids
+     *
+     * @return array<string, string> id => name
+     */
+    public function namesOf(string $target, array $ids): array
+    {
+        if (!$this->metadata->hasObject($target) || !$this->access->canRecords($target, RecordAction::Read)) {
+            return [];
+        }
+        $object = $this->metadata->getObject($target);
+        $label = $this->labels->fieldFor($object);
+        if (null === $label || !$this->fields->canRead($object, $label)) {
+            return [];
+        }
+
+        // Only the records in their read scope; a short form of its id is no name.
+        return array_filter(
+            $this->lookup->labels($target, $ids),
+            static fn (string $name, string|int $id): bool => RecordLabels::fallback((string) $id) !== $name,
+            \ARRAY_FILTER_USE_BOTH,
+        );
     }
 
     /**

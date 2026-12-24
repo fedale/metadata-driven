@@ -7,7 +7,10 @@ namespace App\Module\Record\Domain\Repository;
 use App\Module\Access\Contract\Policy\RecordScope;
 use App\Module\Metadata\Contract\Dto\FieldDefinitionDto;
 use App\Module\Metadata\Contract\Dto\ObjectDefinitionDto;
+use App\Module\Record\Contract\Dto\RecordAggregates;
 use App\Module\Record\Contract\Dto\RecordFilter;
+use App\Module\Record\Contract\Dto\RecordGrouping;
+use App\Module\Record\Contract\Dto\RecordMeasure;
 use App\Module\Record\Contract\Dto\RecordOutput;
 use App\Module\Record\Contract\Dto\RecordSearchResult;
 use App\Module\Record\Contract\Exception\InvalidRecordSearch;
@@ -79,6 +82,18 @@ interface RecordStore
      * @phpstan-impure
      */
     public function search(ObjectDefinitionDto $object, array $filters, ?string $sortField, bool $descending, int $limit, ?string $after = null, ?string $term = null, ?RecordScope $scope = null): RecordSearchResult;
+
+    /**
+     * See RecordFinderInterface::aggregate().
+     *
+     * @param list<RecordFilter>  $filters
+     * @param list<RecordMeasure> $measures
+     *
+     * @throws InvalidRecordSearch
+     *
+     * @phpstan-impure
+     */
+    public function aggregate(ObjectDefinitionDto $object, array $filters, array $measures, ?RecordGrouping $grouping, ?string $term = null, ?RecordScope $scope = null): RecordAggregates;
 
     /**
      * The live records whose field holds one of the values, compared as text: an import

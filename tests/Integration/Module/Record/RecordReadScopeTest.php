@@ -14,6 +14,8 @@ use App\Module\Metadata\Application\Handler\CreateFieldHandler;
 use App\Module\Metadata\Contract\Dto\ObjectDefinitionDto;
 use App\Module\Metadata\Contract\MetadataRegistryInterface;
 use App\Module\Record\Application\Grid\RecordGridSourceInterface;
+use App\Module\Record\Contract\Dto\RecordGroup;
+use App\Module\Record\Contract\Dto\RecordGrouping;
 use App\Module\Record\Contract\Dto\RecordInput;
 use App\Module\Record\Contract\Dto\RecordLabel;
 use App\Module\Record\Contract\Dto\RecordOutput;
@@ -113,6 +115,8 @@ final class RecordReadScopeTest extends KernelTestCase
         $found = $this->finder()->search('person', []);
         self::assertSame(1, $found->total);
         self::assertSame([$this->ada], array_map(static fn (RecordOutput $record): string => $record->id, $found->records));
+        $counted = $this->finder()->aggregate('person', [], grouping: new RecordGrouping('city'));
+        self::assertSame([1, ['Rome']], [$counted->total->count, array_map(static fn (RecordGroup $group): mixed => $group->value, $counted->groups)]);
         self::assertSame(['Rex'], array_map(static fn (RecordOutput $pet): mixed => $pet->get('name'), $this->finder()->findReferencing('pet', 'owner', $this->ada)));
         self::assertSame([1], array_map(static fn ($group): int => $group->total, $this->finder()->referencing('person', $this->ada)), 'One pet of Ada in scope.');
     }

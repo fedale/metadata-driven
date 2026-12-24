@@ -159,8 +159,8 @@ final class McpTest extends WebTestCase
         $this->enable();
         $tools = self::list($this->rpc('tools/list', [])['tools']);
         $byName = array_column($tools, null, 'name');
-        self::assertSame(['add_field', 'archive_field', 'archive_object', 'change_navigation', 'create_object', 'create_record', 'delete_draft', 'delete_form', 'delete_record', 'delete_view', 'describe_object', 'describe_platform', 'export_draft', 'get_draft', 'get_form', 'get_navigation', 'get_record', 'install_draft', 'list_drafts', 'list_objects', 'list_roles', 'list_views', 'list_workflows', 'preview_draft', 'preview_upgrade', 'record_history', 'run_workflow', 'save_form', 'save_role', 'save_view', 'search_records', 'transition_record', 'update_field', 'update_object', 'update_record', 'upgrade_draft', 'validate_draft', 'write_draft'], array_keys($byName));
-        foreach (['describe_object', 'describe_platform', 'get_draft', 'get_form', 'get_navigation', 'get_record', 'list_drafts', 'list_objects', 'list_roles', 'list_views', 'list_workflows', 'preview_draft', 'preview_upgrade', 'record_history', 'search_records', 'validate_draft'] as $name) {
+        self::assertSame(['add_field', 'aggregate_records', 'archive_field', 'archive_object', 'change_navigation', 'create_object', 'create_record', 'delete_draft', 'delete_form', 'delete_record', 'delete_view', 'describe_object', 'describe_platform', 'export_draft', 'get_draft', 'get_form', 'get_navigation', 'get_record', 'install_draft', 'list_drafts', 'list_objects', 'list_roles', 'list_views', 'list_workflows', 'preview_draft', 'preview_upgrade', 'record_history', 'run_workflow', 'save_form', 'save_role', 'save_view', 'search_records', 'transition_record', 'update_field', 'update_object', 'update_record', 'upgrade_draft', 'validate_draft', 'write_draft'], array_keys($byName));
+        foreach (['aggregate_records', 'describe_object', 'describe_platform', 'get_draft', 'get_form', 'get_navigation', 'get_record', 'list_drafts', 'list_objects', 'list_roles', 'list_views', 'list_workflows', 'preview_draft', 'preview_upgrade', 'record_history', 'search_records', 'validate_draft'] as $name) {
             $annotations = self::map($byName[$name]['annotations']);
             self::assertTrue($annotations['readOnlyHint']);
             self::assertFalse($annotations['destructiveHint']);
@@ -347,6 +347,48 @@ final class McpTest extends WebTestCase
             ['employee' => [$ada => 'Ada'], 'skill' => [(int) $poetry => 'Poetry']],
             ['employee' => [$ada => 'Ada']],
         ], $rows);
+    }
+
+    public function testCountsAndSums(): void
+    {
+        $this->enable();
+        $container = self::getContainer();
+        $metadata = $container->get(MetadataManagerInterface::class);
+        $records = $container->get(RecordManagerInterface::class);
+        $metadata->createField('employee', 'cost', 'number', 'Cost', settings: ['decimals' => 2]);
+        $metadata->createField('employee', 'hired', 'date', 'Hired');
+        $metadata->createField('employee', 'department', 'relation', 'Department', settings: ['target' => 'department']);
+        $sales = $records->create(new RecordInput('department', ['name' => 'Sales']))->id;
+        foreach ([['Ada', 'senior', '10.50', '2026-01-05', $sales], ['Grace', 'senior', '20.00', '2026-02-05', $sales], ['Linus', 'junior', '5.00', '2026-02-07', null]] as [$name, $level, $cost, $hired, $department]) {
+            $records->create(new RecordInput('employee', ['name' => $name, 'level' => $level, 'salary' => 100, 'cost' => $cost, 'hired' => $hired, 'department' => $department]));
+        }
+
+        self::assertSame(['total' => ['count' => 3]], $this->tool('aggregate_records', ['object' => 'employee']));
+        self::assertSame([
+            'total' => ['count' => 3, 'sum' => ['cost' => '35.50'], 'max' => ['hired' => '2026-02-07']],
+            'groups' => [
+                ['group' => 'senior', 'label' => 'Senior', 'count' => 2, 'sum' => ['cost' => '30.50'], 'max' => ['hired' => '2026-02-05']],
+                ['group' => 'junior', 'label' => 'Junior', 'count' => 1, 'sum' => ['cost' => '5.00'], 'max' => ['hired' => '2026-02-07']],
+            ],
+            'more' => false,
+        ], $this->tool('aggregate_records', ['object' => 'employee', 'group_by' => 'level', 'sum' => ['cost'], 'max' => ['hired']]));
+        // The total is over every group, those not given included.
+        self::assertSame(['total' => ['count' => 3, 'sum' => ['cost' => '35.50']], 'groups' => [['group' => 'junior', 'label' => 'Junior', 'count' => 1, 'sum' => ['cost' => '5.00']]], 'more' => true], $this->tool('aggregate_records', ['object' => 'employee', 'group_by' => 'level', 'sum' => ['cost'], 'sort' => 'sum.cost', 'limit' => 1]));
+        self::assertSame([['group' => '2026-01', 'count' => 1], ['group' => '2026-02', 'count' => 1]], $this->tool('aggregate_records', ['object' => 'employee', 'group_by' => 'hired', 'filters' => [['field' => 'level', 'operator' => 'eq', 'value' => 'senior']]])['groups']);
+
+        // A department they may not read is its id, then its name.
+        self::assertSame([['group' => $sales, 'count' => 2], ['group' => null, 'count' => 1]], $this->tool('aggregate_records', ['object' => 'employee', 'group_by' => 'department'])['groups']);
+        $container->get(PermissionSynchronizer::class)->syncAll();
+        $container->get(WorkspaceRolesInterface::class)->setPermissions('ROLE_READER', [Permissions::record('employee', RecordAction::Read), Permissions::record('department', RecordAction::Read)]);
+        self::assertSame([['group' => $sales, 'label' => 'Sales', 'count' => 2], ['group' => null, 'count' => 1]], $this->tool('aggregate_records', ['object' => 'employee', 'group_by' => 'department'])['groups']);
+
+        // The salary is not the key's to read, by any way.
+        foreach ([['sum' => ['salary']], ['min' => ['salary']], ['group_by' => 'salary'], ['filters' => [['field' => 'salary', 'operator' => 'gt', 'value' => 1]]]] as $arguments) {
+            self::assertStringContainsString('"salary" of "employee" cannot be read', $this->toolError('aggregate_records', ['object' => 'employee'] + $arguments));
+        }
+        self::assertStringContainsString('sort: one of group, count, sum.cost', $this->toolError('aggregate_records', ['object' => 'employee', 'group_by' => 'level', 'sum' => ['cost'], 'sort' => 'cost']));
+        self::assertStringContainsString('period: only with group_by', $this->toolError('aggregate_records', ['object' => 'employee', 'period' => 'month']));
+        self::assertStringContainsString('has no field "nothing"', $this->toolError('aggregate_records', ['object' => 'employee', 'group_by' => 'nothing']));
     }
 
     public function testTheArgumentsAreChecked(): void

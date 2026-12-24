@@ -707,6 +707,14 @@ Things that are not obvious from a single file, and that are easy to break.
   a form deleted here and taken back broke on a unique index; an object or a field archived here
   and taken back, or given a new field, was a server error, now a refusal in words.
 
+- **`aggregate_records`** (merged on 2026-12-24, branch
+  `mcp_aggregate_records`): count, sum, avg, min, max of an object's records, by a field or a date's period, as an
+  MCP tool that only reads (so the assistant in the application runs it without asking).
+  `RecordFinderInterface::aggregate()`, on the same FROM and WHERE as `search()`
+  (`DbalRecordStore::matching()`: the read scope, the filters, the term); every field named passes
+  `assertReadable()`. Rollups are not measured nor grouped by, having no column; the creation date
+  is no field. The REST API doesn't have it.
+
 - **Names of related records in the MCP answers** (merged on 2026-12-24, branch
   `mcp_related_names`): `names` beside a record's `values` (field => id => name), in
   every tool and resource giving a record (`McpRecordJson` around the REST API's `RecordJson`,
@@ -761,7 +769,7 @@ Things that are not obvious from a single file, and that are easy to break.
   - in `metadata-driven-package-format`, `key_order_is_no_change`: jsonb orders a map's keys its
     own way, so an upgrade saw every select, status and form written in another order as changed
     (false conflicts, patches refused). Released as 2.11.1, required here.
-  Still open from the same review: `aggregate_records`; a field's required and unique cannot be changed anywhere, though the
+  Still open from the same review: a field's required and unique cannot be changed anywhere, though the
   upgrade's refusal says "change it by hand first".
 
 - **The console's workspace page, reorganized** (asked 2026-12-20): laid out like the account's
