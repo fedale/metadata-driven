@@ -27,6 +27,7 @@ Docker (see [Getting started](getting-started.md)). The stack is a separate Comp
 | `docker/php/conf.d/` | The PHP settings |
 | `docker/docker-entrypoint.sh` | Waits for the database; before the web server starts, creates the `core` schema and runs the migrations |
 | `docker/crontab` | The periodic commands |
+| `docker/backup.sh` | The backup of `make stack-backup`, run on the host |
 | `docker/postgres/10-app-role.sh` | Creates the application's database role, once, when the database volume is new |
 | `.dockerignore` | What the image never takes from the working copy: `.env.local`, `.env.*.local`, `var/`, `vendor/`, the tests |
 
@@ -154,8 +155,8 @@ On a new server, from nothing to the first sign-in. The sections below explain e
      worker and comes from `MAILER_FROM`, as the invitations do; Symfony's own `mailer:test` does
      neither. "Queued" is not "sent": without `MAILER_DSN` nothing leaves, and nothing says so;
    - `make stack-logs` shows no error.
-9. **Backups**: schedule [the backup](#the-data) every day, copy it to another machine, and
-   restore it once somewhere before you need it.
+9. **Backups**: schedule `make stack-backup` every night (see [The data](#the-data)), copy it to
+   another machine, and restore it once somewhere before you need it.
 10. **Turn on two-factor authentication** for your account (`/account/security`), then create the
     other workspaces on the console or with `workspace:create`. A package with many
     records takes its time: `fedale/geo-italy`, which `fedale/registration` requires, writes about
@@ -274,16 +275,37 @@ seen by the other threads on their next request, through the database and the sh
 | `redis_data` | The queue, the sessions, the caches of roles and permissions and of the settings |
 | `caddy_data`, `caddy_config` | The certificates, Caddy's state |
 
-Back up the database and `storage` together:
+`make stack-backup` (`docker/backup.sh`) backs up the database and `storage` together, while the
+stack runs. Each backup is a directory, `backups/<stack>-<UTC date>-<time>/`, readable by its owner
+only, holding `app.dump` (every workspace) and `storage.tgz`:
 
 ```bash
-docker compose -p metadata-driven-stack exec -T database pg_dump -U postgres -Fc app > app.dump
-docker run --rm -v metadata-driven-stack_storage:/storage:ro -v "$PWD":/backup alpine \
-    tar czf /backup/storage.tgz -C /storage .
+make stack-backup                                             # backups/, the newest 7 kept
+make stack-backup BACKUP_DIR=/srv/backups BACKUP_KEEP=30
 ```
 
-To restore them, in the stack they come from or in a new one started once with the same
-`WORKFLOW_SECRETS_KEY` and `SECURITY_TOTP_KEY`. **This replaces its database**:
+A backup takes its name once it is whole and both files read back; only then are the oldest of the
+same stack beyond `BACKUP_KEEP` deleted, so one that fails deletes nothing. It ends with an error
+when the stack does not run, or another backup does.
+
+Every night at 3:15, in the crontab (`crontab -e`) of a user that may run Docker:
+
+```
+15 3 * * * cd /home/you/metadata-driven && make -s stack-backup >> "$HOME/stack-backup.log" 2>&1
+```
+
+Two things it leaves to you:
+
+- **a copy on another machine**: a backup on the server's own disk is lost with it. It holds the
+  accounts and the records unencrypted: encrypt what you send elsewhere;
+- **the settings**, `.env.docker.local`: not in the backup, since its two keys would open the secrets
+  in it. Keep them apart, but keep them.
+
+The queue, the sessions and the CSV imports in progress are not backed up.
+
+To restore a backup, in the stack it comes from or in a new one started once with the same
+`WORKFLOW_SECRETS_KEY` and `SECURITY_TOTP_KEY`. **This replaces its database**. From the backup's
+directory, the last command from the project's:
 
 ```bash
 docker compose -p metadata-driven-stack stop php worker cron

@@ -34,3 +34,5 @@ public/assets/
 public/bundles/
 var/
 vendor/
+# The stack's backups (make stack-backup).
+backups/

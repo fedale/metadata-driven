@@ -35,3 +35,6 @@
 ###> deptrac/deptrac ###
 /.deptrac.cache
 ###< deptrac/deptrac ###
+
+# The production stack's backups (make stack-backup).
+/backups/
