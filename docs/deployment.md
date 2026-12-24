@@ -78,6 +78,12 @@ ASSISTANT_DSN=
 | `STACK_NAME` | `metadata-driven-stack` | The Compose project's name |
 | `IMAGE_NAME`, `IMAGE_TAG` | `metadata-driven`, `latest` | The image built |
 
+Without `MAILER_DSN` the application uses `null://null`: every email, invitations and password
+resets included, is dropped with no error, in the logs or in the queue. `MAILER_FROM` is the
+address they come from, one your email service lets you send from; empty, it is
+`noreply@<WORKSPACE_BASE_HOST>`. In the DSN, the `@` of a user name is written `%40`. After a change
+to the file, `make stack-up` gives the containers the new values.
+
 Any other variable in the file reaches the application as it is: `MAILER_DSN`,
 `ASSISTANT_DSN`, `SECURITY_SINGLE_SESSION` and so on. Every variable in the file reaches the
 containers of the application, `POSTGRES_PASSWORD` included. To keep that one out, set it in
@@ -143,9 +149,10 @@ On a new server, from nothing to the first sign-in. The sections below explain e
 8. **Check it**:
    - `https://example.com` signs you in, its certificate valid, and so does
      `https://console.example.com`; `https://nothing.example.com` answers 404;
-   - `make stack-console CMD="mailer:test you@example.com"` reaches your inbox, not the spam (the
-     sender's domain needs the SPF and DKIM records of your email service);
-   - an invitation sent from **Members** arrives too: that one goes through the worker;
+   - `make stack-console CMD="mail:test you@example.com"` reaches your inbox, not the spam (the
+     sender's domain needs the SPF and DKIM records of your email service). It goes through the
+     worker and comes from `MAILER_FROM`, as the invitations do; Symfony's own `mailer:test` does
+     neither. "Queued" is not "sent": without `MAILER_DSN` nothing leaves, and nothing says so;
    - `make stack-logs` shows no error.
 9. **Backups**: schedule [the backup](#the-data) every day, copy it to another machine, and
    restore it once somewhere before you need it.
