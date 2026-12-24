@@ -14,8 +14,10 @@ use App\Module\Api\Domain\ApiKeyScope;
 use App\Module\Metadata\Contract\MetadataManagerInterface;
 use App\Module\Metadata\Contract\MetadataRegistryInterface;
 use App\Module\Package\Application\Draft\PackageDrafts;
+use App\Module\Package\Application\PackageInstaller;
 use App\Module\Package\UI\Mcp\PlatformGuide;
 use App\Module\User\Application\Deletion\AccountDeletion;
+use App\Tests\Support\ExamplePackage;
 use App\Tests\Support\SignsIn;
 use Fedale\RbacBundle\Contract\RbacManagerInterface;
 use Psr\Cache\CacheItemPoolInterface;
@@ -183,6 +185,80 @@ final class McpModelTest extends WebTestCase
         self::assertSame(['acme/crm'], array_column(self::list($this->tool('list_drafts')['drafts']), 'name'));
     }
 
+    public function testAnInstalledPackageExportedChangedAndPreviewed(): void
+    {
+        $this->tool('write_draft', ['draft' => 'acme/crm', 'files' => PlatformGuide::EXAMPLE]);
+        // Not installed yet: nothing to export, nothing to upgrade.
+        self::assertStringContainsString('No package "acme/crm" is installed', $this->toolError('export_draft', ['package' => 'acme/crm']));
+        $preview = $this->tool('preview_upgrade', ['draft' => 'acme/crm']);
+        self::assertSame([false, null], [$preview['upgradable'], $preview['from']]);
+        self::assertStringContainsString('is not installed', self::lines($preview['problems']));
+        $this->tool('install_draft', ['draft' => 'acme/crm']);
+
+        // Its draft is still there; its seed holds records the builder may not read.
+        self::assertStringContainsString('You already have a draft', $this->toolError('export_draft', ['package' => 'acme/crm']));
+        self::assertStringContainsString('records of "company" (seeds/company.yaml), which you may not read', $this->toolError('export_draft', ['package' => 'acme/crm', 'replace' => true]));
+        self::getContainer()->get(RbacManagerInterface::class)->addChild('ROLE_BUILDER', 'record.company.read');
+
+        // Untouched, it comes back as it is.
+        $this->tool('write_draft', ['draft' => 'acme/crm', 'files' => ['views/lost.form.main.yaml' => 'x']]);
+        $exported = $this->tool('export_draft', ['package' => 'acme/crm', 'replace' => true]);
+        self::assertSame(['1.0.0', [], [], []], [$exported['installed_version'], $exported['changed_here'], $exported['left_out'], $exported['problems']]);
+        // The navigation in a file named after the package.
+        self::assertEqualsCanonicalizing(str_replace('navigation/acme.yaml', 'navigation/crm.yaml', array_keys(PlatformGuide::EXAMPLE)), $exported['files']);
+        self::assertStringContainsString('1.0.0 is not newer', self::lines($this->tool('preview_upgrade', ['draft' => 'acme/crm'])['problems']));
+        $this->setVersion('1.0.1');
+        self::assertSame(['upgradable' => true, 'from' => '1.0.0', 'to' => '1.0.1', 'changes' => [], 'conflicts' => [], 'problems' => []], $this->tool('preview_upgrade', ['draft' => 'acme/crm']));
+
+        // Changed by hand: in the next export, or left out of it.
+        $metadata = self::getContainer()->get(MetadataManagerInterface::class);
+        $metadata->relabelObject('deal', 'Opportunity', 'Opportunities');
+        $metadata->createField('deal', 'priority', 'text', 'Priority');
+        $exported = $this->tool('export_draft', ['package' => 'acme/crm', 'replace' => true]);
+        self::assertSame(['objects/deal.yaml: change object acme.deal'], $exported['changed_here']);
+        self::assertSame(['deal.priority'], $exported['left_out']);
+        $deal = $this->draftFile('objects/deal.yaml');
+        self::assertStringContainsString('label: Opportunity', $deal);
+        self::assertStringNotContainsString('priority', $deal);
+
+        // A field more: a minor version, and nothing changed by the preview.
+        $this->tool('write_draft', ['draft' => 'acme/crm', 'files' => ['objects/deal.yaml' => $deal."    - { id: acme.deal.source, name: source, type: text, label: Source }\n"]]);
+        $this->setVersion('1.0.1');
+        self::assertStringContainsString('an addition needs a new minor version', self::lines($this->tool('preview_upgrade', ['draft' => 'acme/crm'])['problems']));
+        $this->setVersion('1.1.0');
+        $preview = $this->tool('preview_upgrade', ['draft' => 'acme/crm']);
+        self::assertTrue($preview['upgradable'], json_encode($preview, \JSON_THROW_ON_ERROR));
+        self::assertSame(['objects/deal.yaml: add field acme.deal.source'], $preview['changes']);
+        self::assertFalse(self::getContainer()->get(MetadataRegistryInterface::class)->getObject('deal')->hasField('source'));
+        self::assertContains('acme/crm 1.0.0', (array) self::map($this->tool('describe_platform')['workspace'])['packages']);
+
+        // Under the name of the field added by hand: refused.
+        $this->tool('write_draft', ['draft' => 'acme/crm', 'files' => ['objects/deal.yaml' => $deal."    - { id: acme.deal.priority, name: priority, type: text, label: Priority }\n"]]);
+        $preview = $this->tool('preview_upgrade', ['draft' => 'acme/crm']);
+        self::assertFalse($preview['upgradable']);
+        self::assertStringContainsString('already has a field "priority" of this instance', self::lines($preview['problems']));
+
+        // What both changed: the two versions of it.
+        $this->tool('write_draft', ['draft' => 'acme/crm', 'files' => ['objects/deal.yaml' => str_replace('label: Opportunity', 'label: Sale', $deal)]]);
+        $preview = $this->tool('preview_upgrade', ['draft' => 'acme/crm']);
+        self::assertFalse($preview['upgradable']);
+        $conflict = self::list($preview['conflicts'])[0];
+        self::assertSame('object:acme.deal', $conflict['item']);
+        self::assertStringContainsString('label: Opportunity', (string) self::scalar($conflict['here']));
+        self::assertStringContainsString('label: Sale', (string) self::scalar($conflict['new']));
+    }
+
+    public function testOnlyAPackageOfADraftIsExported(): void
+    {
+        self::getContainer()->get(PackageInstaller::class)->install(ExamplePackage::package(), ExamplePackage::DIRECTORY);
+
+        self::assertStringContainsString('was not installed from a draft', $this->toolError('export_draft', ['package' => 'acme/shop']));
+
+        $this->token = self::getContainer()->get(ApiKeyManager::class)->create('Clerk', 'ROLE_CLERK', null, null)->token;
+        self::assertStringContainsString('admin.metadata', $this->toolError('export_draft', ['package' => 'acme/shop']));
+        self::assertStringContainsString('admin.metadata', $this->toolError('preview_upgrade', ['draft' => 'acme/shop']));
+    }
+
     public function testAnApplicationNeedsModelWrite(): void
     {
         self::getContainer()->get(OAuthApps::class)->enable(true);
@@ -219,6 +295,16 @@ final class McpModelTest extends WebTestCase
         $this->client->request('POST', '/mcp', server: ['HTTP_AUTHORIZATION' => 'Bearer '.$this->token, 'CONTENT_TYPE' => 'application/json'], content: '{"jsonrpc": "2.0", "id": 1, "method": "prompts/get", "params": {"name": "nothing"}}');
         $error = self::map(self::map(json_decode((string) $this->client->getResponse()->getContent(), true))['error']);
         self::assertSame(-32602, $error['code']);
+    }
+
+    private function draftFile(string $path): string
+    {
+        return (string) self::scalar(self::map($this->tool('get_draft', ['draft' => 'acme/crm', 'paths' => [$path]])['files'])[$path]);
+    }
+
+    private function setVersion(string $version): void
+    {
+        $this->tool('write_draft', ['draft' => 'acme/crm', 'files' => ['package.yaml' => (string) preg_replace('/^  version: .*$/m', '  version: '.$version, $this->draftFile('package.yaml'))]]);
     }
 
     /**

@@ -7,9 +7,12 @@ namespace App\Module\Package\Application\Draft;
 use App\Module\Package\Application\InstallReport;
 use App\Module\Package\Application\PackageInstaller;
 use App\Module\Package\Application\RequiredPackages;
+use App\Module\Package\Application\Upgrade\PackageUpgrader;
+use App\Module\Package\Application\Upgrade\UpgradePreview;
 use App\Module\Package\Domain\Draft\PackageDraft;
 use App\Module\Package\Domain\Draft\PackageDraftStorage;
 use App\Module\Package\Domain\Exception\InstallRefused;
+use App\Module\Package\Domain\Exception\UpgradeRefused;
 use Fedale\PackageFormat\DocumentCodec;
 use Fedale\PackageFormat\DocumentKind;
 use Fedale\PackageFormat\Format;
@@ -34,6 +37,9 @@ final readonly class PackageDrafts
     public const int MAX_DRAFT_BYTES = 2097152;
     public const int MAX_DRAFTS = 20;
 
+    /** How an installation's source says it came from a draft. */
+    public const string SOURCE = 'draft ';
+
     private const string NAME = '~^[a-z][a-z0-9-]*/[a-z][a-z0-9-]*$~';
 
     /** A document in a directory, or a seed's CSV file: no deeper path, no "..". */
@@ -45,6 +51,7 @@ final readonly class PackageDrafts
         private PackageChecker $checker,
         private RequiredPackages $required,
         private PackageInstaller $installer,
+        private PackageUpgrader $upgrader,
     ) {
     }
 
@@ -156,6 +163,29 @@ final readonly class PackageDrafts
     }
 
     /**
+     * What the draft would change in the installed package of its name. The plan first; then,
+     * with nothing to choose and nothing refused, the whole upgrade, rolled back: the
+     * application's own rules only show as it goes.
+     *
+     * @throws InvalidPackage
+     */
+    public function previewUpgrade(PackageDraft $draft): UpgradePreview
+    {
+        $package = $this->package($draft);
+        $preview = $this->upgrader->preview($package);
+        if ([] !== $preview->conflicts || [] !== $preview->refusals) {
+            return $preview;
+        }
+        try {
+            $this->upgrader->upgrade($package, self::source($draft), dryRun: true);
+        } catch (UpgradeRefused $e) {
+            return new UpgradePreview($preview->name, $preview->from, $preview->to, $preview->changes, [], $e->reasons);
+        }
+
+        return $preview;
+    }
+
+    /**
      * The package the draft's files make, read as from a directory: the manifest, then each
      * document its resources match; the CSV files as data files the seeds read.
      *
@@ -204,6 +234,6 @@ final readonly class PackageDrafts
 
     private static function source(PackageDraft $draft): string
     {
-        return 'draft '.$draft->name;
+        return self::SOURCE.$draft->name;
     }
 }
