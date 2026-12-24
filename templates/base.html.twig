@@ -146,6 +146,10 @@
             <span class="md-footer__owner">&copy; {{ 'now'|date('Y') }} {{ branding.name ?: 'Metadata-driven' }}</span>
             {# A page's own links, at the end of the footer. #}
             {% block footer_links %}{% endblock %}
+            {# The application's version (docs/releasing.md): for whoever runs it, not for everyone. #}
+            {% if app.user and (app.request.attributes.get('_system_console') or can('admin.metadata')) %}
+                <span class="md-footer__version" title="{{ app_version }}">v{{ app_version.number }}</span>
+            {% endif %}
         </footer>
         {% endblock %}
         {% if app.user and assistant_available() %}{{ include('assistant/_panel.html.twig') }}{% endif %}

@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 namespace App\Module\Api\Application\Mcp;
 
+use App\Shared\AppVersion;
 use App\Shared\Mcp\McpArguments;
 use App\Shared\Mcp\McpPrompt;
 use App\Shared\Mcp\McpResources;
@@ -65,6 +66,7 @@ final readonly class McpServer
         private CurrentWorkspace $workspace,
         private Workspaces $workspaces,
         private LoggerInterface $logger,
+        private AppVersion $version,
         #[AutowireIterator(McpPrompt::TAG)]
         iterable $prompts = [],
     ) {
@@ -385,7 +387,7 @@ final readonly class McpServer
      */
     private function serverInfo(): array
     {
-        return ['name' => 'metadata-driven', 'title' => $this->workspaceName(), 'version' => '1.0.0'];
+        return ['name' => 'metadata-driven', 'title' => $this->workspaceName(), 'version' => $this->version->number];
     }
 
     private function instructions(): string

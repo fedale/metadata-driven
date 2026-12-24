@@ -104,4 +104,9 @@ RUN set -eux; \
 RUN setcap CAP_NET_BIND_SERVICE=+eip /usr/local/bin/frankenphp \
     && chown -R www-data:www-data /data/caddy /config/caddy
 
+# The commit it is built from (make stack-up), shown with the version (docs/releasing.md). Last, so
+# that another commit alone builds none of the above again.
+ARG APP_COMMIT=""
+ENV APP_COMMIT=${APP_COMMIT}
+
 USER www-data

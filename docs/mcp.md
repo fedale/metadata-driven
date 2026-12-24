@@ -337,7 +337,7 @@ so. Any other request belongs to the earlier revisions.
 
 | Method | Answer |
 |---|---|
-| `initialize` | Before 2026-07-28 only: the revision, the capabilities (`tools`, `resources`, `prompts`), `serverInfo` (its `title` is the workspace's name) and `instructions` |
+| `initialize` | Before 2026-07-28 only: the revision, the capabilities (`tools`, `resources`, `prompts`), `serverInfo` (its `title` is the workspace's name, its `version` the [application's](releasing.md)) and `instructions` |
 | `server/discover` | 2026-07-28 only: the supported revisions, the capabilities, the instructions |
 | `tools/list`, `tools/call` | The tools above |
 | `resources/list`, `resources/templates/list`, `resources/read` | The resources above |

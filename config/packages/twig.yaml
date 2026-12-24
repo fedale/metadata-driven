@@ -1,5 +1,8 @@
 twig:
     file_name_pattern: '*.twig'
+    globals:
+        # The application's version (docs/releasing.md).
+        app_version: '@App\Shared\AppVersion'
     # Every form gets the gv-* hooks of fedale/gridview-bundle (rows, labels, controls,
     # errors, switch, segmented choice), the same as the grid's own CRUD forms.
     # The app's own controls (a file field, a rule) come after it.

@@ -711,6 +711,12 @@ Things that are not obvious from a single file, and that are easy to break.
   a form deleted here and taken back broke on a unique index; an object or a field archived here
   and taken back, or given a new field, was a server error, now a refusal in words.
 
+- **The application's version** (merged on 2026-12-24, branch `app_version`): the file
+  `VERSION` (1.0.0, the first), `App\Shared\AppVersion`, `app_version` in Twig, `system:version`,
+  the footer for whoever manages the model and on the console, `/mcp`'s `serverInfo`. The commit
+  comes from `APP_COMMIT`, a build argument `make stack-up` sets. `CHANGELOG.md` and
+  [releasing.md](../releasing.md): the first tag, `v1.0.0`, is on that merge.
+
 - **The home server** (tried by the user on 2026-12-24): the stack `metadata-driven-stack` on
   a DuckDNS name and the router's port 49153, updated that day with `make stack-up` to the code of `main`.
   Confirmed: the sign-in from outside the home, the certificate (DuckDNS), the emails through

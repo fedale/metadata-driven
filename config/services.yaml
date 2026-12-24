@@ -103,6 +103,12 @@ parameters:
     # The RBAC role that passes every check (fedale_rbac.yaml); workspace:create gives it to a new
     # workspace's first admin. App\Module\Access\Contract\Permissions::SUPER_ADMIN_ROLE says the same.
     app.super_admin_role: 'ROLE_SUPER_ADMIN'
+    # The application's version (docs/releasing.md): the file VERSION, and the commit an image was
+    # built from (Dockerfile). In PHP App\Shared\AppVersion, in Twig app_version.
+    env(APP_VERSION_FILE): '%kernel.project_dir%/VERSION'
+    env(APP_COMMIT): ''
+    app.version: '%env(trim:file:APP_VERSION_FILE)%'
+    app.commit: '%env(APP_COMMIT)%'
     # Email (docs/getting-started.md, "Email"): where it goes, null://null sending nothing
     # (Mailpit's smtp://localhost:1025 in development), and the address it comes from, empty for
     # noreply@<base host>. The name shown is the workspace's, or the application's below.
@@ -171,6 +177,10 @@ services:
             - '../src/Module/*/Domain/Model/'
             - '../src/Module/*/Domain/Exception/'
             - '../src/Module/*/Application/Command/'
+
+    # The application's version (above).
+    App\Shared\AppVersion:
+        arguments: ['%app.version%', '%app.commit%']
 
     # The package format (fedale/metadata-driven-package-format) is a plain library: the
     # services the Package module needs from it.

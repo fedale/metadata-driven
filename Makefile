@@ -57,7 +57,7 @@ STACK_ENV ?= .env.docker.local
 STACK     := APP_ENV_FILE=$(STACK_ENV) docker compose --env-file $(STACK_ENV) -f compose.yaml -f compose.prod.yaml
 
 stack-up: ## Build the image and start the production stack (settings in STACK_ENV)
-	$(STACK) up -d --build --wait
+	APP_COMMIT=$$(git describe --always --dirty --exclude='*' 2>/dev/null) $(STACK) up -d --build --wait
 
 stack-down: ## Stop the production stack (its volumes are kept)
 	$(STACK) down
