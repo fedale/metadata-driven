@@ -5,9 +5,14 @@ numbered and released: [docs/releasing.md](docs/releasing.md).
 
 ## Unreleased
 
+## 1.2.0
+
+No migration.
+
 - A dashboard's tile downloads its rows, for Excel or as CSV ([docs/dashboards.md](docs/dashboards.md#downloading-the-rows-of-a-tile)).
 - A dashboard refreshes by itself, every 1 to 60 minutes, where its definition says so (`refresh`): the filters stay,
   a tab not in view reads nothing, the reader can pause it ([docs/dashboards.md](docs/dashboards.md#refreshing-by-itself)).
+  An earlier application refuses a package whose dashboard has a `refresh`.
 - The Excel export of a grid writes the number fields as numbers in every language, and leaves the texts
   alone: 1.234 written in Italian became 1.234, the code 00184 became 184, and a text such as `a <b c`
   was cut ([docs/views.md](docs/views.md#one-grid-per-view)).
