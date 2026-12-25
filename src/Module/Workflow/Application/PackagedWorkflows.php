@@ -6,6 +6,7 @@ namespace App\Module\Workflow\Application;
 
 use App\Module\Workflow\Application\Definition\DefinitionParser;
 use App\Module\Workflow\Application\Definition\WorkflowYaml;
+use App\Module\Workflow\Application\Engine\RunLog;
 use App\Module\Workflow\Contract\Dto\WorkflowSource;
 use App\Module\Workflow\Contract\Exception\InvalidWorkflowSource;
 use App\Module\Workflow\Contract\PackagedWorkflowsInterface;
@@ -26,6 +27,7 @@ final class PackagedWorkflows implements PackagedWorkflowsInterface
     public function __construct(
         private readonly WorkflowRepository $workflows,
         private readonly WorkflowManager $manager,
+        private readonly RunQueries $runs,
     ) {
     }
 
@@ -76,6 +78,20 @@ final class PackagedWorkflows implements PackagedWorkflowsInterface
     public function deactivate(string $id): void
     {
         $this->manager->deactivate($this->find($id));
+    }
+
+    public function delete(string $id): void
+    {
+        $workflow = Uuid::isValid($id) ? $this->workflows->find(Uuid::fromString($id)) : null;
+        if (null !== $workflow) {
+            $this->manager->deactivate($workflow);
+            $this->manager->delete($workflow);
+        }
+    }
+
+    public function waitingRuns(string $id): array
+    {
+        return array_column($this->runs->runsOf($id, RunLog::WAITING), 'id');
     }
 
     /**

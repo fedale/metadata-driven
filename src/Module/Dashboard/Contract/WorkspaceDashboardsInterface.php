@@ -49,4 +49,12 @@ interface WorkspaceDashboardsInterface
      * Nothing when there is none.
      */
     public function delete(string $id): void;
+
+    /**
+     * How many of the members' own dashboards show one of the objects: a number only, since they
+     * are nobody else's to see.
+     *
+     * @param list<string> $objectNames
+     */
+    public function countPersonalShowing(array $objectNames): int;
 }

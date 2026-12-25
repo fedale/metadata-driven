@@ -142,6 +142,16 @@ final class MetadataManager implements MetadataManagerInterface
         $this->purge->purgeObject($objectName);
     }
 
+    public function usesOfObjects(array $objectNames): array
+    {
+        return $this->purge->usesOfObjects($objectNames);
+    }
+
+    public function purgeObjects(array $objectNames): void
+    {
+        $this->purge->purgeObjects($objectNames);
+    }
+
     public function purgeField(string $objectName, string $fieldName): void
     {
         $this->purge->purgeField($objectName, $fieldName);

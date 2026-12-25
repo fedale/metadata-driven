@@ -4,7 +4,7 @@ Internal notes for whoever (human or agent) picks the work up, on any machine. R
 starting a task; update it in the same branch whenever a decision is taken, a feature lands or the
 work queue changes. The user-facing documentation is in [../README.md](../README.md).
 
-Last updated: 2026-12-25.
+Last updated: 2026-12-26.
 
 ## Setting up on a new machine
 
@@ -775,6 +775,13 @@ Things that are not obvious from a single file, and that are easy to break.
   filters): merged on 2026-12-25, branch `dashboard_relative_dates`; no migration.
   The editor's Format button with the YAML tab only: merged on 2026-12-25, branch
   `format_button_yaml_only`.
+- **Uninstalling a package** (asked 2026-12-26): planned in
+  [package-uninstall-plan.md](package-uninstall-plan.md), approved the same day with every recommended choice. Phase 1, the
+  console (`metadata:package:uninstall`, `PackageUninstaller`), merged into `main` on 2026-12-26 (branch
+  `package_uninstall`); no migration. Its objects are purged together (`MetadataManagerInterface::purgeObjects()`, new),
+  not untied field by field as first planned. Next: phase 2, the admin (super admins only).
+  Known, not touched: `SeedFingerprints` prints the computed fields too, so a record whose rollup changed looks changed
+  by the user, in an upgrade (a `managed` seed's conflict) as in the uninstall's counts.
 - **Feedback while a package installs** (merged on 2026-12-25, branch `package_install_feedback`; no migration): found by the
   user with `fedale/vehicles` (18,770 records). A dialog while a package is checked, installed or upgraded
   (`_package_busy.html.twig`, `busy_controller.js`, any link or form with `data-busy`); no Turbo prefetch

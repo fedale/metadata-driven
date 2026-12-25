@@ -30,4 +30,10 @@ final class DoctrinePackageInstallationRepository implements PackageInstallation
         $this->entityManager->persist($installation);
         $this->entityManager->flush();
     }
+
+    public function remove(PackageInstallation $installation): void
+    {
+        $this->entityManager->remove($installation);
+        $this->entityManager->flush();
+    }
 }

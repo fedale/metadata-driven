@@ -60,4 +60,17 @@ interface PackagedWorkflowsInterface
      * Stops a workflow's active version, if it has one: it runs no more.
      */
     public function deactivate(string $id): void;
+
+    /**
+     * Deletes a workflow with its versions, its runs and its permission. Nothing when there is none.
+     */
+    public function delete(string $id): void;
+
+    /**
+     * Its runs stopped at a wait, to be resumed later: deleting the workflow would lose what they
+     * have left to do.
+     *
+     * @return list<string> their ids, the newest first, a hundred at most
+     */
+    public function waitingRuns(string $id): array;
 }

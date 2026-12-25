@@ -90,7 +90,7 @@ final class SynchronizeSchemaOnDefinitionChange
     #[AsEventListener]
     public function onObjectPurged(ObjectDefinitionPurged $event): void
     {
-        $this->synchronizer->dropTable($event->object);
+        $this->synchronizer->dropTable($event->object, $event->with);
     }
 
     #[AsEventListener]

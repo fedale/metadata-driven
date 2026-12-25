@@ -44,26 +44,32 @@ final class MetadataUsages
     }
 
     /**
+     * @param list<string> $except objects whose uses do not count: purged along with it
+     *
      * @return list<string|Message>
      */
-    public function ofObject(string $objectName): array
+    public function ofObject(string $objectName, array $except = []): array
     {
         $usages = [];
         foreach ($this->metadata->incomingRelations($objectName) as $reference) {
-            if ($reference->object->name !== $objectName) {
+            if ($reference->object->name !== $objectName && !\in_array($reference->object->name, $except, true)) {
                 $usages[] = new Message('metadata.usage.relation_points_at', 'relation field "%object%.%field%" points at it', ['object' => $reference->object->name, 'field' => $reference->field->name]);
             }
         }
         foreach ($this->metadata->incomingManyToMany($objectName) as $reference) {
-            if ($reference->object->name !== $objectName) {
+            if ($reference->object->name !== $objectName && !\in_array($reference->object->name, $except, true)) {
                 $usages[] = new Message('metadata.usage.many_to_many_points_at', 'many-to-many field "%object%.%field%" points at it', ['object' => $reference->object->name, 'field' => $reference->field->name]);
             }
         }
         foreach ($this->throughFields($objectName) as [$object, $field]) {
-            $usages[] = new Message('metadata.usage.many_to_many_through', 'many-to-many field "%object%.%field%" goes through it', ['object' => $object->name, 'field' => $field->name]);
+            if (!\in_array($object->name, $except, true)) {
+                $usages[] = new Message('metadata.usage.many_to_many_through', 'many-to-many field "%object%.%field%" goes through it', ['object' => $object->name, 'field' => $field->name]);
+            }
         }
         foreach ($this->rollupsReading($objectName, null) as [$object, $field]) {
-            $usages[] = new Message('metadata.usage.rollup', 'rollup "%object%.%field%" reads it', ['object' => $object, 'field' => $field]);
+            if (!\in_array($object, $except, true)) {
+                $usages[] = new Message('metadata.usage.rollup', 'rollup "%object%.%field%" reads it', ['object' => $object, 'field' => $field]);
+            }
         }
         foreach ($this->metadata->allForms() as $form) {
             $paths = [];

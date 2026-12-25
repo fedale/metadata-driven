@@ -724,6 +724,46 @@ The new version's number must fit what it changed since the version installed:
 `objects/tag.yaml: field acme.tag.colour: an addition needs a new minor version, 1.0.1 is not
 one.` Who installs a minor version expects to lose nothing.
 
+## Uninstalling a package
+
+```bash
+symfony console metadata:package:uninstall acme/shop --dry-run   # what would go, and what prevents it
+symfony console metadata:package:uninstall acme/shop
+```
+
+Uninstalling removes from the workspace everything the package created, in one transaction: all of
+it goes or nothing does. Installed again, it is as the first time. There is no way back other than a
+backup of the database, so the command shows what goes and asks to type the package's name.
+
+| Goes | Stays |
+|---|---|
+| Its objects: their tables, **every record, those you added or changed included**, the fields you added to them, their views, translations, permissions, history and portal identities | The packages it required, named when no other package requires them |
+| Its forms, and the `{t:name}` texts nothing else places | Texts one of your forms or views places |
+| Its workflows, with their versions and their runs | Your workflows, and the runs of theirs |
+| Its dashboards and navigation sections | What you had put in one of its sections: an object is listed under "Other" again |
+| Its roles, taken from whoever holds them | Its roles you changed: they are your workspace's now, without the rights on what is gone |
+
+The items you made and only exported under the package's name stay too: they were never installed by it.
+
+It is refused, every reason listed at once, while:
+
+- another installed package requires it: uninstall that one first;
+- something that stays uses one of its objects: a relation, a many-to-many or a rollup of another object
+  (an archived one too: its foreign key needs the table), a form, an active workflow, a dashboard;
+- an active workflow of yours calls one of its workflows;
+- one of its workflows has a run [waiting](workflows.md#waits) to be resumed;
+- something else is using its tables and does not let go within 5 seconds: try again.
+
+The members' [own dashboards](dashboards.md#dashboards-of-ones-own) do not prevent it: the preview says how many show
+its objects, and their tiles are then not available. A role that stays, or a text, keeps its name: installing the
+package again needs it renamed or deleted first.
+
+The files of the deleted records stay in the storage until the next
+[`metadata:files:gc`](console.md#metadatafilesgc).
+
+A record counts as changed when it differs in any field of the package from what the install wrote,
+computed ones included: a rollup over records you added makes its record count too.
+
 ## Packages and workspaces
 
 Every workspace installs and upgrades its packages on its own: an install creates the definitions

@@ -36,4 +36,12 @@ final class DoctrinePackageItemRepository implements PackageItemRepository
         }
         $this->entityManager->flush();
     }
+
+    public function removeAll(string $package): void
+    {
+        foreach ($this->itemsOf($package) as $item) {
+            $this->entityManager->remove($item);
+        }
+        $this->entityManager->flush();
+    }
 }

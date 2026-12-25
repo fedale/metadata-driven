@@ -53,8 +53,11 @@ interface SchemaSynchronizerInterface
 
     /**
      * Drops the table of a purged object, its records with it.
+     *
+     * @param list<ObjectDefinitionDto> $with the objects purged in the same go: their foreign keys to
+     *                                        the table go first
      */
-    public function dropTable(ObjectDefinitionDto $object): SchemaPlan;
+    public function dropTable(ObjectDefinitionDto $object, array $with = []): SchemaPlan;
 
     /**
      * Drops the column of a purged field, its values with it.

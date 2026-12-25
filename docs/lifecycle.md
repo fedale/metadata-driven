@@ -8,7 +8,7 @@ deleted for good. Each change runs in one transaction with its DDL, like every m
 | **Rename** | Nothing: the table or column is renamed, the records stay in it | Admin (object and field pages), `metadata:rename` |
 | **Archive** | Nothing: the object or field leaves the application, its table or column and the records stay | Admin, `metadata:archive` |
 | **Restore** | It comes back as it was, with its records and values | Admin (list of objects, object page), `metadata:archive --restore` |
-| **Purge** | Deleted for good: the table or column and every record or value | `metadata:purge` only, on what is archived |
+| **Purge** | Deleted for good: the table or column and every record or value | `metadata:purge`, on what is archived; [uninstalling a package](packages.md#uninstalling-a-package), its objects |
 
 The labels are not the machine name: they change on their own, from the **Labels** section of the
 object or the **Label** of a field, and nothing else follows them.
@@ -163,6 +163,9 @@ field keeps its files, as it keeps its other values.
 `metadata:purge` asks to type the name back (`pet`, or `pet.age` for a field); without a terminal
 it needs `--force`. The admin has no purge button.
 
+[Uninstalling a package](packages.md#uninstalling-a-package) purges all its objects at once, archived or not: they may
+point at one another, and only what else uses them refuses it.
+
 ## Under the hood
 
 | Piece | Where |
@@ -170,6 +173,6 @@ it needs `--force`. The admin has no purge button.
 | Rename | `RenameObjectHandler`, `RenameFieldHandler` (Metadata); the rewriting of the hand-written definitions in `DefinitionRewriter` and `FormRewrites` |
 | Archive, restore | `ArchiveHandler`, with the uses found by `MetadataUsages`; `FieldDefinition::isArchived`, `ObjectDefinition::isActive` |
 | Other modules | The Metadata contract's `MetadataDependentInterface` (tagged `app.metadata_dependent`): their uses, added to `MetadataUsages`'s, and their rewrite, called by the rename handlers in the transaction. The workflows' is `MetadataInWorkflows`, the places found by `DefinitionNames` |
-| Purge | `PurgeHandler` |
+| Purge | `PurgeHandler`; several objects at once with `MetadataManagerInterface::purgeObjects()`, what else uses them with `usesOfObjects()` |
 | Events (in the transaction) | `ObjectDefinitionRenamed`, `FieldDefinitionRenamed` → `SchemaSynchronizerInterface::rename()` and the permissions (`RbacManagerInterface::renameItem()`); `FieldArchiveChanged` → schema sync; `ObjectDefinitionPurged`, `FieldDefinitionPurged` → `dropTable()`, `dropColumn()` and the permissions |
 | Registry | the archived objects are left out of `allObjects()`, listed by `archivedObjects()`; the archived fields are left out of `fields`, listed in `archivedFields` (the schema keeps their columns) |

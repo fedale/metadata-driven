@@ -50,6 +50,7 @@ symfony console <command> --help        # the same reference, from the command i
 | [`metadata:package:yank`](#metadatapackageyank) | Withdraw a version from an index, or list it again |
 | [`metadata:package:publish`](#metadatapackagepublish) | Prepare a package version for the central catalog: copied into a checkout of it, ready for a pull request |
 | [`metadata:package:upgrade`](#metadatapackageupgrade) | Upgrade an installed package to a new version: only what it changed, what this instance changed kept |
+| [`metadata:package:uninstall`](#metadatapackageuninstall) | Uninstall a package: everything it created and every record of its objects, all or nothing |
 | [`schema:sync`](#schemasync) | Align the record tables with the metadata |
 | [`system:version`](#systemversion) | Print the application's version |
 | [`mail:test`](#mailtest) | Send a test email, to check `MAILER_DSN` and `MAILER_FROM` |
@@ -773,6 +774,26 @@ unique, an object's icon), when a package it requires is missing or installed in
 new one doesn't allow, when the new version would break an installed package requiring it (a
 version past its constraint, an item it references removed), or when the app refuses a step
 (see [Packages requiring packages](packages.md#packages-requiring-packages)).
+
+## `metadata:package:uninstall`
+
+Uninstall a package from the workspace: everything it created and every record of its objects, for good
+(see [Packages](packages.md#uninstalling-a-package)).
+
+```
+metadata:package:uninstall <package> [--dry-run] [--confirm=NAME]
+```
+
+| Argument or option | Meaning |
+|---|---|
+| `package` | The package's name: `acme/shop` |
+| `--dry-run` | Show what would be deleted and what prevents it: nothing is changed |
+| `--confirm` | The name again, to confirm without a terminal |
+
+Shows each object with its records, those added or changed here among them, and the fields added here; the
+forms, workflows, dashboards, sections and roles that go; the roles that stay; then asks to type the name.
+Back the database up first. Fails, changing nothing, when the package is not installed, the name typed is
+another, or something that stays needs what would go: every reason is listed.
 
 ## `metadata:package:pack`
 

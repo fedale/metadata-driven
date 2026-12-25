@@ -78,6 +78,24 @@ interface MetadataManagerInterface
     public function purgeObject(string $objectName): void;
 
     /**
+     * What uses each of the objects, the uses they make of one another left out: what
+     * purgeObjects() refuses for, and what to remove first.
+     *
+     * @param list<string> $objectNames active or archived
+     *
+     * @return array<string, list<string|Message>> by object, those nothing uses left out
+     */
+    public function usesOfObjects(array $objectNames): array;
+
+    /**
+     * Forgets several objects at once, for good, active or archived: they may point at one
+     * another. Refused while anything else uses one of them. Cannot be undone.
+     *
+     * @param list<string> $objectNames
+     */
+    public function purgeObjects(array $objectNames): void;
+
+    /**
      * Forgets an archived field for good: its column and values, its translations. Cannot be
      * undone.
      */

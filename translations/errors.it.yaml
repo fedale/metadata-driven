@@ -459,6 +459,15 @@ package:
         too_many_requirements: '%package% richiede più di %max% pacchetti che questa istanza non ha: installane prima qualcuno.'
         unreachable: '%url% non si può scaricare: %error%'
         wrong_format: '%name% %version% è nel formato %format%; questa istanza legge %formats%.'
+    uninstall:
+        busy: 'Qualcos''altro sta usando quello che verrebbe eliminato: non è cambiato niente, riprova tra poco.'
+        not_installed: '%name% non è installato.'
+        object_used: 'Il suo oggetto "%object%" è usato da qualcosa che resterebbe: %uses%.'
+        refused: 'Il pacchetto non si può disinstallare: %reason%'
+        refused_many: 'Il pacchetto non si può disinstallare (%count% motivi): %reasons%'
+        required_by: '%package% lo richiede: disinstalla prima quello.'
+        runs_waiting: 'Il suo workflow "%workflow%" ha esecuzioni in attesa di riprendere: %runs%. Aspettale, oppure elimina prima il workflow insieme a loro.'
+        workflow_called: 'Il suo workflow "%workflow%" è chiamato dal workflow attivo "%caller%", che resterebbe.'
     upgrade:
         breaks_dependent: '%package% %version%, che richiede %required%: %problem%'
         change:
