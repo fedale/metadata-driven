@@ -108,6 +108,15 @@ final class TranslationKey
         return 'navigation.'.$section;
     }
 
+    /**
+     * A text of a dashboard: its label ("label"), its description, a filter's label ("filter",
+     * the filter's name), a tile's ("tile", what names it).
+     */
+    public static function dashboard(string $dashboard, string ...$text): string
+    {
+        return implode('.', ['dashboard', $dashboard, ...array_values($text)]);
+    }
+
     public static function text(string $name): string
     {
         return self::TEXT.$name;

@@ -20,4 +20,6 @@ enum ItemKind: string
     case Role = 'role';
     /** A section of the navigation: its local id is the section's. */
     case Section = 'section';
+    /** A dashboard: its local id is the dashboard's. */
+    case Dashboard = 'dashboard';
 }

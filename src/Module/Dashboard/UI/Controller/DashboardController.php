@@ -38,7 +38,7 @@ final class DashboardController extends AbstractController
     public function index(): Response
     {
         return $this->render('dashboard/index.html.twig', [
-            'dashboards' => $this->dashboards->visible(),
+            'sections' => $this->dashboards->sections(),
             'can_administer' => $this->access->canAdminister(),
         ]);
     }

@@ -6,6 +6,8 @@ namespace App\Module\Package\UI\Controller;
 
 use App\Module\Access\Contract\AccessCheckerInterface;
 use App\Module\Access\Contract\WorkspaceRolesInterface;
+use App\Module\Dashboard\Contract\Dto\DashboardSource;
+use App\Module\Dashboard\Contract\WorkspaceDashboardsInterface;
 use App\Module\Metadata\Contract\Dto\Navigation\NavigationSectionDto;
 use App\Module\Metadata\Contract\Exception\MetadataException;
 use App\Module\Metadata\Contract\MetadataRegistryInterface;
@@ -61,6 +63,7 @@ final class PackageFileController extends AbstractController
         private readonly PackagedWorkflowsInterface $workflows,
         private readonly WorkspaceRolesInterface $roles,
         private readonly WorkspaceNavigationInterface $navigation,
+        private readonly WorkspaceDashboardsInterface $dashboards,
         private readonly FormFactoryInterface $forms,
         private readonly AccessCheckerInterface $access,
         private readonly TranslatorInterface $translator,
@@ -93,6 +96,7 @@ final class PackageFileController extends AbstractController
                     self::names($form, 'workflows'),
                     self::names($form, 'roles'),
                     self::names($form, 'sections'),
+                    self::names($form, 'dashboards'),
                 ));
                 $this->directories->write($package, $directory);
                 $archive = $directory.'.tar.gz';
@@ -206,8 +210,9 @@ final class PackageFileController extends AbstractController
             ->add('seeds', ChoiceType::class, ['label' => 'admin.package_admin.export_seeds', 'help' => 'admin.package_admin.export_seeds_help', 'choices' => $choices($objects), 'multiple' => true, 'expanded' => true, 'required' => false, 'choice_translation_domain' => false])
             ->add('forms', ChoiceType::class, ['label' => 'admin.forms', 'choices' => $choices($forms), 'multiple' => true, 'expanded' => true, 'required' => false, 'choice_translation_domain' => false])
             ->add('workflows', ChoiceType::class, ['label' => 'admin.workflows', 'help' => 'admin.package_admin.export_workflows_help', 'choices' => $choices($workflows), 'multiple' => true, 'expanded' => true, 'required' => false, 'choice_translation_domain' => false])
+            ->add('dashboards', ChoiceType::class, ['label' => 'dashboard.title', 'help' => 'admin.package_admin.export_dashboards_help', 'choices' => $choices(array_map(static fn (DashboardSource $dashboard): string => $dashboard->name, $this->dashboards->all())), 'multiple' => true, 'expanded' => true, 'required' => false, 'choice_translation_domain' => false])
             ->add('sections', ChoiceType::class, ['label' => 'admin.navigation.title', 'help' => 'admin.package_admin.export_sections_help', 'choices' => $choices(array_map(static fn (NavigationSectionDto $section): string => $section->name, $this->navigation->sections())), 'multiple' => true, 'expanded' => true, 'required' => false, 'choice_translation_domain' => false])
-            ->add('roles', ChoiceType::class, ['label' => 'admin.roles', 'help' => 'admin.package_admin.export_roles_help', 'choices' => $choices(array_keys($this->roles->roles())), 'multiple' => true, 'expanded' => true, 'required' => false, 'choice_translation_domain' => false])
+            ->add('roles', ChoiceType::class, ['label' => 'admin.roles.title', 'help' => 'admin.package_admin.export_roles_help', 'choices' => $choices(array_keys($this->roles->roles())), 'multiple' => true, 'expanded' => true, 'required' => false, 'choice_translation_domain' => false])
             ->getForm();
     }
 

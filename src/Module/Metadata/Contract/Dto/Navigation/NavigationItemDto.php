@@ -9,7 +9,7 @@ final readonly class NavigationItemDto
     public function __construct(
         public string $id,
         public NavigationItemKind $kind,
-        /** The id of the object, form or view it opens: a rename doesn't move it. */
+        /** The id of the object, form, view or dashboard it opens: a rename doesn't move it. */
         public string $targetId,
     ) {
     }

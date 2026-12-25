@@ -37,6 +37,7 @@ final readonly class DashboardAdministration
         private DashboardTiles $tiles,
         private DashboardFields $fields,
         private DashboardFilters $filters,
+        private DashboardTranslations $translations,
     ) {
     }
 
@@ -53,29 +54,47 @@ final readonly class DashboardAdministration
         return $this->repository->find($name);
     }
 
+    public static function isReserved(string $name): bool
+    {
+        return self::RESERVED_NAME === $name;
+    }
+
     /** Whether a new dashboard may have the name, whose shape is right. */
     public function isFree(string $name): bool
     {
-        return self::RESERVED_NAME !== $name && null === $this->repository->find($name);
+        return !self::isReserved($name) && null === $this->repository->find($name);
+    }
+
+    /**
+     * @return string its id
+     *
+     * @throws InvalidDashboard
+     */
+    public function create(string $name, string $source): string
+    {
+        $this->assertName($name);
+        $this->verified($source);
+        $now = new \DateTimeImmutable();
+        $dashboard = new Dashboard(Uuid::v7()->toRfc4122(), $name, $source, $now, $now);
+        $this->repository->save($dashboard);
+
+        return $dashboard->id;
     }
 
     /**
      * @throws InvalidDashboard
      */
-    public function create(string $name, string $source): void
+    private function assertName(string $name): void
     {
         if (1 !== preg_match('/^'.Dashboard::NAME.'$/D', $name) || \strlen($name) > Dashboard::MAX_NAME_LENGTH) {
             throw new InvalidDashboard([new Message('dashboard.name', 'A name has lowercase letters, digits and underscores, starts with a letter and is at most %max% characters long.', ['max' => Dashboard::MAX_NAME_LENGTH])], ofName: true);
         }
-        if (self::RESERVED_NAME === $name) {
+        if (self::isReserved($name)) {
             throw new InvalidDashboard([new Message('dashboard.name_reserved', '"%name%" can\'t be the name of a dashboard.', ['name' => $name])], ofName: true);
         }
         if (null !== $this->repository->find($name)) {
             throw new InvalidDashboard([new Message('dashboard.exists', 'A dashboard named "%name%" already exists.', ['name' => $name])], ofName: true);
         }
-        $this->verified($source);
-        $now = new \DateTimeImmutable();
-        $this->repository->save(new Dashboard(Uuid::v7()->toRfc4122(), $name, $source, $now, $now));
     }
 
     /**
@@ -84,7 +103,23 @@ final readonly class DashboardAdministration
     public function update(Dashboard $dashboard, string $source): void
     {
         $this->verified($source);
-        $this->repository->save($dashboard->withSource($source));
+        $changed = $dashboard->withSource($source);
+        $this->translations->during($dashboard, $changed, fn () => $this->repository->save($changed), reworded: true);
+    }
+
+    /**
+     * Another definition altogether, a package's new version, under another name if it differs.
+     *
+     * @throws InvalidDashboard
+     */
+    public function replace(Dashboard $dashboard, string $name, string $source): void
+    {
+        if ($name !== $dashboard->name) {
+            $this->assertName($name);
+        }
+        $this->verified($source);
+        $changed = $dashboard->withSource($source)->named($name);
+        $this->translations->during($dashboard, $changed, fn () => $this->repository->save($changed));
     }
 
     /**
@@ -102,7 +137,10 @@ final readonly class DashboardAdministration
 
     public function delete(string $name): void
     {
-        $this->repository->delete($name);
+        $dashboard = $this->repository->find($name);
+        if (null !== $dashboard) {
+            $this->translations->during($dashboard, null, fn () => $this->repository->delete($name));
+        }
     }
 
     /**

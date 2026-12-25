@@ -6,6 +6,7 @@ namespace App\Tests\Functional\Module\Admin;
 
 use App\Module\Access\Contract\Permissions;
 use App\Module\Access\Contract\RecordAction;
+use App\Module\Dashboard\Contract\WorkspaceDashboardsInterface;
 use App\Module\Metadata\Contract\Dto\Navigation\NavigationItemDto;
 use App\Module\Metadata\Contract\Dto\Navigation\NavigationItemKind;
 use App\Module\Metadata\Contract\MetadataManagerInterface;
@@ -59,6 +60,27 @@ final class AdminNavigationControllerTest extends WebTestCase
         $sections = $this->navigation()->sections();
         self::assertSame([['shop', 'Store']], array_map(static fn ($section): array => [$section->name, $section->label], $sections));
         self::assertSame([$this->product, $this->category], array_map(static fn (NavigationItemDto $item): string => $item->targetId, $sections[0]->items));
+    }
+
+    public function testPutsADashboardIntoASection(): void
+    {
+        $dashboards = self::getContainer()->get(WorkspaceDashboardsInterface::class);
+        $stock = $dashboards->create('stock', ['label' => 'Stock', 'tiles' => [['type' => 'number', 'label' => 'Products', 'object' => 'product']]]);
+        $shop = $this->navigation()->createSection('shop', 'Shop');
+        self::signInAsSuperAdmin($this->client);
+
+        $this->client->request('GET', '/admin/navigation');
+        $this->client->submitForm('Add', ['target' => 'dashboard:'.$stock]);
+        $this->client->followRedirect();
+
+        self::assertSelectorTextSame('.md-nav-section ol .md-nav-item__label', 'Stock stock (Dashboard)');
+        self::assertEquals([[NavigationItemKind::Dashboard, $stock]], array_map(static fn (NavigationItemDto $item): array => [$item->kind, $item->targetId], $this->navigation()->sections()[0]->items));
+        // Deleted, it leaves its section.
+        $dashboards->delete($stock);
+        self::assertSame([], $this->navigation()->sections()[0]->items);
+        $this->client->request('GET', '/admin/navigation');
+        self::assertResponseIsSuccessful();
+        self::assertSame($shop, $this->navigation()->sections()[0]->id);
     }
 
     public function testHidesTheObjectsInNoSection(): void

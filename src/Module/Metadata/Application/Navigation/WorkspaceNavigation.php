@@ -13,6 +13,7 @@ use App\Module\Metadata\Contract\Event\MetadataChanged;
 use App\Module\Metadata\Contract\Exception\MetadataInputInvalid;
 use App\Module\Metadata\Contract\Exception\NavigationRefused;
 use App\Module\Metadata\Contract\MetadataRegistryInterface;
+use App\Module\Metadata\Contract\NavigationTargetsInterface;
 use App\Module\Metadata\Contract\WorkspaceNavigationInterface;
 use App\Module\Metadata\Domain\Repository\NavigationRepository;
 use App\Module\Metadata\Domain\Repository\TranslationRepository;
@@ -20,12 +21,13 @@ use App\Shared\Message\Message;
 use App\Shared\Transaction\TransactionRunner;
 use Psr\EventDispatcher\EventDispatcherInterface;
 use Symfony\Component\DependencyInjection\Attribute\AsAlias;
+use Symfony\Component\DependencyInjection\Attribute\AutowireIterator;
 use Symfony\Component\Uid\Uuid;
 
 /**
  * The navigation as written: what the admin page edits and a package installs.
  *
- * An item points at its object, form or view by id: a rename doesn't move it, and a deletion
+ * An item points at its object, form, view or dashboard by id: a rename doesn't move it, and a deletion
  * takes it away (the database's foreign keys). An object archived stays in its section, shown
  * again once restored; the home page skips it meanwhile.
  */
@@ -45,6 +47,9 @@ final class WorkspaceNavigation implements WorkspaceNavigationInterface
         private readonly TranslationRepository $translations,
         private readonly TransactionRunner $transactions,
         private readonly EventDispatcherInterface $events,
+        /** @var iterable<NavigationTargetsInterface> */
+        #[AutowireIterator('app.navigation_targets')]
+        private readonly iterable $targets,
     ) {
     }
 
@@ -213,11 +218,16 @@ final class WorkspaceNavigation implements WorkspaceNavigationInterface
     }
 
     /**
-     * What the item opens, by name: "product", "catalogue", "product/main"; archived objects
+     * What the item opens, by name: "product", "catalogue", "product/main", a dashboard's; archived objects
      * included, as an admin may still arrange them.
      */
     private function target(NavigationItemKind $kind, string $id): string
     {
+        foreach ($this->targets as $targets) {
+            if ($kind === $targets->kind()) {
+                return $targets->names()[$id] ?? throw NavigationRefused::noTarget($kind->value, $id);
+            }
+        }
         if (NavigationItemKind::Form === $kind) {
             foreach ($this->metadata->allForms() as $form) {
                 if ($form->id === $id) {

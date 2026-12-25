@@ -4,13 +4,17 @@ declare(strict_types=1);
 
 namespace App\Module\Package\Application\Upgrade;
 
+use App\Module\Dashboard\Contract\Exception\InvalidDashboardSource;
+use App\Module\Dashboard\Contract\WorkspaceDashboardsInterface;
 use App\Module\Metadata\Contract\Dto\FieldRestriction;
+use App\Module\Metadata\Contract\Dto\TranslationEntryDto;
 use App\Module\Metadata\Contract\Dto\TranslationKey;
 use App\Module\Metadata\Contract\Dto\ViewKind;
 use App\Module\Metadata\Contract\Exception\MetadataException;
 use App\Module\Metadata\Contract\MetadataManagerInterface;
 use App\Module\Metadata\Contract\MetadataRegistryInterface;
 use App\Module\Metadata\Contract\MetadataTranslationsInterface;
+use App\Module\Package\Application\DashboardReferences;
 use App\Module\Package\Application\PackageExporter;
 use App\Module\Package\Application\PackageInstaller;
 use App\Module\Package\Application\PackageNames;
@@ -66,10 +70,11 @@ use Symfony\Component\Yaml\Yaml;
  * metadata API as the admin; a dry run goes all the way, then rolls back.
  *
  * The order: renames (an object or a field keeps its table, column and every reference); new
- * objects and fields; changed fields and objects; texts; views and forms; translations;
- * workflows, each new or changed one a draft (the active version keeps running until an admin
- * activates it); roles (what an admin gave one of them that the package can't say is kept, see
- * PackageRoles); last, what the new version removed: views and forms deleted, fields and objects
+ * objects and fields; changed fields and objects; texts; views and forms; workflows, each new or
+ * changed one a draft (the active version keeps running until an admin activates it); roles (what
+ * an admin gave one of them that the package can't say is kept, see PackageRoles); dashboards; the
+ * navigation; translations; last, what the new version removed: views, forms and dashboards
+ * deleted, fields and objects
  * archived (their data kept), workflows deactivated and roles detached, both left to the instance
  * (a role keeps its permissions and its members: taking them away would lock people out).
  *
@@ -113,6 +118,7 @@ final class PackageUpgrader
         private readonly PackagedWorkflowsInterface $workflows,
         private readonly PackageRoles $roles,
         private readonly PackageNavigation $navigation,
+        private readonly WorkspaceDashboardsInterface $dashboards,
     ) {
     }
 
@@ -454,11 +460,6 @@ final class PackageUpgrader
         foreach ([...$byKind['form']['change'] ?? [], ...$byKind['form']['add'] ?? []] as $change) {
             $items = [...$items, ...$this->saveForm($change, $theirs, $names)];
         }
-        // The navigation, before the translations of its sections' labels, which follow a rename.
-        [$sections, $forgotten] = $this->saveNavigation($byKind['section'] ?? [], $byKind['hidden'] ?? [], $theirs, $names, $required['names'], $items);
-        $items = [...$items, ...$sections];
-        $this->translate(array_filter($translations, static fn (Change $change): bool => !TranslationKey::isText(self::string($change->state()->extra['key']))), $names, $enabled);
-
         // The workflows, every object they name there by now; a run_workflow names the new
         // version's names.
         foreach ($theirs->documentsOf(DocumentKind::Workflow) as $workflow) {
@@ -470,18 +471,37 @@ final class PackageUpgrader
         [$roles, $formerRoles] = $this->saveRoles([...$byKind['role']['change'] ?? [], ...$byKind['role']['add'] ?? []], $theirs, $mine, $names, $required['items'], $items);
         $items = [...$items, ...$roles];
 
+        // The dashboards, once the roles that see them exist, then the navigation, which lists
+        // them; the translations of their labels, which follow a rename.
+        foreach ([...$byKind['dashboard']['change'] ?? [], ...$byKind['dashboard']['add'] ?? []] as $change) {
+            $items = [...$items, ...$this->saveDashboard($change, $theirs, $names, $required['items'])];
+        }
+        [$sections, $forgotten] = $this->saveNavigation($byKind['section'] ?? [], $byKind['hidden'] ?? [], $theirs, $names, $required['names'], $items);
+        $items = [...$items, ...$sections];
+        $this->translate(array_filter($translations, static fn (Change $change): bool => !TranslationKey::isText(self::string($change->state()->extra['key']))), $names, $enabled);
+
         // What the new version removed, last: nothing of it may still be in use.
         foreach ($byKind['translation']['remove'] ?? [] as $change) {
             $locale = self::string($change->state()->extra['locale']);
             if (\in_array($locale, $enabled, true)) {
                 $key = $names->translationKey(substr($change->state()->id, \strlen($locale) + 1));
-                $this->step($change, fn () => $this->metadata->translate($locale, $key, null));
+                // A dashboard's text no longer there took its translations with it.
+                if (!str_starts_with($key, TranslationKey::dashboard('')) || $this->hasText($locale, $key)) {
+                    $this->step($change, fn () => $this->metadata->translate($locale, $key, null));
+                }
             }
         }
         $gone = [...$gone, ...$formerRoles, ...$forgotten];
         foreach ($byKind['role']['remove'] ?? [] as $change) {
             // Left to the instance, as it is: only no longer the package's.
             $gone[] = $this->localId(ItemKind::Role, $change->state()->id, $theirs->name());
+        }
+        foreach ($byKind['dashboard']['remove'] ?? [] as $change) {
+            $localId = $this->localId(ItemKind::Dashboard, $change->state()->id, $theirs->name());
+            if (null !== $localId) {
+                $this->dashboards->delete($localId);
+                $gone[] = $localId;
+            }
         }
         foreach ($byKind['view']['remove'] ?? [] as $change) {
             $old = self::value($change->mine);
@@ -800,6 +820,54 @@ final class PackageUpgrader
     }
 
     /**
+     * A dashboard the new version adds or changes, under its new name if it was renamed.
+     *
+     * @return list<PackageItem>
+     */
+    private function saveDashboard(Change $change, Package $theirs, CurrentNames $names, RequiredItems $required): array
+    {
+        $new = self::value($change->theirs);
+        $id = $change->state()->id;
+        $name = self::string($new['name']);
+        $roles = [];
+        foreach ($this->items->itemsOf($theirs->name()) as $item) {
+            if (ItemKind::Role === $item->getKind()) {
+                $roles[$item->getItemId()] = $item->getLocalId();
+            }
+        }
+        // As the new version names its own: saved by now.
+        foreach ($theirs->documentsOf(DocumentKind::Role) as $role) {
+            $roles[$role->id] = self::string($role->spec['name'] ?? null);
+        }
+        $definition = DashboardReferences::map(
+            self::map($new['definition']),
+            $names->object(...),
+            static fn (string $role): string => $roles[$role] ?? $required->role($role) ?? throw new \LogicException(\sprintf('No role has the id "%s".', $role)),
+        );
+        $localId = $this->localId(ItemKind::Dashboard, $id, $theirs->name());
+        $names->renameDashboard($id, $name);
+        try {
+            if (null !== $change->mine && null !== $localId) {
+                $this->dashboards->save($localId, $name, $definition);
+
+                return [];
+            }
+            $created = $this->dashboards->create($name, $definition);
+        } catch (InvalidDashboardSource $e) {
+            throw UpgradeRefused::at($change->state()->document->path, $change->item(), new MessageList($e->problems, ' '));
+        }
+        // One the user deleted, back: its old record goes.
+        $this->forget($theirs->name(), $localId);
+
+        return [$this->item($theirs, ItemKind::Dashboard, $id, $created)];
+    }
+
+    private function hasText(string $locale, string $key): bool
+    {
+        return array_any($this->translations->entries($locale), static fn (TranslationEntryDto $entry): bool => $key === $entry->key);
+    }
+
+    /**
      * The roles the new version adds or changes: their name, label, description and permissions,
      * then their children once every role exists. One the user deleted, changed by the new
      * version, is back.
@@ -1029,6 +1097,7 @@ final class PackageUpgrader
         $localWorkflows = null;
         $localRoles = null;
         $localSections = null;
+        $localDashboards = null;
         foreach ($changes as $change) {
             $state = $change->state();
             $name = \is_array($state->value) && \is_string($state->value['name'] ?? null) ? $state->value['name'] : null;
@@ -1047,6 +1116,9 @@ final class PackageUpgrader
             }
             if ('section' === $state->kind && (ChangeAction::Add === $change->action || $renamed || null === $change->mine) && isset(($localSections ??= $this->localSections($mine))[$name])) {
                 $reasons[] = InstallRefused::located($state->document->path, $change->item(), new Message('package.upgrade.section_taken', 'this instance already has a navigation section "%name%".', ['name' => $name]));
+            }
+            if ('dashboard' === $state->kind && (ChangeAction::Add === $change->action || $renamed || null === $change->mine) && isset(($localDashboards ??= $this->localDashboards($mine))[$name])) {
+                $reasons[] = InstallRefused::located($state->document->path, $change->item(), new Message('package.upgrade.dashboard_taken', 'this instance already has a dashboard "%name%".', ['name' => $name]));
             }
             if ('role' === $state->kind && (ChangeAction::Add === $change->action || $renamed || null === $change->mine) && isset(($localRoles ??= $this->localRoles($mine))[$name])) {
                 $reasons[] = InstallRefused::located($state->document->path, $change->item(), new Message('package.upgrade.role_taken', 'this instance already has a role "%name%".', ['name' => $name]));
@@ -1075,6 +1147,24 @@ final class PackageUpgrader
         foreach ($this->workflows->all() as $workflow) {
             if (!\in_array($workflow->name, $owned, true)) {
                 $local[$workflow->name] = true;
+            }
+        }
+
+        return $local;
+    }
+
+    /**
+     * The names of the instance's dashboards the package does not own.
+     *
+     * @return array<string, true>
+     */
+    private function localDashboards(Package $mine): array
+    {
+        $owned = array_map(static fn (Document $dashboard): mixed => $dashboard->spec['name'] ?? null, $mine->documentsOf(DocumentKind::Dashboard));
+        $local = [];
+        foreach ($this->dashboards->all() as $dashboard) {
+            if (!\in_array($dashboard->name, $owned, true)) {
+                $local[$dashboard->name] = true;
             }
         }
 

@@ -4,6 +4,9 @@ declare(strict_types=1);
 
 namespace App\Module\Package\Application;
 
+use App\Module\Dashboard\Contract\Dto\DashboardSource;
+use App\Module\Dashboard\Contract\Exception\InvalidDashboardSource;
+use App\Module\Dashboard\Contract\WorkspaceDashboardsInterface;
 use App\Module\Metadata\Contract\Dto\FieldRestriction;
 use App\Module\Metadata\Contract\Dto\KeyType;
 use App\Module\Metadata\Contract\Dto\TextDto;
@@ -49,11 +52,11 @@ use Symfony\Component\Yaml\Yaml;
  *
  * The order follows what each step needs to exist before it: objects; fields, those naming
  * another field after it (a cascade, a junction); conditions, record label, search and unique
- * sets; the {t:name} texts, before the layouts placing them; views and forms; the navigation,
- * its sections after the workspace's; the other translations, whose keys name the items; the
- * workflows, as drafts (an admin activates them, and their steps then act with that admin's permissions); the roles, whose permissions name the
- * objects and the workflows (assigned to no one: an admin does); the records of the seeds
- * (SeedWriter).
+ * sets; the {t:name} texts, before the layouts placing them; views and forms; the workflows, as
+ * drafts (an admin activates them, and their steps then act with that admin's permissions); the
+ * roles, whose permissions name the objects and the workflows (assigned to no one: an admin
+ * does); the dashboards, seen by roles; the navigation, its sections after the workspace's; the
+ * other translations, whose keys name the items; the records of the seeds (SeedWriter).
  */
 final class PackageInstaller
 {
@@ -76,6 +79,7 @@ final class PackageInstaller
         private readonly PackagedWorkflowsInterface $workflows,
         private readonly PackageRoles $roles,
         private readonly PackageNavigation $navigation,
+        private readonly WorkspaceDashboardsInterface $dashboards,
     ) {
     }
 
@@ -217,6 +221,14 @@ final class PackageInstaller
                 $collisions[] = InstallRefused::located($workflow->path, 'spec.name', new Message('package.install.workflow_taken', 'This instance already has a workflow "%name%".', ['name' => $name]));
             }
         }
+        $localDashboards = array_flip(array_map(static fn (DashboardSource $dashboard): string => $dashboard->name, $this->dashboards->all()));
+        foreach ($package->documentsOf(DocumentKind::Dashboard) as $dashboard) {
+            $name = self::string($dashboard->spec['name'] ?? null);
+            $prefixes[] = TranslationKey::dashboard($name);
+            if (isset($localDashboards[$name])) {
+                $collisions[] = InstallRefused::located($dashboard->path, 'spec.name', new Message('package.install.dashboard_taken', 'This instance already has a dashboard "%name%".', ['name' => $name]));
+            }
+        }
         $sections = array_flip($this->navigation->names());
         foreach ($package->documentsOf(DocumentKind::Navigation) as $navigation) {
             foreach (self::map($navigation->spec['sections'] ?? []) as $i => $section) {
@@ -334,22 +346,6 @@ final class PackageInstaller
             $forms[] = $name;
         }
 
-        // The navigation, once its objects, views and forms exist.
-        $targets = $this->navigation->targets($requires, $items);
-        $sections = [];
-        foreach ($package->documentsOf(DocumentKind::Navigation) as $navigation) {
-            foreach (self::map($navigation->spec['sections'] ?? []) as $i => $section) {
-                $section = self::keyed(self::map($section));
-                $localId = $this->step($navigation->path, \sprintf('spec.sections.%d', $i), fn (): string => $this->navigation->save(null, [], $section, $targets, []));
-                $items[] = $this->item($package, ItemKind::Section, self::string($section['id'] ?? null), $localId);
-                $sections[] = self::string($section['name'] ?? null);
-            }
-            $hidden = array_values(array_filter(self::map($navigation->spec['hidden'] ?? []), is_string(...)));
-            $this->step($navigation->path, 'spec.hidden', fn () => $this->navigation->hide([], $hidden, $targets));
-        }
-
-        $count += $this->translate($translations, $enabled, static fn (string $key): bool => !TranslationKey::isText($key));
-
         // The workflows, as drafts: nothing of theirs runs until an admin activates them.
         $workflows = [];
         $workflowIds = [];
@@ -370,6 +366,40 @@ final class PackageInstaller
         foreach ($roles as $id => $name) {
             $items[] = $this->item($package, ItemKind::Role, $id, $name);
         }
+
+        // The dashboards, once the objects they show and the roles that see them exist.
+        $dashboards = [];
+        foreach ($package->documentsOf(DocumentKind::Dashboard) as $dashboard) {
+            $name = self::string($dashboard->spec['name'] ?? null);
+            $definition = DashboardReferences::map(
+                self::map($dashboard->spec['definition'] ?? []),
+                $names->object(...),
+                static fn (string $id): string => $roles[$id] ?? $requiredItems->role($id) ?? throw new \LogicException(\sprintf('No role has the id "%s".', $id)),
+            );
+            try {
+                $localId = $this->dashboards->create($name, $definition);
+            } catch (InvalidDashboardSource $e) {
+                throw InstallRefused::at($dashboard->path, 'spec.definition', new MessageList($e->problems, ' '));
+            }
+            $items[] = $this->item($package, ItemKind::Dashboard, $dashboard->id, $localId);
+            $dashboards[] = $name;
+        }
+
+        // The navigation, once what its sections list exists.
+        $targets = $this->navigation->targets($requires, $items);
+        $sections = [];
+        foreach ($package->documentsOf(DocumentKind::Navigation) as $navigation) {
+            foreach (self::map($navigation->spec['sections'] ?? []) as $i => $section) {
+                $section = self::keyed(self::map($section));
+                $localId = $this->step($navigation->path, \sprintf('spec.sections.%d', $i), fn (): string => $this->navigation->save(null, [], $section, $targets, []));
+                $items[] = $this->item($package, ItemKind::Section, self::string($section['id'] ?? null), $localId);
+                $sections[] = self::string($section['name'] ?? null);
+            }
+            $hidden = array_values(array_filter(self::map($navigation->spec['hidden'] ?? []), is_string(...)));
+            $this->step($navigation->path, 'spec.hidden', fn () => $this->navigation->hide([], $hidden, $targets));
+        }
+
+        $count += $this->translate($translations, $enabled, static fn (string $key): bool => !TranslationKey::isText($key));
 
         // The records last: their tables, fields and forms all exist by now.
         $records = $this->seeds->write($package, $names, null, $this->required->records($package, $required, $requiredItems));
@@ -395,6 +425,7 @@ final class PackageInstaller
             $workflows,
             array_values($roles),
             $sections,
+            $dashboards,
         );
     }
 

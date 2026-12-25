@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 namespace App\Tests\Functional\Module\Package;
 
+use App\Module\Dashboard\Contract\WorkspaceDashboardsInterface;
 use App\Module\Metadata\Contract\MetadataManagerInterface;
 use App\Module\Metadata\Contract\MetadataRegistryInterface;
 use App\Module\Record\Contract\Dto\RecordInput;
@@ -53,6 +54,8 @@ final class PackageFilesTest extends WebTestCase
         $manager->createField('product', 'category', 'relation', 'Category', settings: ['target' => 'category']);
         self::getContainer()->get(RecordManagerInterface::class)->create(new RecordInput('category', ['name' => 'Chairs']));
 
+        self::getContainer()->get(WorkspaceDashboardsInterface::class)->create('stock', ['label' => 'Stock', 'tiles' => [['type' => 'number', 'label' => 'Products', 'object' => 'product']]]);
+
         $crawler = $this->client->request('GET', '/admin/packages');
         $crawler = $this->client->click($crawler->selectLink('Export a package…')->link());
         self::assertResponseIsSuccessful();
@@ -67,6 +70,7 @@ final class PackageFilesTest extends WebTestCase
         $form = $this->client->getCrawler()->selectButton('Download the archive')->form(['export[name]' => 'acme/shop', 'export[version]' => '1.2.0']);
         self::tick($form, 'export[objects]', ['category', 'product']);
         self::tick($form, 'export[seeds]', ['category']);
+        self::tick($form, 'export[dashboards]', ['stock']);
         $this->client->submit($form);
         self::assertResponseIsSuccessful();
         $response = $this->client->getInternalResponse();
@@ -83,6 +87,7 @@ final class PackageFilesTest extends WebTestCase
         self::assertContains('objects/category.yaml', $paths);
         self::assertContains('objects/product.yaml', $paths);
         self::assertContains('seeds/category.yaml', $paths);
+        self::assertContains('dashboards/stock.yaml', $paths);
     }
 
     public function testInstallsAnUploadedArchiveAfterATrial(): void

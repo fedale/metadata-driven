@@ -20,8 +20,8 @@ use Fedale\PackageFormat\Format;
  * read back as a Navigation document; its hidden objects.
  *
  * The workspace's navigation is the admin's too. What a package can say of a section (its name,
- * its label, its place among the package's sections, the package's objects, forms and grid
- * views it lists, and those of the packages it requires) is compared and changed; an item an
+ * its label, its place among the package's sections, the package's objects, forms, grid
+ * views and dashboards it lists, and those of the packages it requires) is compared and changed; an item an
  * admin added that no id names (a local object) stays where it is, after the package's. An item
  * an admin moved to a section of their own stays there. A section's place is relative to the
  * package's other sections: the sections of the workspace in between keep theirs.
@@ -32,6 +32,7 @@ final class PackageNavigation
         'object' => [ItemKind::Object, NavigationItemKind::Object],
         'form' => [ItemKind::Form, NavigationItemKind::Form],
         'view' => [ItemKind::View, NavigationItemKind::View],
+        'dashboard' => [ItemKind::Dashboard, NavigationItemKind::Dashboard],
     ];
 
     public function __construct(
@@ -41,13 +42,13 @@ final class PackageNavigation
     }
 
     /**
-     * The objects, forms and views an item may open, by the id the package names them with:
+     * The objects, forms, views and dashboards an item may open, by the id the package names them with:
      * those of the packages given (recorded), and those just created.
      *
      * @param list<string>      $packages
      * @param list<PackageItem> $created
      *
-     * @return array<string, array<string, string>> kind (object, form, view) => id => local id
+     * @return array<string, array<string, string>> kind (object, form, view, dashboard) => id => local id
      */
     public function targets(array $packages, array $created = []): array
     {
@@ -55,7 +56,7 @@ final class PackageNavigation
         foreach ($packages as $package) {
             $items = [...$items, ...$this->items->itemsOf($package)];
         }
-        $targets = ['object' => [], 'form' => [], 'view' => []];
+        $targets = array_fill_keys(array_keys(self::KINDS), []);
         foreach ($items as $item) {
             foreach (self::KINDS as $key => [$kind]) {
                 if ($item->getKind() === $kind) {
@@ -117,7 +118,7 @@ final class PackageNavigation
         foreach ($wanted as [$kind, $id]) {
             [$at, $itemId] = $this->find($kind, $id);
             if (null === $at) {
-                // An object, form or view the instance no longer has is no item.
+                // What the instance no longer has is no item.
                 try {
                     $itemId = $this->navigation->addItem($current, $kind, $id);
                 } catch (NavigationRefused) {

@@ -121,14 +121,14 @@ don't change the Records page yet: that is still the [navigation](#navigation--a
 
 The sections of the Records page (the home page), linked from the admin as **Navigation**. Each
 section has a name (lowercase, `shop`, fixed once created) and a label, and lists objects (their
-records), grid views of an object and forms, in an order you choose. The page shows a card per
+records), grid views of an object, forms and [dashboards](dashboards.md), in an order you choose. The page shows a card per
 section, then the objects in no section:
 
 - **Add section**, over the page, asks for a label and a name in a dialog; the section goes last.
 - A section's card: its label, which you edit in place and save with **Rename** (shown while you
   edit it), its name, and on the right ↑ and ↓ to reorder the sections and the bin to delete it
   with its items (what they open stays, an object back under **Other**).
-- Its items, one a row: an icon for the kind (object, grid view, form), the label and machine
+- Its items, one a row: an icon for the kind (object, grid view, form, dashboard), the label and machine
   name, and on the right ↑ and ↓, a section to move it to with →, and × to take it out.
 - **Add to this section…**, at the card's foot, offers what no section holds yet, by kind.
 - **Objects in no section**: the Records page lists them under **Other**. Tick **Hidden** to leave
@@ -140,10 +140,10 @@ section, then the objects in no section:
   search box keeps the rows whose label or name holds what you type. None of them saves: **Save**
   does.
 
-An item points at its object, view or form by id: a rename keeps it in place, a deletion takes it
+An item points at its object, view, form or dashboard by id: a rename keeps it in place, a deletion takes it
 out. A section's label is translated like the other labels, under `navigation.<name>` on the
-**Metadata** tab of the translations. Without sections the home page lists every object, and **Forms**
-every form, as before. See [the home page](getting-started.md#the-home-page).
+**Metadata** tab of the translations. Without sections the home page lists every object, **Forms**
+every form and **Dashboards** every dashboard. See [the home page](getting-started.md#the-home-page).
 
 A package can bring sections of its own, and hide its objects: they're yours to change like the
 others, and an upgrade keeps what you did with them where it can (see
@@ -155,8 +155,8 @@ others, and an upgrade keeps what you did with them where it can (see
 accent colour), then each object by label, with its icon (see
 [Languages](i18n.md#the-admin-pages)):
 
-- **Everything** (`/admin/translations/<locale>`): every label of the metadata, by object and by
-  form, with its original text, an **Edit** link to where that text is defined, and an input for
+- **Everything** (`/admin/translations/<locale>`): every label of the metadata, by object, by
+  form and by dashboard, with its original text, an **Edit** link to where that text is defined, and an input for
   one language (a switch picks it when there are several). Saving stores the inputs that
   changed; emptying one removes its translation. An object keeps the page to its own labels
   (`?object=<name>`), and saving to them.
@@ -203,7 +203,7 @@ that does not fit its changes, is shown instead of the button.
 **Export a package…** (`/admin/packages/export`) asks the package's name (`vendor/name`), its
 version, title, description and license, then the objects (with their fields and views), the
 objects whose **records** go too (as seeds, named by their first unique field), the forms, the
-workflows and the roles. **Download the archive** writes it as `metadata:package:export` would, packed as
+workflows, the roles, the dashboards and the sections of the navigation. **Download the archive** writes it as `metadata:package:export` would, packed as
 `<vendor>-<name>-<version>.tar.gz`; an export the format refuses (an object pointing at one not
 exported, an object without a unique field to name its records by, a role giving a right the package can't
 carry) is shown on the page instead.

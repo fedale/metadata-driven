@@ -33,6 +33,9 @@ final class CurrentNames
     /** @var array<string, string> navigation section id => name */
     private array $sections = [];
 
+    /** @var array<string, string> dashboard id => name */
+    private array $dashboards = [];
+
     public function __construct(
         private readonly FieldTypeCatalog $fieldTypes,
     ) {
@@ -63,6 +66,11 @@ final class CurrentNames
                 $this->workflows[$workflow->id] = $workflow->spec['name'];
             }
         }
+        foreach ($package->documentsOf(DocumentKind::Dashboard) as $dashboard) {
+            if (\is_string($dashboard->spec['name'] ?? null) && ($override || !isset($this->dashboards[$dashboard->id]))) {
+                $this->dashboards[$dashboard->id] = $dashboard->spec['name'];
+            }
+        }
         foreach ($package->documentsOf(DocumentKind::Navigation) as $navigation) {
             foreach (\is_array($navigation->spec['sections'] ?? null) ? $navigation->spec['sections'] : [] as $section) {
                 if (\is_array($section) && \is_string($section['id'] ?? null) && \is_string($section['name'] ?? null) && ($override || !isset($this->sections[$section['id']]))) {
@@ -75,6 +83,11 @@ final class CurrentNames
     public function renameSection(string $id, string $name): void
     {
         $this->sections[$id] = $name;
+    }
+
+    public function renameDashboard(string $id, string $name): void
+    {
+        $this->dashboards[$id] = $name;
     }
 
     public function hasObject(string $id): bool
@@ -218,6 +231,8 @@ final class CurrentNames
             $parts[1] = $this->forms[$parts[1]] ?? $parts[1];
         } elseif ('navigation' === $kind && isset($parts[1])) {
             $parts[1] = $this->sections[$parts[1]] ?? $parts[1];
+        } elseif ('dashboard' === $kind && isset($parts[1])) {
+            $parts[1] = $this->dashboards[$parts[1]] ?? $parts[1];
         }
 
         return implode('.', $parts);

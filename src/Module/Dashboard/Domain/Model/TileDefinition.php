@@ -37,6 +37,11 @@ final readonly class TileDefinition
     ) {
     }
 
+    public function labelled(string $label): self
+    {
+        return new self($this->type, $label, $this->object, $this->filters, $this->width, $this->values, $this->groupBy, $this->period, $this->fields, $this->sort, $this->descending, $this->limit);
+    }
+
     /**
      * Every field the tile names, "id" left out. Those of related records are named by the filters
      * and by what the records are grouped on only.

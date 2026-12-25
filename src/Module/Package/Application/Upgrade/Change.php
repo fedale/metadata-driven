@@ -119,6 +119,7 @@ final readonly class Change
             'workflow' => new Message('package.upgrade.kind.workflow', 'workflow'),
             'role' => new Message('package.upgrade.kind.role', 'role'),
             'section' => new Message('package.upgrade.kind.section', 'navigation section'),
+            'dashboard' => new Message('package.upgrade.kind.dashboard', 'dashboard'),
             'hidden' => new Message('package.upgrade.kind.hidden', 'hidden objects of'),
             default => $kind,
         };

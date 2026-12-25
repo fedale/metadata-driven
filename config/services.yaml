@@ -165,6 +165,10 @@ services:
             tags: ['app.metadata_dependent']
         App\Module\Metadata\Contract\UniqueFieldDependentInterface:
             tags: ['app.unique_field_dependent']
+        App\Module\Metadata\Contract\NavigationTargetsInterface:
+            tags: ['app.navigation_targets']
+        App\Module\Metadata\Contract\TranslatableTextsInterface:
+            tags: ['app.translatable_texts']
 
     # makes classes in src/ available to be used as services
     # this creates a service per class whose id is the fully-qualified class name

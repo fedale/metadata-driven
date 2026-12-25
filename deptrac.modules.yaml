@@ -237,7 +237,7 @@ deptrac:
     File: [FileContract, Shared]
     FileContract: [Shared]
 
-    Package: [PackageContract, MetadataContract, RecordContract, FieldTypeContract, FileContract, AccessContract, WorkflowContract, UserContract, Shared]
+    Package: [PackageContract, DashboardContract, MetadataContract, RecordContract, FieldTypeContract, FileContract, AccessContract, WorkflowContract, UserContract, Shared]
     PackageContract: [Shared]
 
     Workflow: [WorkflowContract, MetadataContract, RecordContract, AccessContract, PackageContract, UserContract, FieldTypeContract, NotificationContract, Shared]
@@ -245,7 +245,7 @@ deptrac:
 
     # Admin embeds the rule editor, a form type of the Rule module's UI (RuleType): forms take
     # their types by class, and a form type can't live in a Contract, which sees no framework.
-    Admin: [AdminContract, MetadataContract, FieldTypeContract, SchemaContract, ViewContract, RecordContract, SettingsContract, AccessContract, UserContract, WorkflowContract, PreferenceContract, NotificationContract, RuleContract, Rule, Shared]
+    Admin: [AdminContract, DashboardContract, MetadataContract, FieldTypeContract, SchemaContract, ViewContract, RecordContract, SettingsContract, AccessContract, UserContract, WorkflowContract, PreferenceContract, NotificationContract, RuleContract, Rule, Shared]
     AdminContract: [Shared]
 
     Preference: [PreferenceContract, AccessContract, Shared]

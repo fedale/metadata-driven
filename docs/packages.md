@@ -1,7 +1,7 @@
 # Packages
 
 A package packages a model: objects with their fields, their form and grid views, forms,
-their translations, records to start with (seeds), workflows and roles. You write one from the objects you built, keep it in version
+their translations, records to start with (seeds), workflows, roles, [dashboards](dashboards.md) and sections of the navigation. You write one from the objects you built, keep it in version
 control, share it, validate it without a database, and install it on another instance.
 
 **Today** a package can be exported, validated, packed, published in a signed index, and
@@ -50,6 +50,7 @@ packages/shop/
 | `--workflow` | A workflow to export, by name (see [Workflows](#workflows)). Repeat it for each workflow |
 | `--role` | A role to export, by name (see [Roles](#roles)). Repeat it for each role |
 | `--section` | A section of the home page to export, by name (see [Navigation](#navigation)). Repeat it for each section |
+| `--dashboard` | A dashboard to export, by name (see [Dashboards](#dashboards)). Repeat it for each dashboard |
 
 With `--seed`, the records of the object go into `seeds/<object>.csv`, each relation written as
 the key of its record and each file copied into `files/<object>/<file id>/<name>`. Every object
@@ -72,7 +73,7 @@ Every file is a YAML document with the same four keys:
 
 ```yaml
 format: metadata-driven/v2        # the version of the format
-kind: Object                      # Package, Object, Form, View, Translations, Seed or Workflow
+kind: Object                      # Package, Object, Form, View, Translations, Seed, Workflow, Role, Dashboard or Navigation
 id: acme.product                  # the item's identity in the package
 spec:                             # the item, as its kind describes it
   name: product
@@ -314,6 +315,48 @@ spec:
 - **Version numbers**: a role added, or its rights changed, needs a minor version; its label and
   description change in a patch; removing or renaming one needs a major.
 
+## Dashboards
+
+```bash
+symfony console metadata:package:export acme/shop 1.3.0 packages/shop --object=category --object=product \
+  --role=ROLE_SHOP_VIEWER --dashboard=overview
+```
+
+A [dashboard](dashboards.md) goes into `dashboards/<name>.yaml` (format 2.13): its name, and its
+definition as the editor writes it, with the objects and the roles named by id. The fields stay named by
+name, as in a workflow:
+
+```yaml
+format: metadata-driven/v2
+kind: Dashboard
+id: acme.dashboard.overview
+spec:
+  name: overview                              # opens at /d/overview
+  definition:
+    label: The shop at a glance
+    roles: [acme.role.shop_viewer]            # every member when omitted
+    filters:
+      - { name: category, type: record, label: Category, object: acme.category, fields: { acme.product: category } }
+    tiles:
+      - { type: number, label: Products, object: acme.product }
+      - { type: table, label: By category, object: acme.product, group_by: category, values: [count, sum.seats] }
+```
+
+- **Exported** when every object it shows and every role that sees it is exported too, or of another
+  installed package, which the export then requires (`Dashboard "buying" names object "supplier", which
+  is not exported: add it to the export, or take it out of the dashboard first.`). Its translations go
+  along. A dashboard of another installed package is exported with that one.
+- **Installed** after the roles and checked as when it is saved by hand: a field that is not there, or a
+  sum of a text, refuses the install (`dashboards/overview.yaml: spec.definition: …`). So does a
+  dashboard of the same name in this instance: rename or delete yours first.
+- **Upgraded three-way**, as one item: its name and its whole definition. Changed here and by the new
+  version, it's a conflict. A rename keeps its place in the navigation. When a tile's title changes, the
+  translations of the old one go, and the package's of the new one come.
+- **A dashboard the new version drops is deleted.** It holds no data of its own.
+- **Version numbers**: a change of a dashboard goes in a patch, its name included; a new one needs a minor
+  version, removing one a major.
+- **An application before this one** refuses a package with a dashboard, or with a section listing one.
+
 ## Navigation
 
 ```bash
@@ -338,6 +381,7 @@ spec:
         - { object: acme.product }                # the records of an object
         - { view: acme.product.grid.main }        # a grid view of an object
         - { form: acme.catalogue }                # a form to fill in
+        - { dashboard: acme.dashboard.overview }  # a dashboard (format 2.13)
     - id: acme.navigation.catalog
       name: catalog
       label: Catalog
@@ -351,7 +395,7 @@ spec:
   nothing is refused, and so is a section of another installed package: export it with that
   one. The hidden objects among those exported go along with the sections; without
   `--section`, nothing of the navigation is exported.
-- **Installed** after the forms, each section after the workspace's own, in the package's order.
+- **Installed** after the dashboards, each section after the workspace's own, in the package's order.
   An install is refused when this instance has a section of the same name
   (`navigation/shop.yaml: spec.sections.1.name: This instance already has a navigation section
   "catalog".`): rename yours first. A section's label is translated like the other labels, with
@@ -418,7 +462,7 @@ It is refused, before anything is written, when:
 - the package does not follow the format (the same checks as `metadata:package:validate`);
 - it is already installed (`acme/shop is already installed, in version 1.0.0.`): upgrading
   comes later;
-- this instance already has an object, a form, a workflow or a role with one of its names,
+- this instance already has an object, a form, a workflow, a role, a dashboard or a section with one of its names,
   archived objects included: an install never touches items it did not create;
 - a translation names something the package does not bring: the label of a local object
   (`Names no object or form of the package.`), or a `{t:name}` text this instance already has
@@ -586,7 +630,7 @@ instance holds now.
 | did not | changed it | keeps this instance's |
 | changed it | changed it too, differently | stops: a **conflict** |
 | added an item | — | creates it |
-| removed an item | did not change it | removes it: a view or form is deleted, a field or object archived (its data kept), a workflow deactivated, a role left to this instance |
+| removed an item | did not change it | removes it: a view, form, dashboard or section is deleted, a field or object archived (its data kept), a workflow deactivated, a role left to this instance |
 
 - **Renames keep the data.** Items are matched by their id, not their name: a field renamed in
   the new version is renamed here, its column, values and every reference following.
@@ -672,7 +716,7 @@ The new version's number must fit what it changed since the version installed:
 |---|---|
 | Major (`2.0.0` after `1.4.2`) | change anything: remove, rename, carry migration steps |
 | Minor (`1.5.0`) | add items, change settings, conditions, a field's restriction (added, lifted or changed), search, unique sets, a workflow's definition, a role's rights |
-| Patch (`1.4.3`) | change labels, layouts, forms, translations, a workflow's description and a role's label and description only |
+| Patch (`1.4.3`) | change labels, layouts, forms, dashboards, the navigation, translations, a workflow's description and a role's label and description only |
 
 `objects/tag.yaml: field acme.tag.colour: an addition needs a new minor version, 1.0.1 is not
 one.` Who installs a minor version expects to lose nothing.

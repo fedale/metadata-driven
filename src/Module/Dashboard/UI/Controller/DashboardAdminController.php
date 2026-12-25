@@ -115,7 +115,9 @@ final class DashboardAdminController extends AbstractController
         $form = $this->definitionForm(null, ...$this->proposed($from))->handleRequest($request);
         if ($form->isSubmitted() && $form->isValid()) {
             $name = self::text($form, 'name');
-            if ($this->saved($form, fn () => $this->administration->create($name, self::text($form, 'definition')))) {
+            if ($this->saved($form, function () use ($name, $form): void {
+                $this->administration->create($name, self::text($form, 'definition'));
+            })) {
                 $this->addFlash('success', $this->translator->trans('admin.dashboard.created', ['%name%' => $name]));
 
                 return $this->redirectToRoute('admin_dashboard_edit', ['name' => $name], Response::HTTP_SEE_OTHER);

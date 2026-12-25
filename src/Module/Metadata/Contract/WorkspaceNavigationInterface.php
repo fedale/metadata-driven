@@ -10,7 +10,7 @@ use App\Module\Metadata\Contract\Exception\MetadataException;
 
 /**
  * The navigation of the current workspace: the sections of its home page, in their order, each
- * holding objects, forms and grid views; and the objects hidden from it. An object in no section
+ * holding objects, forms, grid views and dashboards; and the objects hidden from it. An object in no section
  * and not hidden is listed under "Other".
  *
  * Autowired as #[Target('localizedNavigation')] WorkspaceNavigationInterface, the sections'

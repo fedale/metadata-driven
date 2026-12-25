@@ -114,7 +114,8 @@ many links it holds:
   objects in no section and not hidden.
 - **Forms** (`/forms`): the forms of the sections, in their order; then **Other**, the forms in
   no section.
-- **Dashboards** (`/dashboards`), for whoever sees one or may create one: see
+- **Dashboards** (`/dashboards`), for whoever sees one or may create one: those of the sections,
+  under each section's title, then **Other**; see
   [Dashboards](dashboards.md).
 
 The sidebar, counts included, is the same on the pages of the dashboards.

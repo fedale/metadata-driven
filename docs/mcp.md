@@ -278,8 +278,8 @@ is still the way: the person sees it before anything changes.
   an application allowed `model:write`. A read-only connection reads (`get_form`, `list_views`,
   `get_navigation`, `list_roles`).
 - **Names, not ids**: an object, a field, a form, a section by its name; what an item of the
-  navigation opens as `object:<object>`, `form:<form>` or `view:<object>/<grid view>`. Positions
-  count from 0.
+  navigation opens as `object:<object>`, `form:<form>`, `view:<object>/<grid view>` or
+  `dashboard:<dashboard>`. Positions count from 0.
 - **A role** changes as on the [roles page](access.md#the-roles-page--adminroles): only one giving
   nothing more than the caller holds, nor held by someone who does (`ROLE_SUPER_ADMIN` never), and
   only with record actions the caller holds with no condition. Its other permissions, the roles it

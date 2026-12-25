@@ -5,6 +5,7 @@ declare(strict_types=1);
 namespace App\Module\Admin\UI\Controller;
 
 use App\Module\Access\Contract\AccessCheckerInterface;
+use App\Module\Dashboard\Contract\WorkspaceDashboardsInterface;
 use App\Module\Metadata\Contract\Dto\Navigation\NavigationItemKind;
 use App\Module\Metadata\Contract\Dto\ViewKind;
 use App\Module\Metadata\Contract\Exception\MetadataException;
@@ -30,6 +31,7 @@ final class AdminNavigationController extends AbstractController
     public function __construct(
         private readonly WorkspaceNavigationInterface $navigation,
         private readonly MetadataRegistryInterface $metadata,
+        private readonly WorkspaceDashboardsInterface $dashboards,
         private readonly AccessCheckerInterface $access,
         private readonly TranslatorInterface $translator,
         private readonly MessageTranslator $messageTranslator,
@@ -135,7 +137,8 @@ final class AdminNavigationController extends AbstractController
     }
 
     /**
-     * Everything an item may open, by "<kind>:<id>": objects, their grid views, forms. The label
+     * Everything an item may open, by "<kind>:<id>": objects, their grid views, forms,
+     * dashboards. The label
      * is the one of a select's option; title and name show the item in its section.
      *
      * @return array<string, array{kind: NavigationItemKind, id: string, label: string, title: string, name: string}>
@@ -153,6 +156,9 @@ final class AdminNavigationController extends AbstractController
         }
         foreach ($this->metadata->allForms() as $form) {
             $targets[NavigationItemKind::Form->value.':'.$form->id] = ['kind' => NavigationItemKind::Form, 'id' => $form->id, 'label' => \sprintf('%s (%s)', $form->label, $form->name), 'title' => $form->label, 'name' => $form->name];
+        }
+        foreach ($this->dashboards->all() as $dashboard) {
+            $targets[NavigationItemKind::Dashboard->value.':'.$dashboard->id] = ['kind' => NavigationItemKind::Dashboard, 'id' => $dashboard->id, 'label' => \sprintf('%s (%s)', $dashboard->label, $dashboard->name), 'title' => $dashboard->label, 'name' => $dashboard->name];
         }
 
         return $targets;
