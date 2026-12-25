@@ -205,16 +205,14 @@ final class PackageAdminController extends AbstractController
         $reasons = [];
         try {
             // It comes with the packages it requires that are missing: the preview lists them all.
-            $reports = LongRequest::run($request, function () use ($package, $repo, $real): array {
-                $chain = $this->locator->openWithRequirements($package, $repo);
-                try {
-                    return $this->installer->installAll($chain, dryRun: !$real);
-                } finally {
-                    foreach ($chain as $opened) {
-                        $this->locator->close($opened);
-                    }
+            $chain = $this->locator->openWithRequirements($package, $repo);
+            try {
+                $reports = LongRequest::run($request, fn (): array => $this->installer->installAll($chain, dryRun: !$real));
+            } finally {
+                foreach ($chain as $opened) {
+                    $this->locator->close($opened);
                 }
-            });
+            }
         } catch (PackageSourceFailed $e) {
             $reasons = [$e->text()];
         } catch (InvalidPackage $e) {

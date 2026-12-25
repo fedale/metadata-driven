@@ -84,6 +84,11 @@ final class PackageAdminControllerTest extends WebTestCase
         $crawler = $this->client->request('GET', '/admin/packages/install?package=acme/shop@1.0.0&repo=acme');
         self::assertResponseIsSuccessful();
         self::assertSelectorTextContains('.md-facts', 'category, product, tag');
+        // However slowly the index answers, the download ends.
+        self::assertNotSame([], FakePackageServer::requests());
+        foreach (FakePackageServer::requests() as [, $url, $options]) {
+            self::assertEquals(120, $options['max_duration'] ?? null, $url);
+        }
         // The preview is a trial: nothing is installed yet.
         self::assertFalse(self::getContainer()->get(MetadataRegistryInterface::class)->hasObject('product'));
 

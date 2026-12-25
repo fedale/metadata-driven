@@ -322,7 +322,8 @@ final class PackageSources
             throw new PackageSourceFailed(new Message('package.source.not_https', '%url% is not an https address: packages are fetched over https only.', ['url' => $url]));
         }
         try {
-            $response = $this->http->request('GET', $url, ['max_redirects' => 5, 'timeout' => 30]);
+            // timeout is the longest silence; a server sending a byte at a time is cut by max_duration.
+            $response = $this->http->request('GET', $url, ['max_redirects' => 5, 'timeout' => 30, 'max_duration' => 120]);
             if (200 !== $response->getStatusCode()) {
                 throw new PackageSourceFailed(new Message('package.source.http_status', '%url% answered %status%.', ['url' => $url, 'status' => $response->getStatusCode()]));
             }

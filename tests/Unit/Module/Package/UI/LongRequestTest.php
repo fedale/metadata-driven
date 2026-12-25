@@ -27,7 +27,7 @@ final class LongRequestTest extends TestCase
         set_time_limit((int) $this->time);
     }
 
-    public function testLiftsTheLimitsAndTheSessionsLockThenPutsTheLimitsBack(): void
+    public function testRaisesTheLimitsAndLiftsTheSessionsLockThenPutsTheLimitsBack(): void
     {
         ini_set('memory_limit', '400M');
         set_time_limit(300);
@@ -38,7 +38,7 @@ final class LongRequestTest extends TestCase
 
         $during = LongRequest::run($request, static fn (): array => [\ini_get('memory_limit'), \ini_get('max_execution_time'), $session->isStarted()]);
 
-        self::assertSame(['512M', '0', false], $during);
+        self::assertSame(['512M', '1800', false], $during);
         self::assertSame(['400M', '300'], [\ini_get('memory_limit'), \ini_get('max_execution_time')]);
     }
 

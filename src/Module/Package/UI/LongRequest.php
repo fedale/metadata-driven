@@ -11,13 +11,17 @@ use Symfony\Component\HttpFoundation\Request;
  * which writes every record of its seeds.
  *
  * PHP's limits for a page (30 seconds and 128 MB by default) would stop a large package halfway:
- * they are lifted meanwhile, then put back, since in worker mode the process serves other
+ * they are raised meanwhile, then put back, since in worker mode the process serves other
  * requests next. The session is saved first: PHP locks it until then, and the user's other tabs
  * would wait for the end.
+ *
+ * Only for work on this server: a download, as slow as the other end wants, stays out of it.
  */
 final class LongRequest
 {
     private const string MEMORY = '512M';
+    /** Half an hour, not no limit: work that never ends must not hold a worker for good. */
+    private const int SECONDS = 1800;
 
     /**
      * @template T
@@ -34,7 +38,9 @@ final class LongRequest
         $time = (int) \ini_get('max_execution_time');
         $memory = (string) \ini_get('memory_limit');
         $raised = '-1' !== $memory && ini_parse_quantity($memory) < ini_parse_quantity(self::MEMORY);
-        set_time_limit(0);
+        if ($time > 0) {
+            set_time_limit(max($time, self::SECONDS));
+        }
         if ($raised) {
             ini_set('memory_limit', self::MEMORY);
         }
