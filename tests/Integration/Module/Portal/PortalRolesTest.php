@@ -78,7 +78,7 @@ final class PortalRolesTest extends KernelTestCase
     {
         $this->roles->createRole('ROLE_CUSTOMER', null, [Permissions::record('customer', RecordAction::Read)], RoleAudience::Portal);
 
-        foreach ([Permissions::PORTAL, Permissions::API_TOKENS, Permissions::ASSISTANT] as $permission) {
+        foreach ([Permissions::PORTAL, Permissions::API_TOKENS, Permissions::ASSISTANT, Permissions::PERSONAL_DASHBOARDS] as $permission) {
             try {
                 $this->roles->setPermissions('ROLE_CUSTOMER', [$permission]);
                 self::fail(\sprintf('%s is refused.', $permission));

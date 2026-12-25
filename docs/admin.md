@@ -98,8 +98,8 @@ The dashboards: pages of tiles showing numbers, charts, tables and records of th
 is its editor, in two tabs: **Visual**, where tiles are added, dragged, resized and set up with a live
 preview, and the same YAML editor as a form's; under them, every object with its fields and their
 types, an example, and **Delete dashboard**. **Propose a dashboard**, on the page of an object or of a
-form, opens a first one ready to change. Saving reports every error at once. See
-[Dashboards](dashboards.md).
+form, opens a first one ready to change. Saving reports every error at once. The dashboards members make
+[for themselves](dashboards.md#dashboards-of-ones-own) are not here. See [Dashboards](dashboards.md).
 
 ## Groups of objects — `/admin/objects/groups`
 

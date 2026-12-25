@@ -179,7 +179,8 @@ the page. A tile with one number has none.
   two readers may see different numbers. An object they may not read, or a field they may not read
   that the tile filters, groups, measures or sorts on, a related record's included, makes the tile "Not available to you"; among
   the `fields` of a list, the column is left out.
-- Why a tile is not available is told to whoever manages the model only.
+- Why a tile is not available is told to whoever manages the model only, and to the owner of a
+  [dashboard of their own](#dashboards-of-ones-own).
 - A role deleted stays in the list of the dashboards naming it, which never open to everyone for it;
   a renamed one is followed. The next time the dashboard is saved, the deleted role must go.
 
@@ -233,6 +234,28 @@ filters hold for the first level of sections too, through their relation.
 The system's fields and those [only some may read](access.md) are left out. No role is set: every
 member sees the dashboard, each with their own rights, unless roles are chosen. The titles are in the language of whoever asks for the proposal.
 
+## Dashboards of one's own
+
+A member with the permission `dashboards.personal` makes dashboards for themselves, without managing the
+model. No role gives it at first: add it on the [roles page](access.md#the-roles-page--adminroles), under
+**Other permissions**. It is a base permission: a workspace made before it existed gets it at the next
+`symfony console access:sync`, run in each workspace (`workspace:run --all -- access:sync`).
+
+- They are on the **Dashboards** page, under **Mine**, with **New personal dashboard** above; at most 20 in a
+  workspace. Each opens at `/d/<id>`, with its filters, exports and refresh as any other.
+- **Only their owner sees them.** To anyone else, administrators included, they do not exist (404).
+- They are written in the same editor, from nothing or from an object, but it knows only what the
+  member may read: the objects, the fields and the relations they may not are not offered, and naming
+  one says that it does not exist, as for one that does not. There is no `roles` key.
+- An object or a field one names can still be archived, and a right taken away: the tile is then "Not
+  available to you", and the dashboard is saved again once the tile no longer names it. A rename is
+  followed, as in the others. Whoever changes the model is told of neither.
+- They are no part of the workspace's model: not in packages, the navigation, nor the translations. An
+  assistant connected as the member reads them, and changes none.
+- Without the permission they are kept, but not seen until it is given back. They are deleted for good when
+  the member leaves the workspace or their account is deleted, and by a
+  [reset](workspaces.md#resetting-a-workspace) of the workspace.
+
 ## With the rest of the workspace
 
 - **In the navigation**: a section of the [navigation](admin.md#navigation--adminnavigation) lists
@@ -263,5 +286,6 @@ records allow.
 
 ## Not yet
 
+- Sharing a dashboard of one's own, starting one from another dashboard, or making it the workspace's.
 - Dashboards written from the console; dates such as "the first day of this month" in a tile's own filters.
 - Several series in one chart.

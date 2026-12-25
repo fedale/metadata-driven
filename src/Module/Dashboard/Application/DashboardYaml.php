@@ -5,6 +5,7 @@ declare(strict_types=1);
 namespace App\Module\Dashboard\Application;
 
 use App\Module\Dashboard\Domain\Exception\InvalidDashboard;
+use App\Module\Dashboard\Domain\Model\Dashboard;
 use App\Module\Dashboard\Domain\Model\DashboardDefinition;
 use App\Module\Dashboard\Domain\Model\FilterType;
 use App\Module\Dashboard\Domain\Model\PageFilter;
@@ -22,7 +23,7 @@ use Symfony\Component\Yaml\Yaml;
 /**
  * Reads a dashboard's YAML (docs/dashboards.md) into its definition, or tells everything wrong
  * with its shape at once. Whether its objects, fields and roles exist is
- * DashboardAdministration's to tell.
+ * DashboardCheck's to tell.
  *
  * A problem names its place by keys and positions, from 1: "tiles.2.width".
  */
@@ -64,6 +65,19 @@ final class DashboardYaml
         }
 
         return $definition;
+    }
+
+    /**
+     * What a saved dashboard's source says. It was checked then; one that a later version of the
+     * application no longer reads is empty, and open to no role.
+     */
+    public static function saved(Dashboard $dashboard): DashboardDefinition
+    {
+        try {
+            return self::definition($dashboard->source);
+        } catch (InvalidDashboard) {
+            return new DashboardDefinition($dashboard->name, null, [], []);
+        }
     }
 
     /**

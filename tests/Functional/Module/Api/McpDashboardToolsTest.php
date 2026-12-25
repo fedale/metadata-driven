@@ -12,6 +12,8 @@ use App\Module\Api\Application\ApiKeyManager;
 use App\Module\Api\Application\Mcp\McpSwitch;
 use App\Module\Api\Domain\ApiKeyScope;
 use App\Module\Dashboard\Application\DashboardAdministration;
+use App\Module\Dashboard\Domain\Model\Dashboard;
+use App\Module\Dashboard\Domain\Repository\PersonalDashboardRepository;
 use App\Module\Metadata\Contract\Dto\FieldRestriction;
 use App\Module\Metadata\Contract\MetadataManagerInterface;
 use App\Module\Record\Contract\Dto\RecordInput;
@@ -21,6 +23,7 @@ use Fedale\RbacBundle\Contract\RbacManagerInterface;
 use Psr\Cache\CacheItemPoolInterface;
 use Symfony\Bundle\FrameworkBundle\KernelBrowser;
 use Symfony\Bundle\FrameworkBundle\Test\WebTestCase;
+use Symfony\Component\Uid\Uuid;
 
 /**
  * The dashboards through the MCP server (docs/mcp.md): what one shows, with the rights of the
@@ -112,6 +115,29 @@ final class McpDashboardToolsTest extends WebTestCase
         $this->token = $this->tokens['ROLE_CLERK'];
         self::assertSame([], $this->tool('list_dashboards')['dashboards']);
         self::assertStringContainsString('No dashboard "sales" for you', $this->toolError('read_dashboard', ['dashboard' => 'sales']));
+    }
+
+    public function testAMembersOwnDashboardIsReadThroughTheirTokenOnly(): void
+    {
+        $container = self::getContainer();
+        $container->get(WorkspaceRolesInterface::class)->createRole('ROLE_MAKER', null, [Permissions::record('deal', RecordAction::Read), Permissions::PERSONAL_DASHBOARDS, Permissions::API_TOKENS]);
+        foreach (['ada', 'bob'] as $name) {
+            self::createUser($name.'@example.com');
+            $container->get(RbacManagerInterface::class)->assign($name.'@example.com', 'ROLE_MAKER');
+            $this->tokens[$name] = $container->get(ApiKeyManager::class)->createPersonal('Assistant', $name.'@example.com', ApiKeyScope::Read, 30)->token;
+        }
+        $id = Uuid::v7()->toRfc4122();
+        $now = new \DateTimeImmutable();
+        $container->get(PersonalDashboardRepository::class)->add('ada@example.com', Dashboard::personal($id, "label: Mine\ntiles: [{ type: number, label: Deals, object: deal }]", $now, $now));
+
+        $this->token = $this->tokens['ada'];
+        self::assertSame([['name' => $id, 'title' => 'Mine', 'description' => null, 'section' => null, 'personal' => true, 'tiles' => ['Deals']]], $this->tool('list_dashboards')['dashboards']);
+        self::assertSame('3', self::list($this->tool('read_dashboard', ['dashboard' => $id])['tiles'])[0]['value']);
+        foreach (['bob', 'ROLE_BUILDER'] as $other) {
+            $this->token = $this->tokens[$other];
+            self::assertSame([], $this->tool('list_dashboards')['dashboards']);
+            self::assertStringContainsString('No dashboard "'.$id.'" for you', $this->toolError('read_dashboard', ['dashboard' => $id]));
+        }
     }
 
     public function testTheFiltersAreChosenOrRefused(): void

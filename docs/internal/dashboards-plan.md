@@ -32,7 +32,8 @@ opens the records; the filters live in the URL, so that a view can be sent to so
 5. **Integration**: the navigation's sections, packages, translations, the MCP tools.
 6. **Optional**: a periodic refresh, exports, personal dashboards. The export of a tile's rows: merged
    on 2026-12-25, branch `dashboard_tile_export` (see "Phase 6, export as delivered"). The periodic refresh:
-   merged on 2026-12-25, branch `dashboard_refresh`.
+   merged on 2026-12-25, branch `dashboard_refresh`. Personal dashboards, first part: merged on
+   2026-12-25, branch `personal_dashboards`.
 
 ## Choices (the recommended options)
 
@@ -149,3 +150,21 @@ opens the records; the filters live in the URL, so that a view can be sent to so
 - `dashboard_refresh_controller.js` reloads the tiles' frames one by one, marked `data-quiet`: not dimmed, the
   charts drawn without a movement. Only with the page in view and until paused.
 - No cache: the tiles run their queries for each reader at each refresh. To see with many readers.
+
+## Phase 6, personal dashboards, first part
+
+Rules agreed with the user on 2026-12-25: made by who holds `dashboards.personal`, given to no role at
+first; seen by their maker only, administrators excluded; on what the maker may read, the editor
+and its errors included; 20 each; gone with the member; renames followed, archiving not held back; out of
+packages, navigation and translations.
+
+- Table `core.personal_dashboard` (migration `Version20270104100000`), apart from `core.dashboard`: whatever
+  reads the workspace's dashboards can't meet them. Its foreign key on the membership deletes them.
+- A personal one is a `Dashboard` whose name is its id: `/d/<id>` and its tiles are the others' routes.
+- `ReadableMetadata` is the model as far as the user may read it. The editor's services
+  (`DashboardFields`, `DashboardCheck`, `DashboardCatalogue`, `DashboardProposal`, `DashboardEditor`) have
+  a second instance on it (`app.dashboard.personal.*` in `config/services.yaml`), so what may not be
+  read is refused in the words of what is not there, with no check of its own to forget.
+- Second part, only if the user asks: starting from a copy of another dashboard; who manages the model
+  turning one of theirs into the workspace's; sharing one with people or roles, to read only (asked about
+  on 2026-12-25), each reader with their own rights as now.

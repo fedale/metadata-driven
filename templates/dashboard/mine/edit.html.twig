@@ -1,0 +1,24 @@
+{% extends 'base_sidebar.html.twig' %}
+
+{# A dashboard of one's own, or the page of a new one, in the editor (dashboard/_editor.html.twig). #}
+
+{% set title = heading ?? 'dashboard.mine.new'|trans %}
+
+{% block title %}{{ title }} · {{ 'dashboard.title'|trans }}{% endblock %}
+
+{% block sidebar %}
+    {{ include('record/_sidebar.html.twig', {current: 'dashboards', dashboard: id}, with_context: false) }}
+{% endblock %}
+
+{% block body %}
+    {{ include('dashboard/_editor.html.twig', {
+        title: title,
+        name: null,
+        open_url: id ? path('dashboard_show', {name: id}) : null,
+        new_url: path('dashboard_mine_new'),
+        preview_url: path('dashboard_mine_preview'),
+        page_label: 'dashboard.mine.page'|trans,
+        delete_help: 'dashboard.mine.delete_help'|trans,
+        delete_confirm: 'dashboard.mine.delete_confirm'|trans({'%label%': title}),
+    }) }}
+{% endblock %}
