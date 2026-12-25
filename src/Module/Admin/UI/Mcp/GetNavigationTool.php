@@ -31,7 +31,7 @@ final readonly class GetNavigationTool implements McpTool
 
     public function description(): string
     {
-        return 'Gives the navigation of the workspace, as change_navigation names it: its sections in order, by name and label, each with its items, what they open (object:<object>, form:<form>, view:<object>/<grid view>); the objects hidden (opened only through others); and those elsewhere, in no section, listed under "Other".';
+        return 'Gives the navigation of the workspace, as change_navigation names it: its sections in order, by name and label, each with its items, what they open (object:<object>, form:<form>, view:<object>/<grid view>, dashboard:<dashboard>); the objects hidden (opened only through others); and those elsewhere, in no section, listed under "Other".';
     }
 
     public function inputSchema(): array

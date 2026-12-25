@@ -19,7 +19,8 @@ use Symfony\Component\DependencyInjection\Attribute\Target;
  * The Records pages: the workspace's sections in their order, then what is in none, each link
  * shown only to whom may open it (an object's records to read, a form's objects to create).
  * Split in two, as the sidebar of the pages is: the objects (with their grid views) and the
- * forms, each a section's links of that kind. A section with nothing of a kind to show the user
+ * forms, each a section's links of that kind (its dashboards are on their own page, the Dashboard
+ * module's). A section with nothing of a kind to show the user
  * is left out of that page; so is an archived object, a hidden one, and an object a section
  * already lists (by itself or by a grid view of it).
  */
@@ -96,6 +97,9 @@ final readonly class HomePage
         foreach ($this->navigation->sections() as $section) {
             $links = [];
             foreach ($section->items as $item) {
+                if (NavigationItemKind::Dashboard === $item->kind) {
+                    continue;
+                }
                 $link = match ($item->kind) {
                     NavigationItemKind::Object => isset($objects[$item->targetId]) ? $this->objectLink($objects[$item->targetId], $countRecords) : null,
                     NavigationItemKind::Form => isset($forms[$item->targetId]) ? self::formLink($forms[$item->targetId]) : null,

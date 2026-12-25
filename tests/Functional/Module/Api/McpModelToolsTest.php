@@ -11,6 +11,7 @@ use App\Module\Access\Contract\WorkspaceRolesInterface;
 use App\Module\Api\Application\ApiKeyManager;
 use App\Module\Api\Application\Mcp\McpSwitch;
 use App\Module\Api\Domain\ApiKeyScope;
+use App\Module\Dashboard\Contract\WorkspaceDashboardsInterface;
 use App\Module\Metadata\Contract\MetadataManagerInterface;
 use App\Module\Metadata\Contract\MetadataRegistryInterface;
 use App\Module\Record\Contract\Dto\RecordInput;
@@ -155,10 +156,12 @@ final class McpModelToolsTest extends WebTestCase
         $this->tool('change_navigation', ['action' => 'move_item', 'target' => 'object:task', 'section' => 'admin', 'position' => 0]);
         $this->tool('change_navigation', ['action' => 'move_section', 'section' => 'admin', 'position' => 0]);
         $this->tool('change_navigation', ['action' => 'relabel_section', 'section' => 'work', 'label' => 'Our work']);
+        self::getContainer()->get(WorkspaceDashboardsInterface::class)->create('load', ['label' => 'Load', 'tiles' => [['type' => 'number', 'label' => 'Tasks', 'object' => 'task']]]);
+        $this->tool('change_navigation', ['action' => 'add_item', 'section' => 'work', 'target' => 'dashboard:load']);
         $navigation = $this->tool('change_navigation', ['action' => 'hide_object', 'target' => 'object:note']);
         self::assertSame([
             ['name' => 'admin', 'label' => 'Admin', 'items' => ['object:task']],
-            ['name' => 'work', 'label' => 'Our work', 'items' => ['object:project']],
+            ['name' => 'work', 'label' => 'Our work', 'items' => ['object:project', 'dashboard:load']],
         ], $navigation['sections']);
         self::assertSame(['note'], $navigation['hidden']);
 

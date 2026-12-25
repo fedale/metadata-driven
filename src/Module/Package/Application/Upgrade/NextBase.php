@@ -47,7 +47,7 @@ final class NextBase
         foreach ($theirs->documents as $document) {
             $picked = match ($document->kind) {
                 DocumentKind::Object => self::object($document, $states),
-                DocumentKind::View, DocumentKind::Form, DocumentKind::Workflow, DocumentKind::Role => ($states[strtolower($document->kind->value).':'.$document->id] ?? null)?->document,
+                DocumentKind::View, DocumentKind::Form, DocumentKind::Workflow, DocumentKind::Role, DocumentKind::Dashboard => ($states[strtolower($document->kind->value).':'.$document->id] ?? null)?->document,
                 DocumentKind::Navigation => self::navigation($document, $states),
                 // The translations follow, their keys naming the items; the seeds come with the
                 // snapshot.

@@ -20,7 +20,7 @@ final class InvalidExport extends PackageException
 
     public static function nothingToExport(): self
     {
-        return new self('Nothing to export: name at least one object, form, workflow or role.');
+        return new self('Nothing to export: name at least one object, form, workflow, role, section or dashboard.');
     }
 
     public static function noSection(string $section): self
@@ -35,12 +35,27 @@ final class InvalidExport extends PackageException
 
     public static function emptySection(string $section): self
     {
-        return new self(\sprintf('Section "%s" lists nothing: a package\'s section lists at least one object, form or grid view.', $section));
+        return new self(\sprintf('Section "%s" lists nothing: a package\'s section lists at least one object, form, grid view or dashboard.', $section));
     }
 
     public static function sectionOutsideTheExport(string $section, string $what): self
     {
         return new self(\sprintf('Section "%s" lists %s, which is not exported: add it to the export, or take it out of the section first.', $section, $what));
+    }
+
+    public static function noDashboard(string $dashboard): self
+    {
+        return new self(\sprintf('There is no dashboard "%s".', $dashboard));
+    }
+
+    public static function dashboardOwnedByAnother(string $dashboard, string $package): self
+    {
+        return new self(\sprintf('Dashboard "%s" belongs to the installed package %s: export it with that one.', $dashboard, $package));
+    }
+
+    public static function dashboardOutsideTheExport(string $dashboard, string $what): self
+    {
+        return new self(\sprintf('Dashboard "%s" names %s, which is not exported: add it to the export, or take it out of the dashboard first.', $dashboard, $what));
     }
 
     public static function noRole(string $role): self

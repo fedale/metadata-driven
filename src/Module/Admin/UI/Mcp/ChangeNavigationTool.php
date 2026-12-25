@@ -37,7 +37,7 @@ final readonly class ChangeNavigationTool implements McpTool
 
     public function description(): string
     {
-        return 'Makes one change of the navigation of the workspace, the sections of its home page. add_section (name, label), relabel_section (section, label), move_section (section, position), delete_section (section: its items go, what they open stays); add_item (section, target, put last), move_item (target, section, position), remove_item (target); hide_object and show_object (target, an object in no section: hidden, it is opened only through others). A target is what an item opens: object:<object>, form:<form> or view:<object>/<grid view>. Positions count from 0. get_navigation gives the result.';
+        return 'Makes one change of the navigation of the workspace, the sections of its home page. add_section (name, label), relabel_section (section, label), move_section (section, position), delete_section (section: its items go, what they open stays); add_item (section, target, put last), move_item (target, section, position), remove_item (target); hide_object and show_object (target, an object in no section: hidden, it is opened only through others). A target is what an item opens: object:<object>, form:<form>, view:<object>/<grid view> or dashboard:<dashboard>. Positions count from 0. get_navigation gives the result.';
     }
 
     public function inputSchema(): array
@@ -49,7 +49,7 @@ final readonly class ChangeNavigationTool implements McpTool
                 'section' => ['type' => 'string', 'description' => 'A section\'s name.', 'maxLength' => 63],
                 'name' => ['type' => 'string', 'description' => 'A new section\'s name, snake_case.', 'maxLength' => 63],
                 'label' => ['type' => 'string', 'maxLength' => 255],
-                'target' => ['type' => 'string', 'description' => 'object:<object>, form:<form> or view:<object>/<grid view>.', 'maxLength' => 200],
+                'target' => ['type' => 'string', 'description' => 'object:<object>, form:<form>, view:<object>/<grid view> or dashboard:<dashboard>.', 'maxLength' => 200],
                 'position' => ['type' => 'integer', 'minimum' => 0],
             ],
             'required' => ['action'],

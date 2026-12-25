@@ -4,7 +4,9 @@ Status: **approved** on 2026-12-24, with the recommended choices. Phase 1 merged
 into `main` on 2026-12-24 (branch `dashboards_phase_1`; see "Phase 1 as delivered"). Phase 2 merged
 on 2026-12-24 (branch `dashboards_phase_2`; see "Phase 2 as delivered"). Phase 3 merged on
 2026-12-24 (branch `dashboards_phase_3`; see "Phase 3 as delivered"). Phase 4 merged on
-2026-12-25 (branch `dashboards_phase_4`; see "Phase 4 as delivered").
+2026-12-25 (branch `dashboards_phase_4`; see "Phase 4 as delivered"). Phase 5 goes in two branches: the navigation, the packages and
+the translations (merged on 2026-12-25, branch `dashboards_phase_5_integration`; see "Phase
+5a as delivered"), then the MCP tools.
 
 Asked on 2026-12-24: dashboards made from one or more objects (or forms), interactive, using what
 Hotwire and JavaScript offer.
@@ -97,3 +99,20 @@ opens the records; the filters live in the URL, so that a view can be sent to so
   decimals is summed, a whole one averaged (an age or a score has no sum).
 - A field with `readGuards` is left out, its tile would be missing for most readers.
 - No creation date to go by: the system's columns are not fields, so an object without a date has no line.
+
+## Phase 5a as delivered
+
+- **Navigation**: Metadata knows no dashboard. `NavigationTargetsInterface` (tag
+  `app.navigation_targets`) gives it the ids and names of a kind; the item's `dashboard_id` is a foreign
+  key, so a deletion takes the item away (migration `Version20270103100000`). `/dashboards` groups them by
+  section; the home page skips them, as `/` and `/forms` each show their own kinds.
+- **Translations**: `TranslatableTextsInterface` (tag `app.translatable_texts`) adds the keys
+  `dashboard.<name>.…`; `LocalizedTextsInterface` reads them. Tiles have no name, so a tile's key is a slug
+  of its title. `DashboardTranslations` moves them on a rename or a new title in place and drops
+  the orphans. A package's save does not carry a retitled tile's translations: the package has its own.
+- **Packages**: `WorkspaceDashboardsInterface` (Dashboard's contract) is what Package and Admin use;
+  `DashboardReferences` maps the names to ids and back. The order became workflows, roles, dashboards,
+  navigation, the other translations, for the install and the upgrade.
+- The format needed a kind, `Dashboard`, and the navigation item `dashboard`: library
+  `fedale/metadata-driven-package-format` 2.13.0. The catalog's library is still to
+  be updated.

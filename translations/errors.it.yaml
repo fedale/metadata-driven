@@ -401,6 +401,7 @@ package:
         archived_object_taken: 'Questa istanza ha già un oggetto "%name%" (archiviato).'
         field_cycle: 'Le sue impostazioni e quelle di altri campi si richiamano a vicenda in un ciclo.'
         foreign_translation: 'Non indica nessun oggetto o modulo del pacchetto.'
+        dashboard_taken: 'Questa istanza ha già una dashboard "%name%".'
         form_taken: 'Questa istanza ha già un modulo "%name%".'
         invalid: 'Il pacchetto non è valido: %problems%'
         object_taken: 'Questa istanza ha già un oggetto "%name%".'
@@ -466,10 +467,12 @@ package:
             refused: '%manifest%: spec.migrations.%version%: copy_values da %from% a %to%: %problem%'
         field_cycle: 'Le sue impostazioni e quelle di altri campi nuovi si richiamano a vicenda in un ciclo.'
         field_taken: 'l''oggetto "%object%" ha già un campo "%name%" di questa istanza: rinominalo prima.'
+        dashboard_taken: 'questa istanza ha già una dashboard "%name%".'
         form_taken: 'questa istanza ha già un modulo "%name%".'
         in_seed: '%path%: %change%'
         item: '%kind% %id%'
         kind:
+            dashboard: dashboard
             field: campo
             form: modulo
             role: ruolo
@@ -550,6 +553,7 @@ package_format:
     name_twice: 'Uguale a quello in %document%.'
     navigation_item_twice: 'È già nella navigazione, in %at%.'
     navigation_view_not_grid: '"%view%" è una vista form: una sezione elenca record, con una vista griglia.'
+    no_dashboard: 'Nessuna dashboard del package ha l''id "%id%".'
     no_field: 'Nessun campo del package ha l''id "%id%".'
     no_form: 'Nessun modulo del package ha l''id "%id%".'
     no_file: 'Nel package non c''è il file "%file%".'

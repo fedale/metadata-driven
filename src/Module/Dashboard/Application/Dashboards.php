@@ -9,17 +9,24 @@ use App\Module\Dashboard\Domain\Exception\InvalidDashboard;
 use App\Module\Dashboard\Domain\Model\Dashboard;
 use App\Module\Dashboard\Domain\Model\DashboardDefinition;
 use App\Module\Dashboard\Domain\Repository\DashboardRepository;
+use App\Module\Metadata\Contract\Dto\Navigation\NavigationItemKind;
+use App\Module\Metadata\Contract\WorkspaceNavigationInterface;
+use Symfony\Component\DependencyInjection\Attribute\Target;
 
 /**
  * The dashboards as their readers meet them: those of everyone, those of their roles, and all of
  * them for who manages the model. Seeing a dashboard gives no right on what its tiles show: each
- * tile checks its reader's (DashboardTiles).
+ * tile checks its reader's (DashboardTiles). Their texts are in the reader's language
+ * (DashboardTexts).
  */
 final readonly class Dashboards
 {
     public function __construct(
         private DashboardRepository $repository,
         private AccessCheckerInterface $access,
+        private DashboardTexts $texts,
+        #[Target('localizedNavigation')]
+        private WorkspaceNavigationInterface $navigation,
     ) {
     }
 
@@ -32,7 +39,7 @@ final readonly class Dashboards
         foreach ($this->repository->all() as $dashboard) {
             $definition = $this->definition($dashboard);
             if ($this->mayOpen($definition)) {
-                $visible[$dashboard->name] = $definition;
+                $visible[$dashboard->name] = $this->texts->localized($dashboard->name, $definition);
             }
         }
         uasort($visible, static fn (DashboardDefinition $a, DashboardDefinition $b): int => strcasecmp($a->label, $b->label));
@@ -48,7 +55,42 @@ final readonly class Dashboards
         $dashboard = $this->repository->find($name);
         $definition = null === $dashboard ? null : $this->definition($dashboard);
 
-        return null !== $definition && $this->mayOpen($definition) ? $definition : null;
+        return null !== $definition && $this->mayOpen($definition) ? $this->texts->localized($name, $definition) : null;
+    }
+
+    /**
+     * The visible ones as the navigation arranges them: its sections in their order, those with
+     * none left out, then the dashboards in no section.
+     *
+     * @return list<DashboardSection>
+     */
+    public function sections(): array
+    {
+        $visible = $this->visible();
+        $names = [];
+        foreach ($this->repository->all() as $dashboard) {
+            $names[$dashboard->id] = $dashboard->name;
+        }
+        $sections = [];
+        $others = $visible;
+        foreach ($this->navigation->sections() as $section) {
+            $dashboards = [];
+            foreach ($section->items as $item) {
+                $name = NavigationItemKind::Dashboard === $item->kind ? $names[$item->targetId] ?? null : null;
+                if (null !== $name && isset($visible[$name])) {
+                    $dashboards[$name] = $visible[$name];
+                    unset($others[$name]);
+                }
+            }
+            if ([] !== $dashboards) {
+                $sections[] = new DashboardSection($section->label, $dashboards);
+            }
+        }
+        if ([] !== $others) {
+            $sections[] = new DashboardSection(null, $others);
+        }
+
+        return $sections;
     }
 
     /**

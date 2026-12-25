@@ -184,7 +184,7 @@ final class PackageNavigationTest extends KernelTestCase
         $navigation->addItem($office, NavigationItemKind::Object, $supplier);
 
         self::assertSame('The navigation has no section "reports".', $this->exportError([], ['reports']));
-        self::assertSame('Section "empty" lists nothing: a package\'s section lists at least one object, form or grid view.', $this->exportError([], ['empty']));
+        self::assertSame('Section "empty" lists nothing: a package\'s section lists at least one object, form, grid view or dashboard.', $this->exportError([], ['empty']));
         self::assertSame('Section "office" lists object "supplier", which is not exported: add it to the export, or take it out of the section first.', $this->exportError([], ['office']));
         self::assertSame('Section "shop" belongs to the installed package acme/shop: export it with that one.', $this->exportError([], ['shop']));
         // The installed package's items: the export requires it.

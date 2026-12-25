@@ -28,4 +28,9 @@ final readonly class Dashboard
     {
         return new self($this->id, $this->name, $source, $this->createdAt, new \DateTimeImmutable());
     }
+
+    public function named(string $name): self
+    {
+        return new self($this->id, $name, $this->source, $this->createdAt, new \DateTimeImmutable());
+    }
 }

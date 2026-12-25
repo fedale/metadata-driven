@@ -1,6 +1,7 @@
 {% extends 'base_sidebar.html.twig' %}
 
-{# The dashboards one may see (docs/dashboards.md), as tiles. #}
+{# The dashboards one may see (docs/dashboards.md), as tiles: those of each section of the
+   navigation, then those in none, headed "Other" after a section, as on the other Records pages. #}
 
 {% block title %}{{ 'dashboard.title'|trans }}{% endblock %}
 
@@ -17,23 +18,29 @@
             </div>
         {% endif %}
     </div>
-    {% if dashboards is empty %}
+    {% if sections is empty %}
         <p class="gv-muted">{{ 'dashboard.empty'|trans }}</p>
     {% else %}
-        <ul class="md-tiles">
-            {% for name, dashboard in dashboards %}
-                <li>
-                    <a class="md-tile" href="{{ path('dashboard_show', {name: name}) }}">
-                        <span class="md-tile__icon" aria-hidden="true">
-                            <svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="3" width="8" height="10" rx="1"/><rect x="13" y="3" width="8" height="6" rx="1"/><rect x="3" y="15" width="8" height="6" rx="1"/><rect x="13" y="11" width="8" height="10" rx="1"/></svg>
-                        </span>
-                        <span class="md-tile__text">
-                            <span class="md-tile__label">{{ dashboard.label }}</span>
-                            {% if dashboard.description %}<span class="md-tile__hint">{{ dashboard.description }}</span>{% endif %}
-                        </span>
-                    </a>
-                </li>
-            {% endfor %}
-        </ul>
+        {% for section in sections %}
+            {% set heading = section.label ?? (loop.first ? null : 'home.other'|trans) %}
+            <section class="md-home-section"{% if heading is not null %} aria-labelledby="dashboard-section-{{ loop.index }}"{% endif %}>
+                {% if heading is not null %}<h2 id="dashboard-section-{{ loop.index }}">{{ heading }}</h2>{% endif %}
+                <ul class="md-tiles">
+                    {% for name, dashboard in section.dashboards %}
+                        <li>
+                            <a class="md-tile" href="{{ path('dashboard_show', {name: name}) }}">
+                                <span class="md-tile__icon" aria-hidden="true">
+                                    <svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="3" width="8" height="10" rx="1"/><rect x="13" y="3" width="8" height="6" rx="1"/><rect x="3" y="15" width="8" height="6" rx="1"/><rect x="13" y="11" width="8" height="10" rx="1"/></svg>
+                                </span>
+                                <span class="md-tile__text">
+                                    <span class="md-tile__label">{{ dashboard.label }}</span>
+                                    {% if dashboard.description %}<span class="md-tile__hint">{{ dashboard.description }}</span>{% endif %}
+                                </span>
+                            </a>
+                        </li>
+                    {% endfor %}
+                </ul>
+            </section>
+        {% endfor %}
     {% endif %}
 {% endblock %}

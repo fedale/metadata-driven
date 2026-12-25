@@ -9,17 +9,22 @@ use App\Module\Metadata\Contract\Dto\TranslationKey;
 use App\Module\Metadata\Contract\Dto\ViewDefinitionDto;
 use App\Module\Metadata\Contract\Dto\ViewKind;
 use App\Module\Metadata\Contract\MetadataRegistryInterface;
+use App\Module\Metadata\Contract\TranslatableTextsInterface;
 use App\Module\Metadata\Domain\Repository\NavigationRepository;
+use Symfony\Component\DependencyInjection\Attribute\AutowireIterator;
 
 /**
- * The keys derived from the metadata, with their text in the default language (the metadata
- * itself), and where the {t:name} tokens are used.
+ * The keys derived from the metadata, and from the definitions of other modules, with their text
+ * in the default language (the definition itself), and where the {t:name} tokens are used.
  */
 final class TranslationKeys
 {
     public function __construct(
         private readonly MetadataRegistryInterface $metadata,
         private readonly NavigationRepository $navigation,
+        /** @var iterable<TranslatableTextsInterface> */
+        #[AutowireIterator('app.translatable_texts')]
+        private readonly iterable $others,
     ) {
     }
 
@@ -55,6 +60,9 @@ final class TranslationKeys
         }
         foreach ($this->navigation->sections() as $section) {
             $keys[TranslationKey::navigation($section['name'])] = ['group' => 'Navigation', 'source' => $section['label']];
+        }
+        foreach ($this->others as $texts) {
+            $keys += $texts->texts();
         }
 
         return $keys;

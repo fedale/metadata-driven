@@ -16,6 +16,7 @@ final readonly class InstallReport
      * @param list<string> $workflows      the workflows created, as drafts
      * @param list<string> $roles          the roles created, assigned to no one
      * @param list<string> $sections       the navigation sections created
+     * @param list<string> $dashboards     the dashboards created
      */
     public function __construct(
         public string $name,
@@ -33,6 +34,7 @@ final readonly class InstallReport
         public array $workflows = [],
         public array $roles = [],
         public array $sections = [],
+        public array $dashboards = [],
     ) {
     }
 }

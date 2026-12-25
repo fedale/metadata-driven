@@ -985,7 +985,7 @@ admin:
         saved: 'Groups saved.'
     navigation:
         title: Navigation
-        help: 'The sections of the Records page, in their order: each lists objects, grid views and forms, shown to whom may open them.'
+        help: 'The sections of the Records page, in their order: each lists objects, grid views, forms and dashboards, shown to whom may open them.'
         empty: 'No section yet: the Records page lists every object under "Other".'
         label: Label
         relabel: Rename
@@ -1003,10 +1003,12 @@ admin:
             object: Object
             view: Grid view
             form: Form
+            dashboard: Dashboard
         kinds:
             object: Objects
             view: Grid views
             form: Forms
+            dashboard: Dashboards
         new_section: New section
         create_section: Create the section
         cancel: Cancel
@@ -1785,6 +1787,7 @@ admin:
         export_seeds: Their records too
         export_seeds_help: 'The records of these objects go as seeds, installed with the package, named by their first unique field: an object without one cannot be exported with its records.'
         export_workflows_help: 'Each as its draft reads, else its active version; installed as a draft.'
+        export_dashboards_help: 'The pages of tiles; every object a dashboard shows and every role that sees it must be exported, or of another installed package.'
         export_sections_help: 'The sections of the home page; everything a section lists must be exported, or of another installed package. The hidden objects among those exported go along.'
         export_roles_help: 'Every right a role gives must be on an exported item, or on one of another installed package; installed assigned to no one.'
         export_button: Download the archive

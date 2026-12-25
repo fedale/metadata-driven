@@ -206,6 +206,19 @@ filters hold for the first level of sections too, through their relation.
 The system's fields and those [only some may read](access.md) are left out. No role is set: every
 member sees the dashboard, each with their own rights, unless roles are chosen. The titles are in the language of whoever asks for the proposal.
 
+## With the rest of the workspace
+
+- **In the navigation**: a section of the [navigation](admin.md#navigation--adminnavigation) lists
+  dashboards too. They are on the **Dashboards** page, under the section's title and in its order, those
+  in no section last, under **Other**; the home page does not repeat them. Being listed gives no right
+  to see one.
+- **Translated**: the title, the description, the titles of the tiles and of the filters are among the
+  labels of [Translations](i18n.md#keys), under `dashboard.<name>`. A tile's key comes from its title:
+  changing the title in the editor keeps the translations, to be checked again; deleting the tile, or the
+  dashboard, removes them.
+- **In a package**: a dashboard travels with the objects it shows, the roles that see it and its
+  translations, and is upgraded with them: see [Packages](packages.md#dashboards).
+
 An object or a field a dashboard names can't be [archived](lifecycle.md); renaming one rewrites the
 dashboard, whose comments are then lost.
 
@@ -218,6 +231,5 @@ it is shown: nothing is cached.
 
 ## Not yet
 
-- Dashboards in the navigation's sections, in packages, through the MCP server, from the console;
-  translated labels; dates such as "the first day of this month" in a tile's own filters.
+- Dashboards written through the MCP server or from the console; dates such as "the first day of this month" in a tile's own filters.
 - Several series in one chart.

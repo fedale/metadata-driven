@@ -11,7 +11,9 @@ numbered and released: [docs/releasing.md](docs/releasing.md).
   editor (tiles added, dragged and resized with a live preview) or in YAML, from a first one proposed for
   an object or a form if wanted, seen at `/dashboards` by every
   member or by the roles chosen, each with their own rights ([docs/dashboards.md](docs/dashboards.md)).
-  A migration: run `doctrine:migrations:migrate`.
+  The sections of the navigation list them, their texts are translated with the other labels, and a
+  package carries them (package format 2.13: an earlier application refuses such a package).
+  Two migrations: run `doctrine:migrations:migrate`.
 
 - Passkeys: an account adds them on its security page and signs in with a fingerprint, a face or a PIN
   instead of the password and the code of two-factor authentication, on the installation's own hosts

@@ -32,7 +32,7 @@ final class DbalNavigationRepository implements NavigationRepository
     public function items(): array
     {
         $rows = $this->connection->fetchAllAssociative(
-            'SELECT i.id, i.section_id, i.object_id, i.form_id, i.view_id FROM core.metadata_navigation_item i'
+            'SELECT i.id, i.section_id, i.object_id, i.form_id, i.view_id, i.dashboard_id FROM core.metadata_navigation_item i'
             .' JOIN core.metadata_navigation_section s ON s.id = i.section_id'
             .' WHERE i.'.self::MINE.' ORDER BY s.position, s.name, i.position, i.id',
         );
@@ -41,6 +41,7 @@ final class DbalNavigationRepository implements NavigationRepository
             [$kind, $target] = match (true) {
                 null !== $row['object_id'] => [NavigationItemKind::Object, $row['object_id']],
                 null !== $row['form_id'] => [NavigationItemKind::Form, $row['form_id']],
+                null !== $row['dashboard_id'] => [NavigationItemKind::Dashboard, $row['dashboard_id']],
                 default => [NavigationItemKind::View, $row['view_id']],
             };
 

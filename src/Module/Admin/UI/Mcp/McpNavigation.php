@@ -4,6 +4,8 @@ declare(strict_types=1);
 
 namespace App\Module\Admin\UI\Mcp;
 
+use App\Module\Dashboard\Contract\Dto\DashboardSource;
+use App\Module\Dashboard\Contract\WorkspaceDashboardsInterface;
 use App\Module\Metadata\Contract\Dto\Navigation\NavigationItemDto;
 use App\Module\Metadata\Contract\Dto\Navigation\NavigationItemKind;
 use App\Module\Metadata\Contract\Dto\Navigation\NavigationSectionDto;
@@ -14,14 +16,15 @@ use App\Shared\Mcp\McpToolFailed;
 
 /**
  * The navigation as the MCP tools name it: a section by its name, an item by what it opens,
- * "object:<object>", "form:<form>" or "view:<object>/<grid view>", never by the ids the
- * navigation keeps.
+ * "object:<object>", "form:<form>", "view:<object>/<grid view>" or "dashboard:<dashboard>", never by
+ * the ids the navigation keeps.
  */
 final readonly class McpNavigation
 {
     public function __construct(
         private WorkspaceNavigationInterface $navigation,
         private MetadataRegistryInterface $metadata,
+        private WorkspaceDashboardsInterface $dashboards,
     ) {
     }
 
@@ -83,10 +86,11 @@ final readonly class McpNavigation
             NavigationItemKind::Object => $this->metadata->hasObject($name) ? $this->metadata->getObject($name)->id : null,
             NavigationItemKind::Form => $this->metadata->hasForm($name) ? $this->metadata->getForm($name)->id : null,
             NavigationItemKind::View => $this->view($name),
+            NavigationItemKind::Dashboard => array_find($this->dashboards->all(), static fn (DashboardSource $dashboard): bool => $name === $dashboard->name)?->id,
             null => null,
         };
         if (null === $id) {
-            throw new McpToolFailed(\sprintf('Nothing "%s" to open: name an object:<object>, a form:<form> or a view:<object>/<grid view> of the model.', $target));
+            throw new McpToolFailed(\sprintf('Nothing "%s" to open: name an object:<object>, a form:<form>, a view:<object>/<grid view> or a dashboard:<dashboard> of the workspace.', $target));
         }
 
         return [NavigationItemKind::from($kind), $id];
@@ -136,6 +140,9 @@ final readonly class McpNavigation
         }
         foreach ($this->metadata->allForms() as $form) {
             $names[$form->id] = 'form:'.$form->name;
+        }
+        foreach ($this->dashboards->all() as $dashboard) {
+            $names[$dashboard->id] = 'dashboard:'.$dashboard->name;
         }
 
         return $names;

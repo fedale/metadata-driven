@@ -43,8 +43,8 @@ final readonly class DbalDashboardRepository implements DashboardRepository
     public function save(Dashboard $dashboard): void
     {
         $updated = $this->connection->executeStatement(
-            \sprintf('UPDATE core.dashboard SET source = ?, updated_at = ? WHERE workspace_id = %s AND id = ?', WorkspaceScope::CURRENT),
-            [$dashboard->source, $dashboard->updatedAt->format(self::TIME_FORMAT), $dashboard->id],
+            \sprintf('UPDATE core.dashboard SET name = ?, source = ?, updated_at = ? WHERE workspace_id = %s AND id = ?', WorkspaceScope::CURRENT),
+            [$dashboard->name, $dashboard->source, $dashboard->updatedAt->format(self::TIME_FORMAT), $dashboard->id],
         );
         if (0 === $updated) {
             $this->connection->insert('core.dashboard', [

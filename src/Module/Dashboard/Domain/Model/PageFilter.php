@@ -34,6 +34,11 @@ final readonly class PageFilter
     ) {
     }
 
+    public function labelled(string $label): self
+    {
+        return new self($this->name, $this->type, $label, $this->fields, $this->object, $this->default);
+    }
+
     public function pathOn(string $object): ?FieldPath
     {
         return isset($this->fields[$object]) ? FieldPath::parse($this->fields[$object]) : null;
