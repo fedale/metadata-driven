@@ -6,6 +6,7 @@
   common to the tiles are above them, outside the frame a choice loads again (dashboard-filters): the
   control just used keeps the focus, and the address follows. It is replaced, not added to the
   history: Back leaves the dashboard, and never shows a page whose controls say something else.
+  With a "refresh", the tiles are read again by themselves (dashboard-refresh), until paused.
 #}
 
 {% block title %}{{ dashboard.label }}{% endblock %}
@@ -52,6 +53,17 @@
         {{ form_end(filters) }}
     {% endif %}
 
+    {% if dashboard.refresh %}
+    <div data-controller="dashboard-refresh"
+         data-action="turbo:frame-missing->dashboard-refresh#missing"
+         data-dashboard-refresh-minutes-value="{{ dashboard.refresh }}"
+         data-dashboard-refresh-pause-value="{{ 'dashboard.pause'|trans }}"
+         data-dashboard-refresh-resume-value="{{ 'dashboard.resume'|trans }}">
+        <p class="md-dashboard-refresh gv-muted" data-dashboard-refresh-target="bar" hidden>
+            {{ 'dashboard.refreshed'|trans({'%every%': ('dashboard.every.' ~ dashboard.refresh)|trans}) }}
+            <button type="button" class="md-text-btn" data-dashboard-refresh-target="toggle" data-action="dashboard-refresh#toggle">{{ 'dashboard.pause'|trans }}</button>
+        </p>
+    {% endif %}
     <turbo-frame id="dashboard-tiles">
     {% if state.query is not empty %}
         <p class="md-dashboard-filters__reset"><a href="{{ path('dashboard_show', {name: name}) }}" data-turbo-frame="_top">{{ 'dashboard.filter.reset'|trans }}</a></p>
@@ -59,7 +71,7 @@
     <div class="md-dashboard">
         {% for tile in dashboard.tiles %}
             <section class="md-dashboard__tile md-dashboard__tile--{{ tile.type.value }}" style="--span: {{ tile.width }}" aria-labelledby="tile-{{ loop.index }}-title">
-                <turbo-frame id="tile-{{ loop.index }}" src="{{ path('dashboard_tile', state.query|merge({name: name, number: loop.index})) }}" loading="lazy">
+                <turbo-frame id="tile-{{ loop.index }}" data-dashboard-refresh-target="tile" src="{{ path('dashboard_tile', state.query|merge({name: name, number: loop.index})) }}" loading="lazy">
                     <h2 id="tile-{{ loop.index }}-title" class="md-dashboard__title">{{ tile.label }}</h2>
                     <p class="gv-muted">{{ 'dashboard.loading'|trans }}</p>
                 </turbo-frame>
@@ -67,4 +79,5 @@
         {% endfor %}
     </div>
     </turbo-frame>
+    {% if dashboard.refresh %}</div>{% endif %}
 {% endblock %}

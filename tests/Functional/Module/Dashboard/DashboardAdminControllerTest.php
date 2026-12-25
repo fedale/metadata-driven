@@ -62,6 +62,8 @@ final class DashboardAdminControllerTest extends WebTestCase
         foreach ([
             ['label: [', ['The YAML can\'t be read']],
             ['just a text', ['A dashboard is written as keys and values']],
+            ["label: Pets\nrefresh: 7\ntiles: []", ['refresh must be one of: 1, 5, 10, 15, 30, 60.']],
+            ["label: Pets\nrefresh: '5'\ntiles: []", ['refresh must be one of: 1, 5, 10, 15, 30, 60.']],
             ["title: Pets\nroles: []\ntiles: []", ['title: there is no such key here', 'label must be a text', 'roles must be a list of 1 to', '"tiles" must be a list of 1 to 24 tiles.']],
             [<<<'YAML'
                 label: Pets
@@ -177,7 +179,7 @@ final class DashboardAdminControllerTest extends WebTestCase
         self::assertSame("label: ''\ntiles: []\n", $crawler->filter('textarea[name="dashboard[definition]"]')->text(normalizeWhitespace: false));
         self::assertSelectorExists('[data-form-editor-target="visualPanel"] [data-dashboard-editor-target="canvas"]');
 
-        /** @var array{objects: array<string, array{fields: array<string, array<string, mixed>>}>, types: array<string, array{keys: list<string>}>, variables: list<string>} $catalogue */
+        /** @var array{objects: array<string, array{fields: array<string, array<string, mixed>>}>, types: array<string, array{keys: list<string>}>, variables: list<string>, refreshes: list<int>} $catalogue */
         $catalogue = json_decode((string) $editor->attr('data-dashboard-editor-catalogue-value'), true, flags: \JSON_THROW_ON_ERROR);
         $fields = $catalogue['objects']['pet']['fields'];
         self::assertTrue($fields['born_on']['date']);
@@ -187,6 +189,7 @@ final class DashboardAdminControllerTest extends WebTestCase
         self::assertNotSame([], $fields['species']['choices']);
         self::assertSame(['value'], $catalogue['types']['number']['keys']);
         self::assertContains('$TODAY', $catalogue['variables']);
+        self::assertSame([1, 5, 10, 15, 30, 60], $catalogue['refreshes']);
 
         // Every text the editor shows is translated, in both languages.
         foreach (['en', 'it'] as $locale) {

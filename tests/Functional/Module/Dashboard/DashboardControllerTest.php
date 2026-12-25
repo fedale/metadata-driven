@@ -75,6 +75,23 @@ final class DashboardControllerTest extends WebTestCase
         $container->get(DashboardAdministration::class)->create('sales', self::SALES);
     }
 
+    public function testARefreshReadsTheTilesOfAnOpenPageAgain(): void
+    {
+        self::signInAsSuperAdmin($this->client);
+        $crawler = $this->client->request('GET', '/d/sales');
+        self::assertCount(0, $crawler->filter('[data-controller~="dashboard-refresh"]'));
+
+        $definition = "label: Live\nrefresh: 5\ntiles:\n  - { type: number, label: Deals, object: deal }\n  - { type: number, label: All, object: deal }";
+        self::getContainer()->get(DashboardAdministration::class)->create('live', $definition);
+        foreach (['en' => 'Refreshes by itself every 5 minutes', 'it' => 'Si aggiorna da sola ogni 5 minuti'] as $locale => $text) {
+            $crawler = $this->client->request('GET', '/d/live', server: ['HTTP_ACCEPT_LANGUAGE' => $locale]);
+            $refresh = $crawler->filter('[data-controller~="dashboard-refresh"]');
+            self::assertSame('5', $refresh->attr('data-dashboard-refresh-minutes-value'));
+            self::assertCount(2, $refresh->filter('turbo-frame[data-dashboard-refresh-target="tile"]'));
+            self::assertStringContainsString($text, $refresh->text());
+        }
+    }
+
     public function testThePageHoldsAFrameForEachTile(): void
     {
         self::signIn($this->client, 'seller@example.com', ['ROLE_SALES']);

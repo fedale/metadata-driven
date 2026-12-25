@@ -10,6 +10,7 @@ pages, lists those one may see.
 label: Sales
 description: The deals of the year       # optional
 roles: [ROLE_SALES]                      # optional: every member when omitted
+refresh: 5                               # optional: an open page is read again every 5 minutes
 filters:                                 # optional: chosen by the reader, for every tile
   - { name: period, type: period, label: Closed, fields: { deal: closed_on }, default: this_year }
   - { name: customer, type: record, object: customer, label: Customer, fields: { deal: customer } }
@@ -137,6 +138,19 @@ are in the page's address, so that a view can be sent to someone, who sees it wi
 - A filter on nothing its reader may read is not offered. A value that is none (an option gone, a
   record they may not see) filters nothing, and the control shows it.
 
+## Refreshing by itself
+
+With `refresh`, an open dashboard reads its tiles again every so many minutes: 1, 5, 10, 15, 30 or 60.
+Without it, only when it is opened, or by the round arrow of a tile. The page says how often it does, with a
+button to **pause** it until resumed.
+
+- Only the values change: the page doesn't reload, and the filters chosen, the values left open and the place on
+  the page stay.
+- The tiles are read one after the other, those already shown only, each with its reader's rights of the moment.
+- Nothing is read while the page is in a tab not in view; back in it after its time, the tiles are read at once.
+- A tile that can't be read, the network gone for a moment, keeps its values until the next time. A tile
+  whose download menu is open waits for the next time too.
+
 ## The records behind a value
 
 A click on a number, a bar, a point, a slice, or the name of a table's row opens the records it counts,
@@ -186,7 +200,7 @@ In the **Visual** tab:
 - A tile is dragged by its grip, and made wider or narrower from its right edge. The arrows and the
   width in its settings do the same, from the keyboard or on a touch screen; there are also the
   buttons that duplicate it and remove it.
-- **Title, roles and filters** has what is of the page. The name of a filter is its name in the address.
+- **Title, roles, refresh and filters** has what is of the page. The name of a filter is its name in the address.
 - Each tile shows what it will, with the rights of whoever writes, a moment after the last change, or
   what is wrong with it. The filters of the page are not applied, and nothing is saved until **Save**.
 - **Undo** takes back the last changes, one by one.
@@ -244,7 +258,8 @@ dashboard, whose comments are then lost.
 The page holds a Turbo Frame for each tile, which loads on its own as it comes into view: a slow tile
 holds back no other. A filter loads the frame around them all again, and leaves the controls alone.
 The charts are drawn in the browser by Chart.js, loaded where there is one. The round arrow at a tile's top right reads it again. Every tile runs its queries each time
-it is shown: nothing is cached.
+it is shown, by a [refresh](#refreshing-by-itself) too: nothing is cached, so choose an interval as long as the
+records allow.
 
 ## Not yet
 

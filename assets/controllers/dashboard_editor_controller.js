@@ -657,6 +657,8 @@ export default class extends Controller {
                     h('legend', { class: 'gv-form-label' }, this.t('roles')),
                     h('p', { class: 'gv-muted' }, this.t('roles_help')),
                     ...this.checks('roles', this.withUnknown(this.catalogueValue.roles.map((role) => ({ value: role, label: role })), list(this.content.roles)), list(this.content.roles), (roles) => this.put(['roles'], roles))),
+                this.select('page-refresh', this.t('refresh'), this.catalogueValue.refreshes.map((minutes) => ({ value: String(minutes), label: this.t(`refresh.${minutes}`) })), this.content.refresh,
+                    (value) => this.put(['refresh'], '' === value ? undefined : Number(value)), this.t('refresh_never')),
                 h('fieldset', { class: 'md-visual__group' },
                     h('legend', { class: 'gv-form-label' }, this.t('page_filters')),
                     h('p', { class: 'gv-muted' }, this.t('page_filters_help')),

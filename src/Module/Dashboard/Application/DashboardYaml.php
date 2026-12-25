@@ -35,7 +35,7 @@ final class DashboardYaml
     public const int MAX_COLUMNS = 10;
     private const int GRID_COLUMNS = 12;
 
-    private const array KEYS = ['label', 'description', 'roles', 'filters', 'tiles'];
+    private const array KEYS = ['label', 'description', 'roles', 'refresh', 'filters', 'tiles'];
     private const array TILE_KEYS = ['type', 'label', 'object', 'filters', 'width'];
 
     private const array FILTER_KEYS = ['name', 'type', 'label', 'fields'];
@@ -106,6 +106,12 @@ final class DashboardYaml
         // An empty list would read as "no one" to some and "everyone" to others: refused.
         $roles = \array_key_exists('roles', $data) ? $this->texts($data['roles'], 'roles') : null;
 
+        $refresh = $data['refresh'] ?? null;
+        if (null !== $refresh && !\in_array($refresh, DashboardDefinition::REFRESHES, true)) {
+            $this->oneOf('refresh', array_map(strval(...), DashboardDefinition::REFRESHES));
+            $refresh = null;
+        }
+
         $filters = $this->pageFilters($data['filters'] ?? []);
         $tiles = [];
         $list = $data['tiles'] ?? null;
@@ -117,7 +123,7 @@ final class DashboardYaml
             }
         }
 
-        return new DashboardDefinition($label, $description, $roles, array_values(array_filter($tiles)), $filters);
+        return new DashboardDefinition($label, $description, $roles, array_values(array_filter($tiles)), $filters, $refresh);
     }
 
     private function tile(mixed $data, string $at): ?TileDefinition

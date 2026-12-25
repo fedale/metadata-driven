@@ -5,6 +5,7 @@ declare(strict_types=1);
 namespace App\Module\Dashboard\Application;
 
 use App\Module\Access\Contract\WorkspaceRolesInterface;
+use App\Module\Dashboard\Domain\Model\DashboardDefinition;
 use App\Module\Dashboard\Domain\Model\FilterType;
 use App\Module\Dashboard\Domain\Model\PeriodPreset;
 use App\Module\Dashboard\Domain\Model\TileType;
@@ -52,6 +53,7 @@ final readonly class DashboardCatalogue
             'periods' => array_keys(RecordGrouping::PERIODS),
             'presets' => array_column(PeriodPreset::cases(), 'value'),
             'roles' => array_keys($this->roles->roles()),
+            'refreshes' => DashboardDefinition::REFRESHES,
             'variables' => array_map(static fn (VariableDefinition $variable): string => '$'.$variable->name, $this->variables->definitions()),
             'maxTiles' => DashboardYaml::MAX_TILES,
             'maxFilters' => DashboardYaml::MAX_FILTERS,

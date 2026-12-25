@@ -79,6 +79,7 @@ final readonly class DashboardTexts
             $definition->roles,
             array_map(static fn (TileDefinition $tile, string $key): TileDefinition => $tile->labelled($text($key, $tile->label)), $definition->tiles, $keys),
             array_map(static fn (PageFilter $filter): PageFilter => $filter->labelled($text(TranslationKey::dashboard($name, 'filter', $filter->name), $filter->label)), $definition->filters),
+            $definition->refresh,
         );
     }
 

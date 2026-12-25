@@ -44,6 +44,7 @@ final class DashboardAdminController extends AbstractController
         label: Sales
         # description: What it is about
         # roles: [ROLE_SALES]                   # optional: every member when omitted
+        # refresh: 5                            # optional: every how many minutes an open page is read again
         filters:                                # optional: shared by the tiles, chosen by the reader
           - name: period
             type: period                        # or record, choice
