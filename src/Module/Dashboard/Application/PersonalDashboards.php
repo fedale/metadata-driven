@@ -65,13 +65,6 @@ final readonly class PersonalDashboards
         return $dashboards;
     }
 
-    public function open(string $id): ?DashboardDefinition
-    {
-        $dashboard = $this->find($id);
-
-        return null === $dashboard ? null : DashboardYaml::saved($dashboard);
-    }
-
     /** Null when there is none, or it is someone else's: which of the two is not told. */
     public function find(string $id): ?Dashboard
     {

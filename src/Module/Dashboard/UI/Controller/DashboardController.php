@@ -72,6 +72,9 @@ final class DashboardController extends AbstractController
                 default => $this->generateUrl('admin_dashboard_edit', ['name' => $name]),
             },
             'share_url' => Dashboard::isPersonal($name) && $this->mayEdit($name) ? $this->generateUrl('dashboard_sharing_show', ['id' => $name]) : null,
+            'copy_url' => $this->personal->hasRoom() ? $this->generateUrl('dashboard_mine_new', ['copy' => $name]) : null,
+            // One's own, for who manages the model to make the workspace's.
+            'promote_url' => Dashboard::isPersonal($name) && $this->mayEdit($name) && $this->access->canAdminister() ? $this->generateUrl('admin_dashboard_new', ['personal' => $name]) : null,
             // Who made it, for one shared with the reader.
             'owner' => Dashboard::isPersonal($name) ? $this->shared->owners()[$name] ?? null : null,
         ]);

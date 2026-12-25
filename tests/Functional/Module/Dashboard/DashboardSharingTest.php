@@ -137,7 +137,8 @@ final class DashboardSharingTest extends WebTestCase
         $this->shares->shareWithMember($this->id, self::ADMIN);
         $this->assertSeen(self::ADMIN, true);
         $this->client->request('GET', '/d/'.$this->id);
-        self::assertSelectorNotExists('.md-page__actions');
+        // To copy, at most.
+        self::assertSelectorNotExists('.md-page__actions a[href^="/dashboards/mine/'.$this->id.'"]');
     }
 
     public function testItEnds(): void

@@ -7,6 +7,7 @@ namespace App\Module\Dashboard\Application;
 use App\Module\Access\Contract\AccessCheckerInterface;
 use App\Module\Access\Contract\Permissions;
 use App\Module\Access\Contract\WorkspaceRolesInterface;
+use App\Module\Dashboard\Domain\Model\Dashboard;
 use App\Module\Dashboard\Domain\Model\DashboardDefinition;
 use App\Module\Dashboard\Domain\Model\ReceivedDashboard;
 use App\Module\Dashboard\Domain\Repository\DashboardShareRepository;
@@ -49,9 +50,9 @@ final readonly class SharedDashboards
     }
 
     /** Null when there is none, or it is not shared with the reader: which of the two is not told. */
-    public function open(string $id): ?DashboardDefinition
+    public function find(string $id): ?Dashboard
     {
-        return $this->all()[$id] ?? null;
+        return array_find($this->received(), static fn (ReceivedDashboard $received): bool => $id === $received->dashboard->id)?->dashboard;
     }
 
     /**

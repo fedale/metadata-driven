@@ -468,6 +468,11 @@ home:
         form: Fill it in
 dashboard:
     title: Dashboards
+    copy:
+        button: Copy to mine
+        label: '%label% (copy)'
+        notice: '{0}This is a copy: nothing is saved until you do.|{1}This is a copy: nothing is saved until you do. One tile is missing, on data you may not read.|]1,Inf[This is a copy: nothing is saved until you do. %count% tiles are missing, on data you may not read.'
+    promote: Make it the workspace's
     sharing:
         title: 'Shared with me'
         by: 'By %name%'
@@ -1443,6 +1448,7 @@ admin:
         tiles: Tiles
         open: Open the dashboard
         name_help: 'Lowercase letters, digits and underscores, starting with a letter. The dashboard opens at /d/<name>.'
+        from_personal: 'You start from your own dashboard, which stays yours. Choose the name and who sees it: every member, without roles. Nothing is saved until you do.'
         example: An example of the YAML
         proposal:
             by: '%value% by %field%'

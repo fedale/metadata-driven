@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 namespace App\Module\Dashboard\UI\Controller;
 
+use App\Module\Dashboard\Application\DashboardCopy;
 use App\Module\Dashboard\Application\Dashboards;
 use App\Module\Dashboard\Application\PersonalDashboards;
 use App\Module\Dashboard\Domain\Model\Dashboard;
@@ -27,6 +28,7 @@ final class PersonalDashboardController extends AbstractController
     public function __construct(
         private readonly PersonalDashboards $personal,
         private readonly Dashboards $dashboards,
+        private readonly DashboardCopy $copy,
         #[Autowire(service: 'app.dashboard.personal.editor')]
         private readonly DashboardEditor $editor,
         private readonly TranslatorInterface $translator,
@@ -35,9 +37,10 @@ final class PersonalDashboardController extends AbstractController
 
     /**
      * @param string $from what to propose a first dashboard for: "object:<name>"; empty for an empty one
+     * @param string $copy the dashboard to start from, by its name or id
      */
     #[Route('/new', name: 'new', methods: ['GET', 'POST'])]
-    public function new(Request $request, #[MapQueryParameter] string $from = ''): Response
+    public function new(Request $request, #[MapQueryParameter] string $from = '', #[MapQueryParameter] string $copy = ''): Response
     {
         $this->denyUnlessAvailable();
         if (!$this->personal->hasRoom() && $request->isMethod('GET')) {
@@ -45,7 +48,9 @@ final class PersonalDashboardController extends AbstractController
 
             return $this->redirectToRoute('dashboard_index');
         }
-        $form = $this->editor->form($this->editor->proposed($from))->handleRequest($request);
+        // Read again when it is saved too: the page then says the same, if something is wrong.
+        $copied = '' === $copy ? null : $this->copy->of($copy) ?? throw $this->createNotFoundException(\sprintf('There is no dashboard "%s" for you.', $copy));
+        $form = $this->editor->form($copied['source'] ?? $this->editor->proposed($from))->handleRequest($request);
         $id = '';
         if ($form->isSubmitted() && $form->isValid() && $this->editor->saved($form, function () use (&$id, $form): void {
             $id = $this->personal->create(DashboardEditor::text($form, 'definition'));
@@ -55,7 +60,7 @@ final class PersonalDashboardController extends AbstractController
             return $this->redirectToRoute('dashboard_mine_edit', ['id' => $id], Response::HTTP_SEE_OTHER);
         }
 
-        return $this->render('dashboard/mine/edit.html.twig', ['id' => null, 'heading' => null, 'form' => $form, 'from' => $from, 'starts' => $this->editor->starts()] + $this->editor->offered());
+        return $this->render('dashboard/mine/edit.html.twig', ['id' => null, 'heading' => null, 'form' => $form, 'from' => $from, 'notice' => null === $copied ? null : $this->translator->trans('dashboard.copy.notice', ['%count%' => $copied['left_out']]), 'starts' => $this->editor->starts()] + $this->editor->offered());
     }
 
     /** As the administrators' (DashboardAdminController::preview()). */

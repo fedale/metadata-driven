@@ -467,6 +467,11 @@ home:
         form: Compilalo
 dashboard:
     title: Dashboard
+    copy:
+        button: Copia tra le mie
+        label: '%label% (copia)'
+        notice: '{0}È una copia: nulla è salvato finché non lo fai tu.|{1}È una copia: nulla è salvato finché non lo fai tu. Manca un riquadro, su dati che non puoi leggere.|]1,Inf[È una copia: nulla è salvato finché non lo fai tu. Mancano %count% riquadri, su dati che non puoi leggere.'
+    promote: Rendi dello spazio di lavoro
     sharing:
         title: 'Condivise con me'
         by: 'Di %name%'
@@ -1439,6 +1444,7 @@ admin:
         tiles: Riquadri
         open: Apri la dashboard
         name_help: 'Lettere minuscole, cifre e trattini bassi, a partire da una lettera. La dashboard si apre a /d/<nome>.'
+        from_personal: 'Parti dalla tua dashboard, che resta tra le tue. Scegli il nome e chi la vede: senza ruoli, tutti i membri. Nulla è salvato finché non lo fai tu.'
         example: Un esempio dello YAML
         proposal:
             by: '%value% per %field%'

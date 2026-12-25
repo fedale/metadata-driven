@@ -257,6 +257,23 @@ model. No role gives it at first: add it on the [roles page](access.md#the-roles
   the member leaves the workspace or their account is deleted, and by a
   [reset](workspaces.md#resetting-a-workspace) of the workspace.
 
+### Copying a dashboard
+
+**Copy to mine**, on the page of any dashboard one sees, opens the editor with a copy to change; nothing is
+saved until **Save**. It stands alone: later changes to the other do not reach it.
+
+The copy holds only what one may read. The tiles on anything else are left out, and the page says how
+many; so are the columns and the filters. Its roles, its comments and its translations do not come along: the
+texts are copied in the language of whoever copies. The filters of a tile do come along, and the
+editor shows them: whoever copies a tile sees what it counts.
+
+### Making one the workspace's
+
+**Make it the workspace's**, on the page of a dashboard of one's own, for whoever manages the model
+(`admin.metadata`): the [administrators' editor](#writing-one) opens with it, to choose its name and its `roles`,
+every member seeing it without any. Saved, it is a new dashboard of the workspace; one's own stays as it
+is, with whom it is shared. Someone else's is copied first.
+
 ### Sharing one
 
 **Share**, on the page of a dashboard of one's own or in its editor, lists whom it is shared with, adds a member
@@ -306,7 +323,6 @@ records allow.
 
 ## Not yet
 
-- Starting a dashboard of one's own from another one, or making it the workspace's.
 - Telling a member that a dashboard was shared with them.
 - Dashboards written from the console; dates such as "the first day of this month" in a tile's own filters.
 - Several series in one chart.
