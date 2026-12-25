@@ -136,7 +136,7 @@ opens the records; the filters live in the URL, so that a view can be sent to so
 
 - `/d/<name>/tiles/<n>/export.<csv|xlsx>`, the page's filters with it; no permission of its own: whoever
   reads the tile downloads it, as in a grid. `DashboardTiles::sheet()` reads the tile with a limit of 10,000.
-- `App\Shared\Spreadsheet\Sheet` writes the files, not gridview's exporters: those guess what is a number from
-  its text, so that "1.234" written in Italian becomes 1.234 and the code "00184" becomes 184 in Excel, and
-  they strip what looks like a tag. The grids' own export still does: to be fixed in the bundle.
+- `App\Shared\Spreadsheet\Sheet` writes the files, not gridview's exporters: those guessed what is a number from
+  its text, so that "1.234" written in Italian became 1.234 and the code "00184" became 184 in Excel, and
+  they stripped what looks like a tag. Fixed in the bundle since (1.14.1), for the grids' own export.
 - Left out: the records behind a value (the first 100 on the page), and a number's tile.

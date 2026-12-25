@@ -4,7 +4,7 @@
         "Read more about it at https://getcomposer.org/doc/01-basic-usage.md#installing-dependencies",
         "This file is @generated automatically"
     ],
-    "content-hash": "25bd67e0c1cae1f986304ee3517c9a7e",
+    "content-hash": "e40296cbf604c569baf992d66e672c67",
     "packages": [
         {
             "name": "anthropic-ai/sdk",
@@ -1828,16 +1828,16 @@
         },
         {
             "name": "fedale/gridview-bundle",
-            "version": "v1.13.1",
+            "version": "v1.14.1",
             "source": {
                 "type": "git",
                 "url": "https://github.com/fedale/gridview-bundle.git",
-                "reference": "9567d52d542e63802d59fa5da7fd9b9fbf596c4c"
+                "reference": "12930758538786bf1aee89a1be490f78790e79cc"
             },
             "dist": {
                 "type": "zip",
-                "url": "https://api.github.com/repos/fedale/gridview-bundle/zipball/9567d52d542e63802d59fa5da7fd9b9fbf596c4c",
-                "reference": "9567d52d542e63802d59fa5da7fd9b9fbf596c4c",
+                "url": "https://api.github.com/repos/fedale/gridview-bundle/zipball/12930758538786bf1aee89a1be490f78790e79cc",
+                "reference": "12930758538786bf1aee89a1be490f78790e79cc",
                 "shasum": ""
             },
             "require": {
@@ -1909,9 +1909,9 @@
             ],
             "support": {
                 "issues": "https://github.com/fedale/gridview-bundle/issues",
-                "source": "https://github.com/fedale/gridview-bundle/tree/v1.13.1"
+                "source": "https://github.com/fedale/gridview-bundle/tree/v1.14.1"
             },
-            "time": "2026-12-20T20:52:46+00:00"
+            "time": "2026-12-25T10:34:45+00:00"
         },
         {
             "name": "fedale/metadata-driven-package-format",

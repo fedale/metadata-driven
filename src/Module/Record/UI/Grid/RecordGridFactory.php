@@ -385,7 +385,8 @@ final class RecordGridFactory
             WidgetKind::Url => UrlColumn::new($name)->filterText(),
             WidgetKind::Tel => TelColumn::new($name)->filterText(),
             WidgetKind::Password => throw new \LogicException(\sprintf('Field "%s" is write-only: it has no grid column.', $name)),
-            WidgetKind::Integer, WidgetKind::Number => NumberColumn::new($name)->decimals(RecordValueText::decimals($widget))->formatter($number)->filterNumber(),
+            // The formatter only writes the number the user's way: Excel gets the number itself.
+            WidgetKind::Integer, WidgetKind::Number => NumberColumn::new($name)->decimals(RecordValueText::decimals($widget))->formatter($number)->exportRaw()->filterNumber(),
             WidgetKind::Boolean => BooleanColumn::new($name)->filterBoolean(),
             WidgetKind::Date => DateColumn::new($name)->formatter($when)->filter($dateFilter),
             WidgetKind::DateTime => DatetimeColumn::new($name)->formatter($when)->filter($dateFilter),

@@ -202,7 +202,8 @@ is shown in the user's language, a text as it is written.
 - Each view other than the default has its own saved searches and column preferences: they
   name columns the other views may not have.
 - The export follows the view: its columns, its renderers (as text: "owner…" for a truncated
-  e-mail), its virtual columns.
+  e-mail), its virtual columns. In Excel, a number field is a number, whatever the separators on the
+  page, unless a renderer draws it; every other field is text, so a code such as `00184` keeps its zeros.
 - Without a grid view, the grid shows a column per field, as before views existed.
 
 ### Rules checked on save
