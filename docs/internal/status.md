@@ -40,7 +40,8 @@ Last updated: 2026-12-25.
   `symfony var:export DATABASE_URL` there), created and migrated as `make db-test` does. Never
   `make up` (nor `make test` or `make qa`, which call it) from a worktree: Docker Compose names
   the project after the directory and would start a second database on the fixed port 5432. Run
-  `make cs phpstan deptrac` and `php bin/phpunit` instead.
+  `make cs phpstan deptrac` and `bash tests/parallel.sh` instead: it finds the main checkout's
+  database and Redis (`tests/services.sh`).
 - Commit or push only when the user asks.
 - Never run `rm`: finish the task and list the paths the user should delete by hand.
 - Every change ships with its docs in the same branch: the topic page in `docs/`, the cross
@@ -751,7 +752,9 @@ Things that are not obvious from a single file, and that are easy to break.
   merged on 2026-12-25 (branch `dashboards_phase_5_integration`); migration
   `Version20270103100000`; format library 2.13.0. Second half (the MCP tools
   that read, propose, preview, save and delete dashboards): merged on 2026-12-25 (branch
-  `dashboards_mcp`), no migration. Next: the catalog's library to 2.13, then phase 6, optional.
+  `dashboards_mcp`), no migration. The catalog takes packages with dashboards (library 2.13) and
+  shows them on a package's page, with the navigation, the workflows and the roles, since
+  2026-12-25. Next: phase 6, optional.
 - **The application's version** (merged on 2026-12-24, branch `app_version`): the file
   `VERSION` (1.0.0, the first), `App\Shared\AppVersion`, `app_version` in Twig, `system:version`,
   the footer for whoever manages the model and on the console, `/mcp`'s `serverInfo`. The commit
@@ -798,7 +801,10 @@ Things that are not obvious from a single file, and that are easy to break.
   in about five minutes on eight workers. `compose.override.yaml` publishes no port for Redis, so
   the Symfony CLI gives no `REDIS_URL`: `tests/services.sh` takes the container's address, for this
   and for `make test`, which failed on four files (branch `make_test_redis`, merged on
-  2026-12-24). `symfony php bin/phpunit` alone still needs `REDIS_URL`.
+  2026-12-24). `symfony php bin/phpunit` alone still needs `REDIS_URL`. The script lost
+  `DATABASE_URL` (the CLI prints it unquoted, and `eval` cut it at its first `&`) and found nothing
+  from a worktree: it reads the value as it is now, and asks the main checkout too (merged on
+  2026-12-25, branch `tests_services_script`).
 
 - **Tests that failed when run in parallel** (merged on 2026-12-24, branch
   `parallel_tests`): processes on databases of their own still shared the rate limiters' cache

@@ -115,8 +115,8 @@ opens the records; the filters live in the URL, so that a view can be sent to so
   `DashboardReferences` maps the names to ids and back. The order became workflows, roles, dashboards,
   navigation, the other translations, for the install and the upgrade.
 - The format needed a kind, `Dashboard`, and the navigation item `dashboard`: library
-  `fedale/metadata-driven-package-format` 2.13.0. The catalog's library is still to
-  be updated.
+  `fedale/metadata-driven-package-format` 2.13.0. The catalog has it since
+  2026-12-25.
 
 ## Phase 5b as delivered
 

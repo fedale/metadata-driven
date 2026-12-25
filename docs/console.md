@@ -1574,7 +1574,7 @@ changes, date).
 | `make cs` / `make cs-fix` | Check / fix the coding standard |
 | `make phpstan` | Static analysis, level max |
 | `make deptrac` | Check layer and module boundaries (two rulesets) |
-| `make test` | The test suite (starts the services and builds the styles first; `TESTS=tests/Unit` for a part). Redis needs no published port: its container's address is found by `tests/services.sh` |
+| `make test` | The test suite (starts the services and builds the styles first; `TESTS=tests/Unit` for a part). Redis needs no published port: its container's address is found by `tests/services.sh`, from a git worktree too (the main checkout's) |
 | `make test-parallel` | The same, several files at a time (`JOBS=8` by default, at most one per core; `TESTS=tests/Unit` for a part), each worker on a database of its own, created and dropped by the run; ends with the failures in short, their whole output in `var/test-parallel/` |
 | `make qa` | The coding standard, PHPStan, Deptrac and `make test` |
 
