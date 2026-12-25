@@ -478,7 +478,7 @@ dashboard:
         shared_by: 'Condivisa da %name%. La vedi con i tuoi permessi.'
         button: 'Condividi'
         heading: 'Condividi "%label%"'
-        intro: 'Chi aggiungi può aprirla, non modificarla. Ognuno vede solo i dati che può leggere; i titoli e la descrizione li vedono tutti.'
+        intro: 'Chi aggiungi riceve una notifica e può aprirla, non modificarla. Ognuno vede solo i dati che può leggere; i titoli e la descrizione li vedono tutti.'
         nobody: 'Non la condividi con nessuno.'
         with: 'Con'
         kind: 'Tipo'
@@ -494,6 +494,10 @@ dashboard:
         add: 'Condividi'
         done: 'Condivisa.'
         stopped: 'Non è più condivisa.'
+        notify:
+            title: '%name% ha condiviso con te la dashboard "%label%"'
+            text: 'La vedi con i tuoi permessi. È anche nella pagina Dashboard, sotto "Condivise con me".'
+            origin: Dashboard
     mine:
         title: Le mie
         help: Le vedi solo tu e le persone con cui le condividi.

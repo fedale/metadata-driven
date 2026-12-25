@@ -2,9 +2,12 @@
 
 A **notification** tells a member of a workspace that something happened: an invoice is overdue,
 a lead came in. It goes to the **bell** in the top bar, and by email too to those who chose it.
-For now the workspace's [workflows](workflows.md) send them, with their `notify` step (see
-[Email and notifications](workflows.md#email-and-notifications)); other parts of the application
-may later.
+The workspace's [workflows](workflows.md) send them, with their `notify` step (see
+[Email and notifications](workflows.md#email-and-notifications)), and so does the application itself:
+
+- a [dashboard is shared](dashboards.md#sharing-one) with you, or with a role you hold;
+- an [import in the background](import.md#large-files-in-the-background) of yours is checked, or has ended;
+- the TXT record of the workspace's [domain](workspaces.md#a-domain-of-its-own) is gone (to its super admins).
 
 ## The bell
 
@@ -58,5 +61,5 @@ for the command's workspace; schedule it for every workspace:
 ## Not yet
 
 A daily digest instead of an email each; the count pushed as it changes (it needs a hub such as
-Mercure); notifications from other parts of the application (an invitation accepted, a run that
+Mercure); notifications of other events (an invitation accepted, a run that
 failed). See [the plan](internal/notifications-plan.md).
