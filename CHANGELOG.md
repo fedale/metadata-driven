@@ -5,6 +5,11 @@ numbered and released: [docs/releasing.md](docs/releasing.md).
 
 ## Unreleased
 
+## 1.1.0
+
+Three migrations: the Docker stack runs them as it starts; elsewhere, `composer install`, then
+`doctrine:migrations:migrate`.
+
 - Dashboards: pages of tiles on the records of one or more objects (a number, a bar, line or pie
   chart, a table of counts and sums, a list of records), with filters common to the page kept in its
   address and the records behind each value one click away, made at `/admin/dashboards` with a visual
@@ -14,12 +19,16 @@ numbered and released: [docs/releasing.md](docs/releasing.md).
   The sections of the navigation list them, their texts are translated with the other labels, and a
   package carries them (package format 2.13: an earlier application refuses such a package).
   An assistant reads them, and proposes, previews and saves them ([docs/mcp.md](docs/mcp.md#dashboards)).
-  Two migrations: run `doctrine:migrations:migrate`.
 
 - Passkeys: an account adds them on its security page and signs in with a fingerprint, a face or a PIN
   instead of the password and the code of two-factor authentication, on the installation's own hosts
   ([docs/access.md](docs/access.md#passkeys)). An email tells of each one added, and resetting a
-  forgotten password removes them all. A migration: run `doctrine:migrations:migrate`.
+  forgotten password removes them all. They belong to `WORKSPACE_BASE_HOST`: changing it later makes
+  them useless.
+
+- ChatGPT connects to the MCP server: a client whose metadata document asks for an authentication this
+  server does not offer, but may do without one, is taken as a public client
+  ([docs/api.md](docs/api.md)).
 
 ## 1.0.0
 
