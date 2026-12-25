@@ -468,10 +468,32 @@ home:
         form: Fill it in
 dashboard:
     title: Dashboards
+    sharing:
+        title: 'Shared with me'
+        by: 'By %name%'
+        shared_by: 'Shared by %name%. You see it with your own permissions.'
+        button: 'Share'
+        heading: 'Share "%label%"'
+        intro: 'Whoever you add can open it, not change it. Each sees only the data they may read; the titles and the description are seen by all.'
+        nobody: 'You share it with nobody.'
+        with: 'With'
+        kind: 'Kind'
+        member: 'Person'
+        role: 'Role'
+        stop: 'Stop'
+        stop_with: 'Stop sharing with %name%'
+        add_member: 'Add a person'
+        add_role: 'Add a role'
+        email: 'Email'
+        email_help: 'The one they sign in to this workspace with.'
+        role_help: 'Seen by whoever holds the role, those who get it later included.'
+        add: 'Share'
+        done: 'Shared.'
+        stopped: 'No longer shared.'
     mine:
         title: Mine
-        help: Only you see them.
-        empty: 'The dashboards you make for yourself: only you see them. You have none yet.'
+        help: Only you see them, and whom you share them with.
+        empty: 'The dashboards you make for yourself: only you see them, until you share them. You have none yet.'
         new: New personal dashboard
         page: 'Title, refresh and filters'
         created: Dashboard created. Only you see it.

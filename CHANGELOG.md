@@ -5,11 +5,13 @@ numbered and released: [docs/releasing.md](docs/releasing.md).
 
 ## Unreleased
 
-One migration (`Version20270104100000`), then `access:sync` in each workspace (`workspace:run --all -- access:sync`)
+Two migrations (`Version20270104100000`, `Version20270105100000`), then `access:sync` in each workspace (`workspace:run --all -- access:sync`)
 for the new permission.
 
 - A member with the permission `dashboards.personal`, given to no role at first, makes dashboards of their own, on
   what they may read and seen by nobody else ([docs/dashboards.md](docs/dashboards.md#dashboards-of-ones-own)).
+- They can share one with members and roles, to read only, each with their own rights
+  ([docs/dashboards.md](docs/dashboards.md#sharing-one)).
 
 ## 1.2.0
 

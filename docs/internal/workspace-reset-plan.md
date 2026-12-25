@@ -12,7 +12,7 @@ below. One phase, branch `workspace_reset`.
 | The data schema `data_<id>`: records, link tables, tables loaded into it, roles, permissions, assignments, record policies (dropped and created again, empty) | `core.workspace`: slug, name, plan, status |
 | Metadata: objects, fields, object groups, forms, views, navigation, translations, the schema change log | Its domain (`core.workspace_domain`) |
 | Packages installed (`core.package_installation`, `core.package_item`) | Its package indexes (`core.package_source`) |
-| Dashboards (`core.dashboard`, added on 2026-12-24; the members' own, `core.personal_dashboard`, on 2026-12-25) | |
+| Dashboards (`core.dashboard`, added on 2026-12-24; the members' own, `core.personal_dashboard` and `core.personal_dashboard_share`, on 2026-12-25) | |
 | Workflows, their versions, runs, secrets and webhooks | Members (`core.workspace_membership`) and their sessions |
 | The workspace's API keys (they act as a role) | Personal tokens and OAuth applications (they act as their member); the members' drafts of packages (`core.package_draft`, added with MCP's phase 3: a draft may be installed again after a reset) |
 | Records' activity, imports, notifications | Settings and branding (`core.setting*`, the branding storage) |

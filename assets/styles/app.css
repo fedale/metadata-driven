@@ -1472,6 +1472,8 @@ fieldset.md-role-includes-field { min-inline-size: 0; max-inline-size: 56rem; }
     background: var(--gv-color-bg);
     scroll-margin-top: 6rem;
 }
+/* The forms adding a member or a role a dashboard is shared with. */
+.md-sharing { display: grid; gap: 1.5rem; margin-top: 1.5rem; }
 .md-card__header { display: flex; gap: .75rem; align-items: baseline; margin-bottom: 1.25rem; }
 .md-card__number { font: .8rem/1 var(--md-font-mono); color: var(--gv-color-text-muted); }
 .md-card__title { margin: 0; font-size: 1.2rem; font-weight: 600; }

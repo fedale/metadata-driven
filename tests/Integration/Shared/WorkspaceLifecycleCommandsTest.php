@@ -6,6 +6,7 @@ namespace App\Tests\Integration\Shared;
 
 use App\Module\Dashboard\Application\DashboardAdministration;
 use App\Module\Dashboard\Domain\Model\Dashboard;
+use App\Module\Dashboard\Domain\Repository\DashboardShareRepository;
 use App\Module\Dashboard\Domain\Repository\PersonalDashboardRepository;
 use App\Module\Record\Contract\Dto\RecordInput;
 use App\Module\Record\Contract\RecordManagerInterface;
@@ -142,7 +143,9 @@ final class WorkspaceLifecycleCommandsTest extends KernelTestCase
             self::getContainer()->get(RecordManagerInterface::class)->create(new RecordInput('gadget', []));
             self::getContainer()->get(DashboardAdministration::class)->create('gadgets', "label: Gadgets\ntiles: [{ type: number, label: Gadgets, object: gadget }]");
             $now = new \DateTimeImmutable();
-            self::getContainer()->get(PersonalDashboardRepository::class)->add('bruno@example.com', Dashboard::personal(Uuid::v7()->toRfc4122(), "label: Mine\ntiles: [{ type: number, label: Gadgets, object: gadget }]", $now, $now));
+            $mine = Uuid::v7()->toRfc4122();
+            self::getContainer()->get(PersonalDashboardRepository::class)->add('bruno@example.com', Dashboard::personal($mine, "label: Mine\ntiles: [{ type: number, label: Gadgets, object: gadget }]", $now, $now));
+            self::getContainer()->get(DashboardShareRepository::class)->shareWithRole($mine, 'ROLE_CLERK');
         });
         // Pending: a super admin's (kept) and a clerk's (revoked).
         $users = self::getContainer()->get(UserManagerInterface::class);
@@ -170,6 +173,7 @@ final class WorkspaceLifecycleCommandsTest extends KernelTestCase
         self::assertNull($this->connection->fetchOne('SELECT to_regclass(?)', [$globex->dataSchema.'.gadget']), 'Its table is gone.');
         self::assertFalse($this->connection->fetchOne('SELECT 1 FROM core.dashboard WHERE workspace_id = ?', [$globex->id]));
         self::assertFalse($this->connection->fetchOne('SELECT 1 FROM core.personal_dashboard WHERE workspace_id = ?', [$globex->id]));
+        self::assertFalse($this->connection->fetchOne('SELECT 1 FROM core.personal_dashboard_share WHERE workspace_id = ?', [$globex->id]));
         self::assertFalse($this->connection->fetchOne('SELECT 1 FROM core.api_key WHERE workspace_id = ?', [$globex->id]));
         self::assertNotFalse(
             $this->connection->fetchOne(\sprintf("SELECT 1 FROM %s.auth_item WHERE name = 'admin.metadata'", $globex->dataSchema)),

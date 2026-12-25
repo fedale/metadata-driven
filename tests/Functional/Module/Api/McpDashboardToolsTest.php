@@ -13,6 +13,7 @@ use App\Module\Api\Application\Mcp\McpSwitch;
 use App\Module\Api\Domain\ApiKeyScope;
 use App\Module\Dashboard\Application\DashboardAdministration;
 use App\Module\Dashboard\Domain\Model\Dashboard;
+use App\Module\Dashboard\Domain\Repository\DashboardShareRepository;
 use App\Module\Dashboard\Domain\Repository\PersonalDashboardRepository;
 use App\Module\Metadata\Contract\Dto\FieldRestriction;
 use App\Module\Metadata\Contract\MetadataManagerInterface;
@@ -138,6 +139,11 @@ final class McpDashboardToolsTest extends WebTestCase
             self::assertSame([], $this->tool('list_dashboards')['dashboards']);
             self::assertStringContainsString('No dashboard "'.$id.'" for you', $this->toolError('read_dashboard', ['dashboard' => $id]));
         }
+
+        $container->get(DashboardShareRepository::class)->shareWithRole($id, 'ROLE_MAKER');
+        $this->token = $this->tokens['bob'];
+        self::assertSame([['name' => $id, 'title' => 'Mine', 'description' => null, 'section' => null, 'shared_by' => 'Ada Lovelace', 'tiles' => ['Deals']]], $this->tool('list_dashboards')['dashboards']);
+        self::assertSame('3', self::list($this->tool('read_dashboard', ['dashboard' => $id])['tiles'])[0]['value']);
     }
 
     public function testTheFiltersAreChosenOrRefused(): void

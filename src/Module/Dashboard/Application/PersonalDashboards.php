@@ -17,7 +17,8 @@ use Symfony\Component\Uid\Uuid;
 
 /**
  * The dashboards of whoever is signed in, made by them and seen by nobody else, administrators
- * included: every method is about the caller's own, and there is none for another member's. They
+ * included, but by whom they share them with (DashboardSharing, SharedDashboards). Every method here is
+ * about the caller's own. They
  * take the permission dashboards.personal, to be opened too: taken away, they wait for its return.
  *
  * They are no part of the model: not in a package, the navigation or the translations.

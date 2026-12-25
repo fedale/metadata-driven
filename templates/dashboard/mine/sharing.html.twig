@@ -1,0 +1,64 @@
+{% extends 'base_sidebar.html.twig' %}
+
+{# Whom one shares a dashboard of one's own with: each member and role, and the forms to add one. #}
+
+{% block title %}{{ 'dashboard.sharing.button'|trans }} · {{ label }}{% endblock %}
+
+{% block sidebar %}
+    {{ include('record/_sidebar.html.twig', {current: 'dashboards', dashboard: id}, with_context: false) }}
+{% endblock %}
+
+{% block body %}
+    <div class="md-page__header">
+        <h1>{{ 'dashboard.sharing.heading'|trans({'%label%': label}) }}</h1>
+        <div class="md-page__actions">
+            <a class="gv-btn" href="{{ path('dashboard_show', {name: id}) }}">{{ 'admin.dashboard.open'|trans }}</a>
+        </div>
+    </div>
+    <p class="gv-muted">{{ 'dashboard.sharing.intro'|trans }}</p>
+
+    {% if shares is empty %}
+        <p class="gv-muted">{{ 'dashboard.sharing.nobody'|trans }}</p>
+    {% else %}
+        <div class="md-table-scroll">
+            <table class="md-table">
+                <thead>
+                    <tr>
+                        <th scope="col">{{ 'dashboard.sharing.with'|trans }}</th>
+                        <th scope="col">{{ 'dashboard.sharing.kind'|trans }}</th>
+                        <th scope="col"></th>
+                    </tr>
+                </thead>
+                <tbody>
+                    {% for share in shares %}
+                        <tr>
+                            <td>{{ share.with.email ?? share.with.role }}</td>
+                            <td>{{ (share.with.email ? 'dashboard.sharing.member' : 'dashboard.sharing.role')|trans }}</td>
+                            <td>
+                                {{ form_start(share.stop, {attr: {class: 'md-inline-form'}}) }}
+                                    <button type="submit" class="gv-btn gv-btn-sm" aria-label="{{ 'dashboard.sharing.stop_with'|trans({'%name%': share.with.email ?? share.with.role}) }}">{{ 'dashboard.sharing.stop'|trans }}</button>
+                                {{ form_end(share.stop) }}
+                            </td>
+                        </tr>
+                    {% endfor %}
+                </tbody>
+            </table>
+        </div>
+    {% endif %}
+
+    <div class="md-sharing">
+    {% for form, title in {member: 'dashboard.sharing.add_member', role: 'dashboard.sharing.add_role'} %}
+        {% set view = 'member' == form ? member : role %}
+        {% if view %}
+            <section class="md-card" aria-labelledby="share-{{ form }}">
+                <h2 id="share-{{ form }}" class="md-card__title">{{ title|trans }}</h2>
+                {{ form_start(view, {attr: {novalidate: 'novalidate'}}) }}
+                    {{ form_errors(view) }}
+                    {{ form_row(view.with) }}
+                    <button type="submit" class="gv-btn gv-btn-primary">{{ 'dashboard.sharing.add'|trans }}</button>
+                {{ form_end(view) }}
+            </section>
+        {% endif %}
+    {% endfor %}
+    </div>
+{% endblock %}

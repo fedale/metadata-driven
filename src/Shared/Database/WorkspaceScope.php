@@ -65,6 +65,7 @@ final class WorkspaceScope
         'assistant_usage',
         'dashboard',
         'personal_dashboard',
+        'personal_dashboard_share',
     ];
 
     /**

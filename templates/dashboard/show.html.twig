@@ -20,10 +20,12 @@
         <h1>{{ dashboard.label }}</h1>
         {% if edit_url %}
             <div class="md-page__actions">
+                {% if share_url %}<a class="gv-btn" href="{{ share_url }}">{{ 'dashboard.sharing.button'|trans }}</a>{% endif %}
                 <a class="gv-btn" href="{{ edit_url }}">{{ 'dashboard.edit'|trans }}</a>
             </div>
         {% endif %}
     </div>
+    {% if owner %}<p class="gv-muted">{{ 'dashboard.sharing.shared_by'|trans({'%name%': owner}) }}</p>{% endif %}
     {% if dashboard.description %}<p class="gv-muted">{{ dashboard.description }}</p>{% endif %}
 
     {% if filters %}

@@ -1,4 +1,4 @@
-{# Dashboards to open, by the name each has in its address. #}
+{# Dashboards to open, by the name each has in its address; owners: who made each, for those shared. #}
 <ul class="md-tiles">
     {% for name, dashboard in dashboards %}
         <li>
@@ -8,6 +8,7 @@
                 </span>
                 <span class="md-tile__text">
                     <span class="md-tile__label">{{ dashboard.label }}</span>
+                    {% if owners[name] is defined %}<span class="md-tile__hint">{{ 'dashboard.sharing.by'|trans({'%name%': owners[name]}) }}</span>{% endif %}
                     {% if dashboard.description %}<span class="md-tile__hint">{{ dashboard.description }}</span>{% endif %}
                 </span>
             </a>
