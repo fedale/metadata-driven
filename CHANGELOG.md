@@ -5,6 +5,8 @@ numbered and released: [docs/releasing.md](docs/releasing.md).
 
 ## Unreleased
 
+## 1.6.0
+
 No migration.
 
 - A filter of a dashboard's tile can be on days that move with today, as "this month" or "the next 30 days"
