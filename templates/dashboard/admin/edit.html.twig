@@ -12,13 +12,14 @@
 
 {% block body %}
     {% set texts = {} %}
-    {% for key in ['tile', 'new_tile', 'copy', 'edit', 'duplicate', 'remove', 'earlier', 'later', 'drag', 'width', 'type', 'label', 'object', 'group_by', 'period', 'value', 'values', 'fields', 'sort', 'limit', 'filters', 'field', 'operator', 'filter_value', 'list_help', 'range_help', 'variable_help', 'add_row', 'add_filter', 'default_sort', 'ascending', 'descending', 'by_group', 'none', 'description', 'roles', 'roles_help', 'page', 'page_filters', 'page_filters_help', 'filter_name', 'filter_name_help', 'default', 'not_filtered', 'choose', 'loading', 'failed', 'failed_change', 'moved', 'removed', 'done'] %}
+    {% for key in ['tile', 'new_tile', 'copy', 'edit', 'duplicate', 'remove', 'earlier', 'later', 'drag', 'width', 'type', 'label', 'object', 'group_by', 'period', 'value', 'values', 'fields', 'sort', 'limit', 'filters', 'field', 'operator', 'filter_value', 'list_help', 'range_help', 'variable_help', 'add_row', 'add_filter', 'default_sort', 'ascending', 'descending', 'by_group', 'none', 'description', 'roles', 'roles_help', 'refresh', 'refresh_never', 'page', 'page_filters', 'page_filters_help', 'filter_name', 'filter_name_help', 'default', 'not_filtered', 'choose', 'loading', 'failed', 'failed_change', 'moved', 'removed', 'done'] %}
         {% set texts = texts|merge({(key): ('admin.dashboard.editor.' ~ key)|trans}) %}
     {% endfor %}
     {% for type in catalogue.types|keys %}{% set texts = texts|merge({('type.' ~ type): ('admin.dashboard.editor.types.' ~ type)|trans}) %}{% endfor %}
     {% for type in catalogue.filterTypes %}{% set texts = texts|merge({('filter.' ~ type): ('admin.dashboard.editor.filter_types.' ~ type)|trans}) %}{% endfor %}
     {% for period in catalogue.periods %}{% set texts = texts|merge({('period.' ~ period): ('admin.dashboard.editor.periods.' ~ period)|trans}) %}{% endfor %}
     {% for preset in catalogue.presets %}{% set texts = texts|merge({('preset.' ~ preset): ('dashboard.period.' ~ preset)|trans}) %}{% endfor %}
+    {% for minutes in catalogue.refreshes %}{% set texts = texts|merge({('refresh.' ~ minutes): ('dashboard.every.' ~ minutes)|trans}) %}{% endfor %}
     {% for operator in catalogue.operators %}{% set texts = texts|merge({('operator.' ~ operator): ('rule.describe.operator.' ~ operator)|trans}) %}{% endfor %}
     {% for function in ['count', 'sum', 'avg', 'min', 'max'] %}{% set texts = texts|merge({('value.' ~ function): ('dashboard.value.' ~ function)|trans}) %}{% endfor %}
     <div class="md-form-editor" data-controller="form-editor dashboard-editor"

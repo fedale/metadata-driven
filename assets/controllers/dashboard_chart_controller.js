@@ -11,7 +11,7 @@ Chart.register(ArcElement, BarController, BarElement, CategoryScale, LinearScale
  * click opens. The same values, with the same links, are in the table next to it.
  *
  * The colors are the page's own (--md-chart-*, --gv-*): read when it is drawn, and again when the
- * theme changes.
+ * theme changes. It is drawn with a movement but when the page refreshes by itself (dashboard-refresh).
  */
 export default class extends Controller {
     static targets = ['canvas'];
@@ -45,7 +45,7 @@ export default class extends Controller {
             },
             options: {
                 maintainAspectRatio: false,
-                animation: first && !window.matchMedia('(prefers-reduced-motion: reduce)').matches ? { duration: 300 } : false,
+                animation: first && !this.element.closest('[data-quiet]') && !window.matchMedia('(prefers-reduced-motion: reduce)').matches ? { duration: 300 } : false,
                 indexAxis: this.acrossValue ? 'y' : 'x',
                 // The whole band of a bar or a point answers, not the mark alone.
                 interaction: pie ? { mode: 'nearest', intersect: true } : { mode: 'index', axis: this.acrossValue ? 'y' : 'x', intersect: false },

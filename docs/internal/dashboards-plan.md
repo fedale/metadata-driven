@@ -31,7 +31,8 @@ opens the records; the filters live in the URL, so that a view can be sent to so
 4. **A first dashboard proposed** from an object or a form.
 5. **Integration**: the navigation's sections, packages, translations, the MCP tools.
 6. **Optional**: a periodic refresh, exports, personal dashboards. The export of a tile's rows: merged
-   on 2026-12-25, branch `dashboard_tile_export` (see "Phase 6, export as delivered").
+   on 2026-12-25, branch `dashboard_tile_export` (see "Phase 6, export as delivered"). The periodic refresh:
+   merged on 2026-12-25, branch `dashboard_refresh`.
 
 ## Choices (the recommended options)
 
@@ -140,3 +141,11 @@ opens the records; the filters live in the URL, so that a view can be sent to so
   its text, so that "1.234" written in Italian became 1.234 and the code "00184" became 184 in Excel, and
   they stripped what looks like a tag. Fixed in the bundle since (1.14.1), for the grids' own export.
 - Left out: the records behind a value (the first 100 on the page), and a number's tile.
+
+## Phase 6, refresh as delivered
+
+- `refresh`, a key of the definition: 1, 5, 10, 15, 30 or 60 minutes (`DashboardDefinition::REFRESHES`), none by
+  default. The format library takes it as it is; an application up to 1.1.0 refuses a package with it.
+- `dashboard_refresh_controller.js` reloads the tiles' frames one by one, marked `data-quiet`: not dimmed, the
+  charts drawn without a movement. Only with the page in view and until paused.
+- No cache: the tiles run their queries for each reader at each refresh. To see with many readers.

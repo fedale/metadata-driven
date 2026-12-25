@@ -37,6 +37,7 @@ final class PackageDashboardsTest extends KernelTestCase
     private const array OVERVIEW = [
         'label' => 'The shop at a glance',
         'roles' => ['acme.role.viewer'],
+        'refresh' => 15,
         'filters' => [['name' => 'category', 'type' => 'record', 'label' => 'Category', 'object' => 'acme.category', 'fields' => ['acme.product' => 'category']]],
         'tiles' => [
             ['type' => 'number', 'label' => 'Products', 'object' => 'acme.product'],
@@ -58,6 +59,7 @@ final class PackageDashboardsTest extends KernelTestCase
         self::assertSame([
             'label' => 'The shop at a glance',
             'roles' => ['ROLE_SHOP_VIEWER'],
+            'refresh' => 15,
             'filters' => [['name' => 'category', 'type' => 'record', 'label' => 'Category', 'object' => 'category', 'fields' => ['product' => 'category']]],
             'tiles' => [
                 ['type' => 'number', 'label' => 'Products', 'object' => 'product'],

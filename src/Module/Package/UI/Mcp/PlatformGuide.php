@@ -95,7 +95,7 @@ final readonly class PlatformGuide
 
         In a package the objects (a tile's object, a record filter's object, the keys of a filter's fields) and the roles are ids (acme.deal, acme.role.sales); with preview_dashboard and save_dashboard they are names (deal, ROLE_SALES). Fields are always names.
 
-        The definition: label, description?, roles? (those who see it; every member without it, never an empty list), filters? (up to 8, common to the tiles), tiles (1 to 24, in order).
+        The definition: label, description?, roles? (those who see it; every member without it, never an empty list), refresh? (every how many minutes an open page reads its tiles again: 1, 5, 10, 15, 30 or 60; never without it), filters? (up to 8, common to the tiles), tiles (1 to 24, in order).
 
         Every tile has type, label, object, and filters? ([{field, operator, value}], all must hold) and width? (of 12 columns: 3 by default for a number, 6 for the others). By type:
         - number: value (count by default, or sum, avg, min or max of a field: sum.amount).

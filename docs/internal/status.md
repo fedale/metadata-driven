@@ -756,6 +756,8 @@ Things that are not obvious from a single file, and that are easy to break.
   shows them on a package's page, with the navigation, the workflows and the roles, since
   2026-12-25. Phase 6, optional, in parts: the download of a tile's rows (merged on
   2026-12-25, branch `dashboard_tile_export`; no migration).
+  The periodic refresh (`refresh`, in minutes; `dashboard_refresh_controller.js`): merged on 2026-12-25,
+  branch `dashboard_refresh`; no migration. Left of the phase: personal dashboards.
 - **Numbers in the grids' Excel export** (merged on 2026-12-25, branch `gridview_1_14_1`; no
   migration): gridview-bundle 1.14.1 takes a number from its column, not from its text. It exports what a
   `formatter` draws unless the column has `exportRaw()`: `RecordGridFactory` sets it on the number

@@ -472,6 +472,16 @@ dashboard:
     loading: Caricamento…
     refresh: Aggiorna
     refresh_tile: 'Aggiorna "%tile%"'
+    refreshed: 'Si aggiorna da sola %every%'
+    pause: Pausa
+    resume: Riprendi
+    every:
+        1: ogni minuto
+        5: ogni 5 minuti
+        10: ogni 10 minuti
+        15: ogni 15 minuti
+        30: ogni 30 minuti
+        60: ogni ora
     unavailable: Non disponibile per te.
     reason: 'Perché, per chi gestisce le dashboard: %reason%.'
     no_records: Nessun record.
@@ -1406,7 +1416,7 @@ admin:
             replace: 'La proposta sostituisce quello che hai scritto. Vuoi continuare?'
         editor:
             add: Aggiungi un riquadro
-            page: 'Titolo, ruoli e filtri'
+            page: 'Titolo, ruoli, aggiornamento e filtri'
             undo: Annulla
             broken: 'Lo YAML ha un errore: correggilo nella sua scheda per continuare qui.'
             empty: Ancora nessun riquadro. Aggiungi il primo.
@@ -1447,6 +1457,8 @@ admin:
             description: Descrizione
             roles: Vista da
             roles_help: 'Nessuno spuntato: tutti i membri.'
+            refresh: Aggiornamento automatico
+            refresh_never: Mai
             page_filters: Filtri della pagina
             page_filters_help: Li sceglie chi legge, per tutti i riquadri. Qui non sono applicati.
             filter_name: Nome nell'indirizzo

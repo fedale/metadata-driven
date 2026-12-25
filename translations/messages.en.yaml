@@ -473,6 +473,16 @@ dashboard:
     loading: Loading…
     refresh: Refresh
     refresh_tile: 'Refresh "%tile%"'
+    refreshed: 'Refreshes by itself %every%'
+    pause: Pause
+    resume: Resume
+    every:
+        1: every minute
+        5: every 5 minutes
+        10: every 10 minutes
+        15: every 15 minutes
+        30: every 30 minutes
+        60: every hour
     unavailable: Not available to you.
     reason: 'Why, for who manages the dashboards: %reason%.'
     no_records: No records.
@@ -1410,7 +1420,7 @@ admin:
             replace: 'The proposal replaces what you have written. Go on?'
         editor:
             add: Add a tile
-            page: Title, roles and filters
+            page: Title, roles, refresh and filters
             undo: Undo
             broken: 'The YAML has an error: fix it in its tab to go on here.'
             empty: No tiles yet. Add the first one.
@@ -1451,6 +1461,8 @@ admin:
             description: Description
             roles: Seen by
             roles_help: 'None ticked: every member.'
+            refresh: Refresh by itself
+            refresh_never: Never
             page_filters: Filters of the page
             page_filters_help: Chosen by the reader, for all the tiles. They are not applied here.
             filter_name: Name in the address
