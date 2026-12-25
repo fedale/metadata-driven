@@ -6,6 +6,7 @@ namespace App\Module\Package\UI\Controller;
 
 use App\Module\Access\Contract\AccessCheckerInterface;
 use App\Module\Package\Application\InstallReport;
+use App\Module\Package\Application\OperationMonitor;
 use App\Module\Package\Application\PackageInstaller;
 use App\Module\Package\Application\ProblemMessages;
 use App\Module\Package\Application\Source\PackageLocator;
@@ -17,6 +18,7 @@ use App\Module\Package\Application\Upgrade\Strategy;
 use App\Module\Package\Application\Upgrade\UpgradePreview;
 use App\Module\Package\Application\Upgrade\UpgradeReport;
 use App\Module\Package\Domain\Exception\InstallRefused;
+use App\Module\Package\Domain\Exception\OperationCancelled;
 use App\Module\Package\Domain\Exception\PackageSourceFailed;
 use App\Module\Package\Domain\Exception\UpgradeRefused;
 use App\Module\Package\Domain\Model\PackageInstallation;
@@ -66,6 +68,7 @@ final class PackageAdminController extends AbstractController
         private readonly TranslatorInterface $translator,
         private readonly MessageTranslator $messageTranslator,
         private readonly PackageUploadForm $uploadForm,
+        private readonly OperationMonitor $monitor,
     ) {
     }
 
@@ -203,6 +206,8 @@ final class PackageAdminController extends AbstractController
 
         $reports = [];
         $reasons = [];
+        LongRequest::releaseSession($request);
+        $this->monitor->begin($this->getUser()?->getUserIdentifier() ?? '');
         try {
             // It comes with the packages it requires that are missing: the preview lists them all.
             $chain = $this->locator->openWithRequirements($package, $repo);
@@ -219,6 +224,12 @@ final class PackageAdminController extends AbstractController
             $reasons = ProblemMessages::all($e->problems);
         } catch (InstallRefused $e) {
             $reasons = $e->reasons;
+        } catch (OperationCancelled) {
+            $this->addFlash('warning', $this->translator->trans('admin.package_admin.cancelled'));
+
+            return $this->redirectToRoute('admin_package_available', [], Response::HTTP_SEE_OTHER);
+        } finally {
+            $this->monitor->end();
         }
         if ($real && [] !== $reports) {
             $this->addFlash('success', $this->translator->trans(\count($reports) > 1 ? 'admin.package_admin.installed_many' : 'admin.package_admin.installed_one', [
@@ -245,6 +256,8 @@ final class PackageAdminController extends AbstractController
         $preview = null;
         $choices = null;
         $reasons = [];
+        LongRequest::releaseSession($request);
+        $this->monitor->begin($this->getUser()?->getUserIdentifier() ?? '');
         try {
             $opened = $this->locator->open($package, $repo);
             try {
@@ -266,6 +279,12 @@ final class PackageAdminController extends AbstractController
             $reasons = ProblemMessages::all($e->problems);
         } catch (UpgradeRefused $e) {
             $reasons = $e->reasons;
+        } catch (OperationCancelled) {
+            $this->addFlash('warning', $this->translator->trans('admin.package_admin.cancelled'));
+
+            return $this->redirectToRoute('admin_package_available', [], Response::HTTP_SEE_OTHER);
+        } finally {
+            $this->monitor->end();
         }
 
         $reasons = [...$reasons, ...$preview->refusals ?? []];
@@ -276,6 +295,54 @@ final class PackageAdminController extends AbstractController
             'reasons' => $reasons,
             'choices' => $choices?->createView(),
         ], new Response(status: [] === $reasons ? Response::HTTP_OK : Response::HTTP_UNPROCESSABLE_ENTITY));
+    }
+
+    /**
+     * Stops what the user has running on these pages (a trial, an install, an upgrade): the request
+     * that runs it answers, once everything is rolled back.
+     */
+    #[Route('/cancel', name: 'cancel', methods: ['POST'])]
+    public function cancel(Request $request): Response
+    {
+        $this->denyUnlessAdministrator();
+        if (!$this->isCsrfTokenValid('cancel-package', $request->request->getString('_token'))) {
+            return new Response(status: Response::HTTP_UNPROCESSABLE_ENTITY);
+        }
+        $this->monitor->cancel($this->getUser()?->getUserIdentifier() ?? '');
+
+        return new Response(status: Response::HTTP_NO_CONTENT);
+    }
+
+    /**
+     * What the user's trial, install or upgrade is doing, in their language: the line it is at, and
+     * a row for each kind of item it came to. Empty when nothing runs.
+     */
+    #[Route('/progress', name: 'progress', methods: ['GET'])]
+    public function progress(Request $request): Response
+    {
+        $this->denyUnlessAdministrator();
+        $groups = $this->monitor->progress($this->getUser()?->getUserIdentifier() ?? '');
+        $several = \count(array_unique(array_filter(array_column($groups, 'package')))) > 1;
+        $number = new \NumberFormatter($request->getLocale(), \NumberFormatter::DECIMAL);
+        $rows = [];
+        foreach ($groups as $group) {
+            $count = match (true) {
+                0 === $group['done'] => '',
+                null === $group['total'] => (string) $number->format($group['done']),
+                default => $this->translator->trans('admin.package_admin.progress.count', ['%done%' => $number->format($group['done']), '%total%' => $number->format($group['total'])]),
+            };
+            $names = 'translation' === $group['kind'] ? [] : array_map(strval(...), array_keys($group['names']));
+            $rows[] = [
+                'text' => ($several && '' !== $group['package'] ? $group['package'].' · ' : '').$this->translator->trans('admin.package_admin.progress.'.$group['kind'], ['%object%' => $group['name'] ?? '']),
+                'count' => $count,
+                // The last ones: a package may have hundreds.
+                'names' => (\count($names) > 50 ? '… ' : '').implode(', ', \array_slice($names, -50)),
+                'done' => $group['done'],
+                'total' => $group['total'],
+            ];
+        }
+
+        return $this->json(['rows' => $rows]);
     }
 
     /**

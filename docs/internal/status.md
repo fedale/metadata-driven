@@ -780,7 +780,8 @@ Things that are not obvious from a single file, and that are easy to break.
   (`_package_busy.html.twig`, `busy_controller.js`, any link or form with `data-busy`); no Turbo prefetch
   on the links that run a trial install; `LongRequest` lifts PHP's limits and frees the session;
   `BoundedDebugDataHolder` keeps 1,000 queries in debug; the metadata's state asked once per seed record
-  (`StableMetadataInterface`). Still in the request: a worker is the next step if proxies cut it.
+  (`StableMetadataInterface`). Merged on 2026-12-26, branch `package_install_cancel`: the dialog's Cancel and what it is
+  at, with its details (`OperationMonitor`, through the shared cache pool `package.cache`; `/admin/packages/progress`), the trial told apart from the install. Still in the request: a worker is the next step if proxies cut it.
 - **Numbers in the grids' Excel export** (merged on 2026-12-25, branch `gridview_1_14_1`; no
   migration): gridview-bundle 1.14.1 takes a number from its column, not from its text. It exports what a
   `formatter` draws unless the column has `exportRaw()`: `RecordGridFactory` sets it on the number

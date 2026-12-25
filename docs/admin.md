@@ -195,8 +195,11 @@ the page lists each, requirements first, with the index it comes from, and the b
 [Packages requiring packages](packages.md#packages-requiring-packages)).
 
 While a package is checked, installed or upgraded, a dialog over the page says what is running and
-for how long: every record of the package is written, twice (the trial, then the install), which
-takes minutes for thousands of them. Keep the page open, the result shows in it. PHP's limits of a
+for how long, the trial first (step 1 of 2: nothing is installed until you confirm on the page it
+opens), then the install: every record of the package is written, twice (the trial, then the install), which
+takes minutes for thousands of them. Keep the page open, the result shows in it. A line says what it is at (`Records of vehicle_model: 3,214 of
+16,499`), and **Details** lists the items it came to, kind by kind. **Cancel** stops it at the
+next record and rolls everything back; an upload cancelled is removed. PHP's limits of a
 page are raised meanwhile (30 minutes, 512 MB), but a proxy's do: behind one that gives up on a slow
 answer (Cloudflare does after about 100 seconds), install a large package from the console.
 

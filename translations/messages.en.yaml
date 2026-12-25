@@ -1911,8 +1911,8 @@ admin:
         install_heading: 'Install <code>%package%</code>'
         cannot_install: 'It cannot be installed:'
         requires_missing: '%name% requires packages this instance does not have: they are installed with it, first.'
-        trial_one: 'A trial install went through: nothing was changed yet. Installing it creates:'
-        trial_many: 'A trial install went through: nothing was changed yet. Installing them creates:'
+        trial_one: 'The trial went well, and nothing was changed. The button below installs it, creating:'
+        trial_many: 'The trial went well, and nothing was changed. The button below installs them, creating:'
         from_source: 'From %source%'
         skipped_locales: 'Left out, this instance not having them: the languages %locales%.'
         workflows_drafts: 'Workflows (drafts, to activate on the workflows page)'
@@ -1937,11 +1937,33 @@ admin:
         take: Take the new version
         upgrade_button: 'Upgrade to %version%'
         upgrade_done: '%name% upgraded from %from% to %to%.'
-        busy_check: Checking the package…
-        busy_install: Installing the package…
-        busy_upgrade: Upgrading the package…
+        busy_check: 'Step 1 of 2: trying the package…'
+        busy_install: 'Step 2 of 2: installing the package…'
+        busy_upgrade: 'Step 2 of 2: upgrading the package…'
         busy_help: 'A large package can take a few minutes. Keep this page open: the result shows here when it is done.'
         busy_elapsed: 'Time elapsed:'
+        not_installed: 'Not installed yet'
+        busy_trial: 'Nothing is changed for now: you will see what it brings, then confirm.'
+        busy_cancel: 'Cancel'
+        busy_cancelling: 'Cancelling…'
+        cancelled: 'Cancelled: nothing was changed.'
+        progress:
+            details: 'Details'
+            count: '%done% of %total%'
+            preparing: 'Downloading and checking the package'
+            comparing: 'Comparing it with what is installed here'
+            object: 'Objects'
+            field: 'Fields'
+            view: 'Views'
+            form: 'Forms'
+            workflow: 'Workflows'
+            role: 'Roles'
+            dashboard: 'Dashboards'
+            section: 'Navigation'
+            hidden: 'Navigation: hidden entries'
+            translation: 'Translations'
+            record: 'Records of %object%'
+            finishing: 'Recording what the package owns'
 oauth:
     scopes:
         openid: 'Know who you are when you sign in'

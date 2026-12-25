@@ -24,6 +24,16 @@ final class LongRequest
     private const int SECONDS = 1800;
 
     /**
+     * Lets the user's other requests go on, the one stopping this one among them.
+     */
+    public static function releaseSession(Request $request): void
+    {
+        if ($request->hasSession() && $request->getSession()->isStarted()) {
+            $request->getSession()->save();
+        }
+    }
+
+    /**
      * @template T
      *
      * @param \Closure(): T $work
@@ -32,9 +42,7 @@ final class LongRequest
      */
     public static function run(Request $request, \Closure $work): mixed
     {
-        if ($request->hasSession() && $request->getSession()->isStarted()) {
-            $request->getSession()->save();
-        }
+        self::releaseSession($request);
         $time = (int) \ini_get('max_execution_time');
         $memory = (string) \ini_get('memory_limit');
         $raised = '-1' !== $memory && ini_parse_quantity($memory) < ini_parse_quantity(self::MEMORY);

@@ -29,6 +29,10 @@ framework:
             # worker and cron too.
             settings.cache:
                 adapter: app.cache.adapter.shared
+            # The packages' installs asked to stop (OperationMonitor): another request asks, maybe
+            # on another server.
+            package.cache:
+                adapter: app.cache.adapter.shared
 
 when@test:
     framework:

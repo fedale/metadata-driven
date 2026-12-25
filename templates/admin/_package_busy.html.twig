@@ -4,13 +4,30 @@
   install, upgrade) is followed. Without JavaScript it stays closed: the browser's own progress
   is all there is.
 #}
-<dialog class="md-dialog md-busy" data-controller="busy" aria-labelledby="package-busy-title" aria-describedby="package-busy-help">
+<dialog class="md-dialog md-busy" data-controller="busy" data-busy-progress-value="{{ path('admin_package_progress') }}" aria-labelledby="package-busy-title" aria-describedby="package-busy-help">
     <div class="md-busy__spinner" aria-hidden="true"></div>
     <p class="md-dialog__title md-busy__title" id="package-busy-title">
         {%- for kind in ['check', 'install', 'upgrade'] -%}
             <span data-busy-target="title" data-kind="{{ kind }}" hidden>{{ ('admin.package_admin.busy_' ~ kind)|trans }}</span>
         {%- endfor -%}
     </p>
-    <p id="package-busy-help">{{ 'admin.package_admin.busy_help'|trans }}</p>
+    <div id="package-busy-help">
+        <p data-busy-target="title" data-kind="check" hidden>{{ 'admin.package_admin.busy_trial'|trans }}</p>
+        <p>{{ 'admin.package_admin.busy_help'|trans }}</p>
+    </div>
+    {# What it is at, read from the server while it runs; every kind of item it came to, on request. #}
+    <div class="md-busy__progress" data-busy-target="progress" hidden>
+        <p data-busy-target="current"></p>
+        <progress data-busy-target="bar" aria-labelledby="package-busy-title"></progress>
+        <details>
+            <summary>{{ 'admin.package_admin.progress.details'|trans }}</summary>
+            <ol data-busy-target="rows"></ol>
+        </details>
+    </div>
     <p class="md-busy__elapsed gv-muted">{{ 'admin.package_admin.busy_elapsed'|trans }} <span data-busy-target="elapsed">0:00</span></p>
+    {# Asks the server to stop: the request that is running then answers that nothing was changed. #}
+    <form method="post" action="{{ path('admin_package_cancel') }}" data-action="busy#cancel">
+        <input type="hidden" name="_token" value="{{ csrf_token('cancel-package') }}">
+        <button type="submit" class="gv-btn" data-busy-target="cancel" data-busy-label="{{ 'admin.package_admin.busy_cancelling'|trans }}">{{ 'admin.package_admin.busy_cancel'|trans }}</button>
+    </form>
 </dialog>

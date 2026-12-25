@@ -8,7 +8,8 @@ numbered and released: [docs/releasing.md](docs/releasing.md).
 No migration.
 
 - While a package is checked, installed or upgraded in the admin, a dialog says that it is running and for how
-  long ([docs/admin.md](docs/admin.md#packages--adminpackages)). Hovering an **Install…** link no longer starts the trial install.
+  long, what it is at (its items and records, in **Details**), and stops it with **Cancel** ([docs/admin.md](docs/admin.md#packages--adminpackages)). Hovering an **Install…** link no longer starts the trial install,
+  and the page of a trial says that nothing is installed yet.
 - A large package no longer runs out of PHP's time or memory when it is installed from the admin, and the user's other
   tabs no longer wait for it. A download from an index is cut after two minutes. Writing its records takes little more than half the time. In debug, the profiler keeps a request's first 1,000 queries only.
 
