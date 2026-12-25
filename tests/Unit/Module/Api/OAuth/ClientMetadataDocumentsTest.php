@@ -25,11 +25,26 @@ final class ClientMetadataDocumentsTest extends TestCase
         self::assertSame('assistant.example', $documents->read(self::CLIENT_ID)['name'] ?? null);
     }
 
+    public function testAClientThatCanAlsoBePublic(): void
+    {
+        // As ChatGPT's document: private_key_jwt declared, `none` among the methods it supports.
+        $documents = self::documents([
+            'client_id' => self::CLIENT_ID,
+            'client_name' => 'ChatGPT',
+            'redirect_uris' => ['https://assistant.example/cb'],
+            'token_endpoint_auth_method' => 'private_key_jwt',
+            'token_endpoint_auth_methods_supported' => ['none', 'private_key_jwt'],
+        ]);
+        self::assertSame(['name' => 'ChatGPT', 'redirect_uris' => ['https://assistant.example/cb']], $documents->read(self::CLIENT_ID));
+    }
+
     public function testRefused(): void
     {
-        // Another client_id, a secret's method, no redirect URIs.
+        // Another client_id, a secret's method (public in no way), no redirect URIs.
         self::assertNull(self::documents(['client_id' => 'https://elsewhere.example/c.json', 'redirect_uris' => ['https://assistant.example/cb']])->read(self::CLIENT_ID));
         self::assertNull(self::documents(['client_id' => self::CLIENT_ID, 'redirect_uris' => ['https://assistant.example/cb'], 'token_endpoint_auth_method' => 'private_key_jwt'])->read(self::CLIENT_ID));
+        self::assertNull(self::documents(['client_id' => self::CLIENT_ID, 'redirect_uris' => ['https://assistant.example/cb'], 'token_endpoint_auth_method' => 'private_key_jwt', 'token_endpoint_auth_methods_supported' => ['private_key_jwt']])->read(self::CLIENT_ID));
+        self::assertNull(self::documents(['client_id' => self::CLIENT_ID, 'redirect_uris' => ['https://assistant.example/cb'], 'token_endpoint_auth_method' => 'private_key_jwt', 'token_endpoint_auth_methods_supported' => 'none'])->read(self::CLIENT_ID));
         self::assertNull(self::documents(['client_id' => self::CLIENT_ID])->read(self::CLIENT_ID));
         // Too big, not found, not JSON.
         $big = new ClientMetadataDocuments(new MockHttpClient(new MockResponse(str_repeat(' ', 70000).'{}')), true);

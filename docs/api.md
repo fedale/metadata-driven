@@ -132,7 +132,10 @@ To allow an application, a member needs the `api.tokens` permission, as for a pe
 - **By the address of its metadata** (Client ID Metadata Documents, what the MCP specification
   recommends): its `client_id` is an `https` address serving a JSON document with its name and its
   redirect URIs. The workspace reads it when a member opens the authorization page (5 seconds, 64 KB
-  at most, never an address of a private network), and again after a day.
+  at most, never an address of a private network), and again after a day. The application must be
+  able to sign in as a public client, with PKCE: its `token_endpoint_auth_method` is `none`, or
+  `none` is among its `token_endpoint_auth_methods_supported` (ChatGPT's document declares
+  `private_key_jwt` and lists `none` there). The workspace offers no `private_key_jwt`.
 - **By registering itself** (RFC 7591): `POST /oauth/register` with its `redirect_uris`, `client_name`
   and `token_endpoint_auth_method` (`none` for a public client, the usual case). Ten registrations an
   hour per address.

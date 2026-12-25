@@ -17,7 +17,7 @@ use Symfony\Contracts\HttpClient\HttpClientInterface;
  * application's client_id is the https URL of a JSON document naming it and its redirect URIs,
  * read here. Only when a signed-in member opens the consent page (OAuthApps::forConsent()), never
  * from the server's own network, in 5 seconds and 64 KB at most; a public client only (no
- * private_key_jwt here).
+ * private_key_jwt here: a client that declares it is taken only if it can also be public).
  */
 #[AsAlias(ClientMetadataSource::class)]
 final readonly class ClientMetadataDocuments implements ClientMetadataSource
@@ -84,9 +84,8 @@ final readonly class ClientMetadataDocuments implements ClientMetadataSource
         if (!\is_array($document) || ($document['client_id'] ?? null) !== $clientId) {
             return null;
         }
-        $method = $document['token_endpoint_auth_method'] ?? 'none';
         $redirectUris = RedirectUris::parse($document['redirect_uris'] ?? null);
-        if ('none' !== $method || null === $redirectUris) {
+        if (!self::canBePublic($document) || null === $redirectUris) {
             return null;
         }
         $name = \is_string($document['client_name'] ?? null) ? trim($document['client_name']) : '';
@@ -95,5 +94,24 @@ final readonly class ClientMetadataDocuments implements ClientMetadataSource
             'name' => mb_substr('' !== $name ? $name : (string) parse_url($clientId, \PHP_URL_HOST), 0, 100),
             'redirect_uris' => $redirectUris,
         ];
+    }
+
+    /**
+     * Whether the client can sign in as a public one, with PKCE and no credentials: its method is
+     * `none`, or it names `none` among the methods it supports (ChatGPT's document declares
+     * private_key_jwt, and lists `none` in token_endpoint_auth_methods_supported, a field outside
+     * RFC 7591). This server's metadata offer no private_key_jwt, so such a client falls back on
+     * `none`; its authorization codes still go to its own redirect URIs only.
+     *
+     * @param array<mixed> $document
+     */
+    private static function canBePublic(array $document): bool
+    {
+        if ('none' === ($document['token_endpoint_auth_method'] ?? 'none')) {
+            return true;
+        }
+        $supported = $document['token_endpoint_auth_methods_supported'] ?? null;
+
+        return \is_array($supported) && \in_array('none', $supported, true);
     }
 }
