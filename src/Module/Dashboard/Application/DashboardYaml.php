@@ -39,6 +39,7 @@ final class DashboardYaml
     private const array KEYS = ['label', 'description', 'roles', 'refresh', 'filters', 'tiles'];
     private const array TILE_KEYS = ['type', 'label', 'object', 'filters', 'width'];
 
+    private const array OPERATORS = [...RecordFilter::OPERATORS, TileFilter::PERIOD];
     private const array FILTER_KEYS = ['name', 'type', 'label', 'fields'];
 
     /** @var list<Message> */
@@ -260,11 +261,16 @@ final class DashboardYaml
             $this->checkKeys($filter, ['field', 'operator', 'value'], $place);
             $field = $this->text($filter, 'field', $place);
             $operator = isset($filter['operator']) ? $this->text($filter, 'operator', $place) : 'eq';
-            if (!\in_array($operator, RecordFilter::OPERATORS, true)) {
-                $this->oneOf($place.'.operator', RecordFilter::OPERATORS);
+            if (!\in_array($operator, self::OPERATORS, true)) {
+                $this->oneOf($place.'.operator', self::OPERATORS);
                 continue;
             }
-            $filters[] = new TileFilter($field, $operator, $this->filterValue($filter['value'] ?? null, $operator, $place.'.value'));
+            $value = $filter['value'] ?? null;
+            if (TileFilter::PERIOD === $operator && (!\is_string($value) || null === PeriodPreset::tryFrom($value))) {
+                $this->oneOf($place.'.value', array_column(PeriodPreset::cases(), 'value'));
+                continue;
+            }
+            $filters[] = new TileFilter($field, $operator, $this->filterValue($value, $operator, $place.'.value'));
         }
 
         return $filters;

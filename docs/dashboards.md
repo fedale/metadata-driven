@@ -138,6 +138,17 @@ A value may be a variable, as in the [permissions with conditions](access.md): `
 `{ field: owner_email, value: $CURRENT_USER.email }` shows each reader their own records. Where a
 variable has no value, the tile is not available: it never shows more for it.
 
+On a date, the operator `period` keeps the records of days that move with today:
+
+```yaml
+    filters:
+      - { field: closed_on, operator: period, value: this_month }
+```
+
+Its values are those of a [period of the page](#filters-of-the-page), but two dates: `last_30_days`, `this_quarter`,
+`next_7_days`... The days are those of the reader's time zone at the moment the tile is read. Where a filter of the page is on the
+same date, a record must pass both.
+
 ## Filters of the page
 
 Up to 8 `filters`, above the tiles: their reader chooses, and every tile follows at once. The choices
@@ -153,8 +164,9 @@ are in the page's address, so that a view can be sent to someone, who sees it wi
 | `default` | For the others, optional: the value until another is chosen |
 
 - A **period** is on dates: `today`, `this_week`, `last_week`, `this_month`, `last_month`,
-  `this_quarter`, `last_quarter`, `this_year`, `last_year`, `last_30_days`, `last_12_months` (whole
-  months, this one included), or between two dates, both included. The days are those of the reader's
+  `this_quarter`, `last_quarter`, `this_year`, `last_year`, `last_7_days`, `last_30_days`,
+  `last_12_months` (whole months, this one included), `next_7_days`, `next_30_days`, or between two
+  dates, both included. The last and the next days include today. The days are those of the reader's
   time zone; the weeks start on Monday.
 - A **choice** is among the options of a select or a status, or yes and no (`true`, `false`).
 - A tile on an object the filter does not name is not filtered, and says so at its foot.

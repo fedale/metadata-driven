@@ -202,3 +202,12 @@ Asked by the user on 2026-12-25; merged on 2026-12-25, branch `dashboard_chart_s
 - "Others" is what the series leave of the whole, for a count or a sum only.
 - The records behind one series are at `?group=…&_series=…`: a filter's name can't start with an underscore,
   so no dashboard saved before has one called so.
+
+## Days that move with today
+
+Asked by the user on 2026-12-25; merged on 2026-12-25, branch `dashboard_relative_dates`; no migration.
+
+- `period` is an operator of the tiles' filters alone (`TileFilter::PERIOD`): the Record module's search,
+  the REST API and MCP's search do not know it. `DashboardTiles::filters()` makes two filters of it, from
+  the first day to before the one after the last, as `FilterState` does of a page's.
+- Its values are the `PeriodPreset`s, the same as the page's filters: one list, one set of labels.

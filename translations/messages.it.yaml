@@ -563,8 +563,11 @@ dashboard:
         last_quarter: Trimestre scorso
         this_year: Quest'anno
         last_year: Anno scorso
+        last_7_days: Ultimi 7 giorni
         last_30_days: Ultimi 30 giorni
         last_12_months: Ultimi 12 mesi
+        next_7_days: Prossimi 7 giorni
+        next_30_days: Prossimi 30 giorni
         custom: Tra due date
     none: (nessuno)
     'yes': 'Sì'
@@ -1495,6 +1498,7 @@ admin:
             list_help: 'Più valori, separati da virgole.'
             range_help: 'Il minimo e il massimo, separati da una virgola.'
             variable_help: 'Un valore, o una variabile come $TODAY.'
+            in_period: è nel periodo
             add_row: Aggiungi
             add_filter: Aggiungi un filtro
             default_sort: Predefinito

@@ -8,6 +8,7 @@ use App\Module\Access\Contract\AccessCheckerInterface;
 use App\Module\Access\Contract\RecordAction;
 use App\Module\Dashboard\Domain\Model\FieldPath;
 use App\Module\Dashboard\Domain\Model\PeriodKey;
+use App\Module\Dashboard\Domain\Model\PeriodPreset;
 use App\Module\Dashboard\Domain\Model\TileDefinition;
 use App\Module\Dashboard\Domain\Model\TileFilter;
 use App\Module\Dashboard\Domain\Model\TileType;
@@ -29,6 +30,7 @@ use App\Module\Record\Contract\RecordTextsInterface;
 use App\Module\Rule\Contract\RuleVariablesInterface;
 use App\Shared\Message\Message;
 use App\Shared\Spreadsheet\Sheet;
+use Psr\Clock\ClockInterface;
 use Symfony\Component\DependencyInjection\Attribute\Target;
 use Symfony\Contracts\Translation\TranslatorInterface;
 
@@ -59,6 +61,7 @@ final readonly class DashboardTiles
         private RecordTextsInterface $texts,
         private RuleVariablesInterface $variables,
         private FormatsInterface $formats,
+        private ClockInterface $clock,
         private TranslatorInterface $translator,
     ) {
     }
@@ -682,7 +685,7 @@ final readonly class DashboardTiles
     }
 
     /**
-     * The filters with the variables' values, as they are now.
+     * The filters with the variables' values and the periods' days, as they are now.
      *
      * @return list<RecordFilter>
      *
@@ -701,11 +704,19 @@ final readonly class DashboardTiles
             return $values->get($variable) ?? throw new TileUnavailable(new Message('dashboard.no_variable', 'the variable "$%variable%" has no value here', ['variable' => $variable]));
         };
 
-        return array_map(static function (TileFilter $filter) use ($resolve): RecordFilter {
+        $filters = [];
+        foreach ($tile->filters as $filter) {
             $path = FieldPath::parse($filter->field);
+            if (TileFilter::PERIOD === $filter->operator && \is_string($filter->value)) {
+                [$from, $until] = PeriodPreset::from($filter->value)->range($this->formats->current()->inZone($this->clock->now())->setTime(0, 0));
+                $filters[] = new RecordFilter($path->field, 'gte', $from, $path->via);
+                $filters[] = new RecordFilter($path->field, 'lt', $until, $path->via);
+                continue;
+            }
+            $filters[] = new RecordFilter($path->field, $filter->operator, \is_array($filter->value) ? array_map($resolve, $filter->value) : $resolve($filter->value), $path->via);
+        }
 
-            return new RecordFilter($path->field, $filter->operator, \is_array($filter->value) ? array_map($resolve, $filter->value) : $resolve($filter->value), $path->via);
-        }, $tile->filters);
+        return $filters;
     }
 
     /**

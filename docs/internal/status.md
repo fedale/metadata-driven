@@ -771,7 +771,8 @@ Things that are not obvious from a single file, and that are easy to break.
   `personal_dashboard_copy`; no migration. It ends the plan. Whom one is shared with is notified
   (`SharingNotice`): merged on 2026-12-25, branch `dashboard_share_notification`; no migration.
   Several series in bars and lines (`split_by`): merged on 2026-12-25, branch `dashboard_chart_series`;
-  no migration.
+  no migration. Days that move with today in a tile's filters (operator `period`, the presets of the page's
+  filters): merged on 2026-12-25, branch `dashboard_relative_dates`; no migration.
 - **Numbers in the grids' Excel export** (merged on 2026-12-25, branch `gridview_1_14_1`; no
   migration): gridview-bundle 1.14.1 takes a number from its column, not from its text. It exports what a
   `formatter` draws unless the column has `exportRaw()`: `RecordGridFactory` sets it on the number
