@@ -41,7 +41,7 @@
     {% endfor %}
 
     {% if apps is empty %}
-        <p class="gv-muted">{{ 'admin.api_app.empty'|trans }}</p>
+        {{ include('_empty.html.twig', {icon: 'api', text: 'admin.api_app.empty'|trans}, with_context: false) }}
     {% else %}
         <div class="md-table-scroll">
             <table class="md-table">

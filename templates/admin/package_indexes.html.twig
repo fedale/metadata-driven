@@ -48,7 +48,7 @@
     {% endif %}
 
     {% if indexes is empty %}
-        <p class="gv-muted">{{ 'admin.package_admin.no_index'|trans }}</p>
+        {{ include('_empty.html.twig', {icon: 'packages', text: 'admin.package_admin.no_index'|trans}, with_context: false) }}
     {% endif %}
 
     <section class="md-admin__section md-anchor" id="add-index">

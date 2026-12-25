@@ -19,7 +19,7 @@
     <p class="gv-muted">{{ 'admin.package_admin.intro'|trans }}</p>
 
     {% if installed is empty %}
-        <p class="gv-muted">{{ 'admin.package_admin.none_installed'|trans }}</p>
+        {{ include('_empty.html.twig', {icon: 'packages', text: 'admin.package_admin.none_installed'|trans}, with_context: false) }}
     {% else %}
         <table class="md-table">
             <thead>

@@ -28,7 +28,7 @@
     {% endif %}
 
     {% if rows is empty %}
-        <p class="gv-muted">{{ 'admin.workflow.empty'|trans }}</p>
+        {{ include('_empty.html.twig', {icon: 'workflows', text: 'admin.workflow.empty'|trans}, with_context: false) }}
     {% else %}
         <table class="md-table">
             <thead>

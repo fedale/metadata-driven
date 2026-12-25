@@ -11,7 +11,7 @@
     </p>
 
     {% if texts is empty %}
-        <p class="gv-muted">{{ 'admin.translation.no_texts'|trans }}</p>
+        {{ include('_empty.html.twig', {icon: 'translations', text: 'admin.translation.no_texts'|trans}, with_context: false) }}
     {% else %}
         {{ form_start(form, {attr: {class: 'md-form md-form--wide', novalidate: 'novalidate'}}) }}
             {{ form_errors(form) }}

@@ -652,6 +652,8 @@ a:hover { color: var(--gv-color-link-hover); }
 .md-empty__icon { margin-bottom: .25rem; color: var(--gv-color-text-muted); }
 .md-empty__text { max-width: 36rem; margin: 0; }
 .md-empty .gv-btn { margin-top: .75rem; }
+/* In a grid, under its filters: the table has its own edge. */
+td > .md-empty { margin: 0; border: 0; }
 
 /* The grid views of an object, side by side: the current one filled. */
 .md-switch { display: inline-flex; border: 1px solid var(--gv-color-border); border-radius: var(--gv-radius); overflow: hidden; }

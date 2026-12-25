@@ -915,6 +915,7 @@ admin:
         portal_title: Ruoli del portale
         add_portal: Aggiungi ruolo del portale
         portal_intro: "Ruoli per chi accede a un portale, mai per i membri. Danno solo record e campi, di solito ristretti da una condizione come customer = $MY_RECORD.customer."
+        empty: Ancora nessun ruolo.
         portal_none: Nessun ruolo del portale.
         portal_role_note: "Un ruolo del portale: dà solo record e campi, include solo ruoli del portale e va agli utenti del portale, mai ai membri."
         nav: Ruoli e permessi
@@ -1106,6 +1107,7 @@ admin:
         invitations_page: Inviti
         pending_title: In attesa di essere accettati
         invitations_intro: "Chi è stato invitato e non ha ancora accettato. Un invito dura 7 giorni; revocato, il suo link smette di funzionare."
+        empty: Ancora nessun membro.
         no_invitations: Nessun invito in attesa.
         invited_by: Invitato da
         expires: Scade

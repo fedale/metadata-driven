@@ -24,41 +24,45 @@
         </div>
     {% endfor %}
 
-    <table class="md-table">
-        <thead>
-            <tr>
-                <th scope="col">{{ 'admin.name'|trans }}</th>
-                <th scope="col">{{ 'admin.members.email'|trans }}</th>
-                <th scope="col">{{ 'admin.members.roles'|trans }}</th>
-                <th scope="col">{{ 'admin.members.last_login'|trans }}</th>
-                <th scope="col"><span class="md-visually-hidden">{{ 'admin.actions'|trans }}</span></th>
-            </tr>
-        </thead>
-        <tbody>
-            {% for row in rows %}
+    {% if rows is empty %}
+        {{ include('_empty.html.twig', {icon: 'members', text: 'admin.members.empty'|trans}, with_context: false) }}
+    {% else %}
+        <table class="md-table">
+            <thead>
                 <tr>
-                    <td class="md-member__name">{{ include('account/_avatar.html.twig', {user_id: row.member.userId, photo: row.member.photo, name: row.member.displayName}) }}{{ row.member.displayName }}{% if row.yourself %} <span class="gv-muted">({{ 'admin.members.you'|trans }})</span>{% endif %}</td>
-                    <td>{{ row.member.email }}</td>
-                    <td>
-                        {% if row.roles_form %}
-                            {{ form_start(row.roles_form, {attr: {class: 'md-member-roles'}}) }}
-                                {{ form_widget(row.roles_form.roles) }}
-                                <button type="submit" class="gv-btn">{{ 'admin.save'|trans }}</button>
-                            {{ form_end(row.roles_form) }}
-                        {% else %}
-                            {{ row.roles is empty ? '—' : row.roles|join(', ') }}
-                        {% endif %}
-                    </td>
-                    <td>{{ row.member.lastLoginAt ? row.member.lastLoginAt|md_datetime : '—' }}</td>
-                    <td>
-                        {% if row.remove_form %}
-                            {{ form_start(row.remove_form, {attr: {'data-turbo-confirm': 'admin.members.remove_confirm'|trans({'%name%': row.member.displayName})}}) }}
-                                <button type="submit" class="gv-btn">{{ 'admin.remove'|trans }}</button>
-                            {{ form_end(row.remove_form) }}
-                        {% endif %}
-                    </td>
+                    <th scope="col">{{ 'admin.name'|trans }}</th>
+                    <th scope="col">{{ 'admin.members.email'|trans }}</th>
+                    <th scope="col">{{ 'admin.members.roles'|trans }}</th>
+                    <th scope="col">{{ 'admin.members.last_login'|trans }}</th>
+                    <th scope="col"><span class="md-visually-hidden">{{ 'admin.actions'|trans }}</span></th>
                 </tr>
-            {% endfor %}
-        </tbody>
-    </table>
+            </thead>
+            <tbody>
+                {% for row in rows %}
+                    <tr>
+                        <td class="md-member__name">{{ include('account/_avatar.html.twig', {user_id: row.member.userId, photo: row.member.photo, name: row.member.displayName}) }}{{ row.member.displayName }}{% if row.yourself %} <span class="gv-muted">({{ 'admin.members.you'|trans }})</span>{% endif %}</td>
+                        <td>{{ row.member.email }}</td>
+                        <td>
+                            {% if row.roles_form %}
+                                {{ form_start(row.roles_form, {attr: {class: 'md-member-roles'}}) }}
+                                    {{ form_widget(row.roles_form.roles) }}
+                                    <button type="submit" class="gv-btn">{{ 'admin.save'|trans }}</button>
+                                {{ form_end(row.roles_form) }}
+                            {% else %}
+                                {{ row.roles is empty ? '—' : row.roles|join(', ') }}
+                            {% endif %}
+                        </td>
+                        <td>{{ row.member.lastLoginAt ? row.member.lastLoginAt|md_datetime : '—' }}</td>
+                        <td>
+                            {% if row.remove_form %}
+                                {{ form_start(row.remove_form, {attr: {'data-turbo-confirm': 'admin.members.remove_confirm'|trans({'%name%': row.member.displayName})}}) }}
+                                    <button type="submit" class="gv-btn">{{ 'admin.remove'|trans }}</button>
+                                {{ form_end(row.remove_form) }}
+                            {% endif %}
+                        </td>
+                    </tr>
+                {% endfor %}
+            </tbody>
+        </table>
+    {% endif %}
 {% endblock %}

@@ -919,6 +919,7 @@ admin:
         portal_title: Portal roles
         add_portal: Add portal role
         portal_intro: 'Roles for the people who sign in to a portal, never for members. They give records and fields only, usually narrowed by a condition such as customer = $MY_RECORD.customer.'
+        empty: No role yet.
         portal_none: No portal role yet.
         portal_role_note: 'A portal role: it gives records and fields only, includes portal roles only, and goes to portal users, never to members.'
         nav: Roles & Permissions
@@ -1110,6 +1111,7 @@ admin:
         invitations_page: Invitations
         pending_title: Waiting to be accepted
         invitations_intro: 'Who was invited and has not accepted yet. An invitation lasts 7 days; revoked, its link stops working.'
+        empty: No member yet.
         no_invitations: No invitation waiting.
         invited_by: Invited by
         expires: Expires
