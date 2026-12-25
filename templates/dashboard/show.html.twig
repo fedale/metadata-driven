@@ -18,10 +18,12 @@
 {% block body %}
     <div class="md-page__header">
         <h1>{{ dashboard.label }}</h1>
-        {% if edit_url %}
+        {% if edit_url or copy_url %}
             <div class="md-page__actions">
+                {% if copy_url %}<a class="gv-btn" href="{{ copy_url }}">{{ 'dashboard.copy.button'|trans }}</a>{% endif %}
+                {% if promote_url %}<a class="gv-btn" href="{{ promote_url }}">{{ 'dashboard.promote'|trans }}</a>{% endif %}
                 {% if share_url %}<a class="gv-btn" href="{{ share_url }}">{{ 'dashboard.sharing.button'|trans }}</a>{% endif %}
-                <a class="gv-btn" href="{{ edit_url }}">{{ 'dashboard.edit'|trans }}</a>
+                {% if edit_url %}<a class="gv-btn" href="{{ edit_url }}">{{ 'dashboard.edit'|trans }}</a>{% endif %}
             </div>
         {% endif %}
     </div>

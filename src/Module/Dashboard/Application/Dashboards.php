@@ -55,13 +55,24 @@ final readonly class Dashboards
      */
     public function open(string $name): ?DashboardDefinition
     {
-        if (Dashboard::isPersonal($name)) {
-            return $this->personal->open($name) ?? $this->shared->open($name);
-        }
-        $dashboard = $this->repository->find($name);
+        $dashboard = $this->find($name);
         $definition = null === $dashboard ? null : $this->definition($dashboard);
 
-        return null !== $definition && $this->mayOpen($definition) ? $this->texts->localized($name, $definition) : null;
+        return null === $definition || Dashboard::isPersonal($name) ? $definition : $this->texts->localized($name, $definition);
+    }
+
+    /**
+     * The one open() reads, as it is kept: its source says more than its page, and is not for the
+     * reader to see (DashboardCopy).
+     */
+    public function find(string $name): ?Dashboard
+    {
+        if (Dashboard::isPersonal($name)) {
+            return $this->personal->find($name) ?? $this->shared->find($name);
+        }
+        $dashboard = $this->repository->find($name);
+
+        return null !== $dashboard && $this->mayOpen($this->definition($dashboard)) ? $dashboard : null;
     }
 
     /**

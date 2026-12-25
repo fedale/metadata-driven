@@ -165,8 +165,7 @@ packages, navigation and translations.
   (`DashboardFields`, `DashboardCheck`, `DashboardCatalogue`, `DashboardProposal`, `DashboardEditor`) have
   a second instance on it (`app.dashboard.personal.*` in `config/services.yaml`), so what may not be
   read is refused in the words of what is not there, with no check of its own to forget.
-- Second part, left: starting from a copy of another dashboard; who manages the model
-  turning one of theirs into the workspace's.
+- Second part: the sharing, and the copies, below.
 
 ## Phase 6, sharing of the personal dashboards
 
@@ -178,3 +177,11 @@ Asked by the user on 2026-12-25; merged the same day, branch `personal_dashboard
   `/dashboards/mine/<id>/sharing`. The reader opens `/d/<id>`; `Dashboards::open()` finds it.
 - Choices of ours: a member is named by email and only one's own roles are offered, since a plain member can't
   list either today; a super admin does not count as holding every role here; no notification.
+
+## Phase 6, copies
+
+Merged on 2026-12-25, branch `personal_dashboard_copy`; no migration. It ends phase 6.
+
+- `DashboardCopy` starts one's own from any dashboard one opens (`/dashboards/mine/new?copy=<name or id>`), with only
+  what one may read: the source holds more than the page shows, so it is filtered, not checked at saving.
+- One's own becomes the workspace's through the administrators' page of a new one (`/admin/dashboards/new?personal=<id>`).

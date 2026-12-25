@@ -12,6 +12,8 @@ for the new permission.
   what they may read and seen by nobody else ([docs/dashboards.md](docs/dashboards.md#dashboards-of-ones-own)).
 - They can share one with members and roles, to read only, each with their own rights
   ([docs/dashboards.md](docs/dashboards.md#sharing-one)).
+- They can start from a copy of any dashboard they see; who manages the model can make one of their own the
+  workspace's ([docs/dashboards.md](docs/dashboards.md#copying-a-dashboard)).
 
 ## 1.2.0
 

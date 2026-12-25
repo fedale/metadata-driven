@@ -762,8 +762,9 @@ Things that are not obvious from a single file, and that are easy to break.
   merged on 2026-12-25, branch `personal_dashboards`; migration
   `Version20270104100000`, and `access:sync` in each workspace. Sharing them with members and roles, to
   read only (`core.personal_dashboard_share`): merged on 2026-12-25, branch
-  `personal_dashboard_sharing`; migration `Version20270105100000`. Left, if asked: a copy of another
-  dashboard, one turned into the workspace's.
+  `personal_dashboard_sharing`; migration `Version20270105100000`. A copy of any dashboard among
+  one's own, and one's own made the workspace's: merged on 2026-12-25, branch
+  `personal_dashboard_copy`; no migration. It ends the plan.
 - **Numbers in the grids' Excel export** (merged on 2026-12-25, branch `gridview_1_14_1`; no
   migration): gridview-bundle 1.14.1 takes a number from its column, not from its text. It exports what a
   `formatter` draws unless the column has `exportRaw()`: `RecordGridFactory` sets it on the number

@@ -7,6 +7,7 @@ namespace App\Module\Dashboard\UI\Controller;
 use App\Module\Access\Contract\AccessCheckerInterface;
 use App\Module\Dashboard\Application\DashboardAdministration;
 use App\Module\Dashboard\Application\Dashboards;
+use App\Module\Dashboard\Application\PersonalDashboards;
 use App\Module\Dashboard\Domain\Model\Dashboard;
 use Symfony\Bundle\FrameworkBundle\Controller\AbstractController;
 use Symfony\Component\Form\FormInterface;
@@ -14,6 +15,7 @@ use Symfony\Component\HttpFoundation\Request;
 use Symfony\Component\HttpFoundation\Response;
 use Symfony\Component\HttpKernel\Attribute\MapQueryParameter;
 use Symfony\Component\Routing\Attribute\Route;
+use Symfony\Component\String\Slugger\SluggerInterface;
 use Symfony\Contracts\Translation\TranslatorInterface;
 
 /**
@@ -26,7 +28,9 @@ final class DashboardAdminController extends AbstractController
     public function __construct(
         private readonly DashboardAdministration $administration,
         private readonly Dashboards $dashboards,
+        private readonly PersonalDashboards $personal,
         private readonly DashboardEditor $editor,
+        private readonly SluggerInterface $slugger,
         private readonly AccessCheckerInterface $access,
         private readonly TranslatorInterface $translator,
     ) {
@@ -45,15 +49,23 @@ final class DashboardAdminController extends AbstractController
     }
 
     /**
-     * @param string $from what to propose a first dashboard for: "object:<name>" or "form:<name>";
-     *                     empty for an empty one
+     * @param string $from     what to propose a first dashboard for: "object:<name>" or "form:<name>";
+     *                         empty for an empty one
+     * @param string $personal the id of one of one's own to make the workspace's: a new one from it, and
+     *                         that one stays
      */
     #[Route('/new', name: 'new', methods: ['GET', 'POST'])]
-    public function new(Request $request, #[MapQueryParameter] string $from = ''): Response
+    public function new(Request $request, #[MapQueryParameter] string $from = '', #[MapQueryParameter] string $personal = ''): Response
     {
         $this->denyUnlessAdministrator();
-        $proposed = $this->editor->proposed($from);
-        $name = null === $proposed ? null : $this->administration->freeName(explode(':', $from, 2)[1] ?? '');
+        if ('' !== $personal) {
+            $mine = $this->personal->find($personal) ?? throw $this->createNotFoundException(\sprintf('There is no dashboard "%s" of yours.', $personal));
+            $proposed = $mine->source;
+            $name = $this->administration->freeName($this->nameLike($this->dashboards->definition($mine)->label));
+        } else {
+            $proposed = $this->editor->proposed($from);
+            $name = null === $proposed ? null : $this->administration->freeName(explode(':', $from, 2)[1] ?? '');
+        }
         $form = $this->editor->form($proposed, true, $name)->handleRequest($request);
         if ($form->isSubmitted() && $form->isValid()) {
             $name = DashboardEditor::text($form, 'name');
@@ -66,7 +78,7 @@ final class DashboardAdminController extends AbstractController
             }
         }
 
-        return $this->render('dashboard/admin/edit.html.twig', ['dashboard' => null, 'heading' => null, 'form' => $form, 'from' => $from, 'starts' => $this->editor->starts()] + $this->editor->offered());
+        return $this->render('dashboard/admin/edit.html.twig', ['dashboard' => null, 'heading' => null, 'form' => $form, 'from' => $from, 'notice' => '' === $personal ? null : $this->translator->trans('admin.dashboard.from_personal'), 'starts' => $this->editor->starts()] + $this->editor->offered());
     }
 
     /**
@@ -123,6 +135,14 @@ final class DashboardAdminController extends AbstractController
     private function deleteForm(string $name): FormInterface
     {
         return $this->editor->deleteForm($this->generateUrl('admin_dashboard_delete', ['name' => $name]));
+    }
+
+    /** A machine name from a label: "Le mie trattative" gives "le_mie_trattative". */
+    private function nameLike(string $label): string
+    {
+        $name = ltrim((string) preg_replace('/[^a-z0-9]+/', '_', $this->slugger->slug($label)->lower()->toString()), '_0123456789');
+
+        return '' === $name ? 'dashboard' : $name;
     }
 
     private function dashboardOr404(string $name): Dashboard

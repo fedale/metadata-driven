@@ -4,6 +4,7 @@
   with their fields and types, for the tiles to name; the deletion, apart.
   - title; name: shown next to it, null for none;
   - form, objects, catalogue, example, and starts with from on the page of a new one (DashboardEditor);
+  - notice: what to know of what it starts from, on the page of a new one;
   - share_url: the page of its sharing, for a member's own only;
   - open_url: null for a new one; new_url, preview_url;
   - page_label: the button of the page's settings, which say more for a workspace's dashboard;
@@ -47,6 +48,8 @@
             </div>
         </div>
     </header>
+
+    {% if notice ?? null %}<p class="gv-muted" role="status">{{ notice }}</p>{% endif %}
 
     {% if starts is defined %}
         {# A proposal replaces what is written: asked first, once something is (dashboard-editor#start). #}
