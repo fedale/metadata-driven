@@ -2,6 +2,8 @@
 
 {#
   What the indexes offer, each with its link: install, or upgrade what is here.
+  Following a link runs a trial install, minutes for a large package: never prefetched on hover
+  (Turbo's default), and _package_busy.html.twig shows it is running.
   The packages' pages share the admin's sidebar, where Packages opens to Install, Installed,
   Available and Indexes (docs/admin.md#packages).
 #}
@@ -38,9 +40,9 @@
                         <td>{{ located.source }}</td>
                         <td>
                             {% if offer.action == 'install' %}
-                                <a href="{{ path('admin_package_install', {package: named, repo: located.source}) }}">{{ 'admin.package_admin.install_link'|trans }}</a>
+                                <a href="{{ path('admin_package_install', {package: named, repo: located.source}) }}" data-turbo-prefetch="false" data-busy="check">{{ 'admin.package_admin.install_link'|trans }}</a>
                             {% elseif offer.action == 'upgrade' %}
-                                <a href="{{ path('admin_package_upgrade', {package: named, repo: located.source}) }}">{{ 'admin.package_admin.upgrade_link'|trans({'%version%': offer.installed}) }}</a>
+                                <a href="{{ path('admin_package_upgrade', {package: named, repo: located.source}) }}" data-turbo-prefetch="false" data-busy="check">{{ 'admin.package_admin.upgrade_link'|trans({'%version%': offer.installed}) }}</a>
                             {% else %}
                                 <span class="gv-muted">{{ 'admin.package_admin.installed'|trans }}</span>
                             {% endif %}
@@ -50,5 +52,5 @@
             </tbody>
         </table>
     {% endif %}
-
+    {{ include('admin/_package_busy.html.twig', with_context: false) }}
 {% endblock %}

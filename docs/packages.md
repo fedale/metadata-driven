@@ -870,6 +870,9 @@ package's page.
 
 ## Not yet
 
+- **Installing in the background**: an install from the admin runs in the request, however long it
+  takes (see [Admin](admin.md#packages--adminpackages)). A worker, as for the large CSV imports,
+  would free the page and pass a proxy's time limit; until then, the console installs a large one.
 - **Packages requiring packages**: an upgrade never brings in a missing requirement (install
   it first); extensions (adding fields to a required object), optional requirements, and
   requirements on a version of metadata-driven itself aren't planned yet.

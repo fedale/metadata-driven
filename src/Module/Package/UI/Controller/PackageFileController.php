@@ -20,6 +20,7 @@ use App\Module\Package\Contract\Exception\PackageException;
 use App\Module\Package\Domain\Exception\InstallRefused;
 use App\Module\Package\Domain\Exception\PackageSourceFailed;
 use App\Module\Package\UI\Form\PackageUploadForm;
+use App\Module\Package\UI\LongRequest;
 use App\Module\Workflow\Contract\Dto\WorkflowSource;
 use App\Module\Workflow\Contract\PackagedWorkflowsInterface;
 use App\Shared\Message\MessageTranslator;
@@ -159,7 +160,7 @@ final class PackageFileController extends AbstractController
         $reports = [];
         $reasons = [];
         try {
-            $reports = $this->installer->installAll([$opened], dryRun: !$real);
+            $reports = LongRequest::run($request, fn (): array => $this->installer->installAll([$opened], dryRun: !$real));
         } catch (InstallRefused $e) {
             $reasons = $e->reasons;
         }

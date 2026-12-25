@@ -170,6 +170,28 @@ final class PackageAdminControllerTest extends WebTestCase
         self::assertSelectorExists('button:contains("Install acme/shop 1.0.0")');
     }
 
+    /**
+     * A trial install takes minutes for a large package: it starts on a click only, never on
+     * Turbo's prefetch when the link is hovered, and the page says that it is running.
+     */
+    public function testShowsThatAPackageIsBeingCheckedThenInstalled(): void
+    {
+        $this->publish(['1.0.0' => $this->archive('1.0.0')]);
+        self::getContainer()->get(PackageSources::class)->add('acme', self::INDEX, unsigned: true);
+
+        $this->client->request('GET', '/admin/packages/available');
+        self::assertSelectorExists('a[data-busy="check"][data-turbo-prefetch="false"]:contains("Install…")');
+        self::assertSelectorExists('dialog[data-controller="busy"]:not([open]) [data-kind="check"]:contains("Checking the package…")');
+
+        $this->client->request('GET', '/admin/packages/install');
+        self::assertSelectorCount(2, 'main form[data-busy="check"]');
+        self::assertSelectorExists('dialog[data-controller="busy"]');
+
+        $this->client->request('GET', '/admin/packages/install?package=acme/shop@1.0.0&repo=acme');
+        self::assertSelectorExists('form[data-busy="install"]');
+        self::assertSelectorExists('dialog[data-controller="busy"]:not([open]) [data-kind="install"]:contains("Installing the package…")');
+    }
+
     public function testNamesPackagesNeverPaths(): void
     {
         $this->client->request('GET', '/admin/packages/install?package=/var/www/packages/shop');

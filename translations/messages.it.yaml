@@ -1933,6 +1933,11 @@ admin:
         take: Prendi la nuova versione
         upgrade_button: 'Aggiorna alla %version%'
         upgrade_done: '%name% aggiornato dalla %from% alla %to%.'
+        busy_check: Verifica del pacchetto in corso…
+        busy_install: Installazione del pacchetto in corso…
+        busy_upgrade: Aggiornamento del pacchetto in corso…
+        busy_help: 'Un pacchetto grande può richiedere qualche minuto. Tieni aperta questa pagina: il risultato compare qui quando ha finito.'
+        busy_elapsed: 'Tempo trascorso:'
 oauth:
     scopes:
         openid: 'Sapere chi sei quando accedi'

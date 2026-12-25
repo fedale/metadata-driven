@@ -14,12 +14,15 @@ use App\Module\Package\Application\Upgrade\ConflictView;
 use App\Module\Package\Application\Upgrade\PackageUpgrader;
 use App\Module\Package\Application\Upgrade\Resolution;
 use App\Module\Package\Application\Upgrade\Strategy;
+use App\Module\Package\Application\Upgrade\UpgradePreview;
+use App\Module\Package\Application\Upgrade\UpgradeReport;
 use App\Module\Package\Domain\Exception\InstallRefused;
 use App\Module\Package\Domain\Exception\PackageSourceFailed;
 use App\Module\Package\Domain\Exception\UpgradeRefused;
 use App\Module\Package\Domain\Model\PackageInstallation;
 use App\Module\Package\Domain\Repository\PackageInstallationRepository;
 use App\Module\Package\UI\Form\PackageUploadForm;
+use App\Module\Package\UI\LongRequest;
 use App\Shared\Message\MessageTranslator;
 use Fedale\PackageFormat\InvalidPackage;
 use Symfony\Bundle\FrameworkBundle\Controller\AbstractController;
@@ -202,14 +205,16 @@ final class PackageAdminController extends AbstractController
         $reasons = [];
         try {
             // It comes with the packages it requires that are missing: the preview lists them all.
-            $chain = $this->locator->openWithRequirements($package, $repo);
-            try {
-                $reports = $this->installer->installAll($chain, dryRun: !$real);
-            } finally {
-                foreach ($chain as $opened) {
-                    $this->locator->close($opened);
+            $reports = LongRequest::run($request, function () use ($package, $repo, $real): array {
+                $chain = $this->locator->openWithRequirements($package, $repo);
+                try {
+                    return $this->installer->installAll($chain, dryRun: !$real);
+                } finally {
+                    foreach ($chain as $opened) {
+                        $this->locator->close($opened);
+                    }
                 }
-            }
+            });
         } catch (PackageSourceFailed $e) {
             $reasons = [$e->text()];
         } catch (InvalidPackage $e) {
@@ -245,10 +250,11 @@ final class PackageAdminController extends AbstractController
         try {
             $opened = $this->locator->open($package, $repo);
             try {
-                $preview = $this->upgrader->preview($opened->package);
+                $preview = LongRequest::run($request, fn (): UpgradePreview => $this->upgrader->preview($opened->package));
                 $choices = $this->resolutionForm($package, $repo, $preview->conflicts)->handleRequest($request);
                 if ($choices->isSubmitted() && $choices->isValid() && [] === $preview->refusals) {
-                    $report = $this->upgrader->upgrade($opened->package, $opened->source, $this->resolution($choices, $preview->conflicts));
+                    $resolution = $this->resolution($choices, $preview->conflicts);
+                    $report = LongRequest::run($request, fn (): UpgradeReport => $this->upgrader->upgrade($opened->package, $opened->source, $resolution));
                     $this->addFlash('success', $this->translator->trans('admin.package_admin.upgrade_done', ['%name%' => $report->name, '%from%' => $report->from, '%to%' => $report->to]));
 
                     return $this->redirectToRoute('admin_package_index', [], Response::HTTP_SEE_OTHER);

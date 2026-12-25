@@ -5,9 +5,11 @@ declare(strict_types=1);
 namespace App\Module\Metadata\Infrastructure\Cache;
 
 use App\Module\Metadata\Contract\Event\MetadataChanged;
+use App\Module\Metadata\Contract\StableMetadataInterface;
 use App\Shared\Database\WorkspaceScope;
 use App\Shared\Workspace\WorkspaceSwitched;
 use Doctrine\DBAL\Connection;
+use Symfony\Component\DependencyInjection\Attribute\AsAlias;
 use Symfony\Component\EventDispatcher\Attribute\AsEventListener;
 use Symfony\Contracts\Service\ResetInterface;
 
@@ -27,12 +29,16 @@ use Symfony\Contracts\Service\ResetInterface;
  *
  * Inside a transaction, uncommitted() reads it at each call: see there.
  */
+#[AsAlias(StableMetadataInterface::class)]
 #[AsEventListener(event: MetadataChanged::class, method: 'reset')]
 // Kept in memory for one workspace: forgotten when the request switches to another.
 #[AsEventListener(event: WorkspaceSwitched::class, method: 'reset')]
-final class MetadataRevision implements ResetInterface
+final class MetadataRevision implements ResetInterface, StableMetadataInterface
 {
     private ?string $current = null;
+    /** Inside duringOneState(). */
+    private bool $holds = false;
+    private ?string $held = null;
 
     public function __construct(private readonly Connection $connection)
     {
@@ -60,7 +66,7 @@ final class MetadataRevision implements ResetInterface
 
     /**
      * The state of the metadata as the current transaction sees it, its own uncommitted writes
-     * included, read from the database at each call. Null when the workspace has no row yet (it is
+     * included, read from the database at each call, but for duringOneState(). Null when the workspace has no row yet (it is
      * being created).
      *
      * The revision alone would not do: rolled back to a savepoint, it goes back too, and the next
@@ -69,15 +75,38 @@ final class MetadataRevision implements ResetInterface
      */
     public function uncommitted(): ?string
     {
+        if (null !== $this->held) {
+            return $this->held;
+        }
         $state = $this->connection->fetchOne(
             \sprintf("SELECT instance || '.' || revision || '.' || xmin FROM core.metadata_state WHERE workspace_id = %s", WorkspaceScope::CURRENT),
         );
 
-        return \is_string($state) ? $state : null;
+        $state = \is_string($state) ? $state : null;
+        if ($this->holds) {
+            $this->held = $state;
+        }
+
+        return $state;
+    }
+
+    public function duringOneState(callable $operation): mixed
+    {
+        if ($this->holds) {
+            return $operation();
+        }
+        $this->holds = true;
+        try {
+            return $operation();
+        } finally {
+            $this->holds = false;
+            $this->held = null;
+        }
     }
 
     public function reset(): void
     {
         $this->current = null;
+        $this->held = null;
     }
 }

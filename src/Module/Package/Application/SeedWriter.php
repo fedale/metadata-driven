@@ -6,6 +6,7 @@ namespace App\Module\Package\Application;
 
 use App\Module\FieldType\Contract\Dto\FileUpload;
 use App\Module\FieldType\Contract\IsoCodesInterface;
+use App\Module\Metadata\Contract\StableMetadataInterface;
 use App\Module\Package\Application\Upgrade\CurrentNames;
 use App\Module\Package\Domain\Exception\InstallRefused;
 use App\Module\Record\Contract\Dto\RecordInput;
@@ -36,6 +37,7 @@ final class SeedWriter
         private readonly SeedRecords $seedRecords,
         private readonly RecordEventScopeInterface $events,
         private readonly IsoCodesInterface $isoCodes,
+        private readonly StableMetadataInterface $metadata,
     ) {
     }
 
@@ -226,9 +228,10 @@ final class SeedWriter
     {
         try {
             // A package's records are installed, not written by anyone: no workflow runs on them.
-            return $this->events->withoutEvents(fn (): string => null === $id
+            // Writing one reads the metadata a dozen times, and changes none of it.
+            return $this->metadata->duringOneState(fn (): string => $this->events->withoutEvents(fn (): string => null === $id
                 ? $this->records->create(new RecordInput($objectName, $values))->id
-                : $this->records->update($id, new RecordInput($objectName, $values))->id);
+                : $this->records->update($id, new RecordInput($objectName, $values))->id));
         } catch (RecordValidationFailed $e) {
             // The validators' messages come translated already: they stay as they are.
             throw InstallRefused::at($seed->path, self::at($seed, $i), implode(' ', array_map(static fn (string $field, array $messages): string => \sprintf('%s: %s', '' === $field ? 'record' : $field, implode(' ', $messages)), array_keys($e->errors), $e->errors)));
