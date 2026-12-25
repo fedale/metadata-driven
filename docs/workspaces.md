@@ -412,11 +412,11 @@ domains. The notes below apply to any installation.
 
 ## Not yet
 
-- A second factor for signing in, system admins included: planned for every user at once.
-- Signing up, and inviting a user to a workspace.
+- Signing up to a workspace on one's own: a member is invited, or an account is made for them
+  ([Access](access.md#the-members-page--adminmembers)). A [portal's](portal.md#signing-up--portalobjectregister) users can.
 - One sign-in for all the workspaces a user belongs to: you sign in to each host.
 - Moving a workspace to a database of its own.
-- Billing: a plan limits, nothing charges for it; limits other than the workflow steps.
+- Billing: a plan limits, nothing charges for it; limits on the members, the records or the files.
 
 How it works inside (the schemas, the session's workspace, row-level security) is in
 [Architecture](architecture.md#workspaces).
