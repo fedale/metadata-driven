@@ -276,7 +276,7 @@ until it's fixed.
 From the admin: **Manage → Forms** lists the forms; **New form** offers an example to start from.
 A form's page shows the definition as it was written, comments included, in a YAML editor: line
 numbers, colours, the `{tokens}` and HTML tags of a layout marked, whether the YAML parses and
-where the cursor is, **Format**, full screen (Esc leaves it), Ctrl/Cmd+S to save; a star on the
+where the cursor is, **Format** (with the YAML tab only), full screen (Esc leaves it), Ctrl/Cmd+S to save; a star on the
 tab while there are unsaved changes. **Preview** shows the saved form, as **Open the form** does
 (save to see a change there). Below the editor:
 
