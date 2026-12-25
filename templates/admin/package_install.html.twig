@@ -35,7 +35,7 @@
                 <p class="gv-muted">{{ 'admin.package_admin.skipped_locales'|trans({'%locales%': report.skippedLocales|join(', ')}) }}</p>
             {% endif %}
         {% endfor %}
-        {{ form_start(confirm) }}
+        {{ form_start(confirm, {attr: {'data-busy': 'install'}}) }}
             <button type="submit" class="gv-btn gv-btn-primary">{{ (many ? 'admin.package_admin.install_button_many' : 'admin.package_admin.install_button')|trans({'%name%': last.name, '%version%': last.version}) }}</button>
         {{ form_end(confirm) }}
     {% endif %}
@@ -46,4 +46,5 @@
             <button type="submit" class="gv-btn">{{ 'admin.package_admin.upload_discard'|trans }}</button>
         </form>
     {% endif %}
+    {{ include('admin/_package_busy.html.twig', with_context: false) }}
 {% endblock %}

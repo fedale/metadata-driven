@@ -26,7 +26,7 @@
             <ul class="md-link-list">{% for change in preview.changes %}<li>{{ change|message }}</li>{% endfor %}</ul>
         {% endif %}
 
-        {{ form_start(choices, {attr: {class: 'md-form md-form--wide'}}) }}
+        {{ form_start(choices, {attr: {class: 'md-form md-form--wide', 'data-busy': 'upgrade'}}) }}
             {% if preview.conflicts is not empty %}
                 <h2>{{ 'admin.package_admin.conflicts'|trans }}</h2>
                 <p class="gv-muted">{{ 'admin.package_admin.conflicts_help'|trans }}</p>
@@ -49,4 +49,5 @@
             {% endif %}
         {{ form_end(choices) }}
     {% endif %}
+    {{ include('admin/_package_busy.html.twig', with_context: false) }}
 {% endblock %}

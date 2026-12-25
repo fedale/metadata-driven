@@ -64,6 +64,24 @@ final class MetadataRevisionTest extends KernelTestCase
      * Rolled back to a savepoint, the revision goes back too and the next write takes its number
      * again: the registry must not take the definitions of the first for those of the second.
      */
+    public function testDuringOneStateTheRevisionIsAskedOnceThenAgain(): void
+    {
+        $container = self::getContainer();
+        $revision = $container->get(MetadataRevision::class);
+        $write = static fn () => $container->get(Connection::class)->executeStatement(\sprintf('UPDATE core.metadata_state SET revision = revision + 1 WHERE workspace_id = %s', WorkspaceScope::CURRENT));
+
+        $before = $revision->uncommitted();
+        [$first, $second, $nested] = $revision->duringOneState(static function () use ($revision, $write): array {
+            $first = $revision->uncommitted();
+            $write();
+
+            return [$first, $revision->uncommitted(), $revision->duringOneState($revision->uncommitted(...))];
+        });
+
+        self::assertSame([$before, $before, $before], [$first, $second, $nested]);
+        self::assertNotSame($before, $revision->uncommitted(), 'What it held ends with it.');
+    }
+
     public function testInsideATransactionTheRegistryFollowsWhatIsWrittenAndRolledBack(): void
     {
         $container = self::getContainer();

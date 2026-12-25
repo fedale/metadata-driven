@@ -194,6 +194,12 @@ installs it for real. A package requiring others this instance doesn't have come
 the page lists each, requirements first, with the index it comes from, and the button installs them all together (see
 [Packages requiring packages](packages.md#packages-requiring-packages)).
 
+While a package is checked, installed or upgraded, a dialog over the page says what is running and
+for how long: every record of the package is written, twice (the trial, then the install), which
+takes minutes for thousands of them. Keep the page open, the result shows in it. PHP's limits of a
+page (time, memory) do not apply meanwhile, but a proxy's do: behind one that gives up on a slow
+answer (Cloudflare does after about 100 seconds), install a large package from the console.
+
 **Upgrade from …** lists the changes the new version brings, then each **conflict**, an item
 both the new version and this instance changed: this instance's version and the new one side by
 side, and a choice, item by item, of which stays (this instance's, by default). The button

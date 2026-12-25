@@ -1937,6 +1937,11 @@ admin:
         take: Take the new version
         upgrade_button: 'Upgrade to %version%'
         upgrade_done: '%name% upgraded from %from% to %to%.'
+        busy_check: Checking the package…
+        busy_install: Installing the package…
+        busy_upgrade: Upgrading the package…
+        busy_help: 'A large package can take a few minutes. Keep this page open: the result shows here when it is done.'
+        busy_elapsed: 'Time elapsed:'
 oauth:
     scopes:
         openid: 'Know who you are when you sign in'

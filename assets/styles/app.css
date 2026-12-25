@@ -720,6 +720,14 @@ td > .md-empty { margin: 0; border: 0; }
 .md-dialog::backdrop { background: rgb(0 0 0 / .45); }
 .md-dialog__title { margin-top: 0; font-size: 1.15rem; }
 .md-dialog__actions { display: flex; justify-content: flex-end; gap: .75rem; flex-wrap: wrap; }
+/* A request that takes long (the busy controller): what is running, a spinner, the time elapsed. */
+.md-busy { text-align: center; }
+.md-busy__spinner { width: 2.75rem; height: 2.75rem; margin: 0 auto 1rem; border: 4px solid var(--gv-color-border); border-top-color: var(--gv-spinner-color); border-radius: 50%; animation: md-busy-spin .9s linear infinite; }
+.md-busy__title { font-weight: 700; }
+.md-busy__elapsed { margin-bottom: 0; font-variant-numeric: tabular-nums; }
+@keyframes md-busy-spin { to { transform: rotate(360deg); } }
+/* Slowed down, not stopped: a still ring would read as a stuck page. */
+@media (prefers-reduced-motion: reduce) { .md-busy__spinner { animation-duration: 6s; } }
 
 .md-link-list { padding-left: 1.2rem; }
 
