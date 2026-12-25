@@ -5,6 +5,8 @@ numbered and released: [docs/releasing.md](docs/releasing.md).
 
 ## Unreleased
 
+## 1.5.0
+
 No migration.
 
 - A dashboard's bars and lines can have several series, a value of a second field each (`split_by`): the amount by
