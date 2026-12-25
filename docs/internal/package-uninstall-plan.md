@@ -3,7 +3,7 @@
 Asked on 2026-12-26, trying `fedale/vehicles`: an installed package can't be removed. Today the only
 ways out are `workspace:reset`, which empties the whole workspace, or archiving and purging every
 object by hand, in the right order. **Status: approved the same day with every
-recommended choice below; phase 1 under way.**
+recommended choice below; phase 1 merged into `main` on 2026-12-26.**
 
 ## What it does
 
@@ -81,10 +81,10 @@ Choices 1 to 3 change what is built; 4 and 5 can be changed later at little cost
 - **Order**, each step freeing the next:
   1. navigation sections, dashboards;
   2. workflows: deactivated, then deleted;
-  3. forms, then the texts nothing uses any more;
+  3. forms;
   4. the roles nobody changed;
-  5. the objects, those pointing at others first: archive, then purge. Objects pointing at each other
-     are untied first, by archiving and purging the relation fields between them;
+  5. the objects, all together (`purgeObjects()`), whatever points at whatever among them; then
+     the texts nothing places any more;
   6. the installation and its items.
 - **New in the contracts**: `PackagedWorkflowsInterface::delete()`, and whether a workflow has waiting
   runs. `WorkflowManager::delete()` exists. Objects, forms, dashboards, sections and roles already have
@@ -109,6 +109,17 @@ Choices 1 to 3 change what is built; 4 and 5 can be changed later at little cost
 
 Each phase ships with its documentation: `packages.md`, `admin.md`, `console.md`, `lifecycle.md`,
 `CHANGELOG.md`, `status.md`. No migration is expected.
+
+### Phase 1 as delivered
+
+- The preview goes through the uninstall but for the tables, then rolls it back, as an install's trial:
+  once the package's own forms, workflows and dashboards are gone, whatever still uses its objects is
+  what stays. No table is locked by it.
+- The objects are purged together, by a new `MetadataManagerInterface::purgeObjects()`, rather than untied by
+  purging the fields between them first: a relation can be held by a formula, a view, a unique set.
+- Refused too: an active workflow of the workspace calling one of the package's.
+- `UninstallReport` is what both the preview and the uninstall return. The fingerprint of the preview
+  comes with the admin's form, in phase 2.
 
 ## Left out
 

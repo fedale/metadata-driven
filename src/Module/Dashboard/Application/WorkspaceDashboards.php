@@ -9,6 +9,9 @@ use App\Module\Dashboard\Contract\Exception\InvalidDashboardSource;
 use App\Module\Dashboard\Contract\WorkspaceDashboardsInterface;
 use App\Module\Dashboard\Domain\Exception\InvalidDashboard;
 use App\Module\Dashboard\Domain\Model\Dashboard;
+use App\Module\Dashboard\Domain\Model\PageFilter;
+use App\Module\Dashboard\Domain\Model\TileDefinition;
+use App\Module\Dashboard\Domain\Repository\PersonalDashboardRepository;
 use Symfony\Component\DependencyInjection\Attribute\AsAlias;
 use Symfony\Component\Yaml\Exception\ParseException;
 
@@ -22,6 +25,7 @@ final readonly class WorkspaceDashboards implements WorkspaceDashboardsInterface
     public function __construct(
         private DashboardAdministration $administration,
         private Dashboards $dashboards,
+        private PersonalDashboardRepository $personal,
     ) {
     }
 
@@ -64,6 +68,16 @@ final readonly class WorkspaceDashboards implements WorkspaceDashboardsInterface
         if (null !== $dashboard) {
             $this->administration->delete($dashboard->name);
         }
+    }
+
+    public function countPersonalShowing(array $objectNames): int
+    {
+        return \count(array_filter($this->personal->all(), function (Dashboard $dashboard) use ($objectNames): bool {
+            $definition = $this->dashboards->definition($dashboard);
+
+            return array_any($definition->tiles, static fn (TileDefinition $tile): bool => \in_array($tile->object, $objectNames, true))
+                || array_any($definition->filters, static fn (PageFilter $filter): bool => \in_array($filter->object, $objectNames, true) || [] !== array_intersect(array_keys($filter->fields), $objectNames));
+        }));
     }
 
     private function find(string $id): ?Dashboard

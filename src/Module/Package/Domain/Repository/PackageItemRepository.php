@@ -26,4 +26,9 @@ interface PackageItemRepository
      * @param list<string> $localIds
      */
     public function remove(string $package, array $localIds): void;
+
+    /**
+     * Forgets every item of a package: it is uninstalled.
+     */
+    public function removeAll(string $package): void;
 }

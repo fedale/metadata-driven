@@ -16,4 +16,6 @@ interface PackageInstallationRepository
     public function all(): array;
 
     public function save(PackageInstallation $installation): void;
+
+    public function remove(PackageInstallation $installation): void;
 }

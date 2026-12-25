@@ -246,11 +246,11 @@ final class DbalSchemaSynchronizer implements SchemaSynchronizerInterface
         });
     }
 
-    public function dropTable(ObjectDefinitionDto $object): SchemaPlan
+    public function dropTable(ObjectDefinitionDto $object, array $with = []): SchemaPlan
     {
         $qualified = $this->workspace->dataSchema().'.'.$object->tableName;
         // Its link tables first: their foreign keys point at it.
-        $statements = [];
+        $statements = $this->dropForeignKeysTo($object, $with);
         foreach ($this->tables->objectNames($object)['links'] as $link) {
             $statements[] = $this->dropTableStatement($link['table']);
         }
@@ -284,6 +284,36 @@ final class DbalSchemaSynchronizer implements SchemaSynchronizerInterface
         )], []);
 
         return $this->transactions->run(fn (): SchemaPlan => $this->execute($plan));
+    }
+
+    /**
+     * The foreign keys of other objects to the table, those of link tables included. IF EXISTS:
+     * the table of an object purged before this one is gone.
+     *
+     * @param list<ObjectDefinitionDto> $others
+     *
+     * @return list<string>
+     */
+    private function dropForeignKeysTo(ObjectDefinitionDto $object, array $others): array
+    {
+        $statements = [];
+        $q = $this->connection->quoteSingleIdentifier(...);
+        foreach ($others as $other) {
+            $names = $this->tables->objectNames($other);
+            foreach ([...$other->fields, ...$other->archivedFields] as $field) {
+                if ($field->target() !== $object->name) {
+                    continue;
+                }
+                [$table, $constraint] = isset($names['links'][$field->id])
+                    ? [$names['links'][$field->id]['table'], $names['links'][$field->id]['constraints']['fk_target']]
+                    : [$other->tableName, $names['constraints']['fk:'.$field->id] ?? null];
+                if (null !== $constraint) {
+                    $statements[] = \sprintf('ALTER TABLE IF EXISTS %s.%s DROP CONSTRAINT IF EXISTS %s', $this->workspace->dataSchema(), $q($table), $q($constraint));
+                }
+            }
+        }
+
+        return $statements;
     }
 
     private function dropTableStatement(string $tableName): string

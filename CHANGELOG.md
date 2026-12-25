@@ -7,6 +7,9 @@ numbered and released: [docs/releasing.md](docs/releasing.md).
 
 No migration.
 
+- A package can be uninstalled from the console, with everything it created and every record of its objects:
+  `metadata:package:uninstall` ([docs/packages.md](docs/packages.md#uninstalling-a-package)). It shows what goes and asks for the
+  package's name; it is refused while something that stays uses it.
 - While a package is checked, installed or upgraded in the admin, a dialog says that it is running and for how
   long, what it is at (its items and records, in **Details**), and stops it with **Cancel** ([docs/admin.md](docs/admin.md#packages--adminpackages)). Hovering an **Install…** link no longer starts the trial install,
   and the page of a trial says that nothing is installed yet.
