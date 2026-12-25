@@ -9,7 +9,7 @@
     </div>
 
     {% if objects is empty %}
-        <p class="gv-muted">{{ 'admin.index.empty'|trans }}</p>
+        {{ include('_empty.html.twig', {icon: 'objects', text: 'admin.index.empty'|trans}, with_context: false) }}
     {% else %}
         <table class="md-table">
             <thead>

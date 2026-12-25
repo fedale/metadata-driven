@@ -49,7 +49,11 @@
     </div>
     <p class="gv-muted">{{ 'admin.roles.intro'|trans }}</p>
 
-    {{ _self.roles_table(rows) }}
+    {% if rows is empty %}
+        {{ include('_empty.html.twig', {icon: 'roles', text: 'admin.roles.empty'|trans}, with_context: false) }}
+    {% else %}
+        {{ _self.roles_table(rows) }}
+    {% endif %}
 
     <div class="md-page__header">
         <h2 id="portal-roles">{{ 'admin.roles.portal_title'|trans }}</h2>
@@ -57,7 +61,7 @@
     </div>
     <p class="gv-muted">{{ 'admin.roles.portal_intro'|trans }}</p>
     {% if portal_rows is empty %}
-        <p>{{ 'admin.roles.portal_none'|trans }}</p>
+        {{ include('_empty.html.twig', {icon: 'roles', text: 'admin.roles.portal_none'|trans}, with_context: false) }}
     {% else %}
         {{ _self.roles_table(portal_rows) }}
     {% endif %}

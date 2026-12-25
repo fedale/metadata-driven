@@ -14,7 +14,7 @@
     </p>
     <p class="gv-muted">{{ 'admin.workflow.runs_help'|trans }}</p>
     {% if runs is empty %}
-        <p class="gv-muted">{{ 'admin.workflow.no_runs'|trans }}</p>
+        {{ include('_empty.html.twig', {icon: 'workflows', text: 'admin.workflow.no_runs'|trans}, with_context: false) }}
     {% else %}
         <table class="md-table">
             <thead>

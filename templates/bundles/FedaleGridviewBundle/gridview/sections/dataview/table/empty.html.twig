@@ -1,0 +1,12 @@
+{# The grids' own (@FedaleGridview), with the empty state of the other lists: under the filters, which may be why there is nothing. #}
+<tr>
+    <td colspan="{{ gridview.indexColumns|length }}">
+        {% if gridview.dataLoadFailed %}
+            <span class="gv-data-error" role="alert" {{ gv_i18n(gridview.options.display.dataErrorText) }}>{{ gridview.options.display.dataErrorText|trans({}, 'GridviewBundle') }}</span>
+            {% if gridview.dataErrorDetail %}<span class="gv-data-error__detail">{{ gridview.dataErrorDetail }}</span>{% endif %}
+        {% else %}
+            {% set text %}<span {{ gv_i18n(gridview.options.display.emptyText) }}>{{ gridview.options.display.emptyText|trans({}, 'GridviewBundle') }}</span>{% endset %}
+            {{ include('_empty.html.twig', {icon: 'none', text: text, html: true}, with_context: false) }}
+        {% endif %}
+    </td>
+</tr>

@@ -10,6 +10,8 @@ No migration.
 - A dashboard's bars and lines can have several series, a value of a second field each (`split_by`): the amount by
   month, split by stage ([docs/dashboards.md](docs/dashboards.md#several-series)). An earlier application refuses a
   package whose dashboard has a `split_by`.
+- The admin's lists with nothing in them all say so in the same way, with an icon, and so does a grid whose filters
+  find nothing.
 
 ## 1.4.0
 

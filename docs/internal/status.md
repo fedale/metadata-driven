@@ -435,6 +435,10 @@ Things that are not obvious from a single file, and that are easy to break.
   record (`RecordGridSourceInterface::count()` unfiltered is 0) shows `.md-empty` in place of the
   grid, with an `h1` (the grid's title goes with it): the gridview only has a row-level
   `emptyText`. The other pages keep their "← …" link above the title.
+- **Empty lists**: `templates/_empty.html.twig` (an icon by name, a sentence) in place of the table on every page of the
+  admin, and in every grid whose filters find nothing, through
+  `templates/bundles/FedaleGridviewBundle/…/table/empty.html.twig`, a copy of the bundle's to compare when it
+  is updated. Merged on 2026-12-25, branch `admin_empty_states`; no migration.
 - **Object admin pages, one per entry** (merged 2026-12-12): the sidebar's sections became pages of their own, `/admin/objects/<object>/fields`
   (`admin_object_show`, so the links to the object land there), `/views`, `/label-search`,
   `/other`; `/admin/objects/<object>` (`admin_object`) redirects to the fields. One template per
