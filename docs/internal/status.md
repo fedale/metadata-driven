@@ -781,6 +781,8 @@ Things that are not obvious from a single file, and that are easy to break.
   export): merged on 2026-12-25 (branch `release_1_2_0`), with the tag `v1.2.0` on that merge.
   1.3.0 (the members' own dashboards, their sharing and their copies): merged on 2026-12-25
   (branch `release_1_3_0`), with the tag `v1.3.0` on that merge.
+  1.4.0 (the notification of a dashboard shared): merged on 2026-12-25 (branch `release_1_4_0`), with the
+  tag `v1.4.0` on that merge.
 
 - **The home server** (tried by the user on 2026-12-24): the stack `metadata-driven-stack` on
   a DuckDNS name and the router's port 49153, updated that day with `make stack-up` to the code of `main`.

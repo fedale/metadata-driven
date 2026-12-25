@@ -5,6 +5,8 @@ numbered and released: [docs/releasing.md](docs/releasing.md).
 
 ## Unreleased
 
+## 1.4.0
+
 No migration.
 
 - Whom a personal dashboard is shared with gets a notification ([docs/dashboards.md](docs/dashboards.md#sharing-one)).
