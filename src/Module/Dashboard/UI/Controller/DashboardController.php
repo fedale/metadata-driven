@@ -10,6 +10,7 @@ use App\Module\Dashboard\Application\Dashboards;
 use App\Module\Dashboard\Application\DashboardTiles;
 use App\Module\Dashboard\Application\FilterState;
 use App\Module\Dashboard\Application\PersonalDashboards;
+use App\Module\Dashboard\Application\SharedDashboards;
 use App\Module\Dashboard\Application\TileUnavailable;
 use App\Module\Dashboard\Domain\Model\Dashboard;
 use App\Module\Dashboard\Domain\Model\DashboardDefinition;
@@ -36,6 +37,7 @@ final class DashboardController extends AbstractController
         private readonly DashboardFilters $filters,
         private readonly AccessCheckerInterface $access,
         private readonly PersonalDashboards $personal,
+        private readonly SharedDashboards $shared,
     ) {
     }
 
@@ -46,6 +48,8 @@ final class DashboardController extends AbstractController
             'sections' => $this->dashboards->sections(),
             // Null for who may have none.
             'mine' => $this->personal->available() ? $this->personal->all() : null,
+            'shared' => $this->shared->all(),
+            'owners' => $this->shared->owners(),
             'has_room' => $this->personal->hasRoom(),
             'can_administer' => $this->access->canAdminister(),
         ]);
@@ -63,10 +67,13 @@ final class DashboardController extends AbstractController
             'filters' => $form->create($name, $state)?->createView(),
             'state' => $state,
             'edit_url' => match (true) {
+                !$this->mayEdit($name) => null,
                 Dashboard::isPersonal($name) => $this->generateUrl('dashboard_mine_edit', ['id' => $name]),
-                $this->access->canAdminister() => $this->generateUrl('admin_dashboard_edit', ['name' => $name]),
-                default => null,
+                default => $this->generateUrl('admin_dashboard_edit', ['name' => $name]),
             },
+            'share_url' => Dashboard::isPersonal($name) && $this->mayEdit($name) ? $this->generateUrl('dashboard_sharing_show', ['id' => $name]) : null,
+            // Who made it, for one shared with the reader.
+            'owner' => Dashboard::isPersonal($name) ? $this->shared->owners()[$name] ?? null : null,
         ]);
     }
 
@@ -162,7 +169,7 @@ final class DashboardController extends AbstractController
     /** Whether the reader is who writes it: their own, or the workspace's for who manages the model. */
     private function mayEdit(string $name): bool
     {
-        return Dashboard::isPersonal($name) || $this->access->canAdminister();
+        return Dashboard::isPersonal($name) ? null !== $this->personal->find($name) : $this->access->canAdminister();
     }
 
     private function openOr404(string $name): DashboardDefinition

@@ -6,6 +6,7 @@ namespace App\Module\Dashboard\UI\Mcp;
 
 use App\Module\Dashboard\Application\Dashboards;
 use App\Module\Dashboard\Application\PersonalDashboards;
+use App\Module\Dashboard\Application\SharedDashboards;
 use App\Module\Dashboard\Domain\Model\TileDefinition;
 use App\Shared\Mcp\McpTool;
 use Symfony\Component\DependencyInjection\Attribute\AutoconfigureTag;
@@ -20,6 +21,7 @@ final readonly class ListDashboardsTool implements McpTool
         private McpDashboards $mcp,
         private Dashboards $dashboards,
         private PersonalDashboards $personal,
+        private SharedDashboards $shared,
     ) {
     }
 
@@ -35,7 +37,7 @@ final readonly class ListDashboardsTool implements McpTool
 
     public function description(): string
     {
-        return 'Lists the dashboards you may open: pages of numbers, charts and lists on the records, made by an administrator, or by you for yourself alone (personal: true, its name an id). Look here first when someone asks how things are going: read_dashboard gives what one shows.';
+        return 'Lists the dashboards you may open: pages of numbers, charts and lists on the records, made by an administrator, by you for yourself (personal: true, its name an id) or by a colleague who shared it with you (shared_by). Look here first when someone asks how things are going: read_dashboard gives what one shows.';
     }
 
     public function inputSchema(): array
@@ -80,6 +82,18 @@ final readonly class ListDashboardsTool implements McpTool
                 'description' => $dashboard->description,
                 'section' => null,
                 'personal' => true,
+                'tiles' => array_map(static fn (TileDefinition $tile): string => $tile->label, $dashboard->tiles),
+            ];
+        }
+
+        $owners = $this->shared->owners();
+        foreach ($this->shared->all() as $id => $dashboard) {
+            $dashboards[] = [
+                'name' => $id,
+                'title' => $dashboard->label,
+                'description' => $dashboard->description,
+                'section' => null,
+                'shared_by' => $owners[$id] ?? null,
                 'tiles' => array_map(static fn (TileDefinition $tile): string => $tile->label, $dashboard->tiles),
             ];
         }

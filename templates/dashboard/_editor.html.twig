@@ -4,6 +4,7 @@
   with their fields and types, for the tiles to name; the deletion, apart.
   - title; name: shown next to it, null for none;
   - form, objects, catalogue, example, and starts with from on the page of a new one (DashboardEditor);
+  - share_url: the page of its sharing, for a member's own only;
   - open_url: null for a new one; new_url, preview_url;
   - page_label: the button of the page's settings, which say more for a workspace's dashboard;
   - delete_form, with delete_help and delete_confirm, for one that is there.
@@ -35,6 +36,7 @@
                 {% if name %}<code class="md-chip">{{ name }}</code>{% endif %}
             </div>
             <div class="md-page__actions">
+                {% if share_url ?? null %}<a class="gv-btn" href="{{ share_url }}">{{ 'dashboard.sharing.button'|trans }}</a>{% endif %}
                 {% if open_url %}
                     <a class="gv-btn md-form-editor__open" href="{{ open_url }}">{{ 'admin.dashboard.open'|trans }}</a>
                 {% endif %}

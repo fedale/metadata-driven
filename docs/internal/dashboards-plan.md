@@ -165,6 +165,16 @@ packages, navigation and translations.
   (`DashboardFields`, `DashboardCheck`, `DashboardCatalogue`, `DashboardProposal`, `DashboardEditor`) have
   a second instance on it (`app.dashboard.personal.*` in `config/services.yaml`), so what may not be
   read is refused in the words of what is not there, with no check of its own to forget.
-- Second part, only if the user asks: starting from a copy of another dashboard; who manages the model
-  turning one of theirs into the workspace's; sharing one with people or roles, to read only (asked about
-  on 2026-12-25), each reader with their own rights as now.
+- Second part, left: starting from a copy of another dashboard; who manages the model
+  turning one of theirs into the workspace's.
+
+## Phase 6, sharing of the personal dashboards
+
+Asked by the user on 2026-12-25; merged the same day, branch `personal_dashboard_sharing`.
+
+- Table `core.personal_dashboard_share` (migration `Version20270105100000`): a member (deleted with the
+  membership) or a role by name (`RoleRenamed`, `RoleDeleted` followed).
+- `SharedDashboards` is the reader's side, `DashboardSharing` the owner's; the page is
+  `/dashboards/mine/<id>/sharing`. The reader opens `/d/<id>`; `Dashboards::open()` finds it.
+- Choices of ours: a member is named by email and only one's own roles are offered, since a plain member can't
+  list either today; a super admin does not count as holding every role here; no notification.

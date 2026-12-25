@@ -243,7 +243,8 @@ model. No role gives it at first: add it on the [roles page](access.md#the-roles
 
 - They are on the **Dashboards** page, under **Mine**, with **New personal dashboard** above; at most 20 in a
   workspace. Each opens at `/d/<id>`, with its filters, exports and refresh as any other.
-- **Only their owner sees them.** To anyone else, administrators included, they do not exist (404).
+- **Only their owner sees them**, and whom they [share them with](#sharing-one). To anyone else, administrators
+  included, they do not exist (404).
 - They are written in the same editor, from nothing or from an object, but it knows only what the
   member may read: the objects, the fields and the relations they may not are not offered, and naming
   one says that it does not exist, as for one that does not. There is no `roles` key.
@@ -255,6 +256,25 @@ model. No role gives it at first: add it on the [roles page](access.md#the-roles
 - Without the permission they are kept, but not seen until it is given back. They are deleted for good when
   the member leaves the workspace or their account is deleted, and by a
   [reset](workspaces.md#resetting-a-workspace) of the workspace.
+
+### Sharing one
+
+**Share**, on the page of a dashboard of one's own or in its editor, lists whom it is shared with, adds a member
+or a role, and stops at any time; 50 of them at most.
+
+- They find it on the **Dashboards** page, under **Shared with me**, with the name of who made it, and may open
+  it, filter it and download its rows. They can't change it, nor share it further, and need no
+  permission of their own.
+- **It gives no right on the records.** Each tile is read with the rights of who looks at it, as in any
+  dashboard: two people may see different numbers, or a tile "Not available to you". The titles and the
+  description, though, are read by everyone it is shared with, as they were written.
+- A member is added by the email they sign in with: who the others are is not listed, for it may not be for every member to know.
+  The roles offered are those one holds; who manages the roles (`admin.roles`) chooses among all of them.
+- A role reaches whoever holds it, assigned or through a role containing it, whoever gets it later included.
+  A super admin sees what is shared with them or with a role assigned to them, not with every role.
+- Deleting the dashboard, or its owner leaving the workspace, takes it from everyone; so does taking
+  `dashboards.personal` away from its owner, until it is given back. A role renamed is followed; one deleted, or a member who leaves,
+  is no longer among them.
 
 ## With the rest of the workspace
 
@@ -286,6 +306,7 @@ records allow.
 
 ## Not yet
 
-- Sharing a dashboard of one's own, starting one from another dashboard, or making it the workspace's.
+- Starting a dashboard of one's own from another one, or making it the workspace's.
+- Telling a member that a dashboard was shared with them.
 - Dashboards written from the console; dates such as "the first day of this month" in a tile's own filters.
 - Several series in one chart.

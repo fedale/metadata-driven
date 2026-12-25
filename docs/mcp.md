@@ -120,7 +120,7 @@ figures the workspace agreed on.
 
 | Tool | Arguments | Gives |
 |---|---|---|
-| `list_dashboards` | none | The dashboards the caller may open: `name`, `title`, `description`, `section` of the navigation, the titles of the `tiles`; then the member's [own](dashboards.md#dashboards-of-ones-own), with `personal: true` and an id for `name` |
+| `list_dashboards` | none | The dashboards the caller may open: `name`, `title`, `description`, `section` of the navigation, the titles of the `tiles`; then the member's [own](dashboards.md#dashboards-of-ones-own), with `personal: true` and an id for `name`, and those shared with them, with `shared_by` |
 | `read_dashboard` | `dashboard`, then optionally `filters` (name → value) and `tile` (its number) | The page's `filters` with their value, and what each tile shows: a number's `value`, the `columns` and `rows` of a chart, a table or a list, as texts in the caller's language |
 
 - Each tile is read with the caller's rights, as on its page: only the records in their scope. One they may

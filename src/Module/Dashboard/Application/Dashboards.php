@@ -27,6 +27,7 @@ final readonly class Dashboards
         #[Target('localizedNavigation')]
         private WorkspaceNavigationInterface $navigation,
         private PersonalDashboards $personal,
+        private SharedDashboards $shared,
     ) {
     }
 
@@ -48,13 +49,14 @@ final readonly class Dashboards
     }
 
     /**
-     * The dashboard at /d/<name>: the workspace's of that name, or the reader's own of that id. Null
+     * The dashboard at /d/<name>: the workspace's of that name, or the member's of that id, the
+     * reader's own or shared with them. Null
      * when there is none, or none for this reader: which of the two is not told.
      */
     public function open(string $name): ?DashboardDefinition
     {
         if (Dashboard::isPersonal($name)) {
-            return $this->personal->open($name);
+            return $this->personal->open($name) ?? $this->shared->open($name);
         }
         $dashboard = $this->repository->find($name);
         $definition = null === $dashboard ? null : $this->definition($dashboard);

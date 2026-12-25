@@ -467,10 +467,32 @@ home:
         form: Compilalo
 dashboard:
     title: Dashboard
+    sharing:
+        title: 'Condivise con me'
+        by: 'Di %name%'
+        shared_by: 'Condivisa da %name%. La vedi con i tuoi permessi.'
+        button: 'Condividi'
+        heading: 'Condividi "%label%"'
+        intro: 'Chi aggiungi può aprirla, non modificarla. Ognuno vede solo i dati che può leggere; i titoli e la descrizione li vedono tutti.'
+        nobody: 'Non la condividi con nessuno.'
+        with: 'Con'
+        kind: 'Tipo'
+        member: 'Persona'
+        role: 'Ruolo'
+        stop: 'Smetti'
+        stop_with: 'Smetti di condividere con %name%'
+        add_member: 'Aggiungi una persona'
+        add_role: 'Aggiungi un ruolo'
+        email: 'Email'
+        email_help: 'Quella con cui accede a questo spazio di lavoro.'
+        role_help: 'La vede chiunque abbia il ruolo, anche chi lo riceve dopo.'
+        add: 'Condividi'
+        done: 'Condivisa.'
+        stopped: 'Non è più condivisa.'
     mine:
         title: Le mie
-        help: Le vedi solo tu.
-        empty: 'Le dashboard che crei per te: le vedi solo tu. Non ne hai ancora.'
+        help: Le vedi solo tu e le persone con cui le condividi.
+        empty: 'Le dashboard che crei per te: le vedi solo tu, finché non le condividi. Non ne hai ancora.'
         new: Nuova dashboard personale
         page: 'Titolo, aggiornamento e filtri'
         created: Dashboard creata. La vedi solo tu.

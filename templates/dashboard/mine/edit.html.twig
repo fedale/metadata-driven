@@ -15,6 +15,7 @@
         title: title,
         name: null,
         open_url: id ? path('dashboard_show', {name: id}) : null,
+        share_url: id ? path('dashboard_sharing_show', {id: id}) : null,
         new_url: path('dashboard_mine_new'),
         preview_url: path('dashboard_mine_preview'),
         page_label: 'dashboard.mine.page'|trans,

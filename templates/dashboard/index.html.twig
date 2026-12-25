@@ -2,7 +2,7 @@
 
 {# The dashboards one may see (docs/dashboards.md), as tiles: those of each section of the
    navigation, then those in none, headed "Other" after a section, as on the other Records pages; then
-   one's own, for who may make them. #}
+   one's own, for who may make them, and those other members share with one. #}
 
 {% block title %}{{ 'dashboard.title'|trans }}{% endblock %}
 
@@ -20,7 +20,7 @@
             </div>
         {% endif %}
     </div>
-    {% if sections is empty and mine is null %}
+    {% if sections is empty and mine is null and shared is empty %}
         <p class="gv-muted">{{ 'dashboard.empty'|trans }}</p>
     {% else %}
         {% for section in sections %}
@@ -36,6 +36,12 @@
             <h2 id="dashboards-mine">{{ 'dashboard.mine.title'|trans }}</h2>
             <p class="gv-muted">{{ (mine is empty ? 'dashboard.mine.empty' : 'dashboard.mine.help')|trans }}</p>
             {% if mine is not empty %}{{ include('dashboard/_tiles.html.twig', {dashboards: mine}, with_context: false) }}{% endif %}
+        </section>
+    {% endif %}
+    {% if shared is not empty %}
+        <section class="md-home-section" aria-labelledby="dashboards-shared">
+            <h2 id="dashboards-shared">{{ 'dashboard.sharing.title'|trans }}</h2>
+            {{ include('dashboard/_tiles.html.twig', {dashboards: shared, owners: owners}, with_context: false) }}
         </section>
     {% endif %}
 {% endblock %}
