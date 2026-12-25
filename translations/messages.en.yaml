@@ -479,7 +479,7 @@ dashboard:
         shared_by: 'Shared by %name%. You see it with your own permissions.'
         button: 'Share'
         heading: 'Share "%label%"'
-        intro: 'Whoever you add can open it, not change it. Each sees only the data they may read; the titles and the description are seen by all.'
+        intro: 'Whoever you add gets a notification and can open it, not change it. Each sees only the data they may read; the titles and the description are seen by all.'
         nobody: 'You share it with nobody.'
         with: 'With'
         kind: 'Kind'
@@ -495,6 +495,10 @@ dashboard:
         add: 'Share'
         done: 'Shared.'
         stopped: 'No longer shared.'
+        notify:
+            title: '%name% shared the dashboard "%label%" with you'
+            text: 'You see it with your own permissions. It is on the Dashboards page too, under "Shared with me".'
+            origin: Dashboards
     mine:
         title: Mine
         help: Only you see them, and whom you share them with.

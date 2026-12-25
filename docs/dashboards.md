@@ -289,6 +289,8 @@ or a role, and stops at any time; 50 of them at most.
   The roles offered are those one holds; who manages the roles (`admin.roles`) chooses among all of them.
 - A role reaches whoever holds it, assigned or through a role containing it, whoever gets it later included.
   A super admin sees what is shared with them or with a role assigned to them, not with every role.
+- Whoever it reaches for the first time gets a [notification](notifications.md) with a link to it: the member added, or
+  every member holding the role; not who could open it already, nor who gets the role later.
 - Deleting the dashboard, or its owner leaving the workspace, takes it from everyone; so does taking
   `dashboards.personal` away from its owner, until it is given back. A role renamed is followed; one deleted, or a member who leaves,
   is no longer among them.

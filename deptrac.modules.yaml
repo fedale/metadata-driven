@@ -274,5 +274,5 @@ deptrac:
 
     # The dashboards (docs/dashboards.md): tiles read through the Record module's Contract, with
     # the reader's own permissions.
-    Dashboard: [DashboardContract, MetadataContract, FieldTypeContract, RecordContract, AccessContract, UserContract, PreferenceContract, RuleContract, Shared]
+    Dashboard: [DashboardContract, MetadataContract, FieldTypeContract, RecordContract, AccessContract, UserContract, NotificationContract, PreferenceContract, RuleContract, Shared]
     DashboardContract: [Shared]

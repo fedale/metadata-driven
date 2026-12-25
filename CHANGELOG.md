@@ -5,6 +5,10 @@ numbered and released: [docs/releasing.md](docs/releasing.md).
 
 ## Unreleased
 
+No migration.
+
+- Whom a personal dashboard is shared with gets a notification ([docs/dashboards.md](docs/dashboards.md#sharing-one)).
+
 ## 1.3.0
 
 Two migrations (`Version20270104100000`, `Version20270105100000`), then `access:sync` in each workspace (`workspace:run --all -- access:sync`)

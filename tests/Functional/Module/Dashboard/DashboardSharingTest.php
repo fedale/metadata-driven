@@ -13,6 +13,8 @@ use App\Module\Dashboard\Domain\Model\Dashboard;
 use App\Module\Dashboard\Domain\Repository\DashboardShareRepository;
 use App\Module\Dashboard\Domain\Repository\PersonalDashboardRepository;
 use App\Module\Metadata\Contract\MetadataManagerInterface;
+use App\Module\Notification\Application\NotificationStore;
+use App\Module\Notification\Application\NotificationView;
 use App\Module\Record\Contract\Dto\RecordInput;
 use App\Module\Record\Contract\RecordManagerInterface;
 use App\Module\User\Contract\UserManagerInterface;
@@ -141,6 +143,36 @@ final class DashboardSharingTest extends WebTestCase
         self::assertSelectorNotExists('.md-page__actions a[href^="/dashboards/mine/'.$this->id.'"]');
     }
 
+    public function testWhomItReachesFirstIsNotified(): void
+    {
+        $users = self::getContainer()->get(UserManagerInterface::class);
+        $users->changeLocale(self::BOB, 'it');
+        $this->as(self::ADA);
+        $this->shareWith('member', self::CARL);
+        self::assertSame(['Ada Lovelace shared the dashboard "Our deals" with you'], $this->titles(self::CARL));
+        self::assertSame([], $this->titles(self::BOB));
+
+        // Twice: once is enough.
+        $this->shareWith('member', self::CARL);
+        self::assertCount(1, $this->titles(self::CARL));
+
+        // Through a role containing it, in the language of each; not who shares, who holds it too, nor who sees it already.
+        self::getContainer()->get(RbacManagerInterface::class)->assign(self::CARL, 'ROLE_SALES');
+        $this->shareWith('role', 'ROLE_SALES');
+        self::assertSame(['Ada Lovelace ha condiviso con te la dashboard "Our deals"'], $this->titles(self::BOB));
+        self::assertCount(1, $this->titles(self::CARL));
+        self::assertSame([], $this->titles(self::ADA));
+        self::assertSame([], $this->titles(self::ADMIN));
+        $this->shareWith('member', self::BOB);
+        self::assertCount(1, $this->titles(self::BOB));
+
+        $this->as(self::BOB);
+        $this->client->request('GET', '/notifications/'.$this->notifications(self::BOB)[0]->id.'/open');
+        self::assertResponseRedirects('/d/'.$this->id, 303);
+        $this->client->followRedirect();
+        self::assertResponseIsSuccessful();
+    }
+
     public function testItEnds(): void
     {
         $this->shares->shareWithRole($this->id, 'ROLE_SALES');
@@ -190,6 +222,29 @@ final class DashboardSharingTest extends WebTestCase
         self::getContainer()->get(RbacManagerInterface::class)->assign(self::ADA, Permissions::ROLES);
         $crawler = $this->client->request('GET', $this->sharing());
         self::assertStringContainsString('ROLE_BOSS', $crawler->filter('[name="share_role[with]"]')->text());
+    }
+
+    private function shareWith(string $kind, string $with): void
+    {
+        $crawler = $this->client->request('GET', $this->sharing());
+        $this->client->submit($crawler->filter('form[name="share_'.$kind.'"]')->form(['share_'.$kind.'[with]' => $with]));
+        self::assertResponseRedirects($this->sharing(), 303);
+    }
+
+    /**
+     * @return list<NotificationView>
+     */
+    private function notifications(string $email): array
+    {
+        return self::getContainer()->get(NotificationStore::class)->latest($email, 10);
+    }
+
+    /**
+     * @return list<string>
+     */
+    private function titles(string $email): array
+    {
+        return array_column($this->notifications($email), 'title');
     }
 
     private function sharing(): string

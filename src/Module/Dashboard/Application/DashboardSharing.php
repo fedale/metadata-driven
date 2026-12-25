@@ -24,6 +24,9 @@ use Symfony\Component\EventDispatcher\Attribute\AsEventListener;
  *
  * A member may not know who the others are, nor which roles there are: a colleague is named by their
  * email, and the roles offered are the member's own, all of them only for who manages the roles.
+ *
+ * Whoever it reaches for the first time is notified, never who saw it already: through another role, or
+ * shared with twice.
  */
 final readonly class DashboardSharing
 {
@@ -33,6 +36,7 @@ final readonly class DashboardSharing
     public function __construct(
         private DashboardShareRepository $repository,
         private SharedDashboards $shared,
+        private SharingNotice $notice,
         private WorkspaceRolesInterface $roles,
         private AccessCheckerInterface $access,
         private UserManagerInterface $users,
@@ -72,7 +76,7 @@ final readonly class DashboardSharing
             throw new SharingRefused(new Message('dashboard.share_yourself', 'It is yours already.'));
         }
         $this->assertRoom($dashboard);
-        $this->repository->shareWithMember($dashboard->id, $member);
+        $this->share($dashboard, fn () => $this->repository->shareWithMember($dashboard->id, $member));
     }
 
     /**
@@ -84,7 +88,7 @@ final readonly class DashboardSharing
             throw new SharingRefused(new Message('dashboard.share_no_role', 'You can\'t share with the role "%role%".', ['role' => $role]));
         }
         $this->assertRoom($dashboard);
-        $this->repository->shareWithRole($dashboard->id, $role);
+        $this->share($dashboard, fn () => $this->repository->shareWithRole($dashboard->id, $role));
     }
 
     public function stop(Dashboard $dashboard, string $shareId): void
@@ -103,6 +107,35 @@ final readonly class DashboardSharing
     public function onRoleDeleted(RoleDeleted $event): void
     {
         $this->repository->forgetRole($event->role);
+    }
+
+    /**
+     * @param \Closure(): void $share
+     */
+    private function share(Dashboard $dashboard, \Closure $share): void
+    {
+        $before = $this->reached($dashboard);
+        $share();
+        $this->notice->send($dashboard, $this->me(), array_values(array_diff($this->reached($dashboard), $before, [$this->me()])));
+    }
+
+    /**
+     * @return list<string> the emails of whom it is shared with, one by one or through a role: the
+     *                      counterpart of SharedDashboards::heldRoles()
+     */
+    private function reached(Dashboard $dashboard): array
+    {
+        $emails = [];
+        foreach ($this->of($dashboard) as $share) {
+            if (null !== $share->email) {
+                $emails[] = $share->email;
+            }
+            foreach (null === $share->role ? [] : [$share->role, ...$this->roles->rolesContaining($share->role)] as $role) {
+                array_push($emails, ...$this->roles->assigneesOf($role));
+            }
+        }
+
+        return array_values(array_unique($emails));
     }
 
     /**

@@ -176,7 +176,14 @@ Asked by the user on 2026-12-25; merged the same day, branch `personal_dashboard
 - `SharedDashboards` is the reader's side, `DashboardSharing` the owner's; the page is
   `/dashboards/mine/<id>/sharing`. The reader opens `/d/<id>`; `Dashboards::open()` finds it.
 - Choices of ours: a member is named by email and only one's own roles are offered, since a plain member can't
-  list either today; a super admin does not count as holding every role here; no notification.
+  list either today; a super admin does not count as holding every role here; no notification, until the one below.
+
+## Phase 6, the notification of a share
+
+Asked by the user on 2026-12-25; merged the same day, branch `dashboard_share_notification`; no migration.
+
+- `DashboardSharing` compares whom the dashboard reaches before and after, and `SharingNotice` notifies the new
+  ones, each in their language; who chose none gets the sharer's.
 
 ## Phase 6, copies
 
