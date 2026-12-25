@@ -30,7 +30,8 @@ opens the records; the filters live in the URL, so that a view can be sent to so
 3. **A visual editor**: tiles added, dragged, resized, with a preview.
 4. **A first dashboard proposed** from an object or a form.
 5. **Integration**: the navigation's sections, packages, translations, the MCP tools.
-6. **Optional**: a periodic refresh, exports, personal dashboards.
+6. **Optional**: a periodic refresh, exports, personal dashboards. The export of a tile's rows: merged
+   on 2026-12-25, branch `dashboard_tile_export` (see "Phase 6, export as delivered").
 
 ## Choices (the recommended options)
 
@@ -130,3 +131,12 @@ opens the records; the filters live in the URL, so that a view can be sent to so
   numbers of every record as those asked for.
 - `describe_platform` has a `dashboards` chapter, held to the module's lists by `PlatformGuideTest`, and
   the example package a dashboard.
+
+## Phase 6, export as delivered
+
+- `/d/<name>/tiles/<n>/export.<csv|xlsx>`, the page's filters with it; no permission of its own: whoever
+  reads the tile downloads it, as in a grid. `DashboardTiles::sheet()` reads the tile with a limit of 10,000.
+- `App\Shared\Spreadsheet\Sheet` writes the files, not gridview's exporters: those guess what is a number from
+  its text, so that "1.234" written in Italian becomes 1.234 and the code "00184" becomes 184 in Excel, and
+  they strip what looks like a tag. The grids' own export still does: to be fixed in the bundle.
+- Left out: the records behind a value (the first 100 on the page), and a number's tile.

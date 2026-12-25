@@ -754,7 +754,10 @@ Things that are not obvious from a single file, and that are easy to break.
   that read, propose, preview, save and delete dashboards): merged on 2026-12-25 (branch
   `dashboards_mcp`), no migration. The catalog takes packages with dashboards (library 2.13) and
   shows them on a package's page, with the navigation, the workflows and the roles, since
-  2026-12-25. Next: phase 6, optional.
+  2026-12-25. Phase 6, optional, in parts: the download of a tile's rows (merged on
+  2026-12-25, branch `dashboard_tile_export`; no migration). Known: the grids' Excel
+  export (fedale/gridview-bundle, `ExcelExporter`) guesses the numbers from their text: "1.234" in
+  Italian and the code "00184" come out wrong.
 - **The application's version** (merged on 2026-12-24, branch `app_version`): the file
   `VERSION` (1.0.0, the first), `App\Shared\AppVersion`, `app_version` in Twig, `system:version`,
   the footer for whoever manages the model and on the console, `/mcp`'s `serverInfo`. The commit

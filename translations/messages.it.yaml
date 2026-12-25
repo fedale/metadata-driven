@@ -487,6 +487,12 @@ dashboard:
     values: Valori
     share: Quota
     other: Altri
+    export:
+        title: Scarica le righe
+        tile: 'Scarica le righe di "%tile%"'
+        xlsx: Excel
+        csv: CSV
+        first: 'I primi %rows% record'
     filter:
         title: Filtri
         all: Tutti

@@ -7,7 +7,7 @@ namespace App\Module\Dashboard\Application;
 /**
  * What a tile shows, as texts in its reader's language and formats.
  *
- * @phpstan-type Row array{record: string|null, group: string|null, slot: int|null, cells: list<string>}
+ * @phpstan-type Row array{record: string|null, group: string|null, slot: int|null, cells: list<string>, numbers: list<float|null>}
  */
 final readonly class TileContent
 {
@@ -18,7 +18,9 @@ final readonly class TileContent
      * @param list<Row>                                 $rows    record: its id, for a list of records; group: what
      *                                                           DashboardTiles::behind() takes for the records
      *                                                           counted, null when there is none to open; slot: the
-     *                                                           color of a pie's slice, from 1, or TileChart::OTHER
+     *                                                           color of a pie's slice, from 1, or TileChart::OTHER;
+     *                                                           numbers: for each cell the number it writes, null for
+     *                                                           a text or no value
      * @param list<string>                              $totals  a table's last row, over every record: a cell
      *                                                           for each column after the first
      * @param int                                       $records how many records the tile is about

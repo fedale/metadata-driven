@@ -143,6 +143,19 @@ A click on a number, a bar, a point, a slice, or the name of a table's row opens
 under the same filters: the first 100, the newest first, each linked to its page. The name of the
 object at a tile's foot opens all of the tile's.
 
+## Downloading the rows of a tile
+
+The arrow down at a tile's top right downloads its rows, for **Excel** or as **CSV**, under the filters of
+the page. A tile with one number has none.
+
+- The columns and the order are the tile's, the rows are all of them: a tile of the ten best customers gives
+  every customer, the best first; a pie, every slice, none joined under "Others". 10,000 rows at most; a list with
+  more says so in the menu.
+- The numbers are plain numbers, with a point and no thousands separator in a CSV, whatever the reader's
+  formats; dates, periods and options are written as on the page. The row of the total is left out.
+- With the reader's own rights, as the tile: only the records in their scope and the columns they may read.
+- In a CSV, a text a spreadsheet would run as a formula (`=…`) gets an apostrophe before it.
+
 ## Who sees what
 
 - A dashboard is seen by every member of the workspace, or by those holding one of its `roles`; to the
@@ -230,7 +243,7 @@ dashboard, whose comments are then lost.
 
 The page holds a Turbo Frame for each tile, which loads on its own as it comes into view: a slow tile
 holds back no other. A filter loads the frame around them all again, and leaves the controls alone.
-The charts are drawn in the browser by Chart.js, loaded where there is one. The arrow at a tile's top right reads it again. Every tile runs its queries each time
+The charts are drawn in the browser by Chart.js, loaded where there is one. The round arrow at a tile's top right reads it again. Every tile runs its queries each time
 it is shown: nothing is cached.
 
 ## Not yet

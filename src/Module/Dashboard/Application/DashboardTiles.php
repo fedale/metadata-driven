@@ -28,6 +28,7 @@ use App\Module\Record\Contract\RecordFinderInterface;
 use App\Module\Record\Contract\RecordTextsInterface;
 use App\Module\Rule\Contract\RuleVariablesInterface;
 use App\Shared\Message\Message;
+use App\Shared\Spreadsheet\Sheet;
 use Symfony\Component\DependencyInjection\Attribute\Target;
 use Symfony\Contracts\Translation\TranslatorInterface;
 
@@ -44,6 +45,8 @@ final readonly class DashboardTiles
     /** The most records behind() lists. */
     private const int MAX_BEHIND = 100;
     private const int COLUMNS_BEHIND = 6;
+    /** The most rows sheet() gives. */
+    public const int MAX_EXPORTED = 10_000;
 
     public function __construct(
         // The labels in the reader's language.
@@ -73,6 +76,25 @@ final readonly class DashboardTiles
         } catch (InvalidRecordSearch $e) {
             throw new TileUnavailable($e->getMessage(), $e);
         }
+    }
+
+    /**
+     * The tile's rows as a table to download: as it shows them and in its order, but all of them,
+     * whatever its limit, and its numbers as numbers. Without the total, a row as any other for who
+     * reads the file.
+     *
+     * @param list<RecordFilter> $page
+     *
+     * @throws TileUnavailable
+     */
+    public function sheet(TileDefinition $tile, array $page = []): Sheet
+    {
+        $content = $this->show($tile->limitedTo(self::MAX_EXPORTED), $page);
+
+        return new Sheet(
+            array_column($content->columns, 'label'),
+            array_map(static fn (array $row): array => array_map(static fn (string $cell, ?float $number): string|float => $number ?? $cell, $row['cells'], $row['numbers']), $content->rows),
+        );
     }
 
     /**
@@ -259,7 +281,7 @@ final readonly class DashboardTiles
         $rows = $points = [];
         foreach ($content->rows as $i => $row) {
             $slot = $slots[$i] ?? $i + 1;
-            $rows[] = ['record' => null, 'group' => $row['group'], 'slot' => $drawn ? $slot : null, 'cells' => [...$row['cells'], $share($figures[$i])]];
+            $rows[] = ['record' => null, 'group' => $row['group'], 'slot' => $drawn ? $slot : null, 'cells' => [...$row['cells'], $share($figures[$i])], 'numbers' => [...$row['numbers'], $drawn ? round(100 * $figures[$i] / $total, 1) : null]];
             $points[] = ['label' => $row['cells'][0], 'value' => $figures[$i], 'text' => $row['cells'][1], 'group' => $row['group'], 'slot' => $slot];
         }
         if ($found->more) {
@@ -267,7 +289,7 @@ final readonly class DashboardTiles
             $measure = self::measure($tile->values[0]);
             $rest = new RecordGroup(null, $count, null === $measure ? [] : [$measure->key() => number_format($other, 6, '.', '')]);
             $cells = [$this->translator->trans('dashboard.other'), $this->valueText($object, $tile->values[0], $rest)];
-            $rows[] = ['record' => null, 'group' => null, 'slot' => $drawn ? TileChart::OTHER : null, 'cells' => [...$cells, $share($other)]];
+            $rows[] = ['record' => null, 'group' => null, 'slot' => $drawn ? TileChart::OTHER : null, 'cells' => [...$cells, $share($other)], 'numbers' => [null, $other, $drawn ? round(100 * $other / $total, 1) : null]];
             $points[] = ['label' => $cells[0], 'value' => $other, 'text' => $cells[1], 'group' => null, 'slot' => TileChart::OTHER];
         }
 
@@ -321,7 +343,7 @@ final readonly class DashboardTiles
         $names = $this->groupNames($object, $grouping, $groups);
         $rows = [];
         foreach ($groups as $i => $group) {
-            $rows[] = ['record' => null, 'group' => 0 === $group->count ? null : self::groupKey($group), 'slot' => null, 'cells' => [$names[$i], ...$this->valueTexts($object, $tile, $group)]];
+            $rows[] = ['record' => null, 'group' => 0 === $group->count ? null : self::groupKey($group), 'slot' => null, 'cells' => [$names[$i], ...$this->valueTexts($object, $tile, $group)], 'numbers' => [null, ...array_map(static fn (TileValue $value): ?float => self::numberOf($value, $group), $tile->values)]];
         }
         $path = FieldPath::parse($tile->groupBy ?? '');
         $label = $this->dashboardFields->find($object->name, $path)->label ?? '';
@@ -460,9 +482,16 @@ final readonly class DashboardTiles
         }
         $found = $this->found($object, $tile, $filters);
         $texts = $this->texts->ofRecords($object, $found->records, $shown);
+        $numbers = array_filter($shown, fn (string $name): bool => $this->dashboardFields->isNumber($object->field($name)));
         $rows = [];
         foreach ($found->records as $i => $record) {
-            $rows[] = ['record' => $record->id, 'group' => null, 'slot' => null, 'cells' => array_map(static fn (string $name): string => $texts[$i][$name] ?? '', $shown)];
+            $rows[] = [
+                'record' => $record->id,
+                'group' => null,
+                'slot' => null,
+                'cells' => array_map(static fn (string $name): string => $texts[$i][$name] ?? '', $shown),
+                'numbers' => array_map(static fn (string $name): ?float => \in_array($name, $numbers, true) && is_numeric($record->values[$name] ?? null) ? (float) $record->values[$name] : null, $shown),
+            ];
         }
 
         return new TileContent(
@@ -559,13 +588,19 @@ final readonly class DashboardTiles
      */
     private static function figure(TileDefinition $tile, RecordGroup $group): ?float
     {
-        $measure = self::measure($tile->values[0]);
+        return self::numberOf($tile->values[0], $group);
+    }
+
+    /** Null for no value, and for a date. */
+    private static function numberOf(TileValue $value, RecordGroup $group): ?float
+    {
+        $measure = self::measure($value);
         if (null === $measure) {
             return (float) $group->count;
         }
-        $value = $group->values[$measure->key()] ?? null;
+        $measured = $group->values[$measure->key()] ?? ('sum' === $measure->function ? 0 : null);
 
-        return null === $value ? ('sum' === $measure->function ? 0.0 : null) : (float) $value;
+        return is_numeric($measured) ? (float) $measured : null;
     }
 
     private function valueLabel(ObjectDefinitionDto $object, TileValue $value): string

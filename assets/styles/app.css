@@ -791,8 +791,10 @@ a:hover { color: var(--gv-color-link-hover); }
 .md-dashboard__tile p.md-dashboard__foot { margin-top: auto; }
 .md-dashboard__head { display: flex; align-items: flex-start; justify-content: space-between; gap: .5rem; }
 .md-dashboard__title { margin: 0; font-size: .95rem; font-weight: 600; }
-.md-dashboard__refresh { display: grid; place-items: center; flex: none; width: 1.75rem; height: 1.75rem; margin: -.2rem -.4rem 0 0; border-radius: var(--gv-radius); color: var(--gv-color-text-muted); }
-.md-dashboard__refresh:hover, .md-dashboard__refresh:focus-visible { background: var(--gv-color-bg-hover); color: var(--gv-color-text); }
+.md-dashboard__tool { display: grid; place-items: center; flex: none; width: 1.75rem; height: 1.75rem; margin: -.2rem -.4rem 0 0; border-radius: var(--gv-radius); color: var(--gv-color-text-muted); }
+.md-dashboard__title + .md-dashboard__export { margin-inline-start: auto; }
+.md-dashboard__export-note { padding: .4rem .75rem; font-size: .8rem; }
+.md-dashboard__tool:hover, .md-dashboard__tool:focus-visible, .md-dashboard__export[open] > .md-dashboard__tool { background: var(--gv-color-bg-hover); color: var(--gv-color-text); }
 /* As large as the tile lets a number in the millions stay on one line. */
 .md-dashboard__number { overflow-wrap: anywhere; font-size: clamp(1.25rem, 13cqi, 2.25rem); font-weight: 600; line-height: 1.1; }
 .md-table .md-dashboard__numeric { text-align: right; font-variant-numeric: tabular-nums; }

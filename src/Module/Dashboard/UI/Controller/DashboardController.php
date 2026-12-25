@@ -13,12 +13,15 @@ use App\Module\Dashboard\Application\TileUnavailable;
 use App\Module\Dashboard\Domain\Model\Dashboard;
 use App\Module\Dashboard\Domain\Model\DashboardDefinition;
 use App\Module\Dashboard\Domain\Model\TileDefinition;
+use App\Module\Dashboard\Domain\Model\TileType;
 use App\Module\Dashboard\UI\Form\DashboardFilterForm;
 use Symfony\Bundle\FrameworkBundle\Controller\AbstractController;
+use Symfony\Component\HttpFoundation\HeaderUtils;
 use Symfony\Component\HttpFoundation\Request;
 use Symfony\Component\HttpFoundation\Response;
 use Symfony\Component\Routing\Attribute\Route;
 use Symfony\Component\Routing\Requirement\Requirement;
+use Symfony\Component\String\Slugger\SluggerInterface;
 
 /**
  * The dashboards one may see, and each with its tiles: the page holds a frame for each tile, which
@@ -76,6 +79,7 @@ final class DashboardController extends AbstractController
             'query' => $state->query(),
             'not_filtered' => $state->active($tile->object, onIt: false),
             'content' => $content,
+            'max_exported' => DashboardTiles::MAX_EXPORTED,
             // Why, for who can do something about it: it names objects and fields.
             'reason' => $this->access->canAdminister() ? $reason : null,
         ]);
@@ -105,6 +109,31 @@ final class DashboardController extends AbstractController
             'filters' => $state->active($tile->object),
             'content' => $content,
             'reason' => $this->access->canAdminister() ? $reason : null,
+        ]);
+    }
+
+    /**
+     * The rows of a tile to download, under the page's filters. A number has none. "_type" is no name a
+     * filter may have, and both are parameters of the address.
+     */
+    #[Route('/d/{name}/tiles/{number}/export.{_type}', name: 'dashboard_tile_export', requirements: ['name' => Dashboard::NAME, 'number' => Requirement::POSITIVE_INT, '_type' => 'csv|xlsx'], methods: ['GET'])]
+    public function export(string $name, int $number, string $_type, Request $request, SluggerInterface $slugger): Response
+    {
+        [$tile, $state] = $this->tileOr404($name, $number, $request);
+        if (TileType::Number === $tile->type) {
+            throw $this->createNotFoundException(\sprintf('The tile %d of "%s" has no rows to export.', $number, $name));
+        }
+        try {
+            $sheet = $this->tiles->sheet($tile, $state->on($tile->object));
+        } catch (TileUnavailable $e) {
+            throw $this->createNotFoundException(\sprintf('The tile %d of "%s" is not available.', $number, $name), $e);
+        }
+        $title = $slugger->slug($tile->label)->lower()->toString();
+        $file = \sprintf('%s-%s.%s', $name, '' === $title ? $number : $title, $_type);
+
+        return new Response('csv' === $_type ? $sheet->toCsv() : $sheet->toXlsx(), headers: [
+            'Content-Type' => 'csv' === $_type ? 'text/csv; charset=UTF-8' : 'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet',
+            'Content-Disposition' => HeaderUtils::makeDisposition(HeaderUtils::DISPOSITION_ATTACHMENT, $file),
         ]);
     }
 
