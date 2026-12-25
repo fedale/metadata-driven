@@ -755,9 +755,11 @@ Things that are not obvious from a single file, and that are easy to break.
   `dashboards_mcp`), no migration. The catalog takes packages with dashboards (library 2.13) and
   shows them on a package's page, with the navigation, the workflows and the roles, since
   2026-12-25. Phase 6, optional, in parts: the download of a tile's rows (merged on
-  2026-12-25, branch `dashboard_tile_export`; no migration). Known: the grids' Excel
-  export (fedale/gridview-bundle, `ExcelExporter`) guesses the numbers from their text: "1.234" in
-  Italian and the code "00184" come out wrong.
+  2026-12-25, branch `dashboard_tile_export`; no migration).
+- **Numbers in the grids' Excel export** (merged on 2026-12-25, branch `gridview_1_14_1`; no
+  migration): gridview-bundle 1.14.1 takes a number from its column, not from its text. It exports what a
+  `formatter` draws unless the column has `exportRaw()`: `RecordGridFactory` sets it on the number
+  fields, whose formatter only follows the user's formats. A view's renderer still gives its text.
 - **The application's version** (merged on 2026-12-24, branch `app_version`): the file
   `VERSION` (1.0.0, the first), `App\Shared\AppVersion`, `app_version` in Twig, `system:version`,
   the footer for whoever manages the model and on the console, `/mcp`'s `serverInfo`. The commit
