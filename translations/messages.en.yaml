@@ -488,6 +488,12 @@ dashboard:
     values: Values
     share: Share
     other: Others
+    export:
+        title: Download the rows
+        tile: 'Download the rows of "%tile%"'
+        xlsx: Excel
+        csv: CSV
+        first: 'The first %rows% records'
     filter:
         title: Filters
         all: All

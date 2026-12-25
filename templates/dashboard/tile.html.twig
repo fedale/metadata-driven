@@ -1,5 +1,5 @@
 {#
-  The frame of a tile: its title with the link to refresh it, then the number, the chart, the table
+  The frame of a tile: its title with the menu to download its rows and the link to refresh it, then the number, the chart, the table
   or the records. A link that leaves the tile targets the page. The page's filters go with every link
   (query).
 #}
@@ -7,7 +7,23 @@
 <turbo-frame id="tile-{{ number }}">
     <div class="md-dashboard__head">
         <h2 id="tile-{{ number }}-title" class="md-dashboard__title">{{ tile.label }}</h2>
-        <a class="md-dashboard__refresh" href="{{ path('dashboard_tile', route) }}" title="{{ 'dashboard.refresh'|trans }}">
+        {% if content and content.rows is not empty %}
+            <details class="md-menu md-dashboard__export" name="tile-export">
+                <summary class="md-dashboard__tool" title="{{ 'dashboard.export.title'|trans }}">
+                    <svg viewBox="0 0 24 24" width="14" height="14" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 4v11m-5-5 5 5 5-5M5 20h14"/></svg>
+                    <span class="md-visually-hidden">{{ 'dashboard.export.tile'|trans({'%tile%': tile.label}) }}</span>
+                </summary>
+                <ul class="md-menu__items">
+                    {% for format in ['xlsx', 'csv'] %}
+                        <li><a href="{{ path('dashboard_tile_export', route|merge({_type: format})) }}" data-turbo="false" download>{{ ('dashboard.export.' ~ format)|trans }}</a></li>
+                    {% endfor %}
+                    {% if tile.type.value == 'records' and content.records > max_exported %}
+                        <li class="gv-muted md-dashboard__export-note">{{ 'dashboard.export.first'|trans({'%rows%': max_exported|md_number}) }}</li>
+                    {% endif %}
+                </ul>
+            </details>
+        {% endif %}
+        <a class="md-dashboard__tool" href="{{ path('dashboard_tile', route) }}" title="{{ 'dashboard.refresh'|trans }}">
             <svg viewBox="0 0 24 24" width="14" height="14" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M20 11a8 8 0 1 0-2.3 6.3M20 4v7h-7"/></svg>
             <span class="md-visually-hidden">{{ 'dashboard.refresh_tile'|trans({'%tile%': tile.label}) }}</span>
         </a>

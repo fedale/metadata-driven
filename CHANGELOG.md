@@ -5,6 +5,8 @@ numbered and released: [docs/releasing.md](docs/releasing.md).
 
 ## Unreleased
 
+- A dashboard's tile downloads its rows, for Excel or as CSV ([docs/dashboards.md](docs/dashboards.md#downloading-the-rows-of-a-tile)).
+
 ## 1.1.0
 
 Three migrations: the Docker stack runs them as it starts; elsewhere, `composer install`, then

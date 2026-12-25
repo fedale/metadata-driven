@@ -224,6 +224,60 @@ final class DashboardChartsAndFiltersTest extends WebTestCase
         self::assertSelectorNotExists('tbody');
     }
 
+    public function testTheRowsOfATileAreDownloaded(): void
+    {
+        $this->signInAsSeller();
+        $link = $this->client->request('GET', '/d/sales/tiles/5?customer='.$this->acme)->filter('.md-dashboard__export a')->first();
+        self::assertSame('/d/sales/tiles/5/export.xlsx?customer='.$this->acme, $link->attr('href'));
+        self::assertSame('false', $link->attr('data-turbo'));
+
+        // Numbers as numbers; every row, where the tile shows two and the others together.
+        self::assertSame([['Name', 'Sum of Amount', 'Share'], ['Lamps', '3000', '60'], ['Chairs', '1200.5', '24'], ['Rugs', '700', '14'], ['Tables', '99.5', '2']], $this->export('/d/sales/tiles/5/export.csv'));
+        self::assertResponseHeaderSame('Content-Disposition', 'attachment; filename=sales-largest.csv');
+        // The page's filters hold; an average of nothing is empty; the periods are named as on the page.
+        self::assertSame([['Name', 'Sum of Amount', 'Share'], ['Chairs', '1200.5', '63.2'], ['Rugs', '700', '36.8']], $this->export('/d/sales/tiles/5/export.csv?customer='.$this->acme));
+        self::assertSame([['Closed on', 'Average of Amount'], ['February 2026', '650'], ['March 2026', ''], ['April 2026', ''], ['May 2026', '3000'], ['(none)', '700']], $this->export('/d/sales/tiles/8/export.csv'));
+
+        $this->client->request('GET', '/d/sales/tiles/5/export.xlsx');
+        self::assertResponseHeaderSame('Content-Type', 'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet');
+        self::assertStringStartsWith('PK', (string) $this->client->getResponse()->getContent());
+
+        // A number has no rows.
+        $this->client->request('GET', '/d/sales/tiles/1');
+        self::assertSelectorNotExists('.md-dashboard__export');
+        $this->client->request('GET', '/d/sales/tiles/1/export.csv');
+        self::assertResponseStatusCodeSame(404);
+    }
+
+    public function testTheRecordsOfAListAreDownloadedInTheReadersFormatsButTheirNumbers(): void
+    {
+        self::getContainer()->get(DashboardAdministration::class)->create('list', "label: List\ntiles:\n  - { type: records, label: Deals, object: deal, fields: [name, amount, closed_on, stage], sort: amount, limit: 1 }\n");
+        $this->signInAsSeller();
+        self::assertSame([
+            ['Name', 'Amount', 'Closed on', 'Stage'],
+            ['Tables', '99.5', '2/28/2026', 'Won'],
+            ['Rugs', '700', '', ''],
+            ['Chairs', '1200.5', '2/3/2026', 'Won'],
+            ['Lamps', '3000', '5/12/2026', 'In progress'],
+        ], $this->export('/d/list/tiles/1/export.csv'));
+    }
+
+    public function testADownloadGivesNoRightItsReaderHasNot(): void
+    {
+        self::signIn($this->client, 'clerk@example.com', [Permissions::record('deal', RecordAction::Read)]);
+        // By the city of customers they may not read.
+        $this->client->request('GET', '/d/sales/tiles/3/export.csv');
+        self::assertResponseStatusCodeSame(404);
+        $container = self::getContainer();
+        $container->get(WorkspaceRolesInterface::class)->createRole('ROLE_WON', null, []);
+        $container->get(RecordPoliciesInterface::class)->save(new RecordPolicy('ROLE_WON', 'deal', RecordAction::Read, RuleJson::decodeString('{"field":"stage","op":"eq","value":"won"}')));
+        self::signIn($this->client, 'winner@example.com', ['ROLE_WON']);
+        self::assertSame(['Name', 'Chairs', 'Tables'], array_column($this->export('/d/sales/tiles/5/export.csv'), 0));
+        self::signIn($this->client, 'nobody@example.com');
+        $this->client->request('GET', '/d/sales/tiles/5/export.xlsx');
+        self::assertResponseStatusCodeSame(404);
+    }
+
     private function signInAsSeller(): void
     {
         self::signIn($this->client, 'seller@example.com', ['ROLE_SALES']);
@@ -252,6 +306,19 @@ final class DashboardChartsAndFiltersTest extends WebTestCase
     private function number(string $path): string
     {
         return $this->client->request('GET', $path)->filter('.md-dashboard__number')->text();
+    }
+
+    /**
+     * @return list<list<string|null>> the lines of a CSV
+     */
+    private function export(string $path): array
+    {
+        $this->client->request('GET', $path);
+        self::assertResponseIsSuccessful();
+        $csv = (string) $this->client->getResponse()->getContent();
+        self::assertStringStartsWith("\xEF\xBB\xBF", $csv);
+
+        return array_map(static fn (string $line): array => str_getcsv($line, escape: ''), explode("\n", trim(substr($csv, 3))));
     }
 
     /**
