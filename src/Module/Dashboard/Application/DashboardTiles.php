@@ -124,22 +124,28 @@ final readonly class DashboardTiles
      * counts, the first MAX_BEHIND of them.
      *
      * @param list<RecordFilter> $page
-     * @param string|null        $group a row's "group" (TileContent); empty for the records without a
-     *                                  value; null for all of the tile's
+     * @param string|null        $group  a row's "group" (TileContent); empty for the records without a
+     *                                   value; null for all of the tile's
+     * @param string|null        $series of the group, those of one series alone; as the group
      *
      * @throws TileUnavailable
      */
-    public function behind(TileDefinition $tile, array $page, ?string $group): TileContent
+    public function behind(TileDefinition $tile, array $page, ?string $group, ?string $series = null): TileContent
     {
         $this->assertReadable($tile);
         $object = $this->objectOf($tile);
         $filters = [...$this->filters($tile), ...$page];
         try {
-            $name = null;
-            if (null !== $group && null !== $tile->groupBy) {
-                $grouping = $this->grouping($object, $tile);
-                $filters = [...$filters, ...$this->inGroup($grouping, $group)];
-                $name = $this->groupNames($object, $grouping, [new RecordGroup($this->groupValue($object, $grouping, $group), 0, [])])[0];
+            $names = [];
+            $groupings = [
+                [$group, null === $group || null === $tile->groupBy ? null : $this->grouping($object, $tile)],
+                [$series, null === $series || null === $tile->splitBy ? null : $this->splitting($object, $tile)],
+            ];
+            foreach ($groupings as [$key, $grouping]) {
+                if (null !== $key && null !== $grouping) {
+                    $filters = [...$filters, ...$this->inGroup($grouping, $key)];
+                    $names[] = $this->groupNames($object, $grouping, [new RecordGroup($this->groupValue($object, $grouping, $key), 0, [])])[0];
+                }
             }
             $list = new TileDefinition(TileType::Records, $tile->label, $tile->object, [], 12, fields: $this->columnsBehind($object, $tile), sort: TileType::Records === $tile->type ? $tile->sort : null, descending: $tile->descending, limit: self::MAX_BEHIND);
             $content = $this->records($object, $list, $filters);
@@ -147,7 +153,7 @@ final readonly class DashboardTiles
             throw new TileUnavailable($e->getMessage(), $e);
         }
 
-        return new TileContent($content->object, $content->objectLabel, columns: $content->columns, rows: $content->rows, records: $content->records, more: $content->more, group: $name);
+        return new TileContent($content->object, $content->objectLabel, columns: $content->columns, rows: $content->rows, records: $content->records, more: $content->more, group: [] === $names ? null : implode(' · ', $names));
     }
 
     /**
@@ -220,6 +226,9 @@ final readonly class DashboardTiles
 
         [$groups, $more] = null !== $grouping->period && null === $tile->sort ? self::timeline($grouping, $found) : [$found->groups, $found->more];
         $content = $this->grouped($object, $tile, $grouping, $found, $groups, $more);
+        if (null !== $tile->splitBy) {
+            return $this->split($object, $tile, $filters, $grouping, $found, $groups, $content);
+        }
         $points = [];
         foreach ($groups as $i => $group) {
             // The records without a date have no place among the periods: the table tells them.
@@ -231,6 +240,156 @@ final readonly class DashboardTiles
         }
 
         return [] === $points ? $content : $content->withChart(new TileChart($this->valueLabel($object, $tile->values[0]), null === $grouping->period, $points));
+    }
+
+    /**
+     * The chart with a series for each value of a second field: in the table a column each, before
+     * that of the whole. The values of the largest series are read one series at a time, each as a
+     * tile filtered on it would be; a count or a sum has the rest as one more, "Others", which the
+     * averages and the like can't tell.
+     *
+     * @param list<RecordFilter> $filters
+     * @param list<RecordGroup>  $groups  those shown
+     * @param TileContent        $content theirs, without the series
+     *
+     * @throws InvalidRecordSearch
+     */
+    private function split(ObjectDefinitionDto $object, TileDefinition $tile, array $filters, RecordGrouping $grouping, RecordAggregates $found, array $groups, TileContent $content): TileContent
+    {
+        $splitting = $this->splitting($object, $tile);
+        $all = $this->finder->aggregate($object->name, $filters, self::measures($tile), $splitting);
+        $parts = $all->groups;
+        $slots = $this->slots($object, FieldPath::parse($tile->splitBy ?? ''), $parts);
+        if (null !== $slots) {
+            array_multisort($slots, $parts);
+        }
+
+        $columns = [];
+        foreach ($this->groupNames($object, $splitting, $parts) as $i => $name) {
+            $key = self::groupKey($parts[$i]);
+            $columns[] = ['label' => $name, 'slot' => $slots[$i] ?? $i + 1, 'key' => $key, 'total' => $parts[$i], 'groups' => $this->inSeries($object, $tile, [...$filters, ...$this->inGroup($splitting, $key)], $grouping, $found, $groups)];
+        }
+        if ($all->more && self::addsUp($tile)) {
+            $rest = [];
+            foreach ($groups as $group) {
+                $key = self::groupKey($group);
+                $rest[$key] = self::without($tile, $group, array_map(static fn (array $column): ?RecordGroup => $column['groups'][$key] ?? null, $columns));
+            }
+            $columns[] = ['label' => $this->translator->trans('dashboard.other'), 'slot' => TileChart::OTHER, 'key' => null, 'total' => self::without($tile, $all->total, $parts), 'groups' => $rest];
+        }
+
+        $rows = $points = [];
+        $values = array_fill(0, \count($columns), []);
+        $stacked = TileType::Bar === $tile->type && self::addsUp($tile);
+        foreach ($groups as $i => $group) {
+            $row = $content->rows[$i];
+            // As in a chart without series, the records without a date are in the table alone.
+            $drawn = null === $grouping->period || null !== $group->value;
+            $cells = $numbers = $links = [];
+            foreach ($columns as $c => $column) {
+                $part = $column['groups'][self::groupKey($group)] ?? new RecordGroup($group->value, 0, []);
+                $cells[] = $text = $this->valueText($object, $tile->values[0], $part);
+                $numbers[] = $number = self::figure($tile, $part);
+                $links[] = $link = 0 === $part->count ? null : $column['key'];
+                if ($drawn) {
+                    $values[$c][] = ['value' => $number, 'text' => $text, 'series' => $link];
+                    $stacked = $stacked && $number >= 0;
+                }
+            }
+            if ($drawn) {
+                $points[] = ['label' => $row['cells'][0], 'value' => self::figure($tile, $group), 'text' => $row['cells'][1], 'group' => $row['group'], 'slot' => null];
+            }
+            $rows[] = ['record' => null, 'group' => $row['group'], 'slot' => null, 'cells' => [$row['cells'][0], ...$cells, $row['cells'][1]], 'numbers' => [null, ...$numbers, $row['numbers'][1] ?? null], 'series' => [null, ...$links, null]];
+        }
+        $series = array_map(static fn (array $column, array $of): array => ['label' => $column['label'], 'slot' => $column['slot'], 'values' => $of], $columns, $values);
+
+        return new TileContent(
+            $content->object,
+            $content->objectLabel,
+            columns: [$content->columns[0], ...array_map(static fn (array $column): array => ['label' => $column['label'], 'numeric' => true], $columns), $content->columns[1]],
+            rows: $rows,
+            totals: [...array_map(fn (array $column): string => $this->valueText($object, $tile->values[0], $column['total']), $columns), ...$content->totals],
+            records: $content->records,
+            more: $content->more,
+            chart: [] === $points || [] === $series ? null : new TileChart($this->valueLabel($object, $tile->values[0]), null === $grouping->period, $points, $series, $this->fieldLabel($object, FieldPath::parse($tile->splitBy ?? '')), $stacked),
+        );
+    }
+
+    /**
+     * One series: its value in each of the groups shown where it has records.
+     *
+     * @param list<RecordFilter> $filters the tile's, with that of the series
+     * @param list<RecordGroup>  $groups
+     *
+     * @return array<string, RecordGroup> by groupKey()
+     *
+     * @throws InvalidRecordSearch
+     */
+    private function inSeries(ObjectDefinitionDto $object, TileDefinition $tile, array $filters, RecordGrouping $grouping, RecordAggregates $found, array $groups): array
+    {
+        $whole = new RecordGrouping($grouping->field, $grouping->period, $grouping->timezone, RecordGrouping::BY_GROUP, true, self::MAX_EXPORTED, $grouping->via);
+        $searches = [$filters];
+        if (null === $grouping->period && $found->more) {
+            // A field of any number of values: those shown alone, which the largest of the series may not be.
+            $keys = array_map(self::groupKey(...), $groups);
+            $searches = [[...$filters, new RecordFilter($grouping->field, 'in', array_values(array_diff($keys, [''])), $grouping->via)]];
+            if (\in_array('', $keys, true)) {
+                $searches[] = [...$filters, new RecordFilter($grouping->field, 'empty', via: $grouping->via)];
+            }
+        }
+        $values = [];
+        foreach ($searches as $search) {
+            foreach ($this->finder->aggregate($object->name, $search, self::measures($tile), $whole)->groups as $group) {
+                $values[self::groupKey($group)] = $group;
+            }
+        }
+
+        return $values;
+    }
+
+    /** Whether the values of the parts add up to that of the whole. */
+    private static function addsUp(TileDefinition $tile): bool
+    {
+        return \in_array($tile->values[0]->function, [TileValue::COUNT, 'sum'], true);
+    }
+
+    /**
+     * What is left of a group without some of its parts, for a value that adds up.
+     *
+     * @param list<RecordGroup|null> $parts
+     */
+    private static function without(TileDefinition $tile, RecordGroup $whole, array $parts): RecordGroup
+    {
+        $parts = array_filter($parts);
+        $count = $whole->count - array_sum(array_map(static fn (RecordGroup $part): int => $part->count, $parts));
+        $rest = (self::figure($tile, $whole) ?? 0.0) - array_sum(array_map(static fn (RecordGroup $part): float => self::figure($tile, $part) ?? 0.0, $parts));
+        $measure = self::measure($tile->values[0]);
+
+        // Rounded: a sum of floats has crumbs, and none of them is a value below zero.
+        return new RecordGroup($whole->value, $count, null === $measure ? [] : [$measure->key() => number_format(round($rest, 6) + 0.0, 6, '.', '')]);
+    }
+
+    /**
+     * How the tile splits its records in series: the largest, by their value where it adds up, by
+     * their records otherwise; all of them where each has a color of its own.
+     *
+     * @throws InvalidRecordSearch
+     */
+    private function splitting(ObjectDefinitionDto $object, TileDefinition $tile): RecordGrouping
+    {
+        $path = FieldPath::parse($tile->splitBy ?? '');
+        $field = $this->dashboardFields->find($object->name, $path) ?? throw new InvalidRecordSearch(\sprintf('Object "%s" has no field "%s".', $object->name, $tile->splitBy));
+        if ($this->dashboardFields->isDate($field)) {
+            throw new InvalidRecordSearch(\sprintf('"%s" is a date: the series are the values of another field.', $tile->splitBy));
+        }
+        $options = \count($this->dashboardFields->choices($field));
+
+        return new RecordGrouping(
+            $path->field,
+            sort: self::addsUp($tile) ? $tile->values[0]->key() : RecordGrouping::BY_COUNT,
+            limit: $options > 0 && $options < TileType::Pie->maxLimit() ? TileType::Pie->maxLimit() : TileType::Pie->defaultLimit(),
+            via: $path->via,
+        );
     }
 
     /**
@@ -266,7 +425,7 @@ final readonly class DashboardTiles
     private function pie(ObjectDefinitionDto $object, TileDefinition $tile, RecordGrouping $grouping, RecordAggregates $found): TileContent
     {
         $groups = $found->groups;
-        $slots = $this->slots($object, $tile, $groups);
+        $slots = $this->slots($object, FieldPath::parse($tile->groupBy ?? ''), $groups);
         if (null !== $slots) {
             // In the order of the options, so that each keeps its color and its neighbors.
             array_multisort($slots, $groups);
@@ -305,17 +464,17 @@ final readonly class DashboardTiles
     }
 
     /**
-     * The color of each slice, from 1, where the field has few enough options for each to have its
+     * The color of each slice or series, from 1, where the field has few enough options for each to have its
      * own, whatever the filters leave: that of its place among them, the records without a value
-     * after the last. Null where the slices take the colors as they come.
+     * after the last. Null where they take the colors as they come.
      *
      * @param list<RecordGroup> $groups
      *
      * @return list<int>|null
      */
-    private function slots(ObjectDefinitionDto $object, TileDefinition $tile, array $groups): ?array
+    private function slots(ObjectDefinitionDto $object, FieldPath $path, array $groups): ?array
     {
-        $field = $this->dashboardFields->find($object->name, FieldPath::parse($tile->groupBy ?? ''));
+        $field = $this->dashboardFields->find($object->name, $path);
         $options = null === $field ? [] : array_map(strval(...), array_keys($this->dashboardFields->choices($field)));
         if ([] === $options || \count($options) >= TileType::Pie->maxLimit()) {
             return null;
@@ -345,14 +504,12 @@ final readonly class DashboardTiles
         foreach ($groups as $i => $group) {
             $rows[] = ['record' => null, 'group' => 0 === $group->count ? null : self::groupKey($group), 'slot' => null, 'cells' => [$names[$i], ...$this->valueTexts($object, $tile, $group)], 'numbers' => [null, ...array_map(static fn (TileValue $value): ?float => self::numberOf($value, $group), $tile->values)]];
         }
-        $path = FieldPath::parse($tile->groupBy ?? '');
-        $label = $this->dashboardFields->find($object->name, $path)->label ?? '';
 
         return new TileContent(
             $object->name,
             $object->labelPlural,
             columns: [
-                ['label' => null === $path->via ? $label : $object->field($path->via)->label.': '.$label, 'numeric' => false],
+                ['label' => $this->fieldLabel($object, FieldPath::parse($tile->groupBy ?? '')), 'numeric' => false],
                 ...array_map(fn (TileValue $value): array => ['label' => $this->valueLabel($object, $value), 'numeric' => true], $tile->values),
             ],
             rows: $rows,
@@ -601,6 +758,13 @@ final readonly class DashboardTiles
         $measured = $group->values[$measure->key()] ?? ('sum' === $measure->function ? 0 : null);
 
         return is_numeric($measured) ? (float) $measured : null;
+    }
+
+    private function fieldLabel(ObjectDefinitionDto $object, FieldPath $path): string
+    {
+        $label = $this->dashboardFields->find($object->name, $path)->label ?? '';
+
+        return null === $path->via ? $label : $object->field($path->via)->label.': '.$label;
     }
 
     private function valueLabel(ObjectDefinitionDto $object, TileValue $value): string

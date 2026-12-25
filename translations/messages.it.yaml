@@ -1479,6 +1479,8 @@ admin:
             object: Oggetto
             group_by: Raggruppa per
             period: Periodo
+            split_by: Dividi in serie per
+            no_split: Una sola serie
             value: Valore
             values: Colonne
             fields: Campi

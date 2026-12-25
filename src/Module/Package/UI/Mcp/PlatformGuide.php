@@ -99,11 +99,11 @@ final readonly class PlatformGuide
 
         Every tile has type, label, object, and filters? ([{field, operator, value}], all must hold) and width? (of 12 columns: 3 by default for a number, 6 for the others). By type:
         - number: value (count by default, or sum, avg, min or max of a field: sum.amount).
-        - bar, line, pie: group_by, period?, value (one; for a pie count or a sum), limit?; bar also sort?. A line groups by a date only.
+        - bar, line, pie: group_by, period?, value (one; for a pie count or a sum), limit?; bar also sort?. A line groups by a date only. bar and line also take split_by?, a second field that is not a date, whose values are a series each: amount by month split by stage.
         - table: group_by, period?, values ([count, sum.amount]), sort? (group, count or one of the values, - in front for descending), limit?.
         - records: fields (the columns, 10 at most), sort? (a field, - in front for descending; the newest first without it), limit?.
 
-        group_by is a field with one value (a select, a status, a boolean, a relation, a date...), never many_to_many, tags, a rollup or a file. period, for a date: day, week, month (by default), quarter, year. In group_by and in the field of a filter, relation.field reads the related record (company.industry), one step at most. sum and avg take a number; min and max a date too.
+        group_by is a field with one value (a select, a status, a boolean, a relation, a date...), never many_to_many, tags, a rollup or a file. period, for a date: day, week, month (by default), quarter, year. In group_by, split_by and in the field of a filter, relation.field reads the related record (company.industry), one step at most. sum and avg take a number; min and max a date too.
 
         A tile's filters: operator eq (by default), neq, lt, lte, gt, gte, contains, not_contains, starts_with, ends_with, in (a list), between (two values), empty, not_empty (no value for these two). A value is as stored: an option's value, a date as '2026-12-31', or a variable: $TODAY, $NOW, $CURRENT_USER, $CURRENT_USER.email.
 

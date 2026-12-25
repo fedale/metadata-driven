@@ -61,9 +61,10 @@ enum TileType: string
             self::Number => ['value'],
             self::Table => ['group_by', 'period', 'values', 'sort', 'limit'],
             self::Records => ['fields', 'sort', 'limit'],
-            self::Bar => ['group_by', 'period', 'value', 'sort', 'limit'],
+            self::Bar => ['group_by', 'period', 'split_by', 'value', 'sort', 'limit'],
             // A line goes by its dates, a pie by its slices, the largest first.
-            self::Line, self::Pie => ['group_by', 'period', 'value', 'limit'],
+            self::Line => ['group_by', 'period', 'split_by', 'value', 'limit'],
+            self::Pie => ['group_by', 'period', 'value', 'limit'],
         };
     }
 }

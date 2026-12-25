@@ -803,7 +803,8 @@ a:hover { color: var(--gv-color-link-hover); }
 .md-dashboard__number a { color: inherit; text-decoration: none; }
 .md-dashboard__number a:hover, .md-dashboard__number a:focus-visible { text-decoration: underline; text-decoration-thickness: 2px; text-underline-offset: .15em; }
 /* The slices of a pie: eight hues told apart by color-blind readers too, in this order, each with a
-   step for the dark theme; 0 is what the others leave out. Bars and lines take the accent. */
+   step for the dark theme; 0 is what the others leave out. The series of bars and lines take the same,
+   or the accent when there is one alone. */
 .md-dashboard__tile {
     --md-chart-0: light-dark(#8a918a, #7d847d);
     --md-chart-1: light-dark(#257de0, #338ced);
@@ -834,6 +835,10 @@ a:hover { color: var(--gv-color-link-hover); }
 .md-dashboard__swatch--6 { --slot: var(--md-chart-6); }
 .md-dashboard__swatch--7 { --slot: var(--md-chart-7); }
 .md-dashboard__swatch--8 { --slot: var(--md-chart-8); }
+.md-dashboard__legend { display: flex; flex-wrap: wrap; gap: .25rem .75rem; font-size: .8rem; }
+.md-dashboard__legend ul { display: contents; list-style: none; }
+.md-dashboard__legend li { overflow-wrap: anywhere; }
+.md-dashboard__legend .md-dashboard__swatch { margin-right: .35rem; }
 .md-dashboard__back { margin: 0 0 .5rem; font-size: .875rem; }
 /* The filters common to the tiles, in a row above them. */
 .md-dashboard-filters { display: flex; flex-wrap: wrap; align-items: flex-end; gap: .75rem 1rem; margin-top: 1rem; }

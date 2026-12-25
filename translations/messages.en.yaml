@@ -1483,6 +1483,8 @@ admin:
             object: Object
             group_by: Group by
             period: Period
+            split_by: Split into series by
+            no_split: One series only
             value: Value
             values: Columns
             fields: Fields

@@ -11,7 +11,7 @@
   - delete_form, with delete_help and delete_confirm, for one that is there.
 #}
 {% set texts = {} %}
-{% for key in ['tile', 'new_tile', 'copy', 'edit', 'duplicate', 'remove', 'earlier', 'later', 'drag', 'width', 'type', 'label', 'object', 'group_by', 'period', 'value', 'values', 'fields', 'sort', 'limit', 'filters', 'field', 'operator', 'filter_value', 'list_help', 'range_help', 'variable_help', 'add_row', 'add_filter', 'default_sort', 'ascending', 'descending', 'by_group', 'none', 'description', 'roles', 'roles_help', 'refresh', 'refresh_never', 'page_filters', 'page_filters_help', 'filter_name', 'filter_name_help', 'default', 'not_filtered', 'choose', 'loading', 'failed', 'failed_change', 'moved', 'removed', 'done'] %}
+{% for key in ['tile', 'new_tile', 'copy', 'edit', 'duplicate', 'remove', 'earlier', 'later', 'drag', 'width', 'type', 'label', 'object', 'group_by', 'period', 'split_by', 'no_split', 'value', 'values', 'fields', 'sort', 'limit', 'filters', 'field', 'operator', 'filter_value', 'list_help', 'range_help', 'variable_help', 'add_row', 'add_filter', 'default_sort', 'ascending', 'descending', 'by_group', 'none', 'description', 'roles', 'roles_help', 'refresh', 'refresh_never', 'page_filters', 'page_filters_help', 'filter_name', 'filter_name_help', 'default', 'not_filtered', 'choose', 'loading', 'failed', 'failed_change', 'moved', 'removed', 'done'] %}
     {% set texts = texts|merge({(key): ('admin.dashboard.editor.' ~ key)|trans}) %}
 {% endfor %}
 {% set texts = texts|merge({page: page_label}) %}

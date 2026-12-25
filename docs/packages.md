@@ -353,7 +353,8 @@ spec:
   version, it's a conflict. A rename keeps its place in the navigation. When a tile's title changes, the
   translations of the old one go, and the package's of the new one come.
 - **A dashboard the new version drops is deleted.** It holds no data of its own.
-- Its `refresh` needs version 1.2.0 of the application, or later: an earlier one refuses the package.
+- Its `refresh` needs version 1.2.0 of the application, or later, and a tile's `split_by` a version later than
+  1.4.0: an earlier one refuses the package.
 - **Version numbers**: a change of a dashboard goes in a patch, its name included; a new one needs a minor
   version, removing one a major.
 - **An application before this one** refuses a package with a dashboard, or with a section listing one.

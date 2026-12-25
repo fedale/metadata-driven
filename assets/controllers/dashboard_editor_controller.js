@@ -461,6 +461,9 @@ export default class extends Controller {
             const options = this.fieldOptions(tile.object, (field) => field.groupable && ('line' !== tile.type || field.date), true);
             rows.push(this.select('group_by', this.t('group_by'), options, tile.group_by, (value) => this.change((model) => {
                 model.set(at('group_by'), value);
+                if (value === tile.split_by) {
+                    model.set(at('split_by'), undefined);
+                }
                 if (!this.fieldAt(tile.object, value)?.date) {
                     model.set(at('period'), undefined);
                 }
@@ -468,6 +471,10 @@ export default class extends Controller {
             if (this.fieldAt(tile.object, tile.group_by)?.date || tile.period) {
                 rows.push(this.select('period', this.t('period'), this.catalogueValue.periods.map((value) => ({ value, label: this.t(`period.${value}`) })), tile.period ?? 'month', (value) => this.put(at('period'), value)));
             }
+        }
+        if (takes('split_by')) {
+            const options = this.fieldOptions(tile.object, (field) => field.groupable && !field.date, true).filter(({ value }) => value !== tile.group_by);
+            rows.push(this.select('split_by', this.t('split_by'), options, tile.split_by, (value) => this.put(at('split_by'), value || undefined), this.t('no_split')));
         }
         if (takes('value')) {
             rows.push(this.select('value', this.t('value'), this.valueOptions(tile), tile.value ?? 'count', (value) => this.change((model) => {
@@ -548,6 +555,9 @@ export default class extends Controller {
                 tile.group_by = named((field) => line ? field.date : field.choices.length > 0) ?? named((field) => field.date) ?? (line ? undefined : named(() => true));
                 tile.period = undefined;
             }
+        }
+        if (tile.split_by === tile.group_by) {
+            tile.split_by = undefined;
         }
         if (keys.includes('fields') && 0 === list(tile.fields).length) {
             tile.fields = fields.filter(([, field]) => field.shown).slice(0, 3).map(([name]) => name);
