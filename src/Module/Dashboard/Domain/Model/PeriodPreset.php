@@ -19,8 +19,11 @@ enum PeriodPreset: string
     case LastQuarter = 'last_quarter';
     case ThisYear = 'this_year';
     case LastYear = 'last_year';
+    case Last7Days = 'last_7_days';
     case Last30Days = 'last_30_days';
     case Last12Months = 'last_12_months';
+    case Next7Days = 'next_7_days';
+    case Next30Days = 'next_30_days';
 
     /**
      * @param \DateTimeImmutable $today midnight, in the reader's zone
@@ -44,9 +47,13 @@ enum PeriodPreset: string
             self::LastQuarter => [$quarter->modify('-3 months'), $quarter],
             self::ThisYear => [$year, $year->modify('+1 year')],
             self::LastYear => [$year->modify('-1 year'), $year],
+            // Today is one of the days, before or after it.
+            self::Last7Days => [$today->modify('-6 days'), $today->modify('+1 day')],
             self::Last30Days => [$today->modify('-29 days'), $today->modify('+1 day')],
             // Whole months, this one included.
             self::Last12Months => [$month->modify('-11 months'), $month->modify('+1 month')],
+            self::Next7Days => [$today, $today->modify('+7 days')],
+            self::Next30Days => [$today, $today->modify('+30 days')],
         };
     }
 }

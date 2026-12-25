@@ -19,6 +19,7 @@ use App\Module\Rule\Contract\RuleJson;
 use App\Tests\Support\SignsIn;
 use Symfony\Bundle\FrameworkBundle\KernelBrowser;
 use Symfony\Bundle\FrameworkBundle\Test\WebTestCase;
+use Symfony\Component\Clock\Test\ClockSensitiveTrait;
 use Symfony\Component\DomCrawler\Crawler;
 
 /**
@@ -26,6 +27,7 @@ use Symfony\Component\DomCrawler\Crawler;
  */
 final class DashboardChartsAndFiltersTest extends WebTestCase
 {
+    use ClockSensitiveTrait;
     use SignsIn;
 
     private const string SALES = <<<'YAML'
@@ -207,6 +209,56 @@ final class DashboardChartsAndFiltersTest extends WebTestCase
         self::signIn($this->client, 'clerk@example.com', [Permissions::record('deal', RecordAction::Read)]);
         $this->client->request('GET', '/d/split/tiles/1');
         self::assertSelectorTextContains('turbo-frame', 'Not available to you.');
+    }
+
+    public function testAFilterOfATileMovesWithToday(): void
+    {
+        $dashboards = self::getContainer()->get(DashboardAdministration::class);
+        $source = "label: Moving\nfilters:\n  - { name: period, type: period, label: Period, fields: { deal: closed_on } }\ntiles:\n";
+        foreach (['this_month', 'last_7_days', 'next_7_days', 'next_30_days'] as $period) {
+            $source .= '  - { type: number, label: '.$period.', object: deal, filters: [{ field: closed_on, operator: period, value: '.$period." }] }\n";
+        }
+        $dashboards->create('moving', $source);
+        $this->signInAsSeller();
+
+        // Chairs is of 3 February, Tables of 28 February.
+        foreach ([
+            '2026-02-03' => ['2', '1', '1', '2'],
+            '2026-02-09' => ['2', '1', '0', '1'],
+            '2026-02-10' => ['2', '0', '0', '1'],
+            '2026-02-28' => ['2', '1', '1', '1'],
+            '2026-03-01' => ['0', '1', '0', '0'],
+        ] as $today => $counts) {
+            self::mockTime(new \DateTimeImmutable($today.' 12:00 UTC'));
+            self::assertSame($counts, array_map(fn (int $tile): string => $this->number('/d/moving/tiles/'.$tile), [1, 2, 3, 4]), $today);
+        }
+
+        // The records behind it are the same, and a filter of the page on the same date holds too.
+        self::mockTime(new \DateTimeImmutable('2026-02-28 12:00 UTC'));
+        $this->client->request('GET', '/d/moving/tiles/2/records');
+        self::assertSame(['Tables'], $this->names());
+        self::assertSame('1', $this->number('/d/moving/tiles/1?period=custom&period_to=2026-02-27'));
+        self::assertSame('0', $this->number('/d/moving/tiles/1?period=last_month'));
+    }
+
+    public function testAPeriodIsOneOfThoseKnownOnADate(): void
+    {
+        $dashboards = self::getContainer()->get(DashboardAdministration::class);
+        foreach ([
+            '{ field: name, operator: period, value: today }' => '"name" is no date',
+            '{ field: customer.city, operator: period, value: today }' => '"customer.city" is no date',
+            '{ field: closed_on, operator: period, value: soon }' => 'tiles.1.filters.1.value must be one of: today, this_week',
+            '{ field: closed_on, operator: period, value: $TODAY }' => 'must be one of: today',
+            '{ field: closed_on, operator: period }' => 'must be one of: today',
+            '{ field: closed_on, value: this_month }' => 'closed_on',
+        ] as $filter => $error) {
+            try {
+                $dashboards->create('wrong', "label: Wrong\ntiles:\n  - { type: number, label: Wrong, object: deal, filters: [".$filter."] }\n");
+                self::fail($filter);
+            } catch (InvalidDashboard $e) {
+                self::assertStringContainsString($error, $e->getMessage());
+            }
+        }
     }
 
     public function testTheRecordsBehindAPeriodAndANumber(): void

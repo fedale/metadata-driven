@@ -597,7 +597,7 @@ export default class extends Controller {
                 }), null, true),
                 this.select(`${key}-operator`, this.t('operator'), this.operators(field).map((value) => ({ value, label: this.t(`operator.${value}`) })), operator, (value) => this.change((model) => {
                     model.set(at(i, 'operator'), value);
-                    model.set(at(i, 'value'), converted(filter?.value, value));
+                    model.set(at(i, 'value'), this.convertedValue(filter?.value, operator, value));
                 }), null, true),
                 ...this.filterValue(`${key}-value`, field, operator, filter?.value, at(i, 'value')),
                 this.removeButton(`${key}-remove`, `${this.t('filters')} ${i + 1}`, () => this.change((model) => model.remove(at(i)))));
@@ -615,7 +615,20 @@ export default class extends Controller {
     filterOn(object, name) {
         const [choice] = this.fieldAt(object, name)?.choices ?? [];
 
-        return choice ? { field: name, operator: 'eq', value: typed(choice.value, this.fieldAt(object, name)) } : { field: name, operator: 'not_empty' };
+        if (choice) {
+            return { field: name, operator: 'eq', value: typed(choice.value, this.fieldAt(object, name)) };
+        }
+
+        return this.fieldAt(object, name)?.date ? { field: name, operator: 'period', value: 'this_month' } : { field: name, operator: 'not_empty' };
+    }
+
+    /** The value after a change of operator: a period's is none of the others', nor theirs a period's. */
+    convertedValue(value, from, to) {
+        if ('period' === to) {
+            return 'this_month';
+        }
+
+        return converted('period' === from ? undefined : value, to);
     }
 
     operators(field) {
@@ -624,12 +637,22 @@ export default class extends Controller {
             return ['eq', 'neq', 'in', ...none];
         }
 
-        return field?.date || field?.number ? ['eq', 'neq', 'lt', 'lte', 'gt', 'gte', 'between', 'in', ...none] : this.catalogueValue.operators;
+        const compared = ['eq', 'neq', 'lt', 'lte', 'gt', 'gte', 'between', 'in', ...none];
+        if (field?.date) {
+            return ['period', ...compared];
+        }
+
+        return field?.number ? compared : this.catalogueValue.operators;
     }
 
     filterValue(key, field, operator, value, path) {
         if (['empty', 'not_empty'].includes(operator)) {
             return [];
+        }
+        if ('period' === operator) {
+            const presets = this.catalogueValue.presets.map((preset) => ({ value: preset, label: this.t(`preset.${preset}`) }));
+
+            return [this.select(key, this.t('filter_value'), presets, value, (chosen) => this.put(path, chosen), null, true)];
         }
         const choices = field?.choices ?? [];
         const many = ['in', 'between'].includes(operator);

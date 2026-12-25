@@ -564,8 +564,11 @@ dashboard:
         last_quarter: Last quarter
         this_year: This year
         last_year: Last year
+        last_7_days: Last 7 days
         last_30_days: Last 30 days
         last_12_months: Last 12 months
+        next_7_days: Next 7 days
+        next_30_days: Next 30 days
         custom: Between two dates
     none: (none)
     'yes': 'Yes'
@@ -1499,6 +1502,7 @@ admin:
             list_help: 'Several values, separated by commas.'
             range_help: 'The lowest and the highest, separated by a comma.'
             variable_help: 'A value, or a variable such as $TODAY.'
+            in_period: is in the period
             add_row: Add
             add_filter: Add a filter
             default_sort: Default

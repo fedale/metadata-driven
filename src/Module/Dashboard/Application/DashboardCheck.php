@@ -11,6 +11,7 @@ use App\Module\Dashboard\Domain\Model\FieldPath;
 use App\Module\Dashboard\Domain\Model\FilterType;
 use App\Module\Dashboard\Domain\Model\PageFilter;
 use App\Module\Dashboard\Domain\Model\TileDefinition;
+use App\Module\Dashboard\Domain\Model\TileFilter;
 use App\Module\Metadata\Contract\MetadataRegistryInterface;
 use App\Module\Record\Contract\Exception\InvalidRecordSearch;
 use App\Module\Rule\Contract\RuleVariablesInterface;
@@ -153,6 +154,10 @@ final readonly class DashboardCheck
             }
         }
         foreach ($tile->filters as $filter) {
+            $field = TileFilter::PERIOD === $filter->operator ? $this->fields->find($tile->object, FieldPath::parse($filter->field)) : null;
+            if (null !== $field && !$this->fields->isDate($field)) {
+                $problems[] = new Message('dashboard.filter_no_date', '%at%: "%field%" is no date.', ['at' => $at.'.filters', 'field' => $filter->field]);
+            }
             foreach (array_diff($filter->variables(), $variables) as $variable) {
                 $problems[] = new Message('dashboard.unknown_variable', '%at%: there is no variable "$%variable%"; the variables are %variables%.', ['at' => $at, 'variable' => $variable, 'variables' => implode(', ', array_map(static fn (string $name): string => '$'.$name, $variables))]);
             }

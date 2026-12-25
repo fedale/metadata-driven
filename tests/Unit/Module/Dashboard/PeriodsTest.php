@@ -20,6 +20,9 @@ final class PeriodsTest extends TestCase
     #[TestWith([PeriodPreset::LastQuarter, '2025-10-01', '2026-01-01'])]
     #[TestWith([PeriodPreset::ThisYear, '2026-01-01', '2027-01-01'])]
     #[TestWith([PeriodPreset::LastYear, '2025-01-01', '2026-01-01'])]
+    #[TestWith([PeriodPreset::Last7Days, '2026-03-25', '2026-04-01'])]
+    #[TestWith([PeriodPreset::Next7Days, '2026-03-31', '2026-04-07'])]
+    #[TestWith([PeriodPreset::Next30Days, '2026-03-31', '2026-04-30'])]
     #[TestWith([PeriodPreset::Last30Days, '2026-03-02', '2026-04-01'])]
     #[TestWith([PeriodPreset::Last12Months, '2025-04-01', '2026-04-01'])]
     public function testAPresetIsToldByTheDay(PeriodPreset $preset, string $from, string $until): void

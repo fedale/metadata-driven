@@ -6,10 +6,14 @@ namespace App\Module\Dashboard\Domain\Model;
 
 /**
  * A test the records of a tile pass. A text value naming a variable ("$TODAY") stands for the
- * variable's value as the tile is read.
+ * variable's value as the tile is read; with the operator PERIOD the value is a PeriodPreset, whose
+ * days are those of the moment and of the reader's zone.
  */
 final readonly class TileFilter
 {
+    /** An operator of the tiles alone, next to those of the records' search. */
+    public const string PERIOD = 'period';
+
     /**
      * @param string                                                 $field a FieldPath
      * @param string|int|float|bool|list<string|int|float|bool>|null $value null for the operators without one
