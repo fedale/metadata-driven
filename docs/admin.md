@@ -197,7 +197,7 @@ the page lists each, requirements first, with the index it comes from, and the b
 While a package is checked, installed or upgraded, a dialog over the page says what is running and
 for how long: every record of the package is written, twice (the trial, then the install), which
 takes minutes for thousands of them. Keep the page open, the result shows in it. PHP's limits of a
-page (time, memory) do not apply meanwhile, but a proxy's do: behind one that gives up on a slow
+page are raised meanwhile (30 minutes, 512 MB), but a proxy's do: behind one that gives up on a slow
 answer (Cloudflare does after about 100 seconds), install a large package from the console.
 
 **Upgrade from …** lists the changes the new version brings, then each **conflict**, an item
