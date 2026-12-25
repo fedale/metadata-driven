@@ -208,12 +208,8 @@ final class DashboardAdminController extends AbstractController
         if (null === $source) {
             return [];
         }
-        $base = substr($name, 0, Dashboard::MAX_NAME_LENGTH - 4);
-        for ($free = $base, $i = 2; !$this->administration->isFree($free); ++$i) {
-            $free = $base.'_'.$i;
-        }
 
-        return ['name' => $free, 'source' => $source];
+        return ['name' => $this->administration->freeName($name), 'source' => $source];
     }
 
     /**

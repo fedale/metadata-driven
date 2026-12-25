@@ -99,6 +99,7 @@ final class McpModelTest extends WebTestCase
         self::assertSame(1, $wouldMake['records']);
         self::assertSame(['ROLE_SALES'], $wouldMake['roles']);
         self::assertSame(['company_card'], $wouldMake['forms']);
+        self::assertSame(['pipeline'], $wouldMake['dashboards']);
         self::assertSame(['Announce a won deal', 'Check a won deal'], $wouldMake['workflows']);
         // Rolled back.
         self::assertFalse(self::getContainer()->get(MetadataRegistryInterface::class)->hasObject('deal'));

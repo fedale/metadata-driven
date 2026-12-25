@@ -13,6 +13,7 @@ numbered and released: [docs/releasing.md](docs/releasing.md).
   member or by the roles chosen, each with their own rights ([docs/dashboards.md](docs/dashboards.md)).
   The sections of the navigation list them, their texts are translated with the other labels, and a
   package carries them (package format 2.13: an earlier application refuses such a package).
+  An assistant reads them, and proposes, previews and saves them ([docs/mcp.md](docs/mcp.md#dashboards)).
   Two migrations: run `doctrine:migrations:migrate`.
 
 - Passkeys: an account adds them on its security page and signs in with a fingerprint, a face or a PIN

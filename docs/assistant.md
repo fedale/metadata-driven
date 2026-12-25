@@ -104,7 +104,7 @@ another site: an image would send it on its own, a link at a click.
 
 What a tool may do is what the member may do. An object they may not read is not listed. A field
 restricted to them is not in the answers. A write they may not make fails, and the assistant reads
-why. The tools that change the model (an object, a field, a form, a view, the navigation, a role,
+why. The tools that change the model (an object, a field, a form, a view, a dashboard, the navigation, a role,
 a draft package) need `admin.metadata` (`admin.roles` for roles), as on the admin pages. See
 [the tools](mcp.md#the-tools).
 

@@ -5,6 +5,8 @@ declare(strict_types=1);
 namespace App\Module\Package\UI\Mcp;
 
 use App\Module\Access\Contract\AccessCheckerInterface;
+use App\Module\Dashboard\Contract\Dto\DashboardSource;
+use App\Module\Dashboard\Contract\WorkspaceDashboardsInterface;
 use App\Module\Metadata\Contract\Dto\ObjectDefinitionDto;
 use App\Module\Metadata\Contract\MetadataRegistryInterface;
 use App\Module\Package\Domain\Model\PackageInstallation;
@@ -14,7 +16,7 @@ use Fedale\PackageFormat\FieldTypes\FieldTypeCatalog;
 /**
  * What an assistant needs to know to build an application on the platform (describe_platform,
  * the resource metadata-driven://platform): how a model is written, as a package of the format;
- * how views, forms and workflows are written, which their schemas leave open;
+ * how views, forms, dashboards and workflows are written, which their schemas leave open;
  * the field types and their settings and the JSON Schema of each kind, read from the format
  * library itself so that they never drift; an example package, which McpModelTest installs;
  * and, for whoever administers the model, what the workspace already holds, which a package may
@@ -50,16 +52,17 @@ final readonly class PlatformGuide
     public const string FORMAT = <<<'TEXT'
         A model is written as a package: YAML documents, each with four keys, format: metadata-driven/v2, kind, id and spec. Draft them with write_draft, check them with validate_draft, try them with preview_draft, install them with install_draft once the person agrees.
 
-        - package.yaml, kind Package, id the package's name (vendor/name, as acme/crm): spec.version (1.0.0), label, description, license (proprietary, or an SPDX id), requires ({format: metadata-driven/v2}) and resources, the directories read ("objects/*.yaml", "seeds/*.yaml", "roles/*.yaml", "navigation/*.yaml", "forms/*.yaml", "views/*.yaml", "workflows/*.yaml", "translations/*.yaml").
-        - objects/<name>.yaml, kind Object, id <vendor>.<object> (acme.deal): spec.name, label, plural, label_field (the id of the field naming a record), fields. Each field: id <vendor>.<object>.<field>, name (lowercase, underscores), type, label, required and unique when true, settings that differ from their default. Items point at each other by id, not by name: a relation's settings.target is the object's id, a form's object and via are ids. Four places name fields by name: a formula's expression, a rollup's source, field and where, a view's source, a form's lists of fields and layout.
+        - package.yaml, kind Package, id the package's name (vendor/name, as acme/crm): spec.version (1.0.0), label, description, license (proprietary, or an SPDX id), requires ({format: metadata-driven/v2}) and resources, the directories read ("objects/*.yaml", "seeds/*.yaml", "roles/*.yaml", "navigation/*.yaml", "forms/*.yaml", "views/*.yaml", "dashboards/*.yaml", "workflows/*.yaml", "translations/*.yaml").
+        - objects/<name>.yaml, kind Object, id <vendor>.<object> (acme.deal): spec.name, label, plural, label_field (the id of the field naming a record), fields. Each field: id <vendor>.<object>.<field>, name (lowercase, underscores), type, label, required and unique when true, settings that differ from their default. Items point at each other by id, not by name: a relation's settings.target is the object's id, a form's object and via are ids. Five places name fields by name: a formula's expression, a rollup's source, field and where, a view's source, a form's lists of fields and layout, a dashboard's definition.
         - Every object gets its table, its form and its list (grid) at once: views are optional, write them only to lay a form out (views/<object>.form.<name>.yaml, spec.source an HTML layout with {field} tokens) or to choose a list's columns (see views).
         - seeds/<object>.yaml, kind Seed: records written at install, spec.object (its id), spec.key (a unique field naming each record), spec.records, a list of maps of field name to value. A relation holds the key of a record of the target's seed.
         - roles/<name>.yaml, kind Role: spec.name (ROLE_SALES), label, description, records [{object: id, actions: [read, create, update, delete]}]. Installed assigned to no one: an admin gives it to members. Never an admin.* permission.
-        - navigation/<vendor>.yaml, kind Navigation: spec.sections [{id, name, label, items: [{object: id}, {form: id}]}] on the home page, and hidden, the objects opened only through others.
+        - navigation/<vendor>.yaml, kind Navigation: spec.sections [{id, name, label, items: [{object: id}, {view: id}, {form: id}, {dashboard: id}]}] on the home page, and hidden, the objects opened only through others.
         - forms/<name>.yaml, kind Form: a page writing a record and those related to it together (see forms).
+        - dashboards/<name>.yaml, kind Dashboard: a page of numbers, charts and lists on the records (see dashboards).
         - workflows/<name>.yaml, kind Workflow: automations, installed as drafts an admin activates (see workflows).
-        - An install is all or nothing, refused when the workspace already has an object, a form, a role or a section of the same name, or the package already installed: choose new names (see workspace).
-        - The next version of a package installed from a draft: export_draft writes it back as a draft, as the workspace holds it now; change it, raise spec.version (a patch for labels and layouts, a minor for additions and settings, a major for a removal or a rename), see what it would change with preview_upgrade, and apply it with upgrade_draft once the person agrees, with their choice for each conflict. Keep the ids: a new name under the same id is a rename, the data kept; a new id is another item.
+        - An install is all or nothing, refused when the workspace already has an object, a form, a role, a dashboard or a section of the same name, or the package already installed: choose new names (see workspace).
+        - The next version of a package installed from a draft: export_draft writes it back as a draft, as the workspace holds it now; change it, raise spec.version (a patch for labels, layouts and dashboards changed, a minor for additions and settings, a major for a removal or a rename), see what it would change with preview_upgrade, and apply it with upgrade_draft once the person agrees, with their choice for each conflict. Keep the ids: a new name under the same id is a rename, the data kept; a new id is another item.
         TEXT;
 
     /** How a view's source is written: docs/views.md in short. */
@@ -84,6 +87,29 @@ final readonly class PlatformGuide
         - A layout may place its node's fields, service fields and, in a section, its sub-sections; the root's sections are cards of their own.
         - service_fields are asked and not kept (I accept the terms): name, type (any but relation, many_to_many and file), label, required, ask (always or create), settings.
         - Saving an existing record through a form deletes the rows removed, with their relations' onDelete rules: whoever saves needs create, update and delete on every object of the form.
+        TEXT;
+
+    /** How a dashboard's definition is written: docs/dashboards.md in short; PlatformGuideTest holds it to the module's own lists. */
+    public const string DASHBOARDS = <<<'TEXT'
+        A dashboard is a page of tiles on the records of one or more objects, opened at /d/<name>. A document of kind Dashboard has spec.name (snake_case) and spec.definition; save_dashboard takes the same definition as YAML. Each reader sees the numbers of the records they may read.
+
+        In a package the objects (a tile's object, a record filter's object, the keys of a filter's fields) and the roles are ids (acme.deal, acme.role.sales); with preview_dashboard and save_dashboard they are names (deal, ROLE_SALES). Fields are always names.
+
+        The definition: label, description?, roles? (those who see it; every member without it, never an empty list), filters? (up to 8, common to the tiles), tiles (1 to 24, in order).
+
+        Every tile has type, label, object, and filters? ([{field, operator, value}], all must hold) and width? (of 12 columns: 3 by default for a number, 6 for the others). By type:
+        - number: value (count by default, or sum, avg, min or max of a field: sum.amount).
+        - bar, line, pie: group_by, period?, value (one; for a pie count or a sum), limit?; bar also sort?. A line groups by a date only.
+        - table: group_by, period?, values ([count, sum.amount]), sort? (group, count or one of the values, - in front for descending), limit?.
+        - records: fields (the columns, 10 at most), sort? (a field, - in front for descending; the newest first without it), limit?.
+
+        group_by is a field with one value (a select, a status, a boolean, a relation, a date...), never many_to_many, tags, a rollup or a file. period, for a date: day, week, month (by default), quarter, year. In group_by and in the field of a filter, relation.field reads the related record (company.industry), one step at most. sum and avg take a number; min and max a date too.
+
+        A tile's filters: operator eq (by default), neq, lt, lte, gt, gte, contains, not_contains, starts_with, ends_with, in (a list), between (two values), empty, not_empty (no value for these two). A value is as stored: an option's value, a date as '2026-12-31', or a variable: $TODAY, $NOW, $CURRENT_USER, $CURRENT_USER.email.
+
+        The filters of the page are chosen by the reader: name (snake_case), type, label, fields (for each object the field it is on: {deal: close_date}), default?. type: period (on dates; a default is today, this_week, last_week, this_month, last_month, this_quarter, last_quarter, this_year, last_year, last_30_days or last_12_months), choice (on a select, a status or a boolean), record (on relations with object, required for it; no default). A tile on an object the filter does not name is not filtered.
+
+        Start with what the person decides on: two to four numbers in a row, one line along time, one or two breakdowns, a short list. get_dashboard proposes a first one for an object or a form.
         TEXT;
 
     /** How a workflow's definition is written: docs/workflows.md in short; PlatformGuideTest holds it to the engine's own lists. */
@@ -134,7 +160,7 @@ final readonly class PlatformGuide
               description: Companies, their contacts, and the deals of a sales pipeline.
               license: proprietary
               requires: { format: metadata-driven/v2 }
-              resources: ['objects/*.yaml', 'seeds/*.yaml', 'roles/*.yaml', 'navigation/*.yaml', 'views/*.yaml', 'forms/*.yaml', 'workflows/*.yaml']
+              resources: ['objects/*.yaml', 'seeds/*.yaml', 'roles/*.yaml', 'navigation/*.yaml', 'views/*.yaml', 'forms/*.yaml', 'dashboards/*.yaml', 'workflows/*.yaml']
             YAML,
         'objects/company.yaml' => <<<'YAML'
             format: metadata-driven/v2
@@ -236,7 +262,7 @@ final readonly class PlatformGuide
                 - id: acme.navigation.sales
                   name: sales
                   label: Sales
-                  items: [{ object: acme.deal }, { object: acme.company }, { object: acme.contact }, { form: acme.company_card }]
+                  items: [{ object: acme.deal }, { object: acme.company }, { object: acme.contact }, { form: acme.company_card }, { dashboard: acme.dashboard.pipeline }]
             YAML,
         'views/deal.form.main.yaml' => <<<'YAML'
             format: metadata-driven/v2
@@ -284,6 +310,26 @@ final readonly class PlatformGuide
                 sections:
                   - { name: contacts, label: Contacts, object: acme.contact, via: acme.contact.company, mode: many, inline: true, fields: [full_name, email] }
             YAML,
+        'dashboards/pipeline.yaml' => <<<'YAML'
+            format: metadata-driven/v2
+            kind: Dashboard
+            id: acme.dashboard.pipeline
+            spec:
+              name: pipeline
+              definition:
+                label: Sales pipeline
+                roles: [acme.role.sales]
+                filters:
+                  - { name: close, type: period, label: Expected close, fields: { acme.deal: close_date } }
+                  - { name: company, type: record, label: Company, object: acme.company, fields: { acme.deal: company } }
+                tiles:
+                  - { type: number, label: Open deals, object: acme.deal, filters: [{ field: stage, operator: in, value: [lead, qualified] }] }
+                  - { type: number, label: Won, object: acme.deal, value: sum.amount, filters: [{ field: stage, value: won }] }
+                  - { type: pie, label: Deals by stage, object: acme.deal, group_by: stage }
+                  - { type: line, label: Amount by month, object: acme.deal, group_by: close_date, period: month, value: sum.amount }
+                  - { type: bar, label: Amount by industry, object: acme.deal, group_by: company.industry, value: sum.amount }
+                  - { type: records, label: Largest deals, object: acme.deal, fields: [title, company, amount, stage], sort: -amount, limit: 5, width: 12 }
+            YAML,
         'workflows/check_won_deal.yaml' => <<<'YAML'
             format: metadata-driven/v2
             kind: Workflow
@@ -323,6 +369,7 @@ final readonly class PlatformGuide
         private MetadataRegistryInterface $metadata,
         private PackageInstallationRepository $installations,
         private AccessCheckerInterface $access,
+        private WorkspaceDashboardsInterface $dashboards,
     ) {
     }
 
@@ -341,6 +388,7 @@ final readonly class PlatformGuide
             'fieldTypes' => $types,
             'views' => self::VIEWS,
             'forms' => self::FORMS,
+            'dashboards' => self::DASHBOARDS,
             'workflows' => self::WORKFLOWS,
             'schemas' => self::schemas(),
             'example' => self::EXAMPLE,
@@ -353,6 +401,7 @@ final readonly class PlatformGuide
             'workspace' => [
                 'objects' => array_values(array_map(static fn (ObjectDefinitionDto $object): string => $object->name, $this->metadata->allObjects())),
                 'forms' => array_values(array_map(static fn ($form): string => $form->name, $this->metadata->allForms())),
+                'dashboards' => array_values(array_map(static fn (DashboardSource $dashboard): string => $dashboard->name, $this->dashboards->all())),
                 'packages' => array_map(static fn (PackageInstallation $installed): string => $installed->getName().' '.$installed->getVersion(), $this->installations->all()),
             ],
         ];

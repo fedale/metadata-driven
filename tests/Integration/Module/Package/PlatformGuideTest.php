@@ -6,11 +6,17 @@ namespace App\Tests\Integration\Module\Package;
 
 use App\Module\Access\Application\PermissionSynchronizer;
 use App\Module\Access\Contract\Permissions;
+use App\Module\Dashboard\Application\DashboardYaml;
+use App\Module\Dashboard\Domain\Model\FilterType;
+use App\Module\Dashboard\Domain\Model\PeriodPreset;
+use App\Module\Dashboard\Domain\Model\TileType;
 use App\Module\Metadata\Contract\Dto\ViewKind;
 use App\Module\Metadata\Contract\GridRendererCatalogInterface;
 use App\Module\Metadata\Contract\MetadataRegistryInterface;
 use App\Module\Package\Application\Draft\PackageDrafts;
 use App\Module\Package\UI\Mcp\PlatformGuide;
+use App\Module\Record\Contract\Dto\RecordFilter;
+use App\Module\Record\Contract\Dto\RecordGrouping;
 use App\Module\User\Contract\UserManagerInterface;
 use App\Module\User\Infrastructure\Security\UserProvider;
 use App\Module\Workflow\Application\Definition\Condition;
@@ -26,7 +32,7 @@ use Symfony\Component\Security\Core\Authentication\Token\Storage\TokenStorageInt
 use Symfony\Component\Security\Core\Authentication\Token\UsernamePasswordToken;
 
 /**
- * What describe_platform says of views, forms and workflows, held to what the app takes: its
+ * What describe_platform says of views, forms, dashboards and workflows, held to what the app takes: its
  * example installed and its workflows activated, its lists compared with the engine's.
  */
 final class PlatformGuideTest extends KernelTestCase
@@ -43,6 +49,8 @@ final class PlatformGuideTest extends KernelTestCase
         $drafts = $container->get(PackageDrafts::class);
         $report = $drafts->install($drafts->write('admin@example.com', 'acme/crm', PlatformGuide::EXAMPLE));
         self::assertSame(['Announce a won deal', 'Check a won deal'], $report->workflows);
+
+        self::assertSame(['pipeline'], $report->dashboards);
 
         $registry = $container->get(MetadataRegistryInterface::class);
         $deal = $registry->getObject('deal');
@@ -96,6 +104,28 @@ final class PlatformGuideTest extends KernelTestCase
         }
         self::assertStringContainsString('type: '.implode('|', FormInput::TYPES), $guide);
         self::assertStringContainsString('At most '.DefinitionParser::MAX_STEPS.' steps', $guide);
+    }
+
+    public function testTheDashboardGuideNamesWhatADashboardTakes(): void
+    {
+        $guide = PlatformGuide::DASHBOARDS;
+        $words = [
+            ...array_column(FilterType::cases(), 'value'),
+            ...array_column(PeriodPreset::cases(), 'value'),
+            ...array_keys(RecordGrouping::PERIODS),
+            ...RecordFilter::OPERATORS,
+        ];
+        foreach ($words as $word) {
+            self::assertMatchesRegularExpression('/\b'.$word.'\b/', $guide);
+        }
+        foreach (TileType::cases() as $type) {
+            $described = 1 === preg_match('/^- [a-z, ]*\b'.$type->value.'\b[a-z, ]*: (.*)$/m', $guide, $match) ? $match[1] : '';
+            foreach ($type->keys() as $key) {
+                self::assertMatchesRegularExpression('/\b'.$key.'\b/', $described, $type->value.' takes '.$key.'.');
+            }
+        }
+        self::assertStringContainsString('(1 to '.DashboardYaml::MAX_TILES.',', $guide);
+        self::assertStringContainsString('(up to '.DashboardYaml::MAX_FILTERS.',', $guide);
     }
 
     public function testTheViewGuideNamesEachRenderer(): void

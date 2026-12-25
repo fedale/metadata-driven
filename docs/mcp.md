@@ -2,7 +2,7 @@
 
 An assistant such as claude.ai, Claude Desktop, Claude Code or another client of the
 [Model Context Protocol](https://modelcontextprotocol.io) can connect to a workspace. It can then
-list the objects, describe their fields, search and read the records, follow a record's history,
+list the objects, describe their fields, search and read the records and the dashboards, follow a record's history,
 create, change and delete records, move them along their status, and run the manual workflows. It
 acts **as whoever connected it**: a member who allowed it, a member's personal token, or an API
 key and its role. It sees and does what they may, and nothing else: an object they may not read
@@ -15,7 +15,7 @@ It can also **build the application itself** with the person: objects, fields, r
 statuses, seeds, roles and navigation, written as a draft [package](packages.md), checked, tried
 and installed once the person agrees (see [Building the model](#building-the-model)). It can
 make small changes to an installed model in place, as the admin pages do: an object or a field
-added, a form or a view changed, the navigation arranged, a role's record permissions set (see
+added, a form, a view or a dashboard changed, the navigation arranged, a role's record permissions set (see
 [Changing the model in place](#changing-the-model-in-place)).
 
 ## Turning it on — `/admin/api-apps`
@@ -113,6 +113,24 @@ A field the caller may not read cannot be filtered or sorted on. `sort` is a fie
 `-` in front for descending order (`-amount`); without `sort`, the oldest record comes first. A
 cursor works only with the object, filters and sort it came from.
 
+### Dashboards
+
+"How are sales going this quarter?" A [dashboard](dashboards.md) an administrator made answers with the
+figures the workspace agreed on.
+
+| Tool | Arguments | Gives |
+|---|---|---|
+| `list_dashboards` | none | The dashboards the caller may open: `name`, `title`, `description`, `section` of the navigation, the titles of the `tiles` |
+| `read_dashboard` | `dashboard`, then optionally `filters` (name → value) and `tile` (its number) | The page's `filters` with their value, and what each tile shows: a number's `value`, the `columns` and `rows` of a chart, a table or a list, as texts in the caller's language |
+
+- Each tile is read with the caller's rights, as on its page: only the records in their scope. One they may
+  not read is `available: false`, and why is said to whoever holds `admin.metadata` only.
+- A filter takes a period (`this_month`, `last_year`...), or two days `2026-01-01..2026-03-31`, one of which
+  may be left out; a record's id; one of the `choices`; or an empty text for none. One left out has its
+  default. A value that is none is refused, where the page would show every record.
+- A tile gives its first 20 rows, and `more: true` when there are others; asked alone with `tile`, all of those
+  its page has. `notFilteredBy` names the filters chosen that are not on its object.
+
 ### Counts and sums
 
 `aggregate_records` answers "what are the open deals worth, by stage?" in one call, instead of
@@ -196,12 +214,12 @@ checks it, shows what the install would make, and installs it once the person sa
 
 | Tool | Arguments | Does |
 |---|---|---|
-| `describe_platform` | none | How to build: the [package format](packages.md#the-format) in short, every field type and its settings, how [views](views.md), [forms](forms.md) and [workflows](workflows.md) are written, the JSON Schema of each kind of document, a complete example package (a small CRM, with a view of each kind, a form and two workflows), and, for whoever holds `admin.metadata`, the names the workspace already uses (objects, forms, packages installed). Reads only |
+| `describe_platform` | none | How to build: the [package format](packages.md#the-format) in short, every field type and its settings, how [views](views.md), [forms](forms.md), [dashboards](dashboards.md) and [workflows](workflows.md) are written, the JSON Schema of each kind of document, a complete example package (a small CRM, with a view of each kind, a form, a dashboard and two workflows), and, for whoever holds `admin.metadata`, the names the workspace already uses (objects, forms, dashboards, packages installed). Reads only |
 | `list_drafts` | none | The caller's drafts: their name, files, size, last change. Reads only |
 | `get_draft` | `draft`, then optionally `paths` | A draft's files with their content. Reads only |
 | `write_draft` | `draft` (the package's name, `acme/crm`), `files` (path → content, or `null` to remove) | Writes files of the draft, made if new. The workspace is not touched |
 | `validate_draft` | `draft` | `valid` and the `problems`, each naming its file and where in it, as [`metadata:package:validate`](packages.md#validating-a-package). Reads only |
-| `preview_draft` | `draft` | The whole install, rolled back, as `metadata:package:install --dry-run`: `installable`, what it `would_make` (objects, fields, views, forms, records, roles, sections) or the `problems` the workspace finds (a name it already has). Reads only |
+| `preview_draft` | `draft` | The whole install, rolled back, as `metadata:package:install --dry-run`: `installable`, what it `would_make` (objects, fields, views, forms, records, roles, dashboards, sections) or the `problems` the workspace finds (a name it already has). Reads only |
 | `install_draft` | `draft` | Installs it, all or nothing, as any package: listed on the packages page, its roles assigned to no one, its workflows as drafts an admin activates |
 | `export_draft` | `package`, then optionally `replace` | A package installed from a draft, written back as a draft of the caller's, to write its next version: its items as the workspace holds them now, its seeds as installed. Gives what was `changed_here` since the install, and the fields and views added by hand to its objects, `left_out`: they are the workspace's, and stay. The workspace is not touched. `replace: true` replaces the draft of that name. Marked destructive |
 | `preview_upgrade` | `draft` | What the draft would change in the package installed ([Upgrading a package](packages.md#upgrading-a-package)): `upgradable`, the `changes`, the `conflicts` (each with the workspace's version, `here`, and the draft's, `new`) and the `problems` that refuse it. With neither conflicts nor problems, the whole upgrade is tried and rolled back. Reads only |
@@ -267,6 +285,10 @@ is still the way: the person sees it before anything changes.
 | `list_views` | `object` | The object's views: kind (`form` or `grid`), name, default, source. Reads only |
 | `save_view` | `object`, `kind`, `name`, `source`, optional `default` | Makes the [view](views.md) or replaces its source. Marked destructive |
 | `delete_view` | `object`, `kind`, `name` | Deletes the view. Marked destructive |
+| `get_dashboard` | `dashboard`, or `from` (`object:<object>`, `form:<form>`) | A [dashboard](dashboards.md)'s YAML definition; or a [first one proposed](dashboards.md#a-first-one-proposed) for the object or the form, with a free name, not saved. Reads only |
+| `preview_dashboard` | `definition` | What it would show the caller, tile by tile, or everything wrong with it by its place. Saves nothing. Reads only |
+| `save_dashboard` | `dashboard`, `definition` | Makes the dashboard, or replaces its definition; gives its address. Marked destructive |
+| `delete_dashboard` | `dashboard` | Deletes the dashboard, its translations and its place in the navigation. Marked destructive |
 | `get_navigation` | none | The home page's sections in order, each with what its items open, the hidden objects, and those in no section. Reads only |
 | `change_navigation` | `action`, then `section`, `name`, `label`, `target`, `position` as the action needs | One change of the [navigation](admin.md#navigation--adminnavigation): `add_section`, `relabel_section`, `move_section`, `delete_section`, `add_item`, `move_item`, `remove_item`, `hide_object`, `show_object`. Gives the navigation back. Marked destructive |
 | `list_roles` | none | Each role: its record permissions by object, those with conditions, its other permissions, the roles it includes, whether the caller may change it. Reads only |
@@ -276,7 +298,7 @@ is still the way: the person sees it before anything changes.
   roles, whoever manages them, holding `admin.roles`. Changing anything also needs a connection
   allowed to change the model, as for the drafts: a key, a personal token of the write scope, or
   an application allowed `model:write`. A read-only connection reads (`get_form`, `list_views`,
-  `get_navigation`, `list_roles`).
+  `get_dashboard`, `preview_dashboard`, `get_navigation`, `list_roles`).
 - **Names, not ids**: an object, a field, a form, a section by its name; what an item of the
   navigation opens as `object:<object>`, `form:<form>`, `view:<object>/<grid view>` or
   `dashboard:<dashboard>`. Positions count from 0.
@@ -286,7 +308,8 @@ is still the way: the person sees it before anything changes.
   includes and its conditions stay: those, and assigning roles to people, are done on the admin
   pages.
 - **Forms name by name**: `save_form` takes the definition as `get_form` gives it, its objects and
-  relations by name (`object: deal`), where a package's form has their ids (`acme.deal`).
+  relations by name (`object: deal`), where a package's form has their ids (`acme.deal`). So do the dashboards, their roles included.
+- **A dashboard** can't be on a field the caller may not read, as on its admin page.
 - **Not here**: renaming an object or a field, the translations, the search settings, the fields
   unique together, the conditions of a field, which need a look at the page: the admin pages make
   them. Purging an archived object or field, which cannot be undone, is done from the console only
