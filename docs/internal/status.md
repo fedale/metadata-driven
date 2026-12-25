@@ -739,8 +739,9 @@ Things that are not obvious from a single file, and that are easy to break.
   object or a form) merged on 2026-12-25 (branch `dashboards_phase_4`), no migration.
   Phase 5, first half (dashboards in the navigation's sections, in packages, their texts translated):
   merged on 2026-12-25 (branch `dashboards_phase_5_integration`); migration
-  `Version20270103100000`; format library 2.13.0. Next: the MCP tools for dashboards, then the
-  catalog's library.
+  `Version20270103100000`; format library 2.13.0. Second half (the MCP tools
+  that read, propose, preview, save and delete dashboards): merged on 2026-12-25 (branch
+  `dashboards_mcp`), no migration. Next: the catalog's library to 2.13, then phase 6, optional.
 - **The application's version** (merged on 2026-12-24, branch `app_version`): the file
   `VERSION` (1.0.0, the first), `App\Shared\AppVersion`, `app_version` in Twig, `system:version`,
   the footer for whoever manages the model and on the console, `/mcp`'s `serverInfo`. The commit

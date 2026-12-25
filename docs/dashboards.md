@@ -219,6 +219,10 @@ member sees the dashboard, each with their own rights, unless roles are chosen. 
 - **In a package**: a dashboard travels with the objects it shows, the roles that see it and its
   translations, and is upgraded with them: see [Packages](packages.md#dashboards).
 
+- **With an assistant**: one connected through the [MCP server](mcp.md#dashboards), or the
+  [assistant in the application](assistant.md), reads the dashboards its member may open, and for whoever
+  has `admin.metadata` proposes, previews, saves and deletes them.
+
 An object or a field a dashboard names can't be [archived](lifecycle.md); renaming one rewrites the
 dashboard, whose comments are then lost.
 
@@ -231,5 +235,5 @@ it is shown: nothing is cached.
 
 ## Not yet
 
-- Dashboards written through the MCP server or from the console; dates such as "the first day of this month" in a tile's own filters.
+- Dashboards written from the console; dates such as "the first day of this month" in a tile's own filters.
 - Several series in one chart.

@@ -65,6 +65,17 @@ final readonly class DashboardAdministration
         return !self::isReserved($name) && null === $this->repository->find($name);
     }
 
+    /** A free name like the one given: itself, or with a number after it. */
+    public function freeName(string $like): string
+    {
+        $base = substr($like, 0, Dashboard::MAX_NAME_LENGTH - 4);
+        for ($free = $base, $i = 2; !$this->isFree($free); ++$i) {
+            $free = $base.'_'.$i;
+        }
+
+        return $free;
+    }
+
     /**
      * @return string its id
      *

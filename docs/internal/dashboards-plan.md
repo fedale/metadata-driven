@@ -6,7 +6,8 @@ on 2026-12-24 (branch `dashboards_phase_2`; see "Phase 2 as delivered"). Phase 3
 2026-12-24 (branch `dashboards_phase_3`; see "Phase 3 as delivered"). Phase 4 merged on
 2026-12-25 (branch `dashboards_phase_4`; see "Phase 4 as delivered"). Phase 5 goes in two branches: the navigation, the packages and
 the translations (merged on 2026-12-25, branch `dashboards_phase_5_integration`; see "Phase
-5a as delivered"), then the MCP tools.
+5a as delivered"), then the MCP tools
+(merged on 2026-12-25, branch `dashboards_mcp`; see "Phase 5b as delivered").
 
 Asked on 2026-12-24: dashboards made from one or more objects (or forms), interactive, using what
 Hotwire and JavaScript offer.
@@ -116,3 +117,16 @@ opens the records; the filters live in the URL, so that a view can be sent to so
 - The format needed a kind, `Dashboard`, and the navigation item `dashboard`: library
   `fedale/metadata-driven-package-format` 2.13.0. The catalog's library is still to
   be updated.
+
+## Phase 5b as delivered
+
+- Six tools in the module's `UI/Mcp`, with `McpDashboards` for what they share. `list_dashboards` and
+  `read_dashboard` are for any caller, through `Dashboards::open()` and `DashboardTiles::show()` as the pages;
+  `get_dashboard` (or a proposal, with `from`), `preview_dashboard`, `save_dashboard` and `delete_dashboard`
+  ask for `admin.metadata`, the last two also a connection that may change the model.
+- The preview is a tool of its own, and reads only: a client may run it without asking, and only the save
+  needs the person's yes.
+- A filter's value that is none is refused, not passed over as the page does: an assistant would report the
+  numbers of every record as those asked for.
+- `describe_platform` has a `dashboards` chapter, held to the module's lists by `PlatformGuideTest`, and
+  the example package a dashboard.
