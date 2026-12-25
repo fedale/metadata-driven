@@ -253,5 +253,5 @@ whoever sends them (the default language for a notification), as before these se
 
 ## Not yet
 
-The emails carry no branding yet. No setting keeps who changed it (the system admins' log is a
+The emails have the project's color, not its logo: they hold no image. No setting keeps who changed it (the system admins' log is a
 separate item).

@@ -290,5 +290,3 @@ A form is laid out the same way, with a `layout` in its definition: see
   will be added.
 - Grid views: virtual columns over relations or many-to-many fields. (Counts and sums of related
   records are [rollup](field-types.md#rollup) fields, columns as any.)
-- Renaming or deleting a field: neither exists yet. When it arrives, the views that place the
-  field will have to follow.

@@ -325,6 +325,5 @@ records allow.
 
 ## Not yet
 
-- Telling a member that a dashboard was shared with them.
 - Dashboards written from the console; dates such as "the first day of this month" in a tile's own filters.
 - Several series in one chart.
