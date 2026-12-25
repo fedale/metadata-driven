@@ -18,6 +18,7 @@ dashboard:
     no_value: '%at%: l''operatore "%operator%" non prende valori.'
     value: '%at%: "%value%" non è un valore da mostrare: scrivi count, oppure sum, avg, min o max di un campo, come in sum.amount.'
     pie_value: '%at%: le fette di una torta sommate fanno un intero: scrivi count, oppure la somma (sum) di un campo.'
+    split_same: '%at%: le serie sono i valori di un campo diverso da group_by.'
     page_filters: '"filters" deve essere un elenco di al massimo %max% filtri, ognuno con un nome (name), un tipo (type), un''etichetta (label) e i suoi campi (fields).'
     filter_name: '%at%: "%name%" non può essere il nome di un filtro: lettere minuscole, cifre e trattini bassi, una volta sola nella dashboard, senza _from o _to alla fine, e nessuno tra %reserved%.'
     filter_fields: '%at% deve dire su quale campo di ogni oggetto è il filtro, come in "deal: closed_on".'

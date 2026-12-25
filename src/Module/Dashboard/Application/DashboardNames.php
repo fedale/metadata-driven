@@ -70,7 +70,7 @@ final class DashboardNames
             if (\is_array($tile['filters'] ?? null)) {
                 $tile['filters'] = array_map(static fn (mixed $filter): mixed => \is_array($filter) ? self::in($filter, 'field', $named) : $filter, $tile['filters']);
             }
-            foreach (['value' => $value, 'group_by' => $named, 'values' => $value, 'fields' => $name] as $key => $rename) {
+            foreach (['value' => $value, 'group_by' => $named, 'split_by' => $named, 'values' => $value, 'fields' => $name] as $key => $rename) {
                 $tile = self::in($tile, $key, $rename);
             }
             // The records sort on a field, a table on "group", "count" or a value; descending with "-".

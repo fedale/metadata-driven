@@ -5,6 +5,12 @@ numbered and released: [docs/releasing.md](docs/releasing.md).
 
 ## Unreleased
 
+No migration.
+
+- A dashboard's bars and lines can have several series, a value of a second field each (`split_by`): the amount by
+  month, split by stage ([docs/dashboards.md](docs/dashboards.md#several-series)). An earlier application refuses a
+  package whose dashboard has a `split_by`.
+
 ## 1.4.0
 
 No migration.

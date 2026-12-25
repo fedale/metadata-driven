@@ -192,3 +192,13 @@ Merged on 2026-12-25, branch `personal_dashboard_copy`; no migration. It ends ph
 - `DashboardCopy` starts one's own from any dashboard one opens (`/dashboards/mine/new?copy=<name or id>`), with only
   what one may read: the source holds more than the page shows, so it is filtered, not checked at saving.
 - One's own becomes the workspace's through the administrators' page of a new one (`/admin/dashboards/new?personal=<id>`).
+
+## Several series in a chart
+
+Asked by the user on 2026-12-25; merged on 2026-12-25, branch `dashboard_chart_series`; no migration.
+
+- `split_by` on bars and lines. `DashboardTiles::split()` reads the largest series, then each with the
+  aggregate of a tile filtered on it: at most eight, so the Record module is as it was, its checks included.
+- "Others" is what the series leave of the whole, for a count or a sum only.
+- The records behind one series are at `?group=…&_series=…`: a filter's name can't start with an underscore,
+  so no dashboard saved before has one called so.

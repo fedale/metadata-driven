@@ -11,6 +11,7 @@ use App\Module\Access\Contract\Policy\RecordPolicy;
 use App\Module\Access\Contract\RecordAction;
 use App\Module\Access\Contract\WorkspaceRolesInterface;
 use App\Module\Dashboard\Application\DashboardAdministration;
+use App\Module\Dashboard\Domain\Exception\InvalidDashboard;
 use App\Module\Metadata\Contract\MetadataManagerInterface;
 use App\Module\Record\Contract\Dto\RecordInput;
 use App\Module\Record\Contract\RecordManagerInterface;
@@ -127,6 +128,85 @@ final class DashboardChartsAndFiltersTest extends WebTestCase
         self::assertSame([], $this->points(5));
         self::assertSelectorTextContains('turbo-frame', "These values can't be drawn");
         self::assertSelectorExists('tbody tr');
+    }
+
+    public function testBarsAndLinesAreSplitInSeries(): void
+    {
+        self::getContainer()->get(DashboardAdministration::class)->create('split', <<<'YAML'
+            label: Split
+            tiles:
+              - { type: bar, label: Stages, object: deal, group_by: closed_on, split_by: stage, value: sum.amount }
+              - { type: line, label: Cities, object: deal, group_by: closed_on, split_by: customer.city, value: avg.amount }
+              - { type: bar, label: Largest, object: deal, group_by: name, split_by: stage, limit: 2, sort: -sum.amount, value: sum.amount }
+            YAML);
+        $this->signInAsSeller();
+
+        // The options in their order, each with its color: "lost", the second, has no record.
+        $chart = $this->client->request('GET', '/d/split/tiles/1')->filter('[data-controller="dashboard-chart"]');
+        self::assertSame([['In progress', 1, [0, 0, 0, 3000]], ['Won', 3, [1300, 0, 0, 0]], ['(none)', 4, [0, 0, 0, 0]]], $this->series($chart));
+        self::assertSame('true', $chart->attr('data-dashboard-chart-stacked-value'));
+        self::assertSelectorTextContains('.md-dashboard__legend', 'Stage');
+        self::assertSelectorCount(3, '.md-dashboard__legend li');
+        self::assertSame(['Closed on', 'In progress', 'Won', '(none)', 'Sum of Amount'], $this->client->getCrawler()->filter('thead th')->each(static fn (Crawler $cell): string => $cell->text()));
+        self::assertSame([['February 2026', '0.00', '1,300.00', '0.00', '1,300.00'], ['March 2026', '0.00', '0.00', '0.00', '0.00'], ['April 2026', '0.00', '0.00', '0.00', '0.00'], ['May 2026', '3,000.00', '0.00', '0.00', '3,000.00'], ['(none)', '0.00', '0.00', '700.00', '700.00']], $this->rows());
+        self::assertSame(['3,000.00', '1,300.00', '700.00', '5,000.00'], $this->client->getCrawler()->filter('tfoot td')->each(static fn (Crawler $cell): string => $cell->text()));
+
+        // Behind a part of a bar, and behind the records with neither.
+        $this->client->click($this->client->getCrawler()->filter('tbody tr')->first()->filter('td')->eq(2)->filter('a')->link());
+        self::assertSelectorTextSame('h1', 'Stages: February 2026 · Won');
+        self::assertSame(['Tables', 'Chairs'], $this->names());
+        $this->client->request('GET', '/d/split/tiles/1/records?group=&_series=');
+        self::assertSame(['Rugs'], $this->names());
+
+        // Averages are side by side, and none is none.
+        $chart = $this->client->request('GET', '/d/split/tiles/2')->filter('[data-controller="dashboard-chart"]');
+        self::assertSame('false', $chart->attr('data-dashboard-chart-stacked-value'));
+        self::assertEqualsCanonicalizing([['Milan', [null, null, null, 3000]], ['Rome', [1200.5, null, null, null]], ['(none)', [99.5, null, null, null]]], array_map(static fn (array $series): array => [$series[0], $series[2]], $this->series($chart)));
+
+        // The bars left out are in no series.
+        self::assertSame([['Lamps', '3,000.00', '0.00', '0.00', '3,000.00'], ['Chairs', '0.00', '1,200.50', '0.00', '1,200.50']], $this->splitRows('/d/split/tiles/3'));
+        self::assertSame([['Closed on', 'In progress', 'Won', '(none)', 'Sum of Amount'], ['February 2026', '0', '1300', '0', '1300']], \array_slice($this->export('/d/split/tiles/1/export.csv'), 0, 2));
+    }
+
+    public function testTheSmallestSeriesAreOneTogether(): void
+    {
+        $records = self::getContainer()->get(RecordManagerInterface::class);
+        foreach (range(1, 6) as $i) {
+            $records->create(new RecordInput('deal', ['name' => 'Big '.$i, 'stage' => 'lost', 'amount' => (string) (10000 * $i), 'closed_on' => '2026-05-01']));
+        }
+        self::getContainer()->get(DashboardAdministration::class)->create('split', "label: Split\ntiles:\n  - { type: bar, label: Names, object: deal, group_by: closed_on, split_by: name, value: sum.amount }\n  - { type: line, label: Average, object: deal, group_by: closed_on, split_by: name, value: avg.amount }\n");
+        $this->signInAsSeller();
+        $series = $this->series($this->client->request('GET', '/d/split/tiles/1')->filter('[data-controller="dashboard-chart"]'));
+        self::assertSame(['Big 6', 'Big 5', 'Big 4', 'Big 3', 'Big 2', 'Big 1', 'Others'], array_column($series, 0));
+        self::assertSame(['Others', 0, [1300, 0, 0, 3000]], $series[6]);
+        // They are no one's to open.
+        self::assertSelectorNotExists('tbody tr:first-child td:nth-child(8) a');
+        // An average has no rest to tell.
+        self::assertCount(6, $this->series($this->client->request('GET', '/d/split/tiles/2')->filter('[data-controller="dashboard-chart"]')));
+    }
+
+    public function testASplitIsCheckedAsTheRestOfTheTile(): void
+    {
+        $dashboards = self::getContainer()->get(DashboardAdministration::class);
+        foreach ([
+            '{ type: bar, group_by: stage, split_by: stage' => 'another field than group_by',
+            '{ type: bar, group_by: stage, split_by: closed_on' => 'is a date',
+            '{ type: bar, group_by: stage, split_by: nothing' => 'has no field "nothing"',
+            '{ type: pie, group_by: stage, split_by: name' => 'there is no such key here',
+        ] as $tile => $error) {
+            try {
+                $dashboards->create('wrong', "label: Wrong\ntiles:\n  - ".$tile.', label: Wrong, object: deal }');
+                self::fail($tile);
+            } catch (InvalidDashboard $e) {
+                self::assertStringContainsString($error, $e->getMessage());
+            }
+        }
+
+        // A series tells nothing of an object its reader may not read.
+        $dashboards->create('split', "label: Split\ntiles:\n  - { type: bar, label: Cities, object: deal, group_by: stage, split_by: customer.city }\n");
+        self::signIn($this->client, 'clerk@example.com', [Permissions::record('deal', RecordAction::Read)]);
+        $this->client->request('GET', '/d/split/tiles/1');
+        self::assertSelectorTextContains('turbo-frame', 'Not available to you.');
     }
 
     public function testTheRecordsBehindAPeriodAndANumber(): void
@@ -339,6 +419,27 @@ final class DashboardChartsAndFiltersTest extends WebTestCase
         $this->client->request('GET', '/d/sales/tiles/'.$tile);
 
         return $this->rows();
+    }
+
+    /**
+     * @return list<list<string>>
+     */
+    private function splitRows(string $path): array
+    {
+        $this->client->request('GET', $path);
+
+        return $this->rows();
+    }
+
+    /**
+     * @return list<array{string, int, list<mixed>}> the name, the color and the values of each series
+     */
+    private function series(Crawler $chart): array
+    {
+        /** @var list<array{label: string, slot: int, values: list<array{value: mixed}>}> $series */
+        $series = json_decode((string) $chart->attr('data-dashboard-chart-series-value'), true, flags: \JSON_THROW_ON_ERROR);
+
+        return array_map(static fn (array $one): array => [$one['label'], $one['slot'], array_column($one['values'], 'value')], $series);
     }
 
     /**

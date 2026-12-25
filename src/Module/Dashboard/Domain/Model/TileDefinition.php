@@ -20,6 +20,7 @@ final readonly class TileDefinition
      * @param string|null      $sort    table and bars: group, count or a value's key; records: a field or
      *                                  "id"; null: the default order of the type
      * @param int              $limit   the most rows, bars, points or slices
+     * @param string|null      $splitBy bars and lines: the field whose values are a series each (FieldPath)
      */
     public function __construct(
         public TileType $type,
@@ -34,22 +35,23 @@ final readonly class TileDefinition
         public ?string $sort = null,
         public bool $descending = false,
         public int $limit = 10,
+        public ?string $splitBy = null,
     ) {
     }
 
     public function labelled(string $label): self
     {
-        return new self($this->type, $label, $this->object, $this->filters, $this->width, $this->values, $this->groupBy, $this->period, $this->fields, $this->sort, $this->descending, $this->limit);
+        return new self($this->type, $label, $this->object, $this->filters, $this->width, $this->values, $this->groupBy, $this->period, $this->fields, $this->sort, $this->descending, $this->limit, $this->splitBy);
     }
 
     public function limitedTo(int $limit): self
     {
-        return new self($this->type, $this->label, $this->object, $this->filters, $this->width, $this->values, $this->groupBy, $this->period, $this->fields, $this->sort, $this->descending, $limit);
+        return new self($this->type, $this->label, $this->object, $this->filters, $this->width, $this->values, $this->groupBy, $this->period, $this->fields, $this->sort, $this->descending, $limit, $this->splitBy);
     }
 
     /**
      * Every field the tile names, "id" left out. Those of related records are named by the filters
-     * and by what the records are grouped on only.
+     * and by what the records are grouped and split on only.
      *
      * @return list<FieldPath>
      */
@@ -63,7 +65,7 @@ final readonly class TileDefinition
         $paths = [
             ...array_map(static fn (TileFilter $filter): FieldPath => FieldPath::parse($filter->field), $this->filters),
             ...array_map(static fn (string $name): FieldPath => new FieldPath($name), array_filter($own, is_string(...))),
-            ...(null === $this->groupBy ? [] : [FieldPath::parse($this->groupBy)]),
+            ...array_map(FieldPath::parse(...), array_values(array_filter([$this->groupBy, $this->splitBy], is_string(...)))),
         ];
 
         return array_values(array_unique(array_filter($paths, static fn (FieldPath $path): bool => null !== $path->via || 'id' !== $path->field), \SORT_REGULAR));

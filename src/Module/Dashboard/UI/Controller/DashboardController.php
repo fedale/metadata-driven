@@ -106,16 +106,17 @@ final class DashboardController extends AbstractController
 
     /**
      * The records a tile counts, or those of one of its rows, bars, points or slices ("group"),
-     * under the page's filters.
+     * under the page's filters; of a chart's series, those of one of them ("_series", which is no name a
+     * filter may have).
      */
     #[Route('/d/{name}/tiles/{number}/records', name: 'dashboard_tile_records', requirements: ['name' => Dashboard::ADDRESS, 'number' => Requirement::POSITIVE_INT], methods: ['GET'])]
     public function records(string $name, int $number, Request $request): Response
     {
         [$tile, $state, $dashboard] = $this->tileOr404($name, $number, $request);
-        $group = $request->query->all()['group'] ?? null;
+        ['group' => $group, '_series' => $series] = $request->query->all() + ['group' => null, '_series' => null];
         $content = $reason = null;
         try {
-            $content = $this->tiles->behind($tile, $state->on($tile->object), \is_string($group) ? $group : null);
+            $content = $this->tiles->behind($tile, $state->on($tile->object), \is_string($group) ? $group : null, \is_string($series) ? $series : null);
         } catch (TileUnavailable $e) {
             $reason = $e->reason;
         }

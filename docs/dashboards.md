@@ -73,6 +73,7 @@ date, **pie** as the parts of a whole.
 | Key | What it is |
 |---|---|
 | `group_by`, `period` | As a table's. A line takes a date only |
+| `split_by` | Optional, for bars and lines: a second field, not a date, whose values are a series each ([below](#several-series)) |
 | `value` | One value, written as a number's: `count` by default. Not a date; for a pie, `count` or a `sum` |
 | `sort` | For bars, as a table's. By default the largest first |
 | `limit` | The most bars (12 by default, 50 at most), points (12, 100) or slices (6, 8) |
@@ -84,6 +85,28 @@ date, **pie** as the parts of a whole.
 - The slices of a select or a status with fewer than 8 options keep their color whatever is filtered.
 - The same values are in a table: under "Values" for bars and lines, next to a pie as its legend. The
   records without a date are there only.
+
+#### Several series
+
+`split_by` divides each bar, or draws a line, for each value of a second field: the amount by month, and in
+each month by stage.
+
+```yaml
+  - type: bar
+    label: Amount by month and stage
+    object: deal
+    group_by: closed_on
+    split_by: stage
+    value: sum.amount
+```
+
+- The bars of a count or a sum are stacked, their parts adding up to the whole; those of an average, a
+  least or a greatest, or with values below zero, are side by side. Lines are never stacked.
+- The six largest series are drawn, and the rest of a count or a sum is one more, "Others"; a select or a
+  status with fewer than 8 options has them all, in their order, each with the same color whatever is filtered.
+- The legend is above the drawing. The table under "Values", and the file downloaded, have a column for each
+  series and one for the whole. A part of a bar, a point, or its cell in the table opens its records.
+- The field may be one of a related record, as `customer.city`.
 
 A **records** tile lists some of the records, each linked to its page:
 
@@ -99,7 +122,7 @@ Dates, numbers, options and related records are written as in the grid, in the r
 ### Fields of a related record
 
 `customer.city` is the city of the customer the record points at, through its relation field
-`customer`: in `group_by`, in the `field` of a filter, and in the fields of a filter of the page. One
+`customer`: in `group_by`, in `split_by`, in the `field` of a filter, and in the fields of a filter of the page. One
 relation at most, and not a many-to-many. A record pointing at none, or at one its reader may not see,
 is among those without a value.
 
@@ -326,4 +349,3 @@ records allow.
 ## Not yet
 
 - Dashboards written from the console; dates such as "the first day of this month" in a tile's own filters.
-- Several series in one chart.

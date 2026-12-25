@@ -166,6 +166,10 @@ final class DashboardYaml
         }
 
         $groupBy = $this->text($data, 'group_by', $at);
+        $splitBy = isset($data['split_by']) && \in_array('split_by', $type->keys(), true) ? $this->text($data, 'split_by', $at) : null;
+        if (null !== $splitBy && $splitBy === $groupBy) {
+            $this->problems[] = new Message('dashboard.split_same', '%at%: the series are the values of another field than group_by.', ['at' => $at.'.split_by']);
+        }
         $period = isset($data['period']) ? $this->text($data, 'period', $at) : null;
         if (null !== $period && !isset(RecordGrouping::PERIODS[$period])) {
             $this->oneOf($at.'.period', array_keys(RecordGrouping::PERIODS));
@@ -181,7 +185,7 @@ final class DashboardYaml
             $this->oneOf($at.'.sort', $sorts);
         }
 
-        return new TileDefinition($type, $label, $object, $filters, $width, $values, $groupBy, $period, sort: $sort, descending: $descending, limit: $limit);
+        return new TileDefinition($type, $label, $object, $filters, $width, $values, $groupBy, $period, sort: $sort, descending: $descending, limit: $limit, splitBy: $splitBy);
     }
 
     /**
