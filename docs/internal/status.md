@@ -773,6 +773,8 @@ Things that are not obvious from a single file, and that are easy to break.
   Several series in bars and lines (`split_by`): merged on 2026-12-25, branch `dashboard_chart_series`;
   no migration. Days that move with today in a tile's filters (operator `period`, the presets of the page's
   filters): merged on 2026-12-25, branch `dashboard_relative_dates`; no migration.
+  The editor's Format button with the YAML tab only: merged on 2026-12-25, branch
+  `format_button_yaml_only`.
 - **Numbers in the grids' Excel export** (merged on 2026-12-25, branch `gridview_1_14_1`; no
   migration): gridview-bundle 1.14.1 takes a number from its column, not from its text. It exports what a
   `formatter` draws unless the column has `exportRaw()`: `RecordGridFactory` sets it on the number

@@ -10,6 +10,7 @@ No migration.
 - A filter of a dashboard's tile can be on days that move with today, as "this month" or "the next 30 days"
   (operator `period`, [docs/dashboards.md](docs/dashboards.md#filters)). The periods have three more, for the filters of a page
   too: the last 7 days, the next 7 and the next 30. An earlier application refuses a package that uses either.
+- The editor of a dashboard or a form shows its Format button with the YAML tab only.
 
 ## 1.5.0
 

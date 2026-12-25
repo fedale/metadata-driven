@@ -12,7 +12,8 @@ import { parseDocument } from 'yaml';
  * textarea, which it keeps filled in, so the form posts what is typed. Without JavaScript the
  * textarea stays, and the tabs and the status bar stay hidden.
  * - The status bar says whether the YAML parses (or its first error), the lines, the cursor.
- * - Format rewrites the YAML as the yaml library prints it; not when it does not parse.
+ * - Format rewrites the YAML as the yaml library prints it; not when it does not parse. It is there
+ *   with the YAML tab only: on the others nothing would be seen to change.
  * - A star on the tab while the text differs from the saved one.
  * - Full screen, left with Esc; Ctrl/Cmd+S saves, from anywhere on the page.
  * - The Preview tab loads the saved form (the "Open the form" page) in a frame, on first show.
@@ -22,7 +23,7 @@ import { parseDocument } from 'yaml';
  */
 export default class extends Controller {
     static targets = ['form', 'card', 'textarea', 'host', 'bar', 'statusBar', 'validity', 'lines', 'cursor',
-        'dirty', 'yamlTab', 'previewTab', 'visualTab', 'visualPanel', 'yamlPanel', 'previewPanel', 'frame', 'fullscreen', 'shortcut',
+        'dirty', 'yamlTab', 'previewTab', 'visualTab', 'visualPanel', 'yamlPanel', 'previewPanel', 'frame', 'format', 'fullscreen', 'shortcut',
         'others', 'showAll'];
 
     static values = { valid: String, lines: String, cursor: String };
@@ -156,6 +157,7 @@ export default class extends Controller {
             });
         }
         this.statusBarTarget.hidden = 'yaml' !== shown;
+        this.formatTarget.hidden = 'yaml' !== shown;
     }
 
     collapseOthers() {
