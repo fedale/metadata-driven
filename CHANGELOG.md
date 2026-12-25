@@ -5,6 +5,8 @@ numbered and released: [docs/releasing.md](docs/releasing.md).
 
 ## Unreleased
 
+## 1.3.0
+
 Two migrations (`Version20270104100000`, `Version20270105100000`), then `access:sync` in each workspace (`workspace:run --all -- access:sync`)
 for the new permission.
 
