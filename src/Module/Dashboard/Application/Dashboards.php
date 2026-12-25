@@ -5,7 +5,6 @@ declare(strict_types=1);
 namespace App\Module\Dashboard\Application;
 
 use App\Module\Access\Contract\AccessCheckerInterface;
-use App\Module\Dashboard\Domain\Exception\InvalidDashboard;
 use App\Module\Dashboard\Domain\Model\Dashboard;
 use App\Module\Dashboard\Domain\Model\DashboardDefinition;
 use App\Module\Dashboard\Domain\Repository\DashboardRepository;
@@ -14,8 +13,8 @@ use App\Module\Metadata\Contract\WorkspaceNavigationInterface;
 use Symfony\Component\DependencyInjection\Attribute\Target;
 
 /**
- * The dashboards as their readers meet them: those of everyone, those of their roles, and all of
- * them for who manages the model. Seeing a dashboard gives no right on what its tiles show: each
+ * The workspace's dashboards as their readers meet them: those of everyone, those of their roles,
+ * and all of them for who manages the model. Seeing a dashboard gives no right on what its tiles show: each
  * tile checks its reader's (DashboardTiles). Their texts are in the reader's language
  * (DashboardTexts).
  */
@@ -27,6 +26,7 @@ final readonly class Dashboards
         private DashboardTexts $texts,
         #[Target('localizedNavigation')]
         private WorkspaceNavigationInterface $navigation,
+        private PersonalDashboards $personal,
     ) {
     }
 
@@ -48,10 +48,14 @@ final readonly class Dashboards
     }
 
     /**
-     * Null when there is none, or none for this reader: which of the two is not told.
+     * The dashboard at /d/<name>: the workspace's of that name, or the reader's own of that id. Null
+     * when there is none, or none for this reader: which of the two is not told.
      */
     public function open(string $name): ?DashboardDefinition
     {
+        if (Dashboard::isPersonal($name)) {
+            return $this->personal->open($name);
+        }
         $dashboard = $this->repository->find($name);
         $definition = null === $dashboard ? null : $this->definition($dashboard);
 
@@ -94,16 +98,11 @@ final readonly class Dashboards
     }
 
     /**
-     * What the dashboard's source says. A source is checked when it is saved; one that a later
-     * version of the application no longer reads is empty, and open to no role.
+     * What the dashboard's source says (DashboardYaml::saved()).
      */
     public function definition(Dashboard $dashboard): DashboardDefinition
     {
-        try {
-            return DashboardYaml::definition($dashboard->source);
-        } catch (InvalidDashboard) {
-            return new DashboardDefinition($dashboard->name, null, [], []);
-        }
+        return DashboardYaml::saved($dashboard);
     }
 
     private function mayOpen(DashboardDefinition $definition): bool

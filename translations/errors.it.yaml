@@ -28,6 +28,8 @@ dashboard:
     name: 'Un nome ha lettere minuscole, cifre e trattini bassi, inizia con una lettera e ha al massimo %max% caratteri.'
     name_reserved: '"%name%" non può essere il nome di una dashboard.'
     exists: 'Esiste già una dashboard di nome "%name%".'
+    personal_roles: 'roles: una tua dashboard la vedi solo tu: togli questa chiave.'
+    personal_max: 'Hai %max% dashboard personali, il massimo: eliminane prima una.'
     unknown_role: 'roles: non c''è un ruolo "%role%" per i membri dello spazio di lavoro.'
     unknown_object: '%at%: non c''è un oggetto "%object%".'
     unknown_field: '%at%: "%object%" non ha un campo "%field%".'

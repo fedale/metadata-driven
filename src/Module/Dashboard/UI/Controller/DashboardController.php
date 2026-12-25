@@ -9,6 +9,7 @@ use App\Module\Dashboard\Application\DashboardFilters;
 use App\Module\Dashboard\Application\Dashboards;
 use App\Module\Dashboard\Application\DashboardTiles;
 use App\Module\Dashboard\Application\FilterState;
+use App\Module\Dashboard\Application\PersonalDashboards;
 use App\Module\Dashboard\Application\TileUnavailable;
 use App\Module\Dashboard\Domain\Model\Dashboard;
 use App\Module\Dashboard\Domain\Model\DashboardDefinition;
@@ -34,6 +35,7 @@ final class DashboardController extends AbstractController
         private readonly DashboardTiles $tiles,
         private readonly DashboardFilters $filters,
         private readonly AccessCheckerInterface $access,
+        private readonly PersonalDashboards $personal,
     ) {
     }
 
@@ -42,11 +44,14 @@ final class DashboardController extends AbstractController
     {
         return $this->render('dashboard/index.html.twig', [
             'sections' => $this->dashboards->sections(),
+            // Null for who may have none.
+            'mine' => $this->personal->available() ? $this->personal->all() : null,
+            'has_room' => $this->personal->hasRoom(),
             'can_administer' => $this->access->canAdminister(),
         ]);
     }
 
-    #[Route('/d/{name}', name: 'dashboard_show', requirements: ['name' => Dashboard::NAME], methods: ['GET'])]
+    #[Route('/d/{name}', name: 'dashboard_show', requirements: ['name' => Dashboard::ADDRESS], methods: ['GET'])]
     public function show(string $name, Request $request, DashboardFilterForm $form): Response
     {
         $dashboard = $this->openOr404($name);
@@ -57,11 +62,15 @@ final class DashboardController extends AbstractController
             'dashboard' => $dashboard,
             'filters' => $form->create($name, $state)?->createView(),
             'state' => $state,
-            'can_administer' => $this->access->canAdminister(),
+            'edit_url' => match (true) {
+                Dashboard::isPersonal($name) => $this->generateUrl('dashboard_mine_edit', ['id' => $name]),
+                $this->access->canAdminister() => $this->generateUrl('admin_dashboard_edit', ['name' => $name]),
+                default => null,
+            },
         ]);
     }
 
-    #[Route('/d/{name}/tiles/{number}', name: 'dashboard_tile', requirements: ['name' => Dashboard::NAME, 'number' => Requirement::POSITIVE_INT], methods: ['GET'])]
+    #[Route('/d/{name}/tiles/{number}', name: 'dashboard_tile', requirements: ['name' => Dashboard::ADDRESS, 'number' => Requirement::POSITIVE_INT], methods: ['GET'])]
     public function tile(string $name, int $number, Request $request): Response
     {
         [$tile, $state] = $this->tileOr404($name, $number, $request);
@@ -81,7 +90,7 @@ final class DashboardController extends AbstractController
             'content' => $content,
             'max_exported' => DashboardTiles::MAX_EXPORTED,
             // Why, for who can do something about it: it names objects and fields.
-            'reason' => $this->access->canAdminister() ? $reason : null,
+            'reason' => $this->mayEdit($name) ? $reason : null,
         ]);
     }
 
@@ -89,7 +98,7 @@ final class DashboardController extends AbstractController
      * The records a tile counts, or those of one of its rows, bars, points or slices ("group"),
      * under the page's filters.
      */
-    #[Route('/d/{name}/tiles/{number}/records', name: 'dashboard_tile_records', requirements: ['name' => Dashboard::NAME, 'number' => Requirement::POSITIVE_INT], methods: ['GET'])]
+    #[Route('/d/{name}/tiles/{number}/records', name: 'dashboard_tile_records', requirements: ['name' => Dashboard::ADDRESS, 'number' => Requirement::POSITIVE_INT], methods: ['GET'])]
     public function records(string $name, int $number, Request $request): Response
     {
         [$tile, $state, $dashboard] = $this->tileOr404($name, $number, $request);
@@ -108,7 +117,7 @@ final class DashboardController extends AbstractController
             'query' => $state->query(),
             'filters' => $state->active($tile->object),
             'content' => $content,
-            'reason' => $this->access->canAdminister() ? $reason : null,
+            'reason' => $this->mayEdit($name) ? $reason : null,
         ]);
     }
 
@@ -116,10 +125,10 @@ final class DashboardController extends AbstractController
      * The rows of a tile to download, under the page's filters. A number has none. "_type" is no name a
      * filter may have, and both are parameters of the address.
      */
-    #[Route('/d/{name}/tiles/{number}/export.{_type}', name: 'dashboard_tile_export', requirements: ['name' => Dashboard::NAME, 'number' => Requirement::POSITIVE_INT, '_type' => 'csv|xlsx'], methods: ['GET'])]
+    #[Route('/d/{name}/tiles/{number}/export.{_type}', name: 'dashboard_tile_export', requirements: ['name' => Dashboard::ADDRESS, 'number' => Requirement::POSITIVE_INT, '_type' => 'csv|xlsx'], methods: ['GET'])]
     public function export(string $name, int $number, string $_type, Request $request, SluggerInterface $slugger): Response
     {
-        [$tile, $state] = $this->tileOr404($name, $number, $request);
+        [$tile, $state, $dashboard] = $this->tileOr404($name, $number, $request);
         if (TileType::Number === $tile->type) {
             throw $this->createNotFoundException(\sprintf('The tile %d of "%s" has no rows to export.', $number, $name));
         }
@@ -129,7 +138,9 @@ final class DashboardController extends AbstractController
             throw $this->createNotFoundException(\sprintf('The tile %d of "%s" is not available.', $number, $name), $e);
         }
         $title = $slugger->slug($tile->label)->lower()->toString();
-        $file = \sprintf('%s-%s.%s', $name, '' === $title ? $number : $title, $_type);
+        // The id of a dashboard of one's own says nothing to who finds the file.
+        $page = Dashboard::isPersonal($name) ? $slugger->slug($dashboard->label)->lower()->toString() : $name;
+        $file = \sprintf('%s-%s.%s', '' === $page ? 'dashboard' : $page, '' === $title ? $number : $title, $_type);
 
         return new Response('csv' === $_type ? $sheet->toCsv() : $sheet->toXlsx(), headers: [
             'Content-Type' => 'csv' === $_type ? 'text/csv; charset=UTF-8' : 'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet',
@@ -146,6 +157,12 @@ final class DashboardController extends AbstractController
         $tile = $dashboard->tile($number) ?? throw $this->createNotFoundException(\sprintf('The dashboard "%s" has no tile %d.', $name, $number));
 
         return [$tile, $this->filters->read($dashboard, $request->query->all()), $dashboard];
+    }
+
+    /** Whether the reader is who writes it: their own, or the workspace's for who manages the model. */
+    private function mayEdit(string $name): bool
+    {
+        return Dashboard::isPersonal($name) || $this->access->canAdminister();
     }
 
     private function openOr404(string $name): DashboardDefinition

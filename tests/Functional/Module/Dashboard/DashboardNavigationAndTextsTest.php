@@ -148,7 +148,7 @@ final class DashboardNavigationAndTextsTest extends WebTestCase
         $crawler = $this->client->request('GET', '/dashboards');
         self::assertResponseIsSuccessful();
 
-        return $crawler->filter('.md-home-section')->each(static fn (Crawler $section): array => [
+        return $crawler->filter('.md-home-section:not([aria-labelledby="dashboards-mine"])')->each(static fn (Crawler $section): array => [
             $section->filter('h2')->text(''),
             $section->filter('.md-tile__label')->each(static fn (Crawler $label): string => $label->text()),
         ]);

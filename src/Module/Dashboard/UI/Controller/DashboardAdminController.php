@@ -6,23 +6,9 @@ namespace App\Module\Dashboard\UI\Controller;
 
 use App\Module\Access\Contract\AccessCheckerInterface;
 use App\Module\Dashboard\Application\DashboardAdministration;
-use App\Module\Dashboard\Application\DashboardCatalogue;
-use App\Module\Dashboard\Application\DashboardProposal;
 use App\Module\Dashboard\Application\Dashboards;
-use App\Module\Dashboard\Application\DashboardTiles;
-use App\Module\Dashboard\Application\TileUnavailable;
-use App\Module\Dashboard\Domain\Exception\InvalidDashboard;
 use App\Module\Dashboard\Domain\Model\Dashboard;
-use App\Module\Metadata\Contract\MetadataRegistryInterface;
-use App\Shared\Message\Message;
-use App\Shared\Message\MessageTranslator;
 use Symfony\Bundle\FrameworkBundle\Controller\AbstractController;
-use Symfony\Component\DependencyInjection\Attribute\Target;
-use Symfony\Component\Form\Extension\Core\Type\FormType;
-use Symfony\Component\Form\Extension\Core\Type\TextareaType;
-use Symfony\Component\Form\Extension\Core\Type\TextType;
-use Symfony\Component\Form\FormError;
-use Symfony\Component\Form\FormFactoryInterface;
 use Symfony\Component\Form\FormInterface;
 use Symfony\Component\HttpFoundation\Request;
 use Symfony\Component\HttpFoundation\Response;
@@ -37,59 +23,12 @@ use Symfony\Contracts\Translation\TranslatorInterface;
 #[Route('/admin/dashboards', name: 'admin_dashboard_')]
 final class DashboardAdminController extends AbstractController
 {
-    /** A new one: a title to write, and the tiles to add. */
-    private const string EMPTY = "label: ''\ntiles: []\n";
-
-    private const string EXAMPLE = <<<'YAML'
-        label: Sales
-        # description: What it is about
-        # roles: [ROLE_SALES]                   # optional: every member when omitted
-        # refresh: 5                            # optional: every how many minutes an open page is read again
-        filters:                                # optional: shared by the tiles, chosen by the reader
-          - name: period
-            type: period                        # or record, choice
-            label: Closed
-            fields: { deal: closed_on }         # for each object, the field it is on
-        tiles:
-          - type: number                        # one number: count, or sum, avg, min or max of a field
-            label: Open deals
-            object: deal
-            value: count
-            filters:
-              - { field: stage, operator: neq, value: won }
-          - type: bar                           # also line (along a date) and pie
-            label: Amount by month
-            object: deal
-            group_by: closed_on                 # or a related record's field: customer.city
-            value: sum.amount
-          - type: table                         # the records counted and measured by the values of a field
-            label: Deals by month
-            object: deal
-            group_by: closed_on
-            period: month                       # for a date: day, week, month, quarter or year
-            values: [count, sum.amount]
-          - type: records                       # some of the records, the newest first unless sorted
-            label: Largest deals
-            object: deal
-            fields: [name, amount]
-            sort: -amount
-            limit: 5
-            width: 12                           # of 12 columns
-        YAML;
-
     public function __construct(
         private readonly DashboardAdministration $administration,
         private readonly Dashboards $dashboards,
-        private readonly MetadataRegistryInterface $metadata,
-        #[Target('localizedMetadata')]
-        private readonly MetadataRegistryInterface $localized,
-        private readonly FormFactoryInterface $forms,
-        private readonly DashboardCatalogue $catalogue,
-        private readonly DashboardProposal $proposal,
-        private readonly DashboardTiles $tiles,
+        private readonly DashboardEditor $editor,
         private readonly AccessCheckerInterface $access,
         private readonly TranslatorInterface $translator,
-        private readonly MessageTranslator $messages,
     ) {
     }
 
@@ -113,11 +52,13 @@ final class DashboardAdminController extends AbstractController
     public function new(Request $request, #[MapQueryParameter] string $from = ''): Response
     {
         $this->denyUnlessAdministrator();
-        $form = $this->definitionForm(null, ...$this->proposed($from))->handleRequest($request);
+        $proposed = $this->editor->proposed($from);
+        $name = null === $proposed ? null : $this->administration->freeName(explode(':', $from, 2)[1] ?? '');
+        $form = $this->editor->form($proposed, true, $name)->handleRequest($request);
         if ($form->isSubmitted() && $form->isValid()) {
-            $name = self::text($form, 'name');
-            if ($this->saved($form, function () use ($name, $form): void {
-                $this->administration->create($name, self::text($form, 'definition'));
+            $name = DashboardEditor::text($form, 'name');
+            if ($this->editor->saved($form, function () use ($name, $form): void {
+                $this->administration->create($name, DashboardEditor::text($form, 'definition'));
             })) {
                 $this->addFlash('success', $this->translator->trans('admin.dashboard.created', ['%name%' => $name]));
 
@@ -125,7 +66,7 @@ final class DashboardAdminController extends AbstractController
             }
         }
 
-        return $this->render('dashboard/admin/edit.html.twig', ['dashboard' => null, 'heading' => null, 'form' => $form, 'objects' => $this->objects(), 'catalogue' => $this->catalogue->all(), 'example' => self::EXAMPLE, 'from' => $from, 'starts' => $this->starts()]);
+        return $this->render('dashboard/admin/edit.html.twig', ['dashboard' => null, 'heading' => null, 'form' => $form, 'from' => $from, 'starts' => $this->editor->starts()] + $this->editor->offered());
     }
 
     /**
@@ -137,24 +78,9 @@ final class DashboardAdminController extends AbstractController
     public function preview(Request $request): Response
     {
         $this->denyUnlessAdministrator();
-        $content = $reason = $tile = null;
-        $problems = [];
-        try {
-            $tile = $this->administration->verified($request->request->getString('definition'))->tiles[0];
-            $content = $this->tiles->show($tile);
-        } catch (InvalidDashboard $e) {
-            // The only tile there is: its place says nothing.
-            $problems = array_map(fn (Message $problem): string => (string) preg_replace('/\btiles\.1(\.|: )/', '', $this->messages->trans($problem)), $e->problems);
-        } catch (TileUnavailable $e) {
-            $reason = $e->reason;
-        }
+        $preview = $this->editor->preview($request->request->getString('definition'));
 
-        return $this->render('dashboard/admin/_preview.html.twig', [
-            'tile' => $tile,
-            'content' => $content,
-            'reason' => $reason,
-            'problems' => $problems,
-        ], new Response(status: [] === $problems ? Response::HTTP_OK : Response::HTTP_UNPROCESSABLE_ENTITY));
+        return $this->render('dashboard/admin/_preview.html.twig', $preview, new Response(status: [] === $preview['problems'] ? Response::HTTP_OK : Response::HTTP_UNPROCESSABLE_ENTITY));
     }
 
     #[Route('/{name}', name: 'edit', requirements: ['name' => Dashboard::NAME], methods: ['GET', 'POST'])]
@@ -162,8 +88,8 @@ final class DashboardAdminController extends AbstractController
     {
         $this->denyUnlessAdministrator();
         $dashboard = $this->dashboardOr404($name);
-        $form = $this->definitionForm($dashboard)->handleRequest($request);
-        if ($form->isSubmitted() && $form->isValid() && $this->saved($form, fn () => $this->administration->update($dashboard, self::text($form, 'definition')))) {
+        $form = $this->editor->form($dashboard->source)->handleRequest($request);
+        if ($form->isSubmitted() && $form->isValid() && $this->editor->saved($form, fn () => $this->administration->update($dashboard, DashboardEditor::text($form, 'definition')))) {
             $this->addFlash('success', $this->translator->trans('admin.dashboard.saved'));
 
             return $this->redirectToRoute('admin_dashboard_edit', ['name' => $name], Response::HTTP_SEE_OTHER);
@@ -173,19 +99,16 @@ final class DashboardAdminController extends AbstractController
             'dashboard' => $dashboard,
             'heading' => $this->dashboards->definition($dashboard)->label,
             'form' => $form,
-            'objects' => $this->objects(),
-            'catalogue' => $this->catalogue->all(),
-            'example' => self::EXAMPLE,
-            'delete_form' => $this->deleteForm($dashboard)->createView(),
-        ]);
+            'delete_form' => $this->deleteForm($name)->createView(),
+        ] + $this->editor->offered());
     }
 
     #[Route('/{name}/delete', name: 'delete', requirements: ['name' => Dashboard::NAME], methods: ['POST'])]
     public function delete(string $name, Request $request): Response
     {
         $this->denyUnlessAdministrator();
-        $dashboard = $this->dashboardOr404($name);
-        $form = $this->deleteForm($dashboard)->handleRequest($request);
+        $this->dashboardOr404($name);
+        $form = $this->deleteForm($name)->handleRequest($request);
         if ($form->isSubmitted() && $form->isValid()) {
             $this->administration->delete($name);
             $this->addFlash('success', $this->translator->trans('admin.dashboard.deleted', ['%name%' => $name]));
@@ -195,121 +118,11 @@ final class DashboardAdminController extends AbstractController
     }
 
     /**
-     * @return array{name?: string, source?: string} the proposal, with a name no dashboard has
-     */
-    private function proposed(string $from): array
-    {
-        [$kind, $name] = [...explode(':', $from, 2), ''];
-        $source = match (true) {
-            '' === $from => null,
-            'object' === $kind && $this->metadata->hasObject($name) => $this->proposal->ofObject($name),
-            'form' === $kind && $this->metadata->hasForm($name) => $this->proposal->ofForm($name),
-            default => throw $this->createNotFoundException(\sprintf('There is nothing to propose a dashboard from: "%s".', $from)),
-        };
-        if (null === $source) {
-            return [];
-        }
-
-        return ['name' => $this->administration->freeName($name), 'source' => $source];
-    }
-
-    /**
-     * What a dashboard can be proposed from.
-     *
-     * @return array{objects: array<string, string>, forms: array<string, string>} "from" => label
-     */
-    private function starts(): array
-    {
-        $starts = ['objects' => [], 'forms' => []];
-        foreach ($this->localized->allObjects() as $object) {
-            $starts['objects']['object:'.$object->name] = $object->labelPlural;
-        }
-        foreach ($this->localized->allForms() as $form) {
-            $starts['forms']['form:'.$form->name] = $form->label;
-        }
-        asort($starts['objects']);
-        asort($starts['forms']);
-
-        return $starts;
-    }
-
-    /**
-     * Every object by name, with the types of its fields: what a tile may name.
-     *
-     * @return array<string, array<string, string>> object => field => type
-     */
-    private function objects(): array
-    {
-        $objects = [];
-        foreach ($this->metadata->allObjects() as $object) {
-            $objects[$object->name] = [];
-            foreach ($object->fields as $name => $field) {
-                $objects[$object->name][$name] = $field->type;
-            }
-        }
-        ksort($objects);
-
-        return $objects;
-    }
-
-    /**
-     * @param FormInterface<mixed> $form
-     * @param \Closure(): void     $save
-     */
-    private function saved(FormInterface $form, \Closure $save): bool
-    {
-        try {
-            $save();
-
-            return true;
-        } catch (InvalidDashboard $e) {
-            $input = $form->get($e->ofName ? 'name' : 'definition');
-            foreach ($e->problems as $problem) {
-                $input->addError(new FormError($this->messages->trans($problem)));
-            }
-        }
-
-        return false;
-    }
-
-    /**
-     * The name is the identity of a dashboard: set at creation only.
-     *
      * @return FormInterface<mixed>
      */
-    private function definitionForm(?Dashboard $dashboard, ?string $name = null, string $source = self::EMPTY): FormInterface
+    private function deleteForm(string $name): FormInterface
     {
-        $builder = $this->forms->createNamedBuilder('dashboard', FormType::class, null === $dashboard ? ['name' => $name, 'definition' => $source] : ['definition' => $dashboard->source]);
-        if (null === $dashboard) {
-            $builder->add('name', TextType::class, ['label' => 'admin.machine_name', 'help' => 'admin.dashboard.name_help']);
-        }
-
-        return $builder
-            ->add('definition', TextareaType::class, [
-                'label' => 'admin.form.definition',
-                'attr' => ['rows' => 24, 'class' => 'md-code-input', 'spellcheck' => 'false'],
-            ])
-            ->getForm();
-    }
-
-    /**
-     * @return FormInterface<mixed>
-     */
-    private function deleteForm(Dashboard $dashboard): FormInterface
-    {
-        return $this->forms->createNamedBuilder('delete_dashboard', FormType::class, null, [
-            'action' => $this->generateUrl('admin_dashboard_delete', ['name' => $dashboard->name]),
-        ])->getForm();
-    }
-
-    /**
-     * @param FormInterface<mixed> $form
-     */
-    private static function text(FormInterface $form, string $child): string
-    {
-        $value = $form->get($child)->getData();
-
-        return \is_string($value) ? $value : '';
+        return $this->editor->deleteForm($this->generateUrl('admin_dashboard_delete', ['name' => $name]));
     }
 
     private function dashboardOr404(string $name): Dashboard

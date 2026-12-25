@@ -653,7 +653,8 @@ export default class extends Controller {
             h('div', { class: 'md-visual__settings' },
                 this.text('page-label', this.t('label'), this.content.label, ['label']),
                 this.text('page-description', this.t('description'), this.content.description, ['description'], true),
-                h('fieldset', { class: 'md-visual__group' },
+                // None for a dashboard of one's own.
+                null === this.catalogueValue.roles ? null : h('fieldset', { class: 'md-visual__group' },
                     h('legend', { class: 'gv-form-label' }, this.t('roles')),
                     h('p', { class: 'gv-muted' }, this.t('roles_help')),
                     ...this.checks('roles', this.withUnknown(this.catalogueValue.roles.map((role) => ({ value: role, label: role })), list(this.content.roles)), list(this.content.roles), (roles) => this.put(['roles'], roles))),

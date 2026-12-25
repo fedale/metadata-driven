@@ -26,8 +26,8 @@ enum RoleAudience: string
 
     /**
      * Whether a role for this audience may give the permission. A portal role gives records and
-     * fields only: never the administration (admin.*), personal API tokens, the assistant, nor
-     * a workflow's run, which are the back office's.
+     * fields only: never the administration (admin.*), personal API tokens, the assistant,
+     * dashboards of one's own, nor a workflow's run, which are the back office's.
      */
     public function allows(string $permission): bool
     {

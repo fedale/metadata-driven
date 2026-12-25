@@ -5,6 +5,7 @@ declare(strict_types=1);
 namespace App\Module\Dashboard\UI\Mcp;
 
 use App\Module\Dashboard\Application\Dashboards;
+use App\Module\Dashboard\Application\PersonalDashboards;
 use App\Module\Dashboard\Domain\Model\TileDefinition;
 use App\Shared\Mcp\McpTool;
 use Symfony\Component\DependencyInjection\Attribute\AutoconfigureTag;
@@ -18,6 +19,7 @@ final readonly class ListDashboardsTool implements McpTool
     public function __construct(
         private McpDashboards $mcp,
         private Dashboards $dashboards,
+        private PersonalDashboards $personal,
     ) {
     }
 
@@ -33,7 +35,7 @@ final readonly class ListDashboardsTool implements McpTool
 
     public function description(): string
     {
-        return 'Lists the dashboards you may open: pages of numbers, charts and lists on the records, made by an administrator. Look here first when someone asks how things are going: read_dashboard gives what one shows.';
+        return 'Lists the dashboards you may open: pages of numbers, charts and lists on the records, made by an administrator, or by you for yourself alone (personal: true, its name an id). Look here first when someone asks how things are going: read_dashboard gives what one shows.';
     }
 
     public function inputSchema(): array
@@ -69,6 +71,17 @@ final readonly class ListDashboardsTool implements McpTool
                     'tiles' => array_map(static fn (TileDefinition $tile): string => $tile->label, $dashboard->tiles),
                 ];
             }
+        }
+
+        foreach ($this->personal->all() as $id => $dashboard) {
+            $dashboards[] = [
+                'name' => $id,
+                'title' => $dashboard->label,
+                'description' => $dashboard->description,
+                'section' => null,
+                'personal' => true,
+                'tiles' => array_map(static fn (TileDefinition $tile): string => $tile->label, $dashboard->tiles),
+            ];
         }
 
         return ['dashboards' => $dashboards];

@@ -467,6 +467,17 @@ home:
         form: Compilalo
 dashboard:
     title: Dashboard
+    mine:
+        title: Le mie
+        help: Le vedi solo tu.
+        empty: 'Le dashboard che crei per te: le vedi solo tu. Non ne hai ancora.'
+        new: Nuova dashboard personale
+        page: 'Titolo, aggiornamento e filtri'
+        created: Dashboard creata. La vedi solo tu.
+        deleted: 'Dashboard "%label%" eliminata.'
+        delete_help: I record restano. Non si può annullare.
+        delete_confirm: 'Eliminare la dashboard "%label%"?'
+        full: 'Hai %max% dashboard personali, il massimo: eliminane una per crearne un''altra.'
     empty: Non c'è ancora nessuna dashboard per te.
     edit: Modifica
     loading: Caricamento…
@@ -976,6 +987,7 @@ admin:
             admin_settings: 'Impostazioni dello spazio di lavoro'
             api_tokens: 'Token API personali'
             assistant_use: "L'assistente nell'applicazione"
+            dashboards_personal: Dashboard personali
     object_groups:
         nav: Gruppi
         list: Lista

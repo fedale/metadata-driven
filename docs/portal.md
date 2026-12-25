@@ -146,7 +146,7 @@ role is made for one audience, once and for all: the members, or the portals.
   portal roles under the members' roles, with their own **Add portal role** button. A portal role
   is edited the same way, with conditions and field restrictions.
 - **Records and fields only.** A portal role is offered the objects' and the fields' permissions
-  only: never an `admin.*` permission, `api.tokens`, `assistant.use` nor a workflow's. A portal
+  only: never an `admin.*` permission, `api.tokens`, `assistant.use`, `dashboards.personal` nor a workflow's. A portal
   role includes portal roles only, and a member's role never includes one.
 - **Given to portal users only.** A member can't hold a portal role, and a portal user can't hold
   a member's role. A [package](packages.md) makes members' roles only.

@@ -10,6 +10,7 @@ use App\Module\Dashboard\Domain\Model\FieldPath;
 use App\Module\Dashboard\Domain\Model\PageFilter;
 use App\Module\Dashboard\Domain\Model\TileDefinition;
 use App\Module\Dashboard\Domain\Repository\DashboardRepository;
+use App\Module\Dashboard\Domain\Repository\PersonalDashboardRepository;
 use App\Module\Metadata\Contract\MetadataDependentInterface;
 use App\Shared\Message\Message;
 use Symfony\Component\EventDispatcher\Attribute\AsEventListener;
@@ -23,11 +24,16 @@ use Symfony\Component\Yaml\Exception\ParseException;
  *
  * A deleted role stays in the list of a dashboard: taken out, the last one would leave a dashboard
  * open to every member.
+ *
+ * The members' own dashboards follow the renames too, and nobody is told: whoever changes the model
+ * does not know of them. For the same reason they hold no archiving back: their tiles are then not
+ * available.
  */
 final class NamesInDashboards implements MetadataDependentInterface
 {
     public function __construct(
         private readonly DashboardRepository $repository,
+        private readonly PersonalDashboardRepository $personal,
         private readonly Dashboards $dashboards,
         private readonly DashboardFields $fields,
     ) {
@@ -115,6 +121,12 @@ final class NamesInDashboards implements MetadataDependentInterface
             if ($source !== $dashboard->source) {
                 $this->repository->save($dashboard->withSource($source));
                 $rewritten[] = new Message('dashboard.rewritten', 'dashboard "%dashboard%"', ['dashboard' => $dashboard->name]);
+            }
+        }
+        foreach ($this->personal->all() as $dashboard) {
+            $source = self::rewritten($dashboard, $rewrite);
+            if ($source !== $dashboard->source) {
+                $this->personal->save($dashboard->withSource($source));
             }
         }
 

@@ -20,7 +20,8 @@ use Symfony\Component\DependencyInjection\Attribute\Target;
 /**
  * What the visual editor offers to choose from: the objects with their fields and what each can be
  * used for, the types of tile with their keys and limits, the operators, the roles. Only to offer:
- * what is saved is checked by DashboardAdministration, whoever wrote it.
+ * what is saved is checked by DashboardCheck, whoever wrote it.
+ * As DashboardCheck, there is one for the workspace's and one for a member's own.
  *
  * @phpstan-type Field array{label: string, date: bool, number: bool, groupable: bool, shown: bool, target: string|null, choices: list<array{value: string, label: string}>}
  */
@@ -32,6 +33,7 @@ final readonly class DashboardCatalogue
         private DashboardFields $fields,
         private WorkspaceRolesInterface $roles,
         private RuleVariablesInterface $variables,
+        private bool $personal = false,
     ) {
     }
 
@@ -52,7 +54,8 @@ final readonly class DashboardCatalogue
             'operators' => RecordFilter::OPERATORS,
             'periods' => array_keys(RecordGrouping::PERIODS),
             'presets' => array_column(PeriodPreset::cases(), 'value'),
-            'roles' => array_keys($this->roles->roles()),
+            // A dashboard of one's own is for no role.
+            'roles' => $this->personal ? null : array_keys($this->roles->roles()),
             'refreshes' => DashboardDefinition::REFRESHES,
             'variables' => array_map(static fn (VariableDefinition $variable): string => '$'.$variable->name, $this->variables->definitions()),
             'maxTiles' => DashboardYaml::MAX_TILES,

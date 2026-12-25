@@ -197,6 +197,38 @@ services:
     Fedale\PackageFormat\FieldTypes\FieldTypeCatalog: ~
     Fedale\PackageFormat\Versions\ItemStates: ~
 
+    # The editor of the dashboards a member makes for themselves (docs/dashboards.md): the services of
+    # the administrators' one, on what the member may read instead of the whole model.
+    app.dashboard.personal.fields:
+        class: App\Module\Dashboard\Application\DashboardFields
+        arguments:
+            $metadata: '@App\Module\Dashboard\Application\ReadableMetadata'
+    app.dashboard.personal.check:
+        class: App\Module\Dashboard\Application\DashboardCheck
+        arguments:
+            $metadata: '@App\Module\Dashboard\Application\ReadableMetadata'
+            $fields: '@app.dashboard.personal.fields'
+            $personal: true
+    app.dashboard.personal.catalogue:
+        class: App\Module\Dashboard\Application\DashboardCatalogue
+        arguments:
+            $metadata: '@App\Module\Dashboard\Application\ReadableMetadata'
+            $fields: '@app.dashboard.personal.fields'
+            $personal: true
+    app.dashboard.personal.proposal:
+        class: App\Module\Dashboard\Application\DashboardProposal
+        arguments:
+            $metadata: '@App\Module\Dashboard\Application\ReadableMetadata'
+            $fields: '@app.dashboard.personal.fields'
+    app.dashboard.personal.editor:
+        class: App\Module\Dashboard\UI\Controller\DashboardEditor
+        arguments:
+            $metadata: '@App\Module\Dashboard\Application\ReadableMetadata'
+            $catalogue: '@app.dashboard.personal.catalogue'
+            $proposal: '@app.dashboard.personal.proposal'
+            $check: '@app.dashboard.personal.check'
+            $personal: true
+
     # The handler of the PHP sessions (framework.yaml), in the storage SESSION_DSN names.
     app.session.handler:
         class: SessionHandlerInterface

@@ -39,6 +39,9 @@ final class Permissions
     /** Talking to the assistant in the application, as oneself (docs/assistant.md). */
     public const string ASSISTANT = 'assistant.use';
 
+    /** Making dashboards of one's own, seen by nobody else (docs/dashboards.md). */
+    public const string PERSONAL_DASHBOARDS = 'dashboards.personal';
+
     /** Short-circuits every check (fedale_rbac.super_admin_role). */
     public const string SUPER_ADMIN_ROLE = 'ROLE_SUPER_ADMIN';
 

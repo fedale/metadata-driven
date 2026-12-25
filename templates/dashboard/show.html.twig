@@ -18,9 +18,9 @@
 {% block body %}
     <div class="md-page__header">
         <h1>{{ dashboard.label }}</h1>
-        {% if can_administer %}
+        {% if edit_url %}
             <div class="md-page__actions">
-                <a class="gv-btn" href="{{ path('admin_dashboard_edit', {name: name}) }}">{{ 'dashboard.edit'|trans }}</a>
+                <a class="gv-btn" href="{{ edit_url }}">{{ 'dashboard.edit'|trans }}</a>
             </div>
         {% endif %}
     </div>

@@ -468,6 +468,17 @@ home:
         form: Fill it in
 dashboard:
     title: Dashboards
+    mine:
+        title: Mine
+        help: Only you see them.
+        empty: 'The dashboards you make for yourself: only you see them. You have none yet.'
+        new: New personal dashboard
+        page: 'Title, refresh and filters'
+        created: Dashboard created. Only you see it.
+        deleted: 'Dashboard "%label%" deleted.'
+        delete_help: The records stay. This cannot be undone.
+        delete_confirm: 'Delete the dashboard "%label%"?'
+        full: 'You have %max% personal dashboards, the most there can be: delete one to make another.'
     empty: There is no dashboard for you yet.
     edit: Edit
     loading: Loading…
@@ -980,6 +991,7 @@ admin:
             admin_settings: 'Workspace settings'
             api_tokens: 'Personal API tokens'
             assistant_use: 'The assistant in the application'
+            dashboards_personal: 'Personal dashboards'
     object_groups:
         nav: Groups
         list: List
