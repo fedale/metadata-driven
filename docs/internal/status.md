@@ -1220,6 +1220,9 @@ Things that are not obvious from a single file, and that are easy to break.
 
 The translations are done (see "Other open items"). What is left, from the items below:
 
+- **Integrations with outside services** (n8n, Zapier and the like; asked by the user on 2026-12-25): proposed in
+  [integrations-plan.md](integrations-plan.md), on hold by the user's choice, nothing decided nor built. Its first real piece is subscribing to
+  the records' events through the API.
 - **Field-level permissions**, from the roadmap ideas (with audit/timeline, a REST API):
   planned in [field-permissions-plan.md](field-permissions-plan.md), approved on 2026-12-04 with
   every recommended option. Phase 0 (related labels behind their object's right, branch
