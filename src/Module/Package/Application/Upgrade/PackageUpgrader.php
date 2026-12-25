@@ -15,6 +15,7 @@ use App\Module\Metadata\Contract\MetadataManagerInterface;
 use App\Module\Metadata\Contract\MetadataRegistryInterface;
 use App\Module\Metadata\Contract\MetadataTranslationsInterface;
 use App\Module\Package\Application\DashboardReferences;
+use App\Module\Package\Application\OperationMonitor;
 use App\Module\Package\Application\PackageExporter;
 use App\Module\Package\Application\PackageInstaller;
 use App\Module\Package\Application\PackageNames;
@@ -119,6 +120,7 @@ final class PackageUpgrader
         private readonly PackageRoles $roles,
         private readonly PackageNavigation $navigation,
         private readonly WorkspaceDashboardsInterface $dashboards,
+        private readonly OperationMonitor $monitor,
     ) {
     }
 
@@ -165,6 +167,7 @@ final class PackageUpgrader
         try {
             return $this->transactions->run(function () use ($theirs, $base, $mine, $changes, $steps, $seeds, $required, $installation, $source, $report, $dryRun): UpgradeReport {
                 $this->recordActivity->within(new RecordActivitySource(RecordActivityPath::Package, $theirs->name(), $theirs->name().' '.$theirs->version()), fn () => $this->apply($theirs, $mine, $changes, $steps, $seeds, $required));
+                $this->monitor->phase(OperationMonitor::FINISHING);
                 // The references to the required packages as the new version names them: ids.
                 $owned = $this->exporter->ownedState($theirs->name(), $required['names']);
                 // What the user changed stays the user's: neither an item nor a record of theirs
@@ -242,6 +245,8 @@ final class PackageUpgrader
      */
     private function prepare(Package $theirs, Resolution $resolution): array
     {
+        $this->monitor->package($theirs->name());
+        $this->monitor->phase(OperationMonitor::COMPARING);
         // Its requirements as installed: never upgraded along the way, as at an install.
         $required = $this->required->installed($theirs);
         $problems = $this->checker->check($theirs, $required);
@@ -559,6 +564,7 @@ final class PackageUpgrader
             throw new UpgradeRefused($e->reasons);
         }
         foreach ($seeds->deletes as [$object, $id]) {
+            $this->monitor->record($names->object($object), \count($seeds->deletes));
             try {
                 // A package's records are installed, not written by anyone: no workflow runs on them.
                 $this->recordEvents->withoutEvents(fn () => $this->records->delete($names->object($object), $id));
@@ -1250,6 +1256,7 @@ final class PackageUpgrader
      */
     private function step(Change $change, callable $step): mixed
     {
+        $this->monitor->item($change->state()->kind, $change->state()->id);
         try {
             return $step();
         } catch (MetadataException $e) {

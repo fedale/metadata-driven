@@ -38,6 +38,7 @@ final class SeedWriter
         private readonly RecordEventScopeInterface $events,
         private readonly IsoCodesInterface $isoCodes,
         private readonly StableMetadataInterface $metadata,
+        private readonly OperationMonitor $monitor,
     ) {
     }
 
@@ -71,10 +72,13 @@ final class SeedWriter
             $key = self::string($seed->spec['key'] ?? null);
             $objectName = null === $here ? $names->object($object) : $here->object($object);
             $deferred = [];
-            foreach ($this->seedRecords->of($package, $seed) as $i => $record) {
+            $records = $this->seedRecords->of($package, $seed);
+            $total = null === $only ? \count($records) : \count($only[$seed->path] ?? []);
+            foreach ($records as $i => $record) {
                 if (null !== $only && !\array_key_exists($i, $only[$seed->path] ?? [])) {
                     continue;
                 }
+                $this->monitor->record($objectName, $total);
                 $existing = null === $only ? null : $only[$seed->path][$i];
                 [$values, $later] = $this->values($seed, $i, $package, $object, $record, $fields[$object] ?? [], $keys, null !== $existing);
                 $id = $this->save($seed, $i, $objectName, $existing, self::named($values, $fields[$object] ?? [], $here));

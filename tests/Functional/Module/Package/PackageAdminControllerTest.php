@@ -6,6 +6,7 @@ namespace App\Tests\Functional\Module\Package;
 
 use App\Module\Metadata\Contract\MetadataManagerInterface;
 use App\Module\Metadata\Contract\MetadataRegistryInterface;
+use App\Module\Package\Application\OperationMonitor;
 use App\Module\Package\Application\PackageInstaller;
 use App\Module\Package\Application\Source\PackageSources;
 use App\Module\Package\Domain\Repository\PackageInstallationRepository;
@@ -17,6 +18,7 @@ use App\Tests\Support\RemovesDirectories;
 use App\Tests\Support\SignsIn;
 use Symfony\Bundle\FrameworkBundle\KernelBrowser;
 use Symfony\Bundle\FrameworkBundle\Test\WebTestCase;
+use Symfony\Component\HttpClient\Response\MockResponse;
 
 /**
  * The packages in the admin, through HTTP, as a browser would: the indexes served by the fake
@@ -89,7 +91,8 @@ final class PackageAdminControllerTest extends WebTestCase
         foreach (FakePackageServer::requests() as [, $url, $options]) {
             self::assertEquals(120, $options['max_duration'] ?? null, $url);
         }
-        // The preview is a trial: nothing is installed yet.
+        // The preview is a trial: nothing is installed yet, and it says so.
+        self::assertSelectorTextContains('main .md-flash--warning', 'Not installed yet.');
         self::assertFalse(self::getContainer()->get(MetadataRegistryInterface::class)->hasObject('product'));
 
         $this->client->submit($crawler->selectButton('Install acme/shop 1.0.0')->form());
@@ -186,7 +189,7 @@ final class PackageAdminControllerTest extends WebTestCase
 
         $this->client->request('GET', '/admin/packages/available');
         self::assertSelectorExists('a[data-busy="check"][data-turbo-prefetch="false"]:contains("Install…")');
-        self::assertSelectorExists('dialog[data-controller="busy"]:not([open]) [data-kind="check"]:contains("Checking the package…")');
+        self::assertSelectorExists('dialog[data-controller="busy"]:not([open]) [data-kind="check"]:contains("Step 1 of 2")');
 
         $this->client->request('GET', '/admin/packages/install');
         self::assertSelectorCount(2, 'main form[data-busy="check"]');
@@ -194,7 +197,76 @@ final class PackageAdminControllerTest extends WebTestCase
 
         $this->client->request('GET', '/admin/packages/install?package=acme/shop@1.0.0&repo=acme');
         self::assertSelectorExists('form[data-busy="install"]');
-        self::assertSelectorExists('dialog[data-controller="busy"]:not([open]) [data-kind="install"]:contains("Installing the package…")');
+        self::assertSelectorExists('dialog[data-controller="busy"]:not([open]) [data-kind="install"]:contains("Step 2 of 2")');
+    }
+
+    public function testStopsATrialAndAnInstallWhileTheyRun(): void
+    {
+        $this->publish(['1.0.0' => $this->archive('1.0.0')]);
+        self::getContainer()->get(PackageSources::class)->add('acme', self::INDEX, unsigned: true);
+        $install = '/admin/packages/install?package=acme/shop@1.0.0&repo=acme';
+        $crawler = $this->client->request('GET', $install);
+        $form = $crawler->selectButton('Install acme/shop 1.0.0')->form();
+        $token = (string) $crawler->filter('dialog[data-controller="busy"] input[name="_token"]')->attr('value');
+
+        // Asked with nothing running: it stops nothing that starts later.
+        $this->client->request('POST', '/admin/packages/cancel', ['_token' => $token]);
+        self::assertResponseStatusCodeSame(204);
+        $this->client->request('GET', $install);
+        self::assertResponseIsSuccessful();
+        $this->client->request('POST', '/admin/packages/cancel', ['_token' => 'forged']);
+        self::assertResponseStatusCodeSame(422);
+
+        // Asked while the package is downloaded.
+        $index = (string) file_get_contents($this->directory.'/index.json');
+        FakePackageServer::answer(self::INDEX, static function () use ($index): MockResponse {
+            self::getContainer()->get(OperationMonitor::class)->cancel('admin@example.com');
+
+            return new MockResponse($index);
+        });
+        foreach ([fn () => $this->client->request('GET', $install), fn () => $this->client->submit($form)] as $run) {
+            $run();
+            self::assertResponseRedirects('/admin/packages/available');
+            self::assertFalse(self::getContainer()->get(MetadataRegistryInterface::class)->hasObject('product'));
+            self::assertNull(self::getContainer()->get(PackageInstallationRepository::class)->findByName('acme/shop'));
+        }
+        $this->client->followRedirect();
+        self::assertSelectorTextContains('.md-flash--warning', 'Cancelled: nothing was changed.');
+    }
+
+    public function testSaysWhatItIsAt(): void
+    {
+        $monitor = self::getContainer()->get(OperationMonitor::class);
+        $monitor->begin('admin@example.com');
+        try {
+            $monitor->package('acme/shop');
+            $monitor->item('object', 'product', 2);
+            $monitor->item('object', 'tag', 2);
+            // The same field again, for its condition: one.
+            $monitor->item('field', 'product.sku');
+            $monitor->item('field', 'product.sku');
+            for ($i = 0; $i < 1500; ++$i) {
+                $monitor->record('product', 2000);
+            }
+            $monitor->phase(OperationMonitor::FINISHING);
+
+            $this->client->request('GET', '/admin/packages/progress');
+            self::assertResponseIsSuccessful();
+            /** @var array{rows: list<array{text: string, count: string, names: string}>} $progress */
+            $progress = json_decode((string) $this->client->getResponse()->getContent(), true, flags: \JSON_THROW_ON_ERROR);
+            self::assertSame([
+                ['Downloading and checking the package', '', ''],
+                ['Objects', '2 of 2', 'product, tag'],
+                ['Fields', '1', 'product.sku'],
+                ['Records of product', '1,500 of 2,000', ''],
+                ['Recording what the package owns', '', ''],
+            ], array_map(static fn (array $row): array => [$row['text'], $row['count'], $row['names']], $progress['rows']));
+        } finally {
+            $monitor->end();
+        }
+
+        $this->client->request('GET', '/admin/packages/progress');
+        self::assertJsonStringEqualsJsonString('{"rows": []}', (string) $this->client->getResponse()->getContent());
     }
 
     public function testNamesPackagesNeverPaths(): void

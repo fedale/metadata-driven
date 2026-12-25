@@ -1907,8 +1907,8 @@ admin:
         install_heading: 'Installa <code>%package%</code>'
         cannot_install: 'Non si può installare:'
         requires_missing: '%name% richiede pacchetti che questa istanza non ha: vengono installati prima, insieme a lui.'
-        trial_one: 'Un''installazione di prova è andata a buon fine: non è ancora cambiato niente. Installarlo crea:'
-        trial_many: 'Un''installazione di prova è andata a buon fine: non è ancora cambiato niente. Installarli crea:'
+        trial_one: 'La prova è andata a buon fine e non è cambiato niente. Il pulsante qui sotto lo installa, creando:'
+        trial_many: 'La prova è andata a buon fine e non è cambiato niente. Il pulsante qui sotto li installa, creando:'
         from_source: 'Da %source%'
         skipped_locales: 'Lasciate fuori, perché questa istanza non le ha: le lingue %locales%.'
         workflows_drafts: 'Workflow (bozze, da attivare nella pagina dei workflow)'
@@ -1933,11 +1933,33 @@ admin:
         take: Prendi la nuova versione
         upgrade_button: 'Aggiorna alla %version%'
         upgrade_done: '%name% aggiornato dalla %from% alla %to%.'
-        busy_check: Verifica del pacchetto in corso…
-        busy_install: Installazione del pacchetto in corso…
-        busy_upgrade: Aggiornamento del pacchetto in corso…
+        busy_check: 'Passo 1 di 2: prova del pacchetto…'
+        busy_install: 'Passo 2 di 2: installazione del pacchetto…'
+        busy_upgrade: 'Passo 2 di 2: aggiornamento del pacchetto…'
         busy_help: 'Un pacchetto grande può richiedere qualche minuto. Tieni aperta questa pagina: il risultato compare qui quando ha finito.'
         busy_elapsed: 'Tempo trascorso:'
+        not_installed: 'Non ancora installato'
+        busy_trial: 'Per ora non cambia niente: vedrai cosa porta, poi confermerai.'
+        busy_cancel: 'Annulla'
+        busy_cancelling: 'Annullamento…'
+        cancelled: 'Annullato: non è cambiato niente.'
+        progress:
+            details: 'Dettagli'
+            count: '%done% di %total%'
+            preparing: 'Download e controllo del pacchetto'
+            comparing: 'Confronto con ciò che è installato qui'
+            object: 'Oggetti'
+            field: 'Campi'
+            view: 'Viste'
+            form: 'Moduli'
+            workflow: 'Workflow'
+            role: 'Ruoli'
+            dashboard: 'Dashboard'
+            section: 'Navigazione'
+            hidden: 'Navigazione: voci nascoste'
+            translation: 'Traduzioni'
+            record: 'Dati di %object%'
+            finishing: 'Registrazione di ciò che appartiene al pacchetto'
 oauth:
     scopes:
         openid: 'Sapere chi sei quando accedi'

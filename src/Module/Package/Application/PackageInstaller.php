@@ -80,6 +80,7 @@ final class PackageInstaller
         private readonly PackageRoles $roles,
         private readonly PackageNavigation $navigation,
         private readonly WorkspaceDashboardsInterface $dashboards,
+        private readonly OperationMonitor $monitor,
     ) {
     }
 
@@ -157,6 +158,7 @@ final class PackageInstaller
      */
     private function installOne(Package $package, string $source, bool $dryRun): InstallReport
     {
+        $this->monitor->package($package->name());
         $required = $this->required->installed($package);
         $problems = $this->checker->check($package, $required);
         if ([] !== $problems) {
@@ -273,6 +275,7 @@ final class PackageInstaller
         $items = [];
         $objects = $package->documentsOf(DocumentKind::Object);
         foreach ($objects as $object) {
+            $this->monitor->item(ItemKind::Object->value, $names->object($object->id), \count($objects));
             $localId = $this->step($object->path, 'spec', fn (): string => $this->metadata->createObject(
                 $names->object($object->id),
                 self::string($object->spec['label'] ?? null),
@@ -287,6 +290,7 @@ final class PackageInstaller
         foreach ($fields as [$object, $position, $field]) {
             $id = self::string($field['id']);
             $type = self::string($field['type']);
+            $this->monitor->item(ItemKind::Field->value, $names->object($object->id).'.'.self::string($field['name']), \count($fields));
             $localId = $this->step($object->path, \sprintf('spec.fields.%d', $position), fn (): string => $this->metadata->createField(
                 $names->object($object->id),
                 self::string($field['name']),
@@ -328,6 +332,7 @@ final class PackageInstaller
         $count = $this->translate($translations, $enabled, static fn (string $key): bool => TranslationKey::isText($key));
 
         foreach ($package->documentsOf(DocumentKind::View) as $view) {
+            $this->monitor->item(ItemKind::View->value, $names->object(self::string($view->spec['object'] ?? null)).'.'.self::string($view->spec['kind'] ?? null).'.'.self::string($view->spec['name'] ?? null), \count($package->documentsOf(DocumentKind::View)));
             $localId = $this->step($view->path, 'spec', fn (): string => $this->metadata->saveView(
                 $names->object(self::string($view->spec['object'] ?? null)),
                 ViewKind::from(self::string($view->spec['kind'] ?? null)),
@@ -341,6 +346,7 @@ final class PackageInstaller
         foreach ($package->documentsOf(DocumentKind::Form) as $form) {
             $name = self::string($form->spec['name'] ?? null);
             $definition = self::withNames(self::map($form->spec['definition'] ?? []), $names);
+            $this->monitor->item(ItemKind::Form->value, $name, \count($package->documentsOf(DocumentKind::Form)));
             $localId = $this->step($form->path, 'spec.definition', fn (): string => $this->metadata->saveForm($name, Yaml::dump($definition, 10, 2)));
             $items[] = $this->item($package, ItemKind::Form, $form->id, $localId);
             $forms[] = $name;
@@ -352,6 +358,7 @@ final class PackageInstaller
         foreach ($package->documentsOf(DocumentKind::Workflow) as $workflow) {
             $name = self::string($workflow->spec['name'] ?? null);
             $definition = WorkflowReferences::toNames(self::map($workflow->spec['definition'] ?? []), $names->object(...), $names->workflow(...));
+            $this->monitor->item(ItemKind::Workflow->value, $name, \count($package->documentsOf(DocumentKind::Workflow)));
             try {
                 $localId = $this->workflows->create($name, \is_string($workflow->spec['description'] ?? null) ? $workflow->spec['description'] : null, $definition);
             } catch (InvalidWorkflowSource $e) {
@@ -362,6 +369,9 @@ final class PackageInstaller
             $workflowIds[$workflow->id] = [$localId, $name];
         }
 
+        foreach ($package->documentsOf(DocumentKind::Role) as $role) {
+            $this->monitor->item(ItemKind::Role->value, self::string($role->spec['name'] ?? null), \count($package->documentsOf(DocumentKind::Role)));
+        }
         $roles = $this->createRoles($package, $names, $requiredItems, $workflowIds);
         foreach ($roles as $id => $name) {
             $items[] = $this->item($package, ItemKind::Role, $id, $name);
@@ -376,6 +386,7 @@ final class PackageInstaller
                 $names->object(...),
                 static fn (string $id): string => $roles[$id] ?? $requiredItems->role($id) ?? throw new \LogicException(\sprintf('No role has the id "%s".', $id)),
             );
+            $this->monitor->item(ItemKind::Dashboard->value, $name, \count($package->documentsOf(DocumentKind::Dashboard)));
             try {
                 $localId = $this->dashboards->create($name, $definition);
             } catch (InvalidDashboardSource $e) {
@@ -391,6 +402,7 @@ final class PackageInstaller
         foreach ($package->documentsOf(DocumentKind::Navigation) as $navigation) {
             foreach (self::map($navigation->spec['sections'] ?? []) as $i => $section) {
                 $section = self::keyed(self::map($section));
+                $this->monitor->item(ItemKind::Section->value, self::string($section['name'] ?? null));
                 $localId = $this->step($navigation->path, \sprintf('spec.sections.%d', $i), fn (): string => $this->navigation->save(null, [], $section, $targets, []));
                 $items[] = $this->item($package, ItemKind::Section, self::string($section['id'] ?? null), $localId);
                 $sections[] = self::string($section['name'] ?? null);
@@ -404,6 +416,7 @@ final class PackageInstaller
         // The records last: their tables, fields and forms all exist by now.
         $records = $this->seeds->write($package, $names, null, $this->required->records($package, $required, $requiredItems));
 
+        $this->monitor->phase(OperationMonitor::FINISHING);
         // The items first: the snapshot reads back what the package owns now.
         $this->items->add($items);
         $owned = $this->exporter->ownedState($package->name(), $requires);
@@ -579,6 +592,7 @@ final class PackageInstaller
             foreach (self::map($document->spec['entries'] ?? []) as $key => $text) {
                 $key = (string) $key;
                 if ($which($key) && \is_string($text)) {
+                    $this->monitor->item('translation', $locale.'.'.$key);
                     $this->step($document->path, 'spec.entries.'.$key, fn () => $this->metadata->translate($locale, $key, $text));
                     ++$count;
                 }

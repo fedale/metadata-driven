@@ -13,11 +13,13 @@ use App\Module\Metadata\Contract\Exception\MetadataException;
 use App\Module\Metadata\Contract\MetadataRegistryInterface;
 use App\Module\Metadata\Contract\WorkspaceNavigationInterface;
 use App\Module\Package\Application\Command\ExportPackageCommand;
+use App\Module\Package\Application\OperationMonitor;
 use App\Module\Package\Application\PackageExporter;
 use App\Module\Package\Application\PackageInstaller;
 use App\Module\Package\Application\Source\UploadedPackages;
 use App\Module\Package\Contract\Exception\PackageException;
 use App\Module\Package\Domain\Exception\InstallRefused;
+use App\Module\Package\Domain\Exception\OperationCancelled;
 use App\Module\Package\Domain\Exception\PackageSourceFailed;
 use App\Module\Package\UI\Form\PackageUploadForm;
 use App\Module\Package\UI\LongRequest;
@@ -70,6 +72,7 @@ final class PackageFileController extends AbstractController
         private readonly TranslatorInterface $translator,
         private readonly MessageTranslator $messageTranslator,
         private readonly PackageUploadForm $uploadForm,
+        private readonly OperationMonitor $monitor,
     ) {
     }
 
@@ -159,10 +162,20 @@ final class PackageFileController extends AbstractController
 
         $reports = [];
         $reasons = [];
+        LongRequest::releaseSession($request);
+        $this->monitor->begin($this->getUser()?->getUserIdentifier() ?? '');
         try {
             $reports = LongRequest::run($request, fn (): array => $this->installer->installAll([$opened], dryRun: !$real));
         } catch (InstallRefused $e) {
             $reasons = $e->reasons;
+        } catch (OperationCancelled) {
+            // Showing it again would run its trial again.
+            $this->uploads->discard($token);
+            $this->addFlash('warning', $this->translator->trans('admin.package_admin.cancelled'));
+
+            return $this->redirectToRoute('admin_package_install', [], Response::HTTP_SEE_OTHER);
+        } finally {
+            $this->monitor->end();
         }
         if ($real && [] !== $reports) {
             $this->uploads->discard($token);

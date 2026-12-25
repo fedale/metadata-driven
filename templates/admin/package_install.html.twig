@@ -16,7 +16,7 @@
         {% if many %}
             <p>{{ 'admin.package_admin.requires_missing'|trans({'%name%': last.name}) }}</p>
         {% endif %}
-        <p>{{ (many ? 'admin.package_admin.trial_many' : 'admin.package_admin.trial_one')|trans }}</p>
+        <p class="md-flash md-flash--warning" role="status"><strong>{{ 'admin.package_admin.not_installed'|trans }}.</strong> {{ (many ? 'admin.package_admin.trial_many' : 'admin.package_admin.trial_one')|trans }}</p>
         {% for report in reports %}
             {% if many %}<h2>{{ report.name }} {{ report.version }}</h2><p class="gv-muted">{{ 'admin.package_admin.from_source'|trans({'%source%': report.source}) }}</p>{% endif %}
             <dl class="md-facts">

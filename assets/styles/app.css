@@ -724,7 +724,17 @@ td > .md-empty { margin: 0; border: 0; }
 .md-busy { text-align: center; }
 .md-busy__spinner { width: 2.75rem; height: 2.75rem; margin: 0 auto 1rem; border: 4px solid var(--gv-color-border); border-top-color: var(--gv-spinner-color); border-radius: 50%; animation: md-busy-spin .9s linear infinite; }
 .md-busy__title { font-weight: 700; }
-.md-busy__elapsed { margin-bottom: 0; font-variant-numeric: tabular-nums; }
+/* What it is at, and in its details every kind of item it came to: ticked, the last one running. */
+.md-busy__progress { margin-bottom: 1rem; }
+.md-busy__progress > p { margin: 0 0 .5rem; font-weight: 600; font-variant-numeric: tabular-nums; overflow-wrap: anywhere; }
+.md-busy__progress progress { width: 100%; accent-color: var(--gv-spinner-color); }
+.md-busy__progress summary { margin-top: .5rem; cursor: pointer; }
+.md-busy__progress ol { max-height: 15rem; margin: .5rem 0 0; padding: 0; overflow-y: auto; list-style: none; text-align: start; font-variant-numeric: tabular-nums; }
+.md-busy__progress li { position: relative; padding: .2rem 0 .2rem 1.5rem; }
+.md-busy__progress li::before { content: '✓' / ''; position: absolute; inset-inline-start: .2rem; color: var(--gv-spinner-color); }
+.md-busy__progress li[aria-current]::before { content: '●' / ''; }
+.md-busy__progress li small { display: block; color: var(--gv-color-text-muted); overflow-wrap: anywhere; }
+.md-busy__elapsed { margin-bottom: 1.25rem; font-variant-numeric: tabular-nums; }
 @keyframes md-busy-spin { to { transform: rotate(360deg); } }
 /* Slowed down, not stopped: a still ring would read as a stuck page. */
 @media (prefers-reduced-motion: reduce) { .md-busy__spinner { animation-duration: 6s; } }
