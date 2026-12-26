@@ -41,7 +41,7 @@
             navigation: {route: 'admin_navigation_index', label: 'admin.navigation.title', permission: 'admin.metadata', icon: '<path d="M3 6h18M3 12h12M3 18h6"/>'},
             packages: {route: 'admin_package_index', label: 'admin.packages', permission: 'admin.metadata', icon: '<path d="M21 8l-9-5-9 5 9 5 9-5z"/><path d="M3 8v8l9 5 9-5V8M12 13v8"/>', children: {
                 install: {routes: ['admin_package_install', 'admin_package_uploaded'], label: 'admin.package_admin.install'},
-                installed: {routes: ['admin_package_index', 'admin_package_export'], label: 'admin.package_admin.installed_page', default: true},
+                installed: {routes: ['admin_package_index', 'admin_package_export', 'admin_package_uninstall'], label: 'admin.package_admin.installed_page', default: true},
                 available: {routes: ['admin_package_available', 'admin_package_upgrade'], label: 'admin.package_admin.available'},
                 indexes: {routes: ['admin_package_indexes'], label: 'admin.package_admin.indexes'},
             }},

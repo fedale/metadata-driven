@@ -93,21 +93,30 @@ final class PackageUninstaller
     }
 
     /**
+     * @param string|null $fingerprint of the preview the user confirmed (UninstallReport::fingerprint());
+     *                                 null to delete whatever there is
+     *
      * @throws UninstallRefused nothing was changed
+     * @throws PreviewOutdated  what would go is not what was confirmed; nothing was changed
      */
-    public function uninstall(string $name): UninstallReport
+    public function uninstall(string $name, ?string $fingerprint = null): UninstallReport
     {
-        return $this->transaction($name, function (PackageInstallation $installation): UninstallReport {
+        return $this->transaction($name, function (PackageInstallation $installation) use ($fingerprint): UninstallReport {
             $owned = $this->ownedBy($installation);
             $report = $this->clear($installation, $owned);
             if ([] !== $report->refusals) {
                 throw new UninstallRefused($report->refusals);
             }
-            $this->monitor->phase(OperationMonitor::FINISHING);
+            if (null !== $fingerprint && $fingerprint !== $report->fingerprint()) {
+                throw new PreviewOutdated($report);
+            }
+            $this->monitor->phase(OperationMonitor::DELETING);
             $this->metadata->purgeObjects(array_keys($owned->objects));
             $this->deleteTexts($installation);
             $this->items->removeAll($installation->getName());
             $this->installations->remove($installation);
+            // The last chance to stop it: dropped tables come back too, until the commit.
+            $this->monitor->phase(OperationMonitor::DELETING);
 
             return $report;
         });
@@ -126,7 +135,7 @@ final class PackageUninstaller
             return $this->transactions->run(function () use ($name, $operation): mixed {
                 $this->locks->limit();
                 $this->monitor->package($name);
-                $this->monitor->phase(OperationMonitor::COMPARING);
+                $this->monitor->phase(OperationMonitor::COUNTING);
 
                 return $operation($this->installations->findByName($name) ?? throw UninstallRefused::notInstalled($name));
             });
@@ -151,6 +160,7 @@ final class PackageUninstaller
         $objectNames = array_keys($owned->objects);
         $personal = $this->dashboards->countPersonalShowing($objectNames);
 
+        $this->monitor->phase(OperationMonitor::DELETING);
         foreach (array_keys($owned->sections) as $id) {
             $this->navigation->deleteSection($id);
         }
@@ -278,7 +288,8 @@ final class PackageUninstaller
     {
         $installed = Snapshot::toPackage($installation->getSnapshot());
         $counts = [];
-        foreach ($installed->documentsOf(DocumentKind::Seed) as $seed) {
+        $seeds = $installed->documentsOf(DocumentKind::Seed);
+        foreach ($seeds as $seed) {
             $before = SeedNames::object($installed, $seed->spec['object'] ?? null);
             $now = null === $before ? null : array_find($owned->objects, static fn (ObjectDefinitionDto $object): bool => $owned->objectIds[$object->id] === $before->id);
             $key = $seed->spec['key'] ?? null;
@@ -299,6 +310,7 @@ final class PackageUninstaller
             }
             $printed = Snapshot::fingerprints($installation->getSnapshot(), $seed->path);
             $counts[$now->name] = 0;
+            $this->monitor->item(OperationMonitor::COUNTING, $now->name, \count($seeds));
             foreach ($this->fingerprints->current($now->name, $keyNow) as $value => $record) {
                 if (($printed[$value] ?? null) === SeedFingerprints::fingerprint($record, $names)) {
                     ++$counts[$now->name];

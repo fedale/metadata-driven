@@ -9,7 +9,7 @@ use Psr\Cache\CacheItemPoolInterface;
 use Symfony\Component\DependencyInjection\Attribute\Target;
 
 /**
- * Follows a trial, an install or an upgrade a user started from the admin while it runs: what it
+ * Follows a trial, an install, an upgrade or an uninstall a user started from the admin while it runs: what it
  * is doing, and whether the user asked to stop it. It runs in one request, in one transaction;
  * the user's other requests read the one and ask the other through a cache every server shares
  * (SHARED_CACHE_DSN), since nothing written in the transaction is seen outside it.
@@ -28,6 +28,9 @@ final class OperationMonitor
     public const string PREPARING = 'preparing';
     public const string COMPARING = 'comparing';
     public const string FINISHING = 'finishing';
+    /** An uninstall's: the objects whose records it counts, then what it deletes. */
+    public const string COUNTING = 'counting';
+    public const string DELETING = 'deleting';
     public const string RECORD = 'record';
 
     private const int TTL = 3600;
@@ -50,13 +53,13 @@ final class OperationMonitor
      * From here to end(), $user's operation is followed. A request to stop made before is
      * forgotten: it came too late for the work it was about.
      */
-    public function begin(string $user): void
+    public function begin(string $user, string $phase = self::PREPARING): void
     {
         $this->user = $user;
         $this->package = '';
         $this->groups = [];
         $this->cache->deleteItem(self::key('cancel', $user));
-        $this->phase(self::PREPARING);
+        $this->phase($phase);
     }
 
     public function end(): void

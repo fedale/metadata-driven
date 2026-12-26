@@ -49,3 +49,7 @@ when@test:
                 # dama/doctrine-test-bundle opens the tests' own below DBAL, where it doesn't see it.
                 rbac.cache:
                     adapter: cache.adapter.array
+                # A request to stop is kept by user: a test's would stop the install of another one,
+                # running at the same time as the same user. In the directory above, one per process.
+                package.cache:
+                    adapter: cache.adapter.filesystem

@@ -731,9 +731,11 @@ symfony console metadata:package:uninstall acme/shop --dry-run   # what would go
 symfony console metadata:package:uninstall acme/shop
 ```
 
+Or **Uninstall…** on **Manage → Packages → Installed** ([admin](admin.md#packages--adminpackages)), for the workspace's super admins.
+
 Uninstalling removes from the workspace everything the package created, in one transaction: all of
 it goes or nothing does. Installed again, it is as the first time. There is no way back other than a
-backup of the database, so the command shows what goes and asks to type the package's name.
+backup of the database, so you are first shown what goes and asked to type the package's name.
 
 | Goes | Stays |
 |---|---|

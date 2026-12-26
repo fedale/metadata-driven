@@ -5,6 +5,7 @@ declare(strict_types=1);
 namespace App\Module\Package\UI\Controller;
 
 use App\Module\Access\Contract\AccessCheckerInterface;
+use App\Module\Access\Contract\Permissions;
 use App\Module\Package\Application\InstallReport;
 use App\Module\Package\Application\OperationMonitor;
 use App\Module\Package\Application\PackageInstaller;
@@ -80,7 +81,10 @@ final class PackageAdminController extends AbstractController
     {
         $this->denyUnlessAdministrator();
 
-        return $this->render('admin/packages.html.twig', ['installed' => $this->installed()]);
+        return $this->render('admin/packages.html.twig', [
+            'installed' => $this->installed(),
+            'may_uninstall' => $this->access->holds(Permissions::SUPER_ADMIN_ROLE),
+        ]);
     }
 
     /**
@@ -298,7 +302,7 @@ final class PackageAdminController extends AbstractController
     }
 
     /**
-     * Stops what the user has running on these pages (a trial, an install, an upgrade): the request
+     * Stops what the user has running on these pages (a trial, an install, an upgrade, an uninstall): the request
      * that runs it answers, once everything is rolled back.
      */
     #[Route('/cancel', name: 'cancel', methods: ['POST'])]

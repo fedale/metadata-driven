@@ -39,6 +39,31 @@ final readonly class UninstallReport
     ) {
     }
 
+    /**
+     * What goes, items and numbers of records: the same one means that what the user confirmed is
+     * still what would be deleted.
+     */
+    public function fingerprint(): string
+    {
+        $goes = [
+            'version' => $this->version,
+            'objects' => array_map(static fn (UninstalledObject $object): array => [$object->name, $object->records, $object->unchanged, $object->ownFields], $this->objects),
+            'forms' => $this->forms,
+            'workflows' => $this->workflows,
+            'dashboards' => $this->dashboards,
+            'sections' => $this->sections,
+            'roles' => array_map(static fn (string $role, array $assignees): array => [$role, $assignees], array_keys($this->roles), $this->roles),
+        ];
+        // In whatever order they were read.
+        array_walk($goes, static function (mixed &$items): void {
+            if (\is_array($items)) {
+                sort($items);
+            }
+        });
+
+        return hash('sha256', json_encode($goes, \JSON_THROW_ON_ERROR));
+    }
+
     public function records(): int
     {
         return array_sum(array_map(static fn (UninstalledObject $object): int => (int) $object->records, $this->objects));
