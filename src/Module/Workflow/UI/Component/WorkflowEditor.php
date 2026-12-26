@@ -22,6 +22,7 @@ use App\Module\Workflow\Application\Engine\ActiveWorkflows;
 use App\Module\Workflow\Application\Engine\RunLog;
 use App\Module\Workflow\Application\PathCatalog;
 use App\Module\Workflow\Application\TestRefused;
+use App\Module\Workflow\Application\TriggerKind;
 use App\Module\Workflow\Application\WorkflowManager;
 use App\Module\Workflow\Application\WorkflowTester;
 use App\Module\Workflow\Domain\Exception\InvalidWorkflowDefinition;
@@ -101,18 +102,6 @@ final class WorkflowEditor extends AbstractController
         'platform' => [StepType::InstallPackage, StepType::AssignRole],
     ];
 
-    /**
-     * The cards the trigger is chosen from, each with its events: "record" is the only one with a
-     * choice of them. The platform's events, the console's, have no card.
-     */
-    private const array TRIGGER_KINDS = [
-        'record' => [TriggerEvent::Created, TriggerEvent::Updated, TriggerEvent::CreatedOrUpdated, TriggerEvent::Deleted, TriggerEvent::Transitioned],
-        'webhook' => [TriggerEvent::Webhook],
-        'schedule' => [TriggerEvent::Schedule],
-        'called' => [TriggerEvent::Called],
-        'manual' => [TriggerEvent::Manual],
-    ];
-
     private const array PICKER_TABS = ['trigger', 'context', 'record', 'steps'];
 
     /** @var array{string, array{trigger: list<string>, context: list<string>, steps: array<string, list<string>>}}|null the paths of the model last parsed, by its hash */
@@ -175,15 +164,16 @@ final class WorkflowEditor extends AbstractController
     #[LiveAction]
     public function pickTrigger(#[LiveArg] string $kind): void
     {
+        $kind = TriggerKind::tryFrom($kind);
         $current = $this->getTriggerKind();
-        if ($this->console || $kind === $current || !isset(self::TRIGGER_KINDS[$kind])) {
+        if (null === $kind || $kind === $current || !\in_array($kind, $this->getTriggerKinds(), true)) {
             return;
         }
         $trigger = \is_array($this->model['trigger'] ?? null) ? $this->model['trigger'] : [];
-        if ('record' === $current && \is_string($trigger['on'] ?? null)) {
+        if (TriggerKind::Record === $current && \is_string($trigger['on'] ?? null)) {
             $this->recordEvent = $trigger['on'];
         }
-        $trigger['on'] = 'record' === $kind ? $this->recordEvent : self::TRIGGER_KINDS[$kind][0]->value;
+        $trigger['on'] = TriggerKind::Record === $kind ? $this->recordEvent : $kind->events()[0]->value;
         $this->model['trigger'] = $trigger;
     }
 
@@ -582,35 +572,36 @@ final class WorkflowEditor extends AbstractController
     }
 
     /**
-     * The cards of the trigger; none on the console, whose events are the platform's.
+     * The cards of the trigger.
      *
-     * @return list<string>
+     * @return list<TriggerKind>
      */
     public function getTriggerKinds(): array
     {
-        return $this->console ? [] : array_keys(self::TRIGGER_KINDS);
+        return TriggerKind::offered($this->console);
     }
 
     /**
-     * The card of the trigger's event; null for one that has none (the platform's, or mistyped in
-     * the YAML).
+     * The card of the trigger's event; null for one that is not offered here (mistyped in the YAML,
+     * or the platform's in a workspace).
      */
-    public function getTriggerKind(): ?string
+    public function getTriggerKind(): ?TriggerKind
     {
         $trigger = $this->model['trigger'] ?? null;
         $on = \is_array($trigger) && \is_string($trigger['on'] ?? null) ? TriggerEvent::tryFrom($trigger['on']) : null;
+        $kind = null === $on ? null : TriggerKind::of($on);
 
-        return array_find_key(self::TRIGGER_KINDS, static fn (array $events): bool => \in_array($on, $events, true));
+        return \in_array($kind, $this->getTriggerKinds(), true) ? $kind : null;
     }
 
     /**
-     * The events of the trigger's select: those of a record, or on the console the platform's.
+     * The events of a record, for the trigger's select.
      *
      * @return list<string>
      */
-    public function getTriggerEvents(): array
+    public function getRecordEvents(): array
     {
-        return array_column($this->console ? array_filter(TriggerEvent::cases(), static fn (TriggerEvent $on): bool => $on->isPlatform()) : self::TRIGGER_KINDS['record'], 'value');
+        return array_column(TriggerKind::Record->events(), 'value');
     }
 
     /**

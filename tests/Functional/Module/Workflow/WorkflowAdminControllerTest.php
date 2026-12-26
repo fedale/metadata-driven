@@ -6,12 +6,15 @@ namespace App\Tests\Functional\Module\Workflow;
 
 use App\Module\Record\Contract\Dto\RecordInput;
 use App\Module\Record\Contract\RecordManagerInterface;
+use App\Module\Workflow\Application\WorkflowManager;
 use App\Module\Workflow\Domain\Repository\WorkflowRepository;
 use App\Tests\Support\CreatesRelatedObjects;
 use App\Tests\Support\SignsIn;
 use Doctrine\DBAL\Connection;
+use PHPUnit\Framework\Attributes\DataProvider;
 use Symfony\Bundle\FrameworkBundle\KernelBrowser;
 use Symfony\Bundle\FrameworkBundle\Test\WebTestCase;
+use Symfony\Component\Yaml\Yaml;
 
 /**
  * The workflows page: a draft written in YAML, checked when activated, its versions and runs.
@@ -66,12 +69,72 @@ final class WorkflowAdminControllerTest extends WebTestCase
         self::assertSelectorTextContains('[role="alert"].md-workflow-usage', 'No run starts until next month');
     }
 
+    /**
+     * @param array<string, string> $trigger what the draft's trigger says
+     */
+    #[DataProvider('cards')]
+    public function testANewWorkflowStartsFromTheCardOfItsTrigger(string $kind, array $trigger): void
+    {
+        self::signInAsSuperAdmin($this->client);
+        $crawler = $this->client->request('GET', '/admin/workflows/new');
+        self::assertSelectorNotExists('textarea');
+        self::assertSame(['record', 'webhook', 'schedule', 'called', 'manual'], $crawler->filter('.md-wf-kind__input')->extract(['value']));
+        self::assertSame('record', $crawler->filter('.md-wf-kind__input[checked]')->attr('value'));
+
+        $this->client->submitForm('Create the draft', ['workflow[name]' => 'Fresh', 'workflow[kind]' => $kind]);
+        self::assertResponseRedirects();
+        $crawler = $this->client->followRedirect();
+        self::assertResponseIsSuccessful();
+        // The visual editor, on the card chosen, with no step yet.
+        self::assertSame($kind, $crawler->filter('.md-wf-kind[aria-pressed="true"]')->attr('data-live-kind-param'));
+        self::assertSelectorNotExists('.md-wf-step');
+
+        $workflow = self::getContainer()->get(WorkflowRepository::class)->findByName('Fresh');
+        self::assertNotNull($workflow);
+        $source = (string) self::getContainer()->get(WorkflowManager::class)->draft($workflow)?->getSource();
+        self::assertSame(['trigger' => $trigger, 'steps' => []], Yaml::parse($source));
+
+        // The list shows it, though it cannot be activated yet.
+        $this->client->request('GET', '/admin/workflows');
+        self::assertSelectorTextContains('table', 'Fresh');
+    }
+
+    /**
+     * @return iterable<string, array{string, array<string, string>}>
+     */
+    public static function cards(): iterable
+    {
+        yield 'a record event' => ['record', ['on' => 'created', 'when' => 'after']];
+        yield 'a webhook' => ['webhook', ['on' => 'webhook']];
+        yield 'a schedule' => ['schedule', ['on' => 'schedule']];
+        yield 'another workflow' => ['called', ['on' => 'called']];
+        yield 'by hand' => ['manual', ['on' => 'manual']];
+    }
+
+    public function testANewWorkflowNeedsAFreeNameAndACardOfItsOwn(): void
+    {
+        self::signInAsSuperAdmin($this->client);
+        foreach ([1, 2] as $time) {
+            $this->client->request('GET', '/admin/workflows/new');
+            $this->client->submitForm('Create the draft', ['workflow[name]' => 'Twice', 'workflow[kind]' => 'webhook']);
+        }
+        // Refused on the page, the card still chosen.
+        self::assertResponseIsUnprocessable();
+        self::assertSelectorExists('.md-wf-kind__input[value="webhook"][checked]');
+
+        // The console's cards are not a workspace's.
+        $token = $this->client->getCrawler()->filter('[name="workflow[_token]"]');
+        $this->client->request('POST', '/admin/workflows/new', ['workflow' => ['name' => 'Platform', 'kind' => 'user_created', '_token' => 0 === $token->count() ? '' : $token->attr('value')]]);
+        self::assertNull(self::getContainer()->get(WorkflowRepository::class)->findByName('Platform'));
+    }
+
     public function testWritesADraftShowsItsProblemsActivatesItAndShowsItsRuns(): void
     {
         self::signInAsSuperAdmin($this->client);
         $crawler = $this->client->request('GET', '/admin/objects/list');
         $this->client->click($crawler->selectLink('Workflows')->link());
         $this->client->clickLink('Add workflow');
+        $this->client->clickLink('Write it in YAML instead');
         $this->client->submitForm('Create the draft', ['workflow[name]' => 'Welcome', 'workflow[definition]' => "trigger: { on: created, object: dragon, when: after }\nsteps: [{ key: a, type: filter, when: { field: \$trigger.record.x, op: empty } }]"]);
         self::assertResponseRedirects();
         $edit = (string) $this->client->getResponse()->headers->get('Location');
@@ -112,7 +175,7 @@ final class WorkflowAdminControllerTest extends WebTestCase
     public function testEditingAnActiveWorkflowMakesADraftAndAVersionComesBackAsDraft(): void
     {
         self::signInAsSuperAdmin($this->client);
-        $this->client->request('GET', '/admin/workflows/new');
+        $this->client->request('GET', '/admin/workflows/new?mode=yaml');
         $this->client->submitForm('Create the draft', ['workflow[name]' => 'Welcome', 'workflow[definition]' => self::WELCOME]);
         $this->client->followRedirect();
         $this->yaml();
@@ -143,7 +206,7 @@ final class WorkflowAdminControllerTest extends WebTestCase
     public function testAChangeNeedsAValidToken(): void
     {
         self::signInAsSuperAdmin($this->client);
-        $this->client->request('GET', '/admin/workflows/new');
+        $this->client->request('GET', '/admin/workflows/new?mode=yaml');
         $this->client->submitForm('Create the draft', ['workflow[name]' => 'Welcome', 'workflow[definition]' => self::WELCOME]);
         $this->client->followRedirect();
         $this->yaml();
@@ -165,7 +228,7 @@ final class WorkflowAdminControllerTest extends WebTestCase
     {
         self::signInAsSuperAdmin($this->client);
         self::getContainer()->get(RecordManagerInterface::class)->create(new RecordInput('person', ['full_name' => 'Ada']));
-        $this->client->request('GET', '/admin/workflows/new');
+        $this->client->request('GET', '/admin/workflows/new?mode=yaml');
         $this->client->submitForm('Create the draft', ['workflow[name]' => 'Welcome', 'workflow[definition]' => self::WELCOME]);
         $this->client->followRedirect();
         $this->yaml();
@@ -189,7 +252,7 @@ final class WorkflowAdminControllerTest extends WebTestCase
     {
         self::signIn($this->client, 'anna@example.com', ['admin.workflows', 'record.pet.create']);
         self::getContainer()->get(RecordManagerInterface::class)->create(new RecordInput('person', ['full_name' => 'Ada']));
-        $this->client->request('GET', '/admin/workflows/new');
+        $this->client->request('GET', '/admin/workflows/new?mode=yaml');
         $this->client->submitForm('Create the draft', ['workflow[name]' => 'Welcome', 'workflow[definition]' => self::WELCOME]);
         $this->client->followRedirect();
         $this->yaml();
@@ -205,7 +268,7 @@ final class WorkflowAdminControllerTest extends WebTestCase
     {
         self::signInAsSuperAdmin($this->client);
         foreach (['First', 'Second'] as $name) {
-            $this->client->request('GET', '/admin/workflows/new');
+            $this->client->request('GET', '/admin/workflows/new?mode=yaml');
             $this->client->submitForm('Create the draft', ['workflow[name]' => $name, 'workflow[definition]' => self::WELCOME]);
         }
 

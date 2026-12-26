@@ -1582,9 +1582,16 @@ admin:
         kind_called_help: 'A step of another workflow runs it'
         kind_manual: 'Manual'
         kind_manual_help: 'Someone runs it, from a record or a selection'
+        kind_workspace_created: 'New workspace'
+        kind_workspace_created_help: 'A workspace is created'
+        kind_member_added: 'New member'
+        kind_member_added_help: 'Someone becomes a member of a workspace'
+        kind_user_created: 'New account'
+        kind_user_created_help: 'An account is created, whatever its workspaces'
+        new_yaml: 'Write it in YAML instead'
+        new_cards: 'Choose the trigger from cards instead'
         sentence_when_a: When a
         sentence_is: is
-        sentence_when: When
         sentence_run: '— run'
         event_transitioned: moved to another status
         event_manual: started by hand
@@ -1722,9 +1729,6 @@ admin:
         wait_until: 'Or until'
         type_install_package: 'Install a package'
         type_assign_role: 'Give a role'
-        on_workspace_created: 'a workspace created'
-        on_member_added: 'a member added'
-        on_user_created: 'an account created'
         package: 'Package'
         repo: 'Index (optional)'
         email: 'Email'

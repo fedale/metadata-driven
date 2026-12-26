@@ -1578,9 +1578,16 @@ admin:
         kind_called_help: 'Lo esegue un passo di un altro workflow'
         kind_manual: 'Manuale'
         kind_manual_help: 'Lo avvia qualcuno, da un record o da una selezione'
+        kind_workspace_created: 'Nuovo workspace'
+        kind_workspace_created_help: 'Viene creato un workspace'
+        kind_member_added: 'Nuovo membro'
+        kind_member_added_help: 'Qualcuno diventa membro di un workspace'
+        kind_user_created: 'Nuovo account'
+        kind_user_created_help: 'Viene creato un account, qualunque siano i suoi workspace'
+        new_yaml: 'Scrivilo invece in YAML'
+        new_cards: 'Scegli invece il trigger dalle schede'
         sentence_when_a: Quando un
         sentence_is: viene
-        sentence_when: Quando
         sentence_run: '— esegui'
         event_transitioned: spostato in un altro stato
         event_manual: avviato a mano
@@ -1718,9 +1725,6 @@ admin:
         wait_until: 'Oppure fino a'
         type_install_package: 'Installa un pacchetto'
         type_assign_role: 'Assegna un ruolo'
-        on_workspace_created: 'un workspace creato'
-        on_member_added: 'un membro aggiunto'
-        on_user_created: 'un account creato'
         package: 'Pacchetto'
         repo: 'Indice (facoltativo)'
         email: 'Email'

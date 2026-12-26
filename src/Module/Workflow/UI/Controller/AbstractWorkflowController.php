@@ -14,6 +14,7 @@ use App\Module\Workflow\Application\Engine\WorkflowQuota;
 use App\Module\Workflow\Application\PathCatalog;
 use App\Module\Workflow\Application\RunQueries;
 use App\Module\Workflow\Application\TestRefused;
+use App\Module\Workflow\Application\TriggerKind;
 use App\Module\Workflow\Application\Webhook\WebhookTokens;
 use App\Module\Workflow\Application\WorkflowManager;
 use App\Module\Workflow\Application\WorkflowTester;
@@ -25,6 +26,7 @@ use App\Module\Workflow\Domain\Repository\WorkflowRepository;
 use App\Shared\Message\MessageTranslator;
 use Symfony\Bundle\FrameworkBundle\Controller\AbstractController;
 use Symfony\Component\Form\Extension\Core\Type\ChoiceType;
+use Symfony\Component\Form\Extension\Core\Type\EnumType;
 use Symfony\Component\Form\Extension\Core\Type\FormType;
 use Symfony\Component\Form\Extension\Core\Type\SubmitType;
 use Symfony\Component\Form\Extension\Core\Type\TextareaType;
@@ -99,14 +101,19 @@ abstract class AbstractWorkflowController extends AbstractController
         ]);
     }
 
+    /**
+     * Its trigger chosen from the cards, then the editor on a draft with no step yet; or, with
+     * ?mode=yaml, its whole definition written there.
+     */
     #[Route('/new', name: 'new', methods: ['GET', 'POST'])]
     public function new(Request $request): Response
     {
         $this->denyUnlessAllowed();
-        $form = $this->editor(null, $this->example())->handleRequest($request);
+        $yaml = 'yaml' === $request->query->getString('mode');
+        $form = ($yaml ? $this->editor(null, $this->example()) : $this->starter())->handleRequest($request);
         if ($form->isSubmitted() && $form->isValid()) {
             try {
-                $workflow = $this->manager->create($this->text($form, 'name'), $this->text($form, 'description'), $this->text($form, 'definition'));
+                $workflow = $this->manager->create($this->text($form, 'name'), $this->text($form, 'description'), $this->source($form));
                 $this->recorded('created', $workflow);
                 $this->addFlash('success', $this->translator->trans('admin.workflow.created', ['%name%' => $workflow->getName()]));
 
@@ -116,7 +123,7 @@ abstract class AbstractWorkflowController extends AbstractController
             }
         }
 
-        return $this->render('admin/workflow_edit.html.twig', $this->editorPage(null, $form, [], self::parsed($this->text($form, 'definition'))));
+        return $this->render('admin/workflow_edit.html.twig', $this->editorPage(null, $form, [], $yaml ? self::parsed($this->text($form, 'definition')) : null));
     }
 
     #[Route('/{id}', name: 'edit', requirements: ['id' => self::UUID], methods: ['GET', 'POST'])]
@@ -449,6 +456,40 @@ abstract class AbstractWorkflowController extends AbstractController
         }
 
         return $problems;
+    }
+
+    /**
+     * What a new workflow starts from: the definition written, or the card's.
+     *
+     * @param FormInterface<mixed> $form
+     */
+    private function source(FormInterface $form): string
+    {
+        $kind = $form->has('kind') ? $form->get('kind')->getData() : null;
+
+        return $kind instanceof TriggerKind ? $kind->starter() : $this->text($form, 'definition');
+    }
+
+    /**
+     * A new workflow's name and the card of its trigger.
+     *
+     * @return FormInterface<mixed>
+     */
+    private function starter(): FormInterface
+    {
+        $kinds = TriggerKind::offered($this->isConsole());
+
+        return $this->forms->createNamedBuilder('workflow', FormType::class, ['kind' => $kinds[0]])
+            ->add('name', TextType::class, ['label' => 'admin.workflow.name'])
+            ->add('description', TextType::class, ['label' => 'admin.workflow.description', 'required' => false])
+            ->add('kind', EnumType::class, [
+                'class' => TriggerKind::class,
+                'choices' => $kinds,
+                'expanded' => true,
+                'label' => 'admin.workflow.trigger_kinds',
+                'choice_label' => static fn (TriggerKind $kind): string => 'admin.workflow.kind_'.$kind->value,
+            ])
+            ->getForm();
     }
 
     /**

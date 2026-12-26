@@ -54,6 +54,35 @@
 
     {% if workflow and mode == 'visual' %}
         {{ component('WorkflowEditor', {workflowId: workflow.id.toRfc4122, console: wf_console}) }}
+    {% elseif form.kind is defined %}
+        {# A new workflow: its name and its trigger's card; the rest in the visual editor. #}
+        {% import 'admin/workflow_editor.html.twig' as editor %}
+        {{ form_start(form, {attr: {class: 'md-form md-form--wide', novalidate: 'novalidate'}}) }}
+            {{ form_errors(form) }}
+            <section class="md-wf-section">
+                <h2 class="md-wf-section__title">{{ 'admin.workflow.general'|trans }}</h2>
+                <div class="md-wf-fields">
+                    {{ form_row(form.name) }}
+                    {{ form_row(form.description) }}
+                </div>
+            </section>
+            <section class="md-wf-section">
+                <h2 class="md-wf-section__title">{{ 'admin.workflow.trigger'|trans }}</h2>
+                <div class="md-wf-kinds" role="radiogroup" aria-label="{{ 'admin.workflow.trigger_kinds'|trans }}">
+                    {% for choice in form.kind %}
+                        <label class="md-wf-kind">
+                            {{ form_widget(choice, {attr: {class: 'md-wf-kind__input'}}) }}
+                            {{ editor.kind(choice.vars.value) }}
+                        </label>
+                    {% endfor %}
+                </div>
+                {{ form_errors(form.kind) }}
+            </section>
+            <div class="md-wf-create">
+                <button type="submit" class="gv-btn gv-btn-primary">{{ 'admin.workflow.create'|trans }}</button>
+                <a href="{{ path(wf ~ 'new', {mode: 'yaml'}) }}">{{ 'admin.workflow.new_yaml'|trans }}</a>
+            </div>
+        {{ form_end(form) }}
     {% else %}
         {% if workflow and mode == 'unreadable' %}<p class="md-problems">{{ 'admin.workflow.yaml_unreadable'|trans }}</p>{% endif %}
         {{ form_start(form, {attr: {class: 'md-form md-form--wide md-wf-yaml', id: 'md-workflow-form', novalidate: 'novalidate'}}) }}
@@ -125,7 +154,10 @@
                     </section>
                 {% endif %}
             {% else %}
-                <button type="submit" class="gv-btn gv-btn-primary">{{ 'admin.workflow.create'|trans }}</button>
+                <div class="md-wf-create">
+                    <button type="submit" class="gv-btn gv-btn-primary">{{ 'admin.workflow.create'|trans }}</button>
+                    <a href="{{ path(wf ~ 'new') }}">{{ 'admin.workflow.new_cards'|trans }}</a>
+                </div>
             {% endif %}
         {{ form_end(form) }}
     {% endif %}

@@ -9,6 +9,8 @@ No migration.
 
 - The visual editor of a workflow asks what starts it with a card each: a record event, a webhook, a schedule, another
   workflow or someone, by hand ([docs/workflows.md](docs/workflows.md#the-page)). The definitions do not change.
+- **Add workflow** asks for a name and one of these cards, and opens the visual editor on an empty draft; the whole
+  definition can still be written in YAML there. The system console has its own cards, one for each platform event.
 
 ## 1.8.0
 
