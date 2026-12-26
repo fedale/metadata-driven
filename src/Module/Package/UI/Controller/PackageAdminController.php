@@ -92,9 +92,10 @@ final class PackageAdminController extends AbstractController
 
     /**
      * What the indexes offer, each with what it would do here: install, upgrade, or nothing.
+     * ?category= and ?tag= keep the packages of one, where an index classifies its own.
      */
     #[Route('/available', name: 'available', methods: ['GET'])]
-    public function available(): Response
+    public function available(Request $request): Response
     {
         $this->denyUnlessAdministrator();
         $available = [];
@@ -107,18 +108,45 @@ final class PackageAdminController extends AbstractController
             $unreachable = $this->messageTranslator->trans($e->text());
         }
         $installed = $this->installed();
+        $chosen = $request->query->getString('category');
+        $tag = $request->query->getString('tag');
+
+        $classified = [];
+        $labels = [];
+        foreach ($indexes as $index) {
+            $classified[$index['name']] = $this->sources->categories($index['url']);
+            // Two indexes may have a category of the same name: the first one, the catalog's, names it.
+            $labels += $classified[$index['name']]->labels;
+        }
 
         $offers = [];
+        $counts = [];
         foreach ($available as $located) {
+            $category = $classified[$located->source]->categoryOf($located->entry->name);
+            $tags = $classified[$located->source]->tagsOf($located->entry->name);
+            if (null !== $category) {
+                $counts[$category] = ($counts[$category] ?? 0) + 1;
+            }
+            if (('' !== $chosen && $chosen !== $category) || ('' !== $tag && !\in_array($tag, $tags, true))) {
+                continue;
+            }
             $offers[] = [
                 'offer' => PackageOffer::of($located, $installed[$located->entry->name] ?? null),
                 // Null when its archive was never read: the page asks for it, a row at a time.
                 'summary' => $this->summaries->known($located),
+                'category' => $category,
+                'tags' => $tags,
             ];
         }
 
         return $this->render('admin/package_available.html.twig', [
             'available' => $offers,
+            'total' => \count($available),
+            // Those holding a package, in their index's order.
+            'categories' => array_intersect_key($labels, $counts),
+            'counts' => $counts,
+            'category' => $chosen,
+            'tag' => $tag,
             'unreachable' => $unreachable,
             'has_indexes' => [] !== $indexes,
         ]);

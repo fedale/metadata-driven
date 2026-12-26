@@ -67,6 +67,58 @@ final class PackageAdminControllerTest extends WebTestCase
         self::assertSame('/admin/packages/install?package=acme/shop@1.0.0&repo=acme', $crawler->filter('a:contains("Install…")')->attr('href'));
     }
 
+    public function testFiltersWhatTheIndexesOfferByCategoryAndTag(): void
+    {
+        $this->publishPlacesAndPeople();
+        FakePackageServer::serve('https://packages.acme.example/search.json', (string) json_encode([
+            'categories' => ['geography' => 'Geography', 'people' => 'People', 'unused' => 'Unused'],
+            'packages' => [
+                ['name' => 'acme/places', 'category' => 'geography', 'tags' => ['italy', 'regions']],
+                ['name' => 'acme/people', 'category' => 'people', 'tags' => ['italy', '<b>']],
+            ],
+        ]));
+        self::getContainer()->get(PackageSources::class)->add('acme', self::INDEX, unsigned: true);
+
+        $crawler = $this->client->request('GET', '/admin/packages/available');
+        self::assertSame(['All 2', 'Geography 1', 'People 1'], $crawler->filter('.md-package-filter')->each(static fn ($link): string => $link->text()));
+        self::assertSelectorTextSame('.md-package-filter[aria-current]', 'All 2');
+        self::assertCount(2, $crawler->filter('turbo-frame.md-package'));
+        // A tag that is not a name is left out.
+        self::assertCount(3, $crawler->filter('.md-package-tags a'));
+
+        $crawler = $this->client->clickLink('Geography 1');
+        self::assertSelectorTextSame('.md-package-filter[aria-current]', 'Geography 1');
+        self::assertSame(['acme/places'], $crawler->filter('turbo-frame.md-package code')->each(static fn ($code): string => $code->text()));
+
+        // A tag stays within the category chosen, and is taken off by its own link.
+        $this->client->clickLink('#regions');
+        self::assertSame('category=geography&tag=regions', $this->client->getRequest()->getQueryString());
+        self::assertSelectorExists('.md-package-filter[aria-label="Remove the tag regions"][href="/admin/packages/available?category=geography"]');
+
+        $crawler = $this->client->request('GET', '/admin/packages/available?tag=italy');
+        self::assertCount(2, $crawler->filter('turbo-frame.md-package'));
+
+        $this->client->request('GET', '/admin/packages/available?category=people&tag=regions');
+        self::assertAnySelectorTextContains('main p', 'No package matches.');
+    }
+
+    public function testListsThePackagesOfAnIndexThatDoesNotClassifyThem(): void
+    {
+        $this->publish(['1.0.0' => $this->archive('1.0.0')]);
+        self::getContainer()->get(PackageSources::class)->add('acme', self::INDEX, unsigned: true);
+
+        foreach ([null, 'not json', '{"categories": ["x"], "packages": [1, {"name": "acme/shop", "category": "x", "tags": "y"}]}'] as $file) {
+            if (null !== $file) {
+                FakePackageServer::serve('https://packages.acme.example/search.json', $file);
+            }
+            $crawler = $this->client->request('GET', '/admin/packages/available');
+            self::assertResponseIsSuccessful();
+            self::assertCount(1, $crawler->filter('turbo-frame.md-package'));
+            self::assertSelectorNotExists('.md-package-filters');
+            self::assertSelectorNotExists('.md-package-tags');
+        }
+    }
+
     public function testRefusesAnIndexWithoutKeyOrConsent(): void
     {
         $this->publish(['1.0.0' => $this->archive('1.0.0')]);
