@@ -28,12 +28,15 @@ steps:
 - **The list**: each workflow with its trigger, its active version, its last run and the runs that
   failed in the last day. The workflows of one event run **in the list's order**: ↑ and ↓ move
   one.
+- **Add workflow** asks for a name and what starts the workflow, a card each (those of the editor,
+  below), and opens the visual editor on a draft with no step yet. *Write it in YAML instead* asks
+  for the whole definition, an example to change in it.
 - **The editor**, in two tabs, both working on the **draft**:
   - **Visual** (the default): the trigger, then the steps as a list, each with its options. The
     trigger is chosen from cards: *Record event* (then the object, the event and when to run),
     *Webhook*, *Schedule*, *Another workflow* (`called`) or *Manual*, each with its own options
     below. Only the chosen card's are saved; until then, going back to a card finds its options
-    again. In the system console, whose events are the platform's, a list takes the cards' place. The
+    again. The system console has a card for each of the platform's events. The
     branches of an `if` indented under it, with their steps. Steps are added by type, moved and
     removed; values are rows of a field and a text; a condition is *all of* or *any of* a list of
     tests (a condition nested deeper shows as YAML, to edit in the YAML tab). Saving writes the
@@ -601,7 +604,7 @@ See [Packages](packages.md#workflows).
 ## The system admin's workflows
 
 In the [system console](workspaces.md#the-system-console), **Workflows** (`/console/workflows`):
-the same pages (list, visual and YAML editor, versions, runs) for the workflows of the
+the same pages (list, new workflow, visual and YAML editor, versions, runs) for the workflows of the
 installation, on the platform's events. The user's SaaS case: an app installed in every new
 workspace.
 

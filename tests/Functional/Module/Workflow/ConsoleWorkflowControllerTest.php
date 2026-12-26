@@ -41,13 +41,16 @@ final class ConsoleWorkflowControllerTest extends WebTestCase
         // The console's: no admin sidebar.
         self::assertSelectorNotExists('.md-side-nav');
         $this->client->clickLink('Add workflow');
+        self::assertSame(['workspace_created', 'member_added', 'user_created'], $this->client->getCrawler()->filter('.md-wf-kind__input')->extract(['value']));
+        $this->client->clickLink('Write it in YAML instead');
         self::assertStringContainsString('workspace_created', (string) $this->client->getCrawler()->filter('textarea')->text());
-        $this->client->submitForm('Create the draft', ['workflow[name]' => 'Clerks']);
+        $this->client->clickLink('Choose the trigger from cards instead');
+        $this->client->submitForm('Create the draft', ['workflow[name]' => 'Clerks', 'workflow[kind]' => 'member_added']);
         $this->client->followRedirect();
         // The visual editor offers the platform's events and steps only.
-        self::assertSelectorExists('option[value="member_added"]');
+        self::assertSame(['workspace_created', 'member_added', 'user_created'], $this->client->getCrawler()->filter('.md-wf-kind')->extract(['data-live-kind-param']));
+        self::assertSelectorExists('.md-wf-kind[data-live-kind-param="member_added"][aria-pressed="true"]');
         self::assertSelectorNotExists('option[value="created"]');
-        self::assertSelectorNotExists('.md-wf-kind');
         self::assertSelectorExists('button[data-live-type-param="assign_role"]');
         self::assertSelectorNotExists('button[data-live-type-param="create_record"]');
 

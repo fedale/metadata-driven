@@ -1470,8 +1470,10 @@ Smaller ones, left as they are by the user's choice (2026-11-12; they may pick t
   Component, `symfony/ux-live-component` 3.7), done on branch `workflow_visual_editor`, merged
   into `main` on 2026-11-15 (the user hand-tests it later). Its trigger is chosen from five cards
   since branch `workflow_trigger_cards` (2026-12-26, asked by the user after Directus's flows;
-  merged into `main` the same day): `WorkflowEditor::TRIGGER_KINDS`, where a new workspace event must be added; the
-  definitions are unchanged, a new workflow still starts from the YAML page. Phase 2 planned in
+  merged into `main` the same day): the enum `TriggerKind`, where a new trigger event gets its card; the
+  definitions are unchanged. **Add workflow** and the console have the cards too (branch
+  `workflow_new_cards`, merged into `main` on 2026-12-26): a new workflow is a draft with no step
+  (`TriggerKind::starter()`), its YAML page kept at `/new?mode=yaml`. Phase 2 planned in
   [workflow-phase2-plan.md](workflow-phase2-plan.md), in three parts: 2a, the manual trigger
   (`on: manual`, its `label` and `form`; `workflow.<id>.run` made on activation; the **Run** menu
   on a record's page through the Record contract's `RecordActionsInterface`; `/w/<id>/run/<record>`;

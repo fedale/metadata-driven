@@ -100,8 +100,11 @@ final class WorkflowEditorTest extends WebTestCase
             $editor->call('pickTrigger', ['kind' => $kind]);
             self::assertSame($kind, $this->trigger($editor)['on']);
         }
-        $editor->call('pickTrigger', ['kind' => 'nonsense']);
-        self::assertSame('manual', $this->trigger($editor)['on']);
+        // Neither a card that is none, nor one of the console's.
+        foreach (['nonsense', 'member_added'] as $kind) {
+            $editor->call('pickTrigger', ['kind' => $kind]);
+            self::assertSame('manual', $this->trigger($editor)['on']);
+        }
 
         // Back to the record's: the event and the fields it had.
         $editor->call('pickTrigger', ['kind' => 'record']);

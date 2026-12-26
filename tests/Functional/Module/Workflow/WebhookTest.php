@@ -43,7 +43,7 @@ final class WebhookTest extends WebTestCase
     public function testAnAddressMadeOnceRunsTheWorkflow(): void
     {
         self::signInAsSuperAdmin($this->client);
-        $this->client->request('GET', '/admin/workflows/new');
+        $this->client->request('GET', '/admin/workflows/new?mode=yaml');
         $this->client->submitForm('Create the draft', ['workflow[name]' => 'Leads', 'workflow[definition]' => <<<'YAML'
             trigger: { on: webhook }
             steps:
@@ -99,7 +99,7 @@ final class WebhookTest extends WebTestCase
     public function testAStepNeedsARole(): void
     {
         self::signInAsSuperAdmin($this->client);
-        $this->client->request('GET', '/admin/workflows/new');
+        $this->client->request('GET', '/admin/workflows/new?mode=yaml');
         $this->client->submitForm('Create the draft', ['workflow[name]' => 'Leads', 'workflow[definition]' => "trigger: { on: webhook }\nsteps: [{ key: lead, type: create_record, object: lead, values: { email: x } }]"]);
         $this->client->followRedirect();
         $this->client->request('GET', $this->client->getRequest()->getUri().'?mode=yaml');
@@ -115,7 +115,7 @@ final class WebhookTest extends WebTestCase
     private function activeWebhook(string $yaml): string
     {
         self::signInAsSuperAdmin($this->client);
-        $this->client->request('GET', '/admin/workflows/new');
+        $this->client->request('GET', '/admin/workflows/new?mode=yaml');
         $this->client->submitForm('Create the draft', ['workflow[name]' => 'Hook', 'workflow[definition]' => $yaml]);
         $this->client->followRedirect();
         $this->client->request('GET', $this->client->getRequest()->getUri().'?mode=yaml');
