@@ -5,6 +5,11 @@ numbered and released: [docs/releasing.md](docs/releasing.md).
 
 ## Unreleased
 
+No migration.
+
+- **Manage → Packages → Available** shows each package's category and tags, and filters on them, for the indexes that
+  classify their packages, as the package catalog does ([docs/admin.md](docs/admin.md#packages--adminpackages)).
+
 ## 1.9.0
 
 No migration.

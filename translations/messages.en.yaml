@@ -1886,6 +1886,11 @@ admin:
         available: Available
         no_offer: The indexes offer no package.
         no_offer_no_index: 'No index offers packages yet: <a href="%indexes%">add one</a>.'
+        filters: 'Filter the packages'
+        all_categories: 'All'
+        no_match: 'No package matches.'
+        show_all: 'Show all'
+        remove_tag: 'Remove the tag %tag%'
         install: Install
         installed_page: Installed
         install_intro: 'From an archive, exported from another instance; or from an index, by name. A trial install comes first: nothing changes until you confirm.'

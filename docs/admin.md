@@ -187,6 +187,9 @@ A model packaged to be installed in one go, and upgraded later (see [Packages](p
   long the trial and the install take together (from the records; the server decides), and its
   author's `README.md`, without its images. An index lists names and versions only: the rest is read
   from the package's archive, downloaded and checked once per version, then kept for 30 days.
+  The categories over the list, and the tags under each package, filter it; the choice is in the
+  page's address (`?category=geography&tag=italy`). They come from the index, when it
+  [classifies its packages](packages.md#categories-and-tags).
 - **Indexes** (`/admin/packages/indexes`): where packages come from, signed or accepted
   unsigned, with **Remove** (what was installed from an index stays); **Add an index** takes its
   name, the address of its `index.json`, and either its public key or the box accepting it

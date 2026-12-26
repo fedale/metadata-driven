@@ -1882,6 +1882,11 @@ admin:
         available: Disponibili
         no_offer: Gli indici non offrono pacchetti.
         no_offer_no_index: 'Nessun indice offre ancora pacchetti: <a href="%indexes%">aggiungine uno</a>.'
+        filters: 'Filtra i pacchetti'
+        all_categories: 'Tutti'
+        no_match: 'Nessun pacchetto corrisponde.'
+        show_all: 'Mostra tutti'
+        remove_tag: 'Togli il tag %tag%'
         install: Installa
         installed_page: Installati
         install_intro: "Da un archivio, esportato da un'altra istanza; o da un indice, per nome. Prima viene un'installazione di prova: non cambia niente finché non confermi."

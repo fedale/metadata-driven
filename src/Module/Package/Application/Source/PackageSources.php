@@ -44,6 +44,9 @@ final class PackageSources
     private const string NAME_PATTERN = '~^[a-z][a-z0-9-]{0,49}$~';
     // An index is a list: a few MB is already a very large one.
     private const int MAX_INDEX_BYTES = 5_000_000;
+    // How long a download may take in all; less for the categories, which a page does without.
+    private const int MAX_SECONDS = 120;
+    private const int MAX_CATEGORIES_SECONDS = 5;
 
     private readonly HttpClientInterface $http;
 
@@ -149,6 +152,23 @@ final class PackageSources
         } catch (InvalidIndex $e) {
             // The format's problems are English only.
             throw new PackageSourceFailed($e->getMessage(), 0, $e);
+        }
+    }
+
+    /**
+     * The categories and tags of an index's packages, from the search.json beside its index.json;
+     * none when it has no such file, or it cannot be read: the packages are listed all the same.
+     */
+    public function categories(string $indexUrl): PackageCategories
+    {
+        $url = preg_replace('~/index\.json(?=$|\?)~', '/search.json', $indexUrl, 1, $count);
+        if (null === $url || 0 === $count) {
+            return PackageCategories::none();
+        }
+        try {
+            return PackageCategories::fromJson($this->fetch($url, self::MAX_INDEX_BYTES, self::MAX_CATEGORIES_SECONDS));
+        } catch (PackageSourceFailed) {
+            return PackageCategories::none();
         }
     }
 
@@ -316,14 +336,14 @@ final class PackageSources
     /**
      * @throws PackageSourceFailed
      */
-    private function fetch(string $url, int $maxBytes): string
+    private function fetch(string $url, int $maxBytes, int $maxSeconds = self::MAX_SECONDS): string
     {
         if (!str_starts_with($url, 'https://')) {
             throw new PackageSourceFailed(new Message('package.source.not_https', '%url% is not an https address: packages are fetched over https only.', ['url' => $url]));
         }
         try {
             // timeout is the longest silence; a server sending a byte at a time is cut by max_duration.
-            $response = $this->http->request('GET', $url, ['max_redirects' => 5, 'timeout' => 30, 'max_duration' => 120]);
+            $response = $this->http->request('GET', $url, ['max_redirects' => 5, 'timeout' => min(30, $maxSeconds), 'max_duration' => $maxSeconds]);
             if (200 !== $response->getStatusCode()) {
                 throw new PackageSourceFailed(new Message('package.source.http_status', '%url% answered %status%.', ['url' => $url, 'status' => $response->getStatusCode()]));
             }

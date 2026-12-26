@@ -8,6 +8,8 @@
   (Turbo's default), and _package_busy.html.twig shows it is running.
   The packages' pages share the admin's sidebar, where Packages opens to Install, Installed,
   Available and Indexes (docs/admin.md#packages).
+  The filters are links: a category leaves the tag out, a tag stays within the category, so none
+  of them leads to an empty list.
 #}
 
 {% block title %}{{ 'admin.package_admin.available'|trans }} · {{ 'admin.packages'|trans }} · {{ 'admin.title'|trans }}{% endblock %}
@@ -20,9 +22,23 @@
 
     {% if unreachable %}
         <p class="md-flash md-flash--error" role="alert">{{ unreachable }}</p>
-    {% elseif available is empty %}
+    {% elseif total == 0 %}
         {{ include('_empty.html.twig', {icon: 'packages', text: (has_indexes ? 'admin.package_admin.no_offer' : 'admin.package_admin.no_offer_no_index')|trans({'%indexes%': path('admin_package_indexes')|e}), html: true}, with_context: false) }}
     {% else %}
+        {% if categories is not empty or tag %}
+            <nav class="md-package-filters" aria-label="{{ 'admin.package_admin.filters'|trans }}">
+                <a class="md-package-filter" href="{{ path('admin_package_available') }}"{% if not category and not tag %} aria-current="true"{% endif %}>{{ 'admin.package_admin.all_categories'|trans }} <span>{{ total }}</span></a>
+                {% for name, label in categories %}
+                    <a class="md-package-filter" href="{{ path('admin_package_available', {category: name}) }}"{% if name == category %} aria-current="true"{% endif %}>{{ label }} <span>{{ counts[name] }}</span></a>
+                {% endfor %}
+                {% if tag %}
+                    <a class="md-package-filter" href="{{ path('admin_package_available', category ? {category: category} : {}) }}" aria-current="true" aria-label="{{ 'admin.package_admin.remove_tag'|trans({'%tag%': tag}) }}">#{{ tag }} <span aria-hidden="true">×</span></a>
+                {% endif %}
+            </nav>
+        {% endif %}
+        {% if available is empty %}
+            <p class="gv-muted">{{ 'admin.package_admin.no_match'|trans }} <a href="{{ path('admin_package_available') }}">{{ 'admin.package_admin.show_all'|trans }}</a></p>
+        {% else %}
         <div class="md-table-scroll">
         <table class="md-table">
             <thead>
@@ -37,7 +53,16 @@
                 {% for row in available %}
                     {% set located = row.offer.located %}
                     <tr>
-                        <td>{{ include('admin/_package_summary.html.twig', {package: located.entry.name, repo: located.source, summary: row.summary, loading: row.summary is null}, with_context: false) }}</td>
+                        <td>{{ include('admin/_package_summary.html.twig', {package: located.entry.name, repo: located.source, summary: row.summary, loading: row.summary is null}, with_context: false) }}
+                            {% if row.category or row.tags is not empty %}
+                                <p class="md-package-tags">
+                                    {% if row.category %}<span class="md-badge">{{ categories[row.category] }}</span>{% endif %}
+                                    {% for name in row.tags %}
+                                        <a href="{{ path('admin_package_available', category ? {category: category, tag: name} : {tag: name}) }}"{% if name == tag %} aria-current="true"{% endif %}>#{{ name }}</a>
+                                    {% endfor %}
+                                </p>
+                            {% endif %}
+                        </td>
                         <td>{{ located.entry.version }}</td>
                         <td>{{ located.source }}</td>
                         <td class="md-package__actions">
@@ -50,6 +75,7 @@
             </tbody>
         </table>
         </div>
+        {% endif %}
     {% endif %}
     {{ include('admin/_package_busy.html.twig', with_context: false) }}
 {% endblock %}

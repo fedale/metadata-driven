@@ -859,6 +859,26 @@ symfony console metadata:package:upgrade acme/shop            # from the index i
   packages, those the indexes offer, and the indexes; it previews an install or an upgrade, and resolves an upgrade's conflicts item by item
   (see [Admin UI](admin.md#packages--adminpackages)).
 
+### Categories and tags
+
+An index may say what its packages are about, for the admin's **Available** page to filter on, in a
+`search.json` beside its `index.json` (the same address, with that file name). The package catalog
+publishes one; for an index of your own, write:
+
+```json
+{
+    "categories": { "commerce": "Commerce" },
+    "packages": [
+        { "name": "acme/shop", "category": "commerce", "tags": ["products", "orders"] }
+    ]
+}
+```
+
+A category is one of those listed, with its label, in the order to show them; categories and tags are
+lowercase letters, digits and hyphens. The file is optional and not signed: it helps browsing, and
+nothing is installed on its word. Without it, or when it cannot be read within 5 seconds, every
+package is listed without a category.
+
 ## The package catalog
 
 The central catalog is the GitHub repository
