@@ -29,6 +29,11 @@
             <dt>{{ 'admin.package_admin.newest_version'|trans }}</dt><dd>{{ summary.version }}</dd>
             {% if offer.installed is not null %}<dt>{{ 'admin.package_admin.installed'|trans }}</dt><dd>{{ offer.installed }}</dd>{% endif %}
             <dt>{{ 'admin.package_admin.index'|trans }}</dt><dd>{{ offer.located.source }}</dd>
+            {% if category %}<dt>{{ 'admin.package_admin.details.category'|trans }}</dt><dd><a href="{{ path('admin_package_available', {category: category.name}) }}">{{ category.label }}</a></dd>{% endif %}
+            {% if tags is not empty %}
+                <dt>{{ 'admin.package_admin.details.tags'|trans }}</dt>
+                <dd class="md-package-tags">{% for name in tags %}<a href="{{ path('admin_package_available', {tag: name}) }}">{{ name }}</a>{% endfor %}</dd>
+            {% endif %}
             {% if summary.license %}<dt>{{ 'admin.package_admin.export_license'|trans }}</dt><dd>{{ summary.license }}</dd>{% endif %}
             {% if summary.requires is not empty %}
                 <dt>{{ 'admin.package_admin.details.requires'|trans }}</dt>

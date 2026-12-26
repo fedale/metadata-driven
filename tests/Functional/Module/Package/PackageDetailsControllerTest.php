@@ -104,6 +104,29 @@ final class PackageDetailsControllerTest extends WebTestCase
         self::assertStringContainsString('Logo Site Bad File', $readme->text());
     }
 
+    public function testShowsItsCategoryAndTags(): void
+    {
+        $this->publish(['1.0.0' => $this->archive('1.0.0')]);
+        $this->addIndex();
+
+        $this->client->request('GET', self::PAGE);
+        self::assertResponseIsSuccessful();
+        self::assertSelectorTextNotContains('main', 'Category');
+        self::assertSelectorNotExists('.md-package-tags');
+
+        FakePackageServer::serve('https://packages.acme.example/search.json', (string) json_encode([
+            'categories' => ['commerce' => 'Commerce'],
+            'packages' => [['name' => 'acme/shop', 'category' => 'commerce', 'tags' => ['products', 'orders']]],
+        ]));
+        $crawler = $this->client->request('GET', self::PAGE);
+        self::assertAnySelectorTextContains('.md-facts dt', 'Tags');
+        self::assertSame('/admin/packages/available?category=commerce', $crawler->selectLink('Commerce')->attr('href'));
+        self::assertSame(
+            ['/admin/packages/available?tag=products', '/admin/packages/available?tag=orders'],
+            $crawler->filter('.md-facts .md-package-tags a')->extract(['href']),
+        );
+    }
+
     public function testCountsWhatComesAlong(): void
     {
         $this->publishPlacesAndPeople();

@@ -5,6 +5,10 @@ numbered and released: [docs/releasing.md](docs/releasing.md).
 
 ## Unreleased
 
+No migration.
+
+- The **Details** of an available package show its category and tags too, each leading to the packages that share it.
+
 ## 1.10.0
 
 No migration.

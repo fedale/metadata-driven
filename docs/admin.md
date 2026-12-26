@@ -189,7 +189,8 @@ A model packaged to be installed in one go, and upgraded later (see [Packages](p
   from the package's archive, downloaded and checked once per version, then kept for 30 days.
   The categories over the list, and the tags under each package, filter it; the choice is in the
   page's address (`?category=geography&tag=italy`). They come from the index, when it
-  [classifies its packages](packages.md#categories-and-tags).
+  [classifies its packages](packages.md#categories-and-tags). **Details** shows them too, as links to
+  the list filtered.
 - **Indexes** (`/admin/packages/indexes`): where packages come from, signed or accepted
   unsigned, with **Remove** (what was installed from an index stays); **Add an index** takes its
   name, the address of its `index.json`, and either its public key or the box accepting it

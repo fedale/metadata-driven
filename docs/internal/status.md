@@ -822,12 +822,13 @@ Things that are not obvious from a single file, and that are easy to break.
   tag `v1.8.0` on that merge.
   1.9.0 (a workflow's trigger chosen from cards, on a new workflow and in the console too): merged on 2026-12-26
   (branch `release_1_9_0`), with the tag `v1.9.0` on that merge.
-  1.10.0 (the available packages filtered by category and tag): prepared on 2026-12-26 (branch `release_1_10_0`),
-  the tag `v1.10.0` to put on its merge.
+  1.10.0 (the available packages filtered by category and tag): merged on 2026-12-26 (branch `release_1_10_0`),
+  with the tag `v1.10.0` on that merge.
 - **Categories and tags of the packages** (asked 2026-12-26; branch `package_category_filters`, merged into
   `main` the same day, no migration): Available filters on them (`?category=`, `?tag=`). They are read from the `search.json` beside an index's
   `index.json` (`PackageSources::categories()`, `PackageCategories`): unsigned, for browsing only, and left out
   when missing. The catalog keeps them in its `categories.yaml`.
+  The package's Details show them too (branch `package_details_tags`, 2026-12-26).
 
 - **The home server** (tried by the user on 2026-12-24): the stack `metadata-driven-stack` on
   a DuckDNS name and the router's port 49153, updated that day with `make stack-up` to the code of `main`.
