@@ -47,6 +47,7 @@ final class ConsoleWorkflowControllerTest extends WebTestCase
         // The visual editor offers the platform's events and steps only.
         self::assertSelectorExists('option[value="member_added"]');
         self::assertSelectorNotExists('option[value="created"]');
+        self::assertSelectorNotExists('.md-wf-kind');
         self::assertSelectorExists('button[data-live-type-param="assign_role"]');
         self::assertSelectorNotExists('button[data-live-type-param="create_record"]');
 

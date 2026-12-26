@@ -5,6 +5,11 @@ numbered and released: [docs/releasing.md](docs/releasing.md).
 
 ## Unreleased
 
+No migration.
+
+- The visual editor of a workflow asks what starts it with a card each: a record event, a webhook, a schedule, another
+  workflow or someone, by hand ([docs/workflows.md](docs/workflows.md#the-page)). The definitions do not change.
+
 ## 1.8.0
 
 No migration.

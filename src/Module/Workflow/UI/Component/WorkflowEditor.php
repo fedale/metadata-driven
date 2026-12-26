@@ -85,6 +85,10 @@ final class WorkflowEditor extends AbstractController
     #[LiveProp]
     public string $pickerTab = 'trigger';
 
+    /** The record event left for another card, found again when coming back to the record's. */
+    #[LiveProp]
+    public string $recordEvent = TriggerEvent::Created->value;
+
     /**
      * The step palette's groups, in the order shown, each type in the order it is offered.
      * A type missing here is offered under "logic" (palette()), so a new one is never hidden.
@@ -95,6 +99,18 @@ final class WorkflowEditor extends AbstractController
         'communication' => [StepType::SendEmail, StepType::Notify, StepType::HttpRequest],
         'flow' => [StepType::Transition, StepType::RunWorkflow],
         'platform' => [StepType::InstallPackage, StepType::AssignRole],
+    ];
+
+    /**
+     * The cards the trigger is chosen from, each with its events: "record" is the only one with a
+     * choice of them. The platform's events, the console's, have no card.
+     */
+    private const array TRIGGER_KINDS = [
+        'record' => [TriggerEvent::Created, TriggerEvent::Updated, TriggerEvent::CreatedOrUpdated, TriggerEvent::Deleted, TriggerEvent::Transitioned],
+        'webhook' => [TriggerEvent::Webhook],
+        'schedule' => [TriggerEvent::Schedule],
+        'called' => [TriggerEvent::Called],
+        'manual' => [TriggerEvent::Manual],
     ];
 
     private const array PICKER_TABS = ['trigger', 'context', 'record', 'steps'];
@@ -150,6 +166,25 @@ final class WorkflowEditor extends AbstractController
         if (!$this->access->canManageWorkflows()) {
             throw $this->createAccessDeniedException('No permission to manage the workflows.');
         }
+    }
+
+    /**
+     * Chooses a card of the trigger. The options of the others stay in the model until the draft is
+     * saved, so that a card chosen by mistake loses nothing.
+     */
+    #[LiveAction]
+    public function pickTrigger(#[LiveArg] string $kind): void
+    {
+        $current = $this->getTriggerKind();
+        if ($this->console || $kind === $current || !isset(self::TRIGGER_KINDS[$kind])) {
+            return;
+        }
+        $trigger = \is_array($this->model['trigger'] ?? null) ? $this->model['trigger'] : [];
+        if ('record' === $current && \is_string($trigger['on'] ?? null)) {
+            $this->recordEvent = $trigger['on'];
+        }
+        $trigger['on'] = 'record' === $kind ? $this->recordEvent : self::TRIGGER_KINDS[$kind][0]->value;
+        $this->model['trigger'] = $trigger;
     }
 
     #[LiveAction]
@@ -547,11 +582,35 @@ final class WorkflowEditor extends AbstractController
     }
 
     /**
+     * The cards of the trigger; none on the console, whose events are the platform's.
+     *
+     * @return list<string>
+     */
+    public function getTriggerKinds(): array
+    {
+        return $this->console ? [] : array_keys(self::TRIGGER_KINDS);
+    }
+
+    /**
+     * The card of the trigger's event; null for one that has none (the platform's, or mistyped in
+     * the YAML).
+     */
+    public function getTriggerKind(): ?string
+    {
+        $trigger = $this->model['trigger'] ?? null;
+        $on = \is_array($trigger) && \is_string($trigger['on'] ?? null) ? TriggerEvent::tryFrom($trigger['on']) : null;
+
+        return array_find_key(self::TRIGGER_KINDS, static fn (array $events): bool => \in_array($on, $events, true));
+    }
+
+    /**
+     * The events of the trigger's select: those of a record, or on the console the platform's.
+     *
      * @return list<string>
      */
     public function getTriggerEvents(): array
     {
-        return array_column(array_filter(TriggerEvent::cases(), fn (TriggerEvent $on): bool => $this->console === $on->isPlatform()), 'value');
+        return array_column($this->console ? array_filter(TriggerEvent::cases(), static fn (TriggerEvent $on): bool => $on->isPlatform()) : self::TRIGGER_KINDS['record'], 'value');
     }
 
     /**

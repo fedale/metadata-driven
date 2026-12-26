@@ -77,6 +77,51 @@ final class WorkflowEditorTest extends WebTestCase
         self::assertSelectorTextContains('table', 'Pet of Ada');
     }
 
+    public function testTheTriggerIsChosenFromCards(): void
+    {
+        self::signInAsSuperAdmin($this->client);
+        $editor = $this->editor()->set('model.trigger.on', 'updated')->set('model.trigger.fields', ['city']);
+        $page = $editor->render()->crawler();
+        self::assertSame(['record', 'webhook', 'schedule', 'called', 'manual'], $page->filter('.md-wf-kind')->extract(['data-live-kind-param']));
+        self::assertSame(['record'], $page->filter('.md-wf-kind[aria-pressed="true"]')->extract(['data-live-kind-param']));
+        self::assertSame(['created', 'updated', 'created_or_updated', 'deleted', 'transitioned'], $page->filter('[data-model="model.trigger.on"] option')->extract(['value']));
+
+        // The card chosen already changes nothing.
+        $editor->call('pickTrigger', ['kind' => 'record']);
+        self::assertSame('updated', $this->trigger($editor)['on']);
+
+        $editor->call('pickTrigger', ['kind' => 'schedule']);
+        $page = $editor->render()->crawler();
+        self::assertSame(['schedule'], $page->filter('.md-wf-kind[aria-pressed="true"]')->extract(['data-live-kind-param']));
+        self::assertCount(1, $page->filter('[data-model="model.trigger.cron"]'));
+        self::assertCount(0, $page->filter('[data-model="model.trigger.on"], [data-model="model.trigger.object"], [data-model="model.trigger.when"]'));
+
+        foreach (['webhook', 'called', 'manual'] as $kind) {
+            $editor->call('pickTrigger', ['kind' => $kind]);
+            self::assertSame($kind, $this->trigger($editor)['on']);
+        }
+        $editor->call('pickTrigger', ['kind' => 'nonsense']);
+        self::assertSame('manual', $this->trigger($editor)['on']);
+
+        // Back to the record's: the event and the fields it had.
+        $editor->call('pickTrigger', ['kind' => 'record']);
+        self::assertSame('updated', $this->trigger($editor)['on']);
+        self::assertSame(['city'], $this->trigger($editor)['fields']);
+    }
+
+    public function testSavesTheTriggerOfTheChosenCard(): void
+    {
+        self::signInAsSuperAdmin($this->client);
+        $this->editor()->call('pickTrigger', ['kind' => 'schedule'])->set('model.trigger.cron', '0 8 * * 1')->call('save');
+
+        $workflow = self::getContainer()->get(WorkflowRepository::class)->findByName('Welcome');
+        self::assertNotNull($workflow);
+        $source = (string) self::getContainer()->get(WorkflowManager::class)->draft($workflow)?->getSource();
+        self::assertStringContainsString("'on': schedule", $source);
+        self::assertStringContainsString("cron: '0 8 * * 1'", $source);
+        self::assertStringNotContainsString('object: person', $source);
+    }
+
     public function testAManualTriggerHasALabelAndAForm(): void
     {
         self::signInAsSuperAdmin($this->client);
@@ -250,6 +295,19 @@ final class WorkflowEditorTest extends WebTestCase
 
         $this->expectException(AccessDeniedException::class);
         $this->editor()->render();
+    }
+
+    /**
+     * @return array<mixed>
+     */
+    private function trigger(TestLiveComponent $editor): array
+    {
+        $props = json_decode((string) $editor->render()->crawler()->filter('.md-workflow-editor')->attr('data-live-props-value'), true, flags: \JSON_THROW_ON_ERROR);
+        self::assertIsArray($props);
+        self::assertIsArray($props['model'] ?? null);
+        self::assertIsArray($props['model']['trigger'] ?? null);
+
+        return $props['model']['trigger'];
     }
 
     private function editor(): TestLiveComponent

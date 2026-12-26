@@ -12,6 +12,9 @@
         {%- elseif name == 'flow' -%}<path d="M17 3l4 4-4 4"/><path d="M3 7h18"/><path d="M7 21l-4-4 4-4"/><path d="M21 17H3"/>
         {%- elseif name == 'platform' -%}<path d="M21 8l-9-5-9 5 9 5 9-5z"/><path d="M3 8v8l9 5 9-5V8"/><path d="M12 13v8"/>
         {%- elseif name == 'trigger' -%}<path d="M13 2 3 14h9l-1 8 10-12h-9l1-8z"/>
+        {%- elseif name == 'webhook' -%}<path d="M9 17H7A5 5 0 0 1 7 7h2"/><path d="M15 7h2a5 5 0 0 1 0 10h-2"/><path d="M8 12h8"/>
+        {%- elseif name == 'schedule' -%}<circle cx="12" cy="12" r="9"/><path d="M12 7v5l3 2"/>
+        {%- elseif name == 'manual' -%}<path d="m4 4 7 17 2.5-7.5L21 11z"/>
         {%- elseif name == 'up' -%}<path d="M12 19V5"/><path d="m5 12 7-7 7 7"/>
         {%- elseif name == 'down' -%}<path d="M12 5v14"/><path d="m19 12-7 7-7-7"/>
         {%- elseif name == 'copy' -%}<rect x="9" y="9" width="13" height="13" rx="2"/><path d="M5 15H4a2 2 0 0 1-2-2V4a2 2 0 0 1 2-2h9a2 2 0 0 1 2 2v1"/>
@@ -491,15 +494,30 @@
 
     {{ editor.problems(this.problemsAt('')|filter(message => not (message starts with 'steps.') and not (message starts with 'trigger.'))) }}
 
-    {# The trigger as a sentence: "When a person is created — run after the write". An event of no
-       record (a time, a request, a call, the platform's) reads "When" and the event alone. #}
-    {% set on_record = not console and model.trigger.on not in ['schedule', 'webhook', 'called'] %}
+    {# The trigger: its kind, chosen from cards, then the kind's options. A record's reads as a
+       sentence: "When a person is created — run after the write"; a manual one's "When a person is
+       started by hand". The console has no cards: "When", and an event of the platform. #}
+    {% set kind = this.triggerKind %}
     <section class="md-wf-section">
         <h2 class="md-wf-section__title">{{ 'admin.workflow.trigger'|trans }}</h2>
+        {% if not console %}
+            <div class="md-wf-kinds" role="group" aria-label="{{ 'admin.workflow.trigger_kinds'|trans }}">
+                {% for name in this.triggerKinds %}
+                    <button type="button" class="md-wf-kind" aria-pressed="{{ name == kind ? 'true' : 'false' }}" data-action="live#action" data-live-action-param="pickTrigger" data-live-kind-param="{{ name }}">
+                        <span class="md-wf-kind__icon">{{ editor.icon({record: 'record', called: 'flow'}[name] ?? name) }}</span>
+                        <span class="md-wf-kind__text">
+                            <strong>{{ ('admin.workflow.kind_' ~ name)|trans }}</strong>
+                            <span class="gv-muted">{{ ('admin.workflow.kind_' ~ name ~ '_help')|trans }}</span>
+                        </span>
+                    </button>
+                {% endfor %}
+            </div>
+        {% endif %}
         <div class="md-wf-trigger">
+            {% if console or kind in ['record', 'manual'] %}
             <div class="md-wf-trigger__sentence">
                 <span class="md-wf-trigger__icon">{{ editor.icon('trigger') }}</span>
-                {% if on_record %}
+                {% if not console %}
                     <span>{{ 'admin.workflow.sentence_when_a'|trans }}</span>
                     <select data-model="model.trigger.object" aria-label="{{ 'admin.workflow.object'|trans }}">
                         <option value="">—</option>
@@ -509,10 +527,14 @@
                 {% else %}
                     <span>{{ 'admin.workflow.sentence_when'|trans }}</span>
                 {% endif %}
+                {% if kind == 'manual' %}
+                    <span>{{ 'admin.workflow.event_manual'|trans }}</span>
+                {% else %}
                 <select data-model="model.trigger.on" aria-label="{{ 'admin.workflow.on'|trans }}">
-                    {% for event in this.triggerEvents %}<option value="{{ event }}" {{ model.trigger.on == event ? 'selected' }}>{{ (event in ['transitioned', 'manual'] ? 'admin.workflow.event_' ~ event : 'admin.workflow.on_' ~ event)|trans }}</option>{% endfor %}
+                    {% for event in this.triggerEvents %}<option value="{{ event }}" {{ model.trigger.on == event ? 'selected' }}>{{ (event == 'transitioned' ? 'admin.workflow.event_transitioned' : 'admin.workflow.on_' ~ event)|trans }}</option>{% endfor %}
                 </select>
-                {% if on_record and model.trigger.on != 'manual' %}
+                {% endif %}
+                {% if kind == 'record' %}
                     <span>{{ 'admin.workflow.sentence_run'|trans }}</span>
                     <select data-model="model.trigger.when" aria-label="{{ 'admin.workflow.when'|trans }}">
                         <option value="before" {{ model.trigger.when == 'before' ? 'selected' }}>{{ 'admin.workflow.when_before'|trans }}</option>
@@ -520,6 +542,7 @@
                     </select>
                 {% endif %}
             </div>
+            {% endif %}
 
             {% if not console %}
                 {% if model.trigger.on == 'called' %}

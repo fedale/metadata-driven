@@ -1571,6 +1571,17 @@ admin:
         badge_inactive: Not active
         more_actions: More actions
         description_placeholder: 'What is this workflow for?'
+        trigger_kinds: 'What starts it'
+        kind_record: 'Record event'
+        kind_record_help: 'A record is created, changed, deleted or moved to another status'
+        kind_webhook: 'Webhook'
+        kind_webhook_help: 'A request comes from outside'
+        kind_schedule: 'Schedule'
+        kind_schedule_help: 'At regular times (cron)'
+        kind_called: 'Another workflow'
+        kind_called_help: 'A step of another workflow runs it'
+        kind_manual: 'Manual'
+        kind_manual_help: 'Someone runs it, from a record or a selection'
         sentence_when_a: When a
         sentence_is: is
         sentence_when: When
@@ -1645,7 +1656,6 @@ admin:
         type_set_values: Set values
         type_refuse: Refuse
         webhook_editor: '$trigger.body and $trigger.query: its address is made on this page, under the YAML tab''s buttons.'
-        on_webhook: 'a request from outside (webhook)'
         webhook: 'Its address'
         webhook_none: 'No address yet: make one, and give it to the system that will call it.'
         webhook_has: 'An address made on %when% by %who%: shown once, when made. Lost? Make a new one.'
@@ -1668,8 +1678,6 @@ admin:
         secret_saved: 'Secret %name% saved.'
         secret_deleted: 'Secret %name% deleted: the workflows reading it fail until it is back.'
         secret_delete_confirm: 'Delete the secret %name%?'
-        on_schedule: 'a time come (cron)'
-        on_called: 'called by another workflow (run_workflow)'
         usage: 'This month: %steps% workflow steps of the %limit% your plan (%plan%) allows.'
         usage_emails: 'This month: %emails% emails of the %limit% your plan allows; past them, send_email fails and notify reaches the bell only.'
         usage_warning: 'This month: %steps% workflow steps of the %limit% your plan (%plan%) allows, %percent%%: at the limit, no run starts until next month.'
@@ -1772,7 +1780,6 @@ admin:
         on_updated: updated
         on_created_or_updated: created or updated
         on_deleted: deleted
-        on_manual: 'run by someone (manual)'
         when: Run
         when_before: before the write
         when_after: after the write
