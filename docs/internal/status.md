@@ -820,6 +820,8 @@ Things that are not obvious from a single file, and that are easy to break.
   `release_1_7_0`), with the tag `v1.7.0` on that merge.
   1.8.0 (what an available package is for and holds): merged on 2026-12-26 (branch `release_1_8_0`), with the
   tag `v1.8.0` on that merge.
+  1.9.0 (a workflow's trigger chosen from cards, on a new workflow and in the console too): merged on 2026-12-26
+  (branch `release_1_9_0`), with the tag `v1.9.0` on that merge.
 
 - **The home server** (tried by the user on 2026-12-24): the stack `metadata-driven-stack` on
   a DuckDNS name and the router's port 49153, updated that day with `make stack-up` to the code of `main`.
