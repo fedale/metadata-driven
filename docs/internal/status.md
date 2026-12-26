@@ -1398,6 +1398,16 @@ Smaller ones, left as they are by the user's choice (2026-11-12; they may pick t
 
 ### Other open items
 
+- **The `fedale/crm` package** (2026-12-26): version 1.0.0 written in the catalog's repository, branch
+  `crm`, not published. Its acceptance tests are here, `CrmPackageTest` (skipped without the package:
+  `CRM_PACKAGE_DIR` names its directory). What it found missing in the application, none of it done:
+  - a package can't carry a `many_to_many` field through a junction object: the installer makes the
+    fields before the `unique_together` the field asks for (`PackageInstaller::apply()`);
+  - a formula reading a date with a time is refused by PostgreSQL ("generation expression is not
+    immutable"), though docs/field-types.md says it reads as its date in UTC;
+  - a chart's table of values always has a total, which adds amounts of different currencies;
+  - a kanban view: the user hasn't decided whether it's a plugin or a renderer of gridview-bundle.
+
 - **Vocabulary** (see [../glossary.md](../glossary.md)): on 2026-11-14 the user asked for one
   word per concept; on 2026-11-15, after comparing the app with Drupal, Directus and Twenty CRM
   (the closest), object, field, record and view stay. Renamed: composite form → form, landlord /
