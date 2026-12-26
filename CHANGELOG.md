@@ -5,6 +5,8 @@ numbered and released: [docs/releasing.md](docs/releasing.md).
 
 ## Unreleased
 
+## 1.10.0
+
 No migration.
 
 - **Manage → Packages → Available** shows each package's category and tags, and filters on them, for the indexes that
