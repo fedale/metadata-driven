@@ -29,6 +29,7 @@
                     <th scope="col">{{ 'admin.package_admin.installed'|trans }}</th>
                     <th scope="col">{{ 'admin.package_admin.upgraded'|trans }}</th>
                     <th scope="col">{{ 'admin.package_admin.from'|trans }}</th>
+                    {% if may_uninstall %}<th scope="col"><span class="md-visually-hidden">{{ 'admin.package_admin.uninstall.link'|trans }}</span></th>{% endif %}
                 </tr>
             </thead>
             <tbody>
@@ -39,10 +40,15 @@
                         <td>{{ installation.installedAt|md_datetime }}</td>
                         <td>{{ installation.upgradedAt ? installation.upgradedAt|md_datetime : '—' }}</td>
                         <td class="md-file__name">{{ installation.source }}</td>
+                        {% if may_uninstall %}
+                            {# No prefetch: the page counts every record. #}
+                            <td><a href="{{ path('admin_package_uninstall', {package: installation.name}) }}" data-turbo-prefetch="false" data-busy="uninstall_check">{{ 'admin.package_admin.uninstall.link'|trans }}</a></td>
+                        {% endif %}
                     </tr>
                 {% endfor %}
             </tbody>
         </table>
     {% endif %}
+    {{ include('admin/_package_busy.html.twig', with_context: false) }}
 
 {% endblock %}

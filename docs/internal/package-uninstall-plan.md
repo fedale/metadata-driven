@@ -3,7 +3,7 @@
 Asked on 2026-12-26, trying `fedale/vehicles`: an installed package can't be removed. Today the only
 ways out are `workspace:reset`, which empties the whole workspace, or archiving and purging every
 object by hand, in the right order. **Status: approved the same day with every
-recommended choice below; phase 1 merged into `main` on 2026-12-26.**
+recommended choice below; phases 1 and 2 merged into `main` on 2026-12-26.**
 
 ## What it does
 
@@ -120,6 +120,13 @@ Each phase ships with its documentation: `packages.md`, `admin.md`, `console.md`
 - Refused too: an active workflow of the workspace calling one of the package's.
 - `UninstallReport` is what both the preview and the uninstall return. The fingerprint of the preview
   comes with the admin's form, in phase 2.
+
+### Phase 2 as delivered
+
+- `/admin/packages/uninstall?package=vendor/name`, linked from **Installed** for whoever holds the super admin role. The
+  form carries `UninstallReport::fingerprint()`; a different one shows the list again (`PreviewOutdated`).
+- The dialog, its details and **Cancel** are the installs' (`OperationMonitor`, two phases of its own). It is
+  listened to until just before the commit: dropped tables come back with the rest.
 
 ## Left out
 

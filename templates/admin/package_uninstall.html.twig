@@ -1,0 +1,81 @@
+{% extends 'admin/_layout.html.twig' %}
+
+{#
+  What uninstalling a package deletes, then its name to type back. A refusal shows the same list,
+  with why, and no form.
+#}
+
+{% block title %}{{ 'admin.package_admin.uninstall.title'|trans({'%package%': package}) }} · {{ 'admin.title'|trans }}{% endblock %}
+
+{% block body %}
+    <h1>{{ 'admin.package_admin.uninstall.title'|trans({'%package%': package}) }}</h1>
+
+    {% if reasons is not empty %}
+        <div class="md-flash md-flash--error" role="alert">
+            <p>{{ 'admin.package_admin.uninstall.refused'|trans }}</p>
+            <ul>{% for reason in reasons %}<li>{{ reason|message }}</li>{% endfor %}</ul>
+        </div>
+    {% elseif outdated %}
+        <p class="md-flash md-flash--warning" role="alert">{{ 'admin.package_admin.uninstall.outdated'|trans }}</p>
+    {% endif %}
+
+    {% if report is not null %}
+        <h2>{{ 'admin.package_admin.uninstall.goes'|trans }}</h2>
+        {% if report.objects is not empty %}
+            <table class="md-table">
+                <thead>
+                    <tr>
+                        <th scope="col">{{ 'admin.package_admin.uninstall.object'|trans }}</th>
+                        <th scope="col">{{ 'admin.package_admin.uninstall.records'|trans }}</th>
+                        <th scope="col">{{ 'admin.package_admin.uninstall.user_records'|trans }}</th>
+                        <th scope="col">{{ 'admin.package_admin.uninstall.user_fields'|trans }}</th>
+                    </tr>
+                </thead>
+                <tbody>
+                    {% for object in report.objects %}
+                        <tr>
+                            <td><code>{{ object.name }}</code></td>
+                            {% if object.records is null %}
+                                <td colspan="2">{{ 'admin.package_admin.uninstall.archived'|trans }}</td>
+                            {% else %}
+                                <td>{{ object.records|md_number }}</td>
+                                <td>{% if object.userRecords > 0 %}<strong>{{ object.userRecords|md_number }}</strong>{% else %}0{% endif %}</td>
+                            {% endif %}
+                            <td>{{ object.ownFields is empty ? '—' : object.ownFields|join(', ') }}</td>
+                        </tr>
+                    {% endfor %}
+                </tbody>
+            </table>
+        {% endif %}
+        <dl class="md-facts">
+            <dt>{{ 'admin.forms'|trans }}</dt><dd>{{ report.forms is empty ? '—' : report.forms|join(', ') }}</dd>
+            <dt>{{ 'admin.package_admin.progress.workflow'|trans }}</dt><dd>{{ report.workflows is empty ? '—' : report.workflows|join(', ') }}</dd>
+            <dt>{{ 'dashboard.title'|trans }}</dt><dd>{{ report.dashboards is empty ? '—' : report.dashboards|join(', ') }}</dd>
+            <dt>{{ 'admin.navigation.title'|trans }}</dt><dd>{{ report.sections is empty ? '—' : report.sections|join(', ') }}</dd>
+            <dt>{{ 'admin.package_admin.progress.role'|trans }}</dt>
+            <dd>
+                {%- for role, assignees in report.roles -%}
+                    {{ role }}{% if assignees is not empty %} ({{ 'admin.package_admin.uninstall.held_by'|trans({'%members%': assignees|join(', ')}) }}){% endif %}{{ loop.last ? '' : ', ' }}
+                {%- else -%}—{%- endfor -%}
+            </dd>
+        </dl>
+        {% if report.keptRoles is not empty or report.personalDashboards > 0 or report.unneededPackages is not empty %}
+            <h2>{{ 'admin.package_admin.uninstall.stays'|trans }}</h2>
+            <ul>
+                {% if report.keptRoles is not empty %}<li>{{ 'admin.package_admin.uninstall.kept_roles'|trans({'%roles%': report.keptRoles|join(', ')}) }}</li>{% endif %}
+                {% if report.personalDashboards > 0 %}<li>{{ 'admin.package_admin.uninstall.personal_dashboards'|trans({'%count%': report.personalDashboards}) }}</li>{% endif %}
+                {% if report.unneededPackages is not empty %}<li>{{ 'admin.package_admin.uninstall.unneeded'|trans({'%packages%': report.unneededPackages|join(', ')}) }}</li>{% endif %}
+            </ul>
+        {% endif %}
+        {% if reasons is empty %}
+            <p class="md-flash md-flash--warning"><strong>{{ 'admin.package_admin.uninstall.for_good'|trans }}</strong> {{ 'admin.package_admin.uninstall.only_backup'|trans }}</p>
+            {{ form_start(confirm, {attr: {class: 'md-form', 'data-busy': 'uninstall'}}) }}
+                {{ form_errors(confirm) }}
+                {{ form_row(confirm.name, {label_translation_parameters: {'%name%': package}}) }}
+                <button type="submit" class="gv-btn gv-btn-danger">{{ 'admin.package_admin.uninstall.button'|trans({'%package%': report.name ~ ' ' ~ report.version}) }}</button>
+                <a class="gv-btn" href="{{ path('admin_package_index') }}">{{ 'admin.package_admin.busy_cancel'|trans }}</a>
+            {{ form_end(confirm) }}
+        {% endif %}
+    {% endif %}
+    {{ include('admin/_package_busy.html.twig', with_context: false) }}
+{% endblock %}

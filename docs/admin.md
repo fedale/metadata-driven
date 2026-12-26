@@ -203,6 +203,12 @@ next record and rolls everything back; an upload cancelled is removed. PHP's lim
 page are raised meanwhile (30 minutes, 512 MB), but a proxy's do: behind one that gives up on a slow
 answer (Cloudflare does after about 100 seconds), install a large package from the console.
 
+**Uninstall…**, on **Installed**, is for the workspace's super admins only: whoever holds `admin.metadata`
+installs, but this deletes everyone's records. Its page lists what goes, with the records and
+fields added here, and what stays; the package's name, typed back, uninstalls it. When something that
+stays uses it, the page says what instead. If anything changed since the page was opened, nothing is
+deleted and the new list is shown. See [Uninstalling a package](packages.md#uninstalling-a-package).
+
 **Upgrade from …** lists the changes the new version brings, then each **conflict**, an item
 both the new version and this instance changed: this instance's version and the new one side by
 side, and a choice, item by item, of which stays (this instance's, by default). The button

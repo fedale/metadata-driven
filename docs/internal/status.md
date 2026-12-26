@@ -779,7 +779,8 @@ Things that are not obvious from a single file, and that are easy to break.
   [package-uninstall-plan.md](package-uninstall-plan.md), approved the same day with every recommended choice. Phase 1, the
   console (`metadata:package:uninstall`, `PackageUninstaller`), merged into `main` on 2026-12-26 (branch
   `package_uninstall`); no migration. Its objects are purged together (`MetadataManagerInterface::purgeObjects()`, new),
-  not untied field by field as first planned. Next: phase 2, the admin (super admins only).
+  not untied field by field as first planned. Phase 2, the admin (`PackageUninstallController`, super admins
+  only), merged on 2026-12-26 (branch `package_uninstall_admin`; no migration). Nothing pending.
   Known, not touched: `SeedFingerprints` prints the computed fields too, so a record whose rollup changed looks changed
   by the user, in an upgrade (a `managed` seed's conflict) as in the uninstall's counts.
 - **Feedback while a package installs** (merged on 2026-12-25, branch `package_install_feedback`; no migration): found by the
