@@ -818,6 +818,8 @@ Things that are not obvious from a single file, and that are easy to break.
   tag `v1.6.0` on that merge.
   1.7.0 (uninstalling a package, the dialog while one installs): merged on 2026-12-26 (branch
   `release_1_7_0`), with the tag `v1.7.0` on that merge.
+  1.8.0 (what an available package is for and holds): merged on 2026-12-26 (branch `release_1_8_0`), with the
+  tag `v1.8.0` on that merge.
 
 - **The home server** (tried by the user on 2026-12-24): the stack `metadata-driven-stack` on
   a DuckDNS name and the router's port 49153, updated that day with `make stack-up` to the code of `main`.
