@@ -5,6 +5,8 @@ numbered and released: [docs/releasing.md](docs/releasing.md).
 
 ## Unreleased
 
+## 1.8.0
+
 No migration.
 
 - **Manage → Packages → Available** says what each package is for, and how many objects and records it holds. Its
