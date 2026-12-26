@@ -1904,6 +1904,8 @@ admin:
         indexes_intro: 'The catalogs the packages are offered by. Those offered to every workspace cannot be removed here.'
         no_index: No index yet.
         details:
+            category: Category
+            tags: Tags
             link: Details
             loading: Reading what it holds…
             unreadable: What this package holds cannot be read.

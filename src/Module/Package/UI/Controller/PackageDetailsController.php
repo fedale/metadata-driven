@@ -65,6 +65,9 @@ final class PackageDetailsController extends AbstractController
                 $unknown = self::reasons($e);
             }
         }
+        // For browsing only, from beside the index: none when it does not classify its packages.
+        $categories = null === $summary ? null : $this->sources->categories($offer->located->index);
+        $category = $categories?->categoryOf($vendor.'/'.$name);
         $records = ($summary->records ?? 0) + array_sum(array_column($missing, 'records'));
 
         return $this->render('admin/package_details.html.twig', [
@@ -72,6 +75,8 @@ final class PackageDetailsController extends AbstractController
             'offer' => $offer,
             'summary' => $summary,
             'reasons' => $reasons,
+            'category' => null === $category ? null : ['name' => $category, 'label' => $categories->labels[$category]],
+            'tags' => $categories?->tagsOf($vendor.'/'.$name) ?? [],
             'missing' => $missing,
             'unknown' => $unknown,
             'installed' => $this->installedVersions(array_keys($summary->requires ?? [])),

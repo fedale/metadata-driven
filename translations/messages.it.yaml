@@ -1900,6 +1900,8 @@ admin:
         indexes_intro: 'I cataloghi che offrono i pacchetti. Quelli offerti a ogni spazio di lavoro non si possono rimuovere da qui.'
         no_index: Ancora nessun indice.
         details:
+            category: Categoria
+            tags: Tag
             link: Dettagli
             loading: Lettura del contenuto…
             unreadable: Il contenuto di questo pacchetto non si può leggere.
