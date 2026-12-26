@@ -1880,9 +1880,26 @@ admin:
         package_name_help: 'vendor/nome, o vendor/nome@1.0.0 per una versione.'
         any_index: Qualsiasi indice
         try_install: "Prova l'installazione"
-        available_intro: "Cosa offrono gli indici, la versione più recente di ciascuno: installalo, o aggiorna quello installato qui."
+        available_intro: "Cosa offrono gli indici, la versione più recente di ciascuno: guarda cosa contiene nei dettagli, installalo, o aggiorna quello installato qui."
         indexes_intro: 'I cataloghi che offrono i pacchetti. Quelli offerti a ogni spazio di lavoro non si possono rimuovere da qui.'
         no_index: Ancora nessun indice.
+        details:
+            link: Dettagli
+            loading: Lettura del contenuto…
+            unreadable: Il contenuto di questo pacchetto non si può leggere.
+            object_count: '{0}Nessun oggetto|{1}1 oggetto|]1,Inf[%count% oggetti'
+            record_count: '{0}nessun record|{1}1 record|]1,Inf[%number% record'
+            requires_list: 'richiede %packages%'
+            requires: Richiede
+            requirement_installed: '(installata la %version%)'
+            comes_with: Installati insieme
+            requirements_unknown: "Non si può dire cosa porterebbe con sé, né quanto dura l'installazione:"
+            time: Tempo stimato
+            time_seconds: Pochi secondi.
+            time_minutes: '{1}Circa un minuto.|]1,Inf[Circa %count% minuti.'
+            time_help: "Prova e installazione insieme; dipende dal server."
+            creates: Cosa crea
+            readme: Dall'autore
         newest_version: Versione più recente
         index: Indice
         install_link: Installa…

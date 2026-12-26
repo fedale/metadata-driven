@@ -1884,9 +1884,26 @@ admin:
         package_name_help: 'vendor/name, or vendor/name@1.0.0 for a version.'
         any_index: Any index
         try_install: Try the install
-        available_intro: 'What the indexes offer, the newest version of each: install it, or upgrade the one installed here.'
+        available_intro: 'What the indexes offer, the newest version of each: see what it holds in its details, install it, or upgrade the one installed here.'
         indexes_intro: 'The catalogs the packages are offered by. Those offered to every workspace cannot be removed here.'
         no_index: No index yet.
+        details:
+            link: Details
+            loading: Reading what it holds…
+            unreadable: What this package holds cannot be read.
+            object_count: '{0}No objects|{1}1 object|]1,Inf[%count% objects'
+            record_count: '{0}no records|{1}1 record|]1,Inf[%number% records'
+            requires_list: 'requires %packages%'
+            requires: Requires
+            requirement_installed: '(%version% installed)'
+            comes_with: Installed along with it
+            requirements_unknown: 'What it would bring along cannot be told, nor how long its install takes:'
+            time: Estimated time
+            time_seconds: A few seconds.
+            time_minutes: '{1}About a minute.|]1,Inf[About %count% minutes.'
+            time_help: 'The trial and the install together; it depends on the server.'
+            creates: What it creates
+            readme: From its author
         newest_version: Newest version
         index: Index
         install_link: Install…

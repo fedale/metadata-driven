@@ -775,6 +775,11 @@ Things that are not obvious from a single file, and that are easy to break.
   filters): merged on 2026-12-25, branch `dashboard_relative_dates`; no migration.
   The editor's Format button with the YAML tab only: merged on 2026-12-25, branch
   `format_button_yaml_only`.
+- **What an available package holds** (asked 2026-12-26; merged on 2026-12-26, branch `package_details`; no
+  migration): title, description and counts in Available, a page per package (`PackageDetailsController`). An index
+  has none of it: `PackageSummaries` reads the archive, once per entry, into `package.cache` (bump its `KEY` when
+  `PackageSummary` changes); the list loads it with a lazy frame per row. `InstallTime` counts 200 records a second,
+  measured. If catalogs grow, the summary could go in the index (a change to the format, the catalog and `pack`).
 - **Uninstalling a package** (asked 2026-12-26): planned in
   [package-uninstall-plan.md](package-uninstall-plan.md), approved the same day with every recommended choice. Phase 1, the
   console (`metadata:package:uninstall`, `PackageUninstaller`), merged into `main` on 2026-12-26 (branch

@@ -11,7 +11,9 @@ use App\Module\Package\Application\OperationMonitor;
 use App\Module\Package\Application\PackageInstaller;
 use App\Module\Package\Application\ProblemMessages;
 use App\Module\Package\Application\Source\PackageLocator;
+use App\Module\Package\Application\Source\PackageOffer;
 use App\Module\Package\Application\Source\PackageSources;
+use App\Module\Package\Application\Source\PackageSummaries;
 use App\Module\Package\Application\Upgrade\ConflictView;
 use App\Module\Package\Application\Upgrade\PackageUpgrader;
 use App\Module\Package\Application\Upgrade\Resolution;
@@ -61,6 +63,7 @@ final class PackageAdminController extends AbstractController
     public function __construct(
         private readonly PackageSources $sources,
         private readonly PackageLocator $locator,
+        private readonly PackageSummaries $summaries,
         private readonly PackageInstaller $installer,
         private readonly PackageUpgrader $upgrader,
         private readonly PackageInstallationRepository $installations,
@@ -107,15 +110,10 @@ final class PackageAdminController extends AbstractController
 
         $offers = [];
         foreach ($available as $located) {
-            $here = $installed[$located->entry->name] ?? null;
             $offers[] = [
-                'located' => $located,
-                'action' => match (true) {
-                    null === $here => 'install',
-                    version_compare($here->getVersion(), $located->entry->version, '<') => 'upgrade',
-                    default => null,
-                },
-                'installed' => $here?->getVersion(),
+                'offer' => PackageOffer::of($located, $installed[$located->entry->name] ?? null),
+                // Null when its archive was never read: the page asks for it, a row at a time.
+                'summary' => $this->summaries->known($located),
             ];
         }
 

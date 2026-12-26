@@ -972,6 +972,21 @@ td > .md-empty { margin: 0; border: 0; }
 .md-facts dt { color: var(--gv-color-text-muted); }
 .md-facts dd { margin: 0; }
 
+/* ── A package the indexes offer: its lines in the list, its author's README on its page ── */
+
+/* Its table scrolls on a narrow screen, where cells do not wrap: this one does. */
+.md-package { display: block; min-width: 14rem; max-width: 44rem; white-space: normal; }
+.md-package__title { font-weight: 600; margin-inline-end: .5rem; }
+.md-package p { margin: .25rem 0 0; }
+.md-package p.gv-muted { font-size: .875rem; }
+.md-package__description { display: -webkit-box; -webkit-box-orient: vertical; -webkit-line-clamp: 3; line-clamp: 3; overflow: hidden; }
+.md-package__actions { white-space: nowrap; }
+.md-package__actions > * + * { margin-inline-start: .75rem; }
+.md-package__readme { max-width: 44rem; overflow-wrap: anywhere; }
+.md-package__readme table { display: block; overflow-x: auto; border-collapse: collapse; }
+.md-package__readme th, .md-package__readme td { padding: .25rem .75rem; border-bottom: 1px solid var(--gv-table-border); text-align: left; }
+.md-package__readme pre { overflow-x: auto; }
+
 /* ── Forms: the rows come from gv_form_theme; the form only sets the width ── */
 
 .md-form { max-width: 32rem; }

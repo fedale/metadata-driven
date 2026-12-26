@@ -5,6 +5,12 @@ numbered and released: [docs/releasing.md](docs/releasing.md).
 
 ## Unreleased
 
+No migration.
+
+- **Manage → Packages → Available** says what each package is for, and how many objects and records it holds. Its
+  **Details** list everything it creates, what is installed along with it, about how long it takes, and its author's
+  README, before anything is installed ([docs/admin.md](docs/admin.md#packages--adminpackages)).
+
 ## 1.7.0
 
 No migration.

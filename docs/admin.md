@@ -179,7 +179,14 @@ A model packaged to be installed in one go, and upgraded later (see [Packages](p
   installed and upgraded, and the index it came from. **Export a package…** and **Add package**
   (to Install) are over the list.
 - **Available** (`/admin/packages/available`): the newest version of every package the indexes
-  offer, with **Install…**, or **Upgrade from …** when an older version is installed.
+  offer, with its title, what it is for, how many objects and records it holds, and the packages it
+  requires; then **Details**, and **Install…**, or **Upgrade from …** when an older version is
+  installed. **Details** (`/admin/packages/available/<index>/<vendor>/<name>`) is the package's page,
+  read without installing anything: each object with its fields and records, the forms, dashboards,
+  workflows, roles, sections and languages, the missing packages installed along with it, about how
+  long the trial and the install take together (from the records; the server decides), and its
+  author's `README.md`, without its images. An index lists names and versions only: the rest is read
+  from the package's archive, downloaded and checked once per version, then kept for 30 days.
 - **Indexes** (`/admin/packages/indexes`): where packages come from, signed or accepted
   unsigned, with **Remove** (what was installed from an index stays); **Add an index** takes its
   name, the address of its `index.json`, and either its public key or the box accepting it

@@ -1,7 +1,9 @@
 {% extends 'admin/_layout.html.twig' %}
 
 {#
-  What the indexes offer, each with its link: install, or upgrade what is here.
+  What the indexes offer, each with what it is for, its page, and its link: install, or upgrade
+  what is here. The index lists names only: a package never read here gets its lines from its
+  archive, a frame per row, once the row is on screen (_package_summary.html.twig).
   Following a link runs a trial install, minutes for a large package: never prefetched on hover
   (Turbo's default), and _package_busy.html.twig shows it is running.
   The packages' pages share the admin's sidebar, where Packages opens to Install, Installed,
@@ -21,6 +23,7 @@
     {% elseif available is empty %}
         {{ include('_empty.html.twig', {icon: 'packages', text: (has_indexes ? 'admin.package_admin.no_offer' : 'admin.package_admin.no_offer_no_index')|trans({'%indexes%': path('admin_package_indexes')|e}), html: true}, with_context: false) }}
     {% else %}
+        <div class="md-table-scroll">
         <table class="md-table">
             <thead>
                 <tr>
@@ -31,26 +34,22 @@
                 </tr>
             </thead>
             <tbody>
-                {% for offer in available %}
-                    {% set located = offer.located %}
-                    {% set named = located.entry.name ~ '@' ~ located.entry.version %}
+                {% for row in available %}
+                    {% set located = row.offer.located %}
                     <tr>
-                        <td><code>{{ located.entry.name }}</code></td>
+                        <td>{{ include('admin/_package_summary.html.twig', {package: located.entry.name, repo: located.source, summary: row.summary, loading: row.summary is null}, with_context: false) }}</td>
                         <td>{{ located.entry.version }}</td>
                         <td>{{ located.source }}</td>
-                        <td>
-                            {% if offer.action == 'install' %}
-                                <a href="{{ path('admin_package_install', {package: named, repo: located.source}) }}" data-turbo-prefetch="false" data-busy="check">{{ 'admin.package_admin.install_link'|trans }}</a>
-                            {% elseif offer.action == 'upgrade' %}
-                                <a href="{{ path('admin_package_upgrade', {package: named, repo: located.source}) }}" data-turbo-prefetch="false" data-busy="check">{{ 'admin.package_admin.upgrade_link'|trans({'%version%': offer.installed}) }}</a>
-                            {% else %}
-                                <span class="gv-muted">{{ 'admin.package_admin.installed'|trans }}</span>
-                            {% endif %}
+                        <td class="md-package__actions">
+                            {% set parts = located.entry.name|split('/') %}
+                            <a href="{{ path('admin_package_details', {repo: located.source, vendor: parts[0], name: parts[1]}) }}" data-turbo-prefetch="false">{{ 'admin.package_admin.details.link'|trans }}</a>
+                            {{ include('admin/_package_offer.html.twig', {offer: row.offer}, with_context: false) }}
                         </td>
                     </tr>
                 {% endfor %}
             </tbody>
         </table>
+        </div>
     {% endif %}
     {{ include('admin/_package_busy.html.twig', with_context: false) }}
 {% endblock %}

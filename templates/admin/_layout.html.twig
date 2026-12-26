@@ -42,7 +42,7 @@
             packages: {route: 'admin_package_index', label: 'admin.packages', permission: 'admin.metadata', icon: '<path d="M21 8l-9-5-9 5 9 5 9-5z"/><path d="M3 8v8l9 5 9-5V8M12 13v8"/>', children: {
                 install: {routes: ['admin_package_install', 'admin_package_uploaded'], label: 'admin.package_admin.install'},
                 installed: {routes: ['admin_package_index', 'admin_package_export', 'admin_package_uninstall'], label: 'admin.package_admin.installed_page', default: true},
-                available: {routes: ['admin_package_available', 'admin_package_upgrade'], label: 'admin.package_admin.available'},
+                available: {routes: ['admin_package_available', 'admin_package_details', 'admin_package_upgrade'], label: 'admin.package_admin.available'},
                 indexes: {routes: ['admin_package_indexes'], label: 'admin.package_admin.indexes'},
             }},
             members: {route: 'admin_member_index', label: 'admin.members.title', permission: 'admin.members', icon: '<circle cx="9" cy="8" r="4"/><path d="M2 21a7 7 0 0 1 14 0M16 4a4 4 0 0 1 0 8M22 21a7 7 0 0 0-4-6.3"/>', children: {
