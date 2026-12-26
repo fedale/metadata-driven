@@ -1468,7 +1468,10 @@ Smaller ones, left as they are by the user's choice (2026-11-12; they may pick t
   `PathCatalog`; the test on a record, `WorkflowEngine::dryRun()`) done on branch
   `workflow_picker_test`, merged into `main` on 2026-11-15; part 2, the visual editor (a Live
   Component, `symfony/ux-live-component` 3.7), done on branch `workflow_visual_editor`, merged
-  into `main` on 2026-11-15 (the user hand-tests it later). Phase 2 planned in
+  into `main` on 2026-11-15 (the user hand-tests it later). Its trigger is chosen from five cards
+  since branch `workflow_trigger_cards` (2026-12-26, asked by the user after Directus's flows;
+  merged into `main` the same day): `WorkflowEditor::TRIGGER_KINDS`, where a new workspace event must be added; the
+  definitions are unchanged, a new workflow still starts from the YAML page. Phase 2 planned in
   [workflow-phase2-plan.md](workflow-phase2-plan.md), in three parts: 2a, the manual trigger
   (`on: manual`, its `label` and `form`; `workflow.<id>.run` made on activation; the **Run** menu
   on a record's page through the Record contract's `RecordActionsInterface`; `/w/<id>/run/<record>`;

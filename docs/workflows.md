@@ -29,7 +29,11 @@ steps:
   failed in the last day. The workflows of one event run **in the list's order**: ↑ and ↓ move
   one.
 - **The editor**, in two tabs, both working on the **draft**:
-  - **Visual** (the default): the trigger, then the steps as a list, each with its options; the
+  - **Visual** (the default): the trigger, then the steps as a list, each with its options. The
+    trigger is chosen from cards: *Record event* (then the object, the event and when to run),
+    *Webhook*, *Schedule*, *Another workflow* (`called`) or *Manual*, each with its own options
+    below. Only the chosen card's are saved; until then, going back to a card finds its options
+    again. In the system console, whose events are the platform's, a list takes the cards' place. The
     branches of an `if` indented under it, with their steps. Steps are added by type, moved and
     removed; values are rows of a field and a text; a condition is *all of* or *any of* a list of
     tests (a condition nested deeper shows as YAML, to edit in the YAML tab). Saving writes the
