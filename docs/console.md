@@ -869,7 +869,8 @@ metadata:package:search [term]
 ```
 
 Lists the newest version of every package whose name holds the term, in every index, with its
-index and the version installed here ("upgrade available" when it is older).
+index and the version installed here ("upgrade available" when it is older). What a package is for
+and holds is in the admin, in its **Details** ([Admin](admin.md#packages--adminpackages)).
 
 ## `metadata:package:list`
 

@@ -152,12 +152,12 @@ final class PackageLocator
 
     /**
      * Downloads a located version and reads it; refused when the archive holds another package
-     * or version than the index lists.
+     * or version than the index lists. The caller closes it.
      *
      * @throws PackageSourceFailed
      * @throws InvalidPackage
      */
-    private function download(LocatedPackage $located): OpenedPackage
+    public function download(LocatedPackage $located): OpenedPackage
     {
         $directory = $this->sources->download($located);
         try {

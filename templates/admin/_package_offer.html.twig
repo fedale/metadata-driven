@@ -1,0 +1,10 @@
+{# What can be done with a package an index offers: `offer` (PackageOffer); `button` draws it as one. #}
+{% set located = offer.located %}
+{% set params = {package: located.entry.name ~ '@' ~ located.entry.version, repo: located.source} %}
+{% if offer.action is null %}
+    <span class="gv-muted">{{ 'admin.package_admin.installed'|trans }}</span>
+{% else %}
+    <a{% if button|default(false) %} class="gv-btn gv-btn-primary"{% endif %} href="{{ path(offer.action == 'install' ? 'admin_package_install' : 'admin_package_upgrade', params) }}" data-turbo-prefetch="false" data-busy="check">
+        {{- offer.action == 'install' ? 'admin.package_admin.install_link'|trans : 'admin.package_admin.upgrade_link'|trans({'%version%': offer.installed}) -}}
+    </a>
+{% endif %}

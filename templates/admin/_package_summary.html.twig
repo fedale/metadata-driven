@@ -1,0 +1,20 @@
+{#
+  A package's lines in the list of those available: its title, what it is for, how much it holds.
+  loading: its archive was not read yet, the frame asks for it. No summary and not loading: it
+  cannot be read; its page says why.
+#}
+{% set parts = package|split('/') %}
+{% set where = {repo: repo, vendor: parts[0], name: parts[1]} %}
+<turbo-frame id="package-{{ repo }}-{{ package|replace({'/': '--'}) }}" class="md-package"{% if loading %} src="{{ path('admin_package_summary', where) }}" loading="lazy"{% endif %}>
+    <a class="md-package__title" href="{{ path('admin_package_details', where) }}" data-turbo-frame="_top" data-turbo-prefetch="false">{{ summary.label ?? package }}</a>
+    <code class="gv-muted">{{ package }}</code>
+    {% if summary is not null %}
+        {% if summary.description %}<p class="md-package__description">{{ summary.description }}</p>{% endif %}
+        <p class="gv-muted">
+            {{- 'admin.package_admin.details.object_count'|trans({'%count%': summary.objects|length}) }} · {{ 'admin.package_admin.details.record_count'|trans({'%count%': summary.records, '%number%': summary.records|md_number}) -}}
+            {% if summary.requires is not empty %} · {{ 'admin.package_admin.details.requires_list'|trans({'%packages%': summary.requires|keys|join(', ')}) }}{% endif -%}
+        </p>
+    {% else %}
+        <p class="gv-muted">{{ (loading ? 'admin.package_admin.details.loading' : 'admin.package_admin.details.unreadable')|trans }}</p>
+    {% endif %}
+</turbo-frame>

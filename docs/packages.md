@@ -908,7 +908,8 @@ it: a branch, a commit, a push, a pull request against `main`. It never runs git
 owns the vendor is checked by the catalog, which knows the pull request's author.
 
 A `README.md` in the package's directory is copied too: the catalog shows it on the
-package's page.
+package's page, and so does the admin, in the package's **Details**
+(see [Admin](admin.md#packages--adminpackages)).
 
 ## Not yet
 

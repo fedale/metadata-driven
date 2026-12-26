@@ -1,0 +1,102 @@
+{% extends 'admin/_layout.html.twig' %}
+
+{#
+  What a package an index offers is for and what it holds, before trying its install. The texts
+  are its author's: escaped, the README rendered by PackageReadme.
+#}
+
+{% block title %}{{ summary.label ?? package }} · {{ 'admin.packages'|trans }} · {{ 'admin.title'|trans }}{% endblock %}
+
+{% block body %}
+    <div class="md-page__header">
+        <h1>{{ summary.label ?? package }}</h1>
+        {% if summary is not null %}
+            <div class="md-page__actions">{{ include('admin/_package_offer.html.twig', {offer: offer, button: true}, with_context: false) }}</div>
+        {% endif %}
+    </div>
+
+    {% if reasons is not empty %}
+        <div class="md-flash md-flash--error" role="alert">
+            <p>{{ 'admin.package_admin.details.unreadable'|trans }}</p>
+            <ul>{% for reason in reasons %}<li>{{ reason|message }}</li>{% endfor %}</ul>
+        </div>
+    {% endif %}
+
+    {% if summary is not null %}
+        {% if summary.description %}<p>{{ summary.description }}</p>{% endif %}
+        <dl class="md-facts">
+            <dt>{{ 'admin.package_heading'|trans }}</dt><dd><code>{{ package }}</code></dd>
+            <dt>{{ 'admin.package_admin.newest_version'|trans }}</dt><dd>{{ summary.version }}</dd>
+            {% if offer.installed is not null %}<dt>{{ 'admin.package_admin.installed'|trans }}</dt><dd>{{ offer.installed }}</dd>{% endif %}
+            <dt>{{ 'admin.package_admin.index'|trans }}</dt><dd>{{ offer.located.source }}</dd>
+            {% if summary.license %}<dt>{{ 'admin.package_admin.export_license'|trans }}</dt><dd>{{ summary.license }}</dd>{% endif %}
+            {% if summary.requires is not empty %}
+                <dt>{{ 'admin.package_admin.details.requires'|trans }}</dt>
+                <dd>
+                    {% for name, constraint in summary.requires %}
+                        <div><code>{{ name }} {{ constraint }}</code>{% if installed[name] is defined %} <span class="gv-muted">{{ 'admin.package_admin.details.requirement_installed'|trans({'%version%': installed[name]}) }}</span>{% endif %}</div>
+                    {% endfor %}
+                </dd>
+            {% endif %}
+            {% if missing is not empty %}
+                <dt>{{ 'admin.package_admin.details.comes_with'|trans }}</dt>
+                <dd>
+                    {% for required in missing %}
+                        <div>{{ required.label }} <code>{{ required.name }} {{ required.version }}</code>: {{ 'admin.package_admin.details.object_count'|trans({'%count%': required.objects|length}) }}, {{ 'admin.package_admin.details.record_count'|trans({'%count%': required.records, '%number%': required.records|md_number}) }}</div>
+                    {% endfor %}
+                </dd>
+            {% endif %}
+            {% if time is not null %}
+                <dt>{{ 'admin.package_admin.details.time'|trans }}</dt>
+                <dd>{{ ('admin.package_admin.details.time_' ~ time.unit)|trans({'%count%': time.count}) }} <span class="gv-muted">{{ 'admin.package_admin.details.time_help'|trans }}</span></dd>
+            {% endif %}
+        </dl>
+        {% if unknown is not empty %}
+            <div class="md-flash md-flash--warning" role="status">
+                <p>{{ 'admin.package_admin.details.requirements_unknown'|trans }}</p>
+                <ul>{% for reason in unknown %}<li>{{ reason|message }}</li>{% endfor %}</ul>
+            </div>
+        {% endif %}
+
+        <h2>{{ 'admin.package_admin.details.creates'|trans }}</h2>
+        {% if summary.objects is not empty %}
+            <table class="md-table">
+                <thead>
+                    <tr>
+                        <th scope="col">{{ 'admin.package_admin.uninstall.object'|trans }}</th>
+                        <th scope="col">{{ 'admin.fields'|trans }}</th>
+                        <th scope="col">{{ 'admin.records'|trans }}</th>
+                    </tr>
+                </thead>
+                <tbody>
+                    {% for object in summary.objects %}
+                        <tr>
+                            <td>{{ object.labels[app.locale] ?? object.labels[''] }} <code class="gv-muted">{{ object.name }}</code></td>
+                            <td>{{ object.fields|md_number }}</td>
+                            <td>{{ object.records|md_number }}</td>
+                        </tr>
+                    {% endfor %}
+                </tbody>
+            </table>
+        {% endif %}
+        <dl class="md-facts">
+            {% if summary.views > 0 %}<dt>{{ 'admin.views'|trans }}</dt><dd>{{ summary.views }}</dd>{% endif %}
+            {% for label, names in {
+                'admin.forms': summary.forms,
+                'dashboard.title': summary.dashboards,
+                'admin.navigation.title': summary.sections,
+                'admin.package_admin.workflows_drafts': summary.workflows,
+                'admin.package_admin.roles_unassigned': summary.roles,
+                'admin.translations': summary.locales,
+            } %}
+                {% if names is not empty %}<dt>{{ label|trans }}</dt><dd>{{ names|join(', ') }}</dd>{% endif %}
+            {% endfor %}
+        </dl>
+
+        {% if readme is not null %}
+            <h2>{{ 'admin.package_admin.details.readme'|trans }}</h2>
+            <div class="md-package__readme">{{ readme|raw }}</div>
+        {% endif %}
+    {% endif %}
+    {{ include('admin/_package_busy.html.twig', with_context: false) }}
+{% endblock %}
