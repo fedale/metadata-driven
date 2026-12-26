@@ -5,6 +5,8 @@ numbered and released: [docs/releasing.md](docs/releasing.md).
 
 ## Unreleased
 
+## 1.7.0
+
 No migration.
 
 - A package can be uninstalled, with everything it created and every record of its objects: by a super admin from
