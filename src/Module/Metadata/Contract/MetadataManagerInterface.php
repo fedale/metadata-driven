@@ -5,6 +5,7 @@ declare(strict_types=1);
 namespace App\Module\Metadata\Contract;
 
 use App\Module\Metadata\Contract\Dto\FieldRestriction;
+use App\Module\Metadata\Contract\Dto\FormDefinitionDto;
 use App\Module\Metadata\Contract\Dto\GridViewDto;
 use App\Module\Metadata\Contract\Dto\KeyType;
 use App\Module\Metadata\Contract\Dto\ViewKind;
@@ -189,6 +190,14 @@ interface MetadataManagerInterface
     /**
      * Deletes the form only: the records it wrote stay.
      */
+    /**
+     * The form a YAML definition describes, checked as saveForm() does and not saved: what an
+     * editor previews. It has no name nor id.
+     *
+     * @throws MetadataInputInvalid every error of the definition
+     */
+    public function readForm(string $definition): FormDefinitionDto;
+
     public function deleteForm(string $name): void;
 
     /**

@@ -17,7 +17,8 @@ import { parseDocument } from 'yaml';
  * - The layout of a view is HTML ("language"): no check, which the server does, and no Format.
  * - A star on the tab while the text differs from the saved one.
  * - Full screen, left with Esc; Ctrl/Cmd+S saves, from anywhere on the page.
- * - The Preview tab loads the saved form (the "Open the form" page) in a frame, on first show.
+ * - The Preview tab loads the saved view in a frame, on first show; or what is written (a form's),
+ *   again whenever it is shown after a change.
  * - With a Visual tab (a dashboard's), it is shown first; its controller writes the text through
  *   write(), as if it was typed: it can be undone here too.
  * - A new form starts from what is chosen above it, which replaces the text: start().
@@ -153,10 +154,38 @@ export default class extends Controller {
     }
 
     showPreview() {
-        if (!this.frameTarget.getAttribute('src')) {
+        if ('draft' in this.frameTarget.dataset) {
+            this.drawDraft();
+        } else if (!this.frameTarget.getAttribute('src')) {
             this.frameTarget.setAttribute('src', this.frameTarget.dataset.src);
         }
         this.select('preview');
+    }
+
+    /** Posts what is written to the page that draws it, inside the frame. */
+    drawDraft() {
+        const text = this.textareaTarget.value;
+        if (text === this.drawn) {
+            return;
+        }
+        this.drawn = text;
+        // A new frame each time: another page in the same one would be a step for the Back button.
+        const frame = this.frameTarget.cloneNode();
+        frame.name = `preview-${Date.now()}`;
+        this.frameTarget.replaceWith(frame);
+        const form = document.createElement('form');
+        form.method = 'post';
+        form.action = frame.dataset.draft;
+        form.target = frame.name;
+        form.hidden = true;
+        const input = document.createElement('input');
+        input.type = 'hidden';
+        input.name = 'definition';
+        input.value = text;
+        form.append(input);
+        document.body.append(form);
+        form.submit();
+        form.remove();
     }
 
     select(shown) {

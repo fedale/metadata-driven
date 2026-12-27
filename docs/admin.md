@@ -93,9 +93,9 @@ the **Delete** button; on a form view, **Save and create a form** goes on to a f
 ## Forms — `/admin/forms`
 
 The forms: one form writing a record and the records related to it. A new form starts
-from an object, from a form view, or from a commented example (see [Starting a form](forms.md#starting-a-form)). A form's page is its editor, in two tabs:
-**Visual**, with a card per section to add, fill with fields and set up (see [The visual editor](forms.md#the-visual-editor)), and the YAML with line numbers,
-colours, Format, full screen and a preview of the saved form; under it the structure of the saved
+from an object, from a form view, or from a commented example (see [Starting a form](forms.md#starting-a-form)). A form's page is its editor, in these tabs:
+**Visual**, with a card per section to add, fill with fields, lay out in groups and set up (see [The visual editor](forms.md#the-visual-editor)), and the YAML with line numbers,
+colours, Format and full screen; a third tab is a [preview](forms.md#the-preview) of the form as written, before it is saved. Under it the structure of the saved
 definition, the objects with their fields and relation fields (the form's own first, searchable),
 and **Delete form**. Saving reports every error of the definition at once, those of the `layout`s
 included. See [Forms](forms.md#admin-ui-and-console) and its [Layouts](forms.md#layouts).

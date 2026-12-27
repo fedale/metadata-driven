@@ -11,8 +11,10 @@ numbered and released: [docs/releasing.md](docs/releasing.md).
   still there. **Create a form** on a form view does it in one step
   ([docs/forms.md](docs/forms.md#starting-a-form)).
 - A form has a visual editor next to its YAML: sections to add from the relations there are, fields to choose, order and
-  require, service fields, columns, rows. The YAML keeps its comments; layouts are still written there
-  ([docs/forms.md](docs/forms.md#the-visual-editor)).
+  require, service fields, columns, rows, and groups with a title to drag the fields into. The YAML keeps its comments; a layout
+  with other HTML is still written there ([docs/forms.md](docs/forms.md#the-visual-editor)).
+- The **Preview** of a form shows it as it is written, before saving, a new one too, or the errors that would refuse it
+  ([docs/forms.md](docs/forms.md#the-preview)).
 
 ## 1.12.0
 

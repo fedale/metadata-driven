@@ -1,0 +1,10 @@
+{# Why a form being written has no preview: every error, as on save. #}
+{% extends 'base.html.twig' %}
+{% use '_bare.html.twig' %}
+
+{% block body %}
+    <p>{{ 'admin.form.preview_problems'|trans }}</p>
+    <ul class="md-visual__problems">
+        {% for problem in problems %}<li>{{ problem }}</li>{% endfor %}
+    </ul>
+{% endblock %}

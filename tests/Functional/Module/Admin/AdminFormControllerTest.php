@@ -35,7 +35,8 @@ final class AdminFormControllerTest extends WebTestCase
         $this->client->click($crawler->selectLink('Add form')->link());
         // A new form: every object is among the others, each with where its relations point.
         self::assertAnySelectorTextContains('.md-form-object__relation', 'via profile → profile');
-        self::assertSelectorNotExists('iframe');
+        // Its preview is of what is written, so a new form has one too.
+        self::assertSelectorExists('iframe[data-draft="/admin/form-preview"]');
         self::assertSelectorNotExists('.md-danger-zone');
 
         $this->client->submitForm('Save', [
@@ -69,7 +70,7 @@ final class AdminFormControllerTest extends WebTestCase
         self::assertSelectorExists('a[href="/f/registration/new"]');
         // The Save of the header submits the definition's form, by its id.
         self::assertSame('form-definition', $crawler->selectButton('Save')->attr('form'));
-        self::assertSame('/f/registration/new', $crawler->filter('iframe')->attr('data-src'));
+        self::assertSame('/admin/form-preview', $crawler->filter('iframe')->attr('data-draft'));
         self::assertSame('form-definition', $crawler->filter('form[name="form_definition"]')->attr('id'));
 
         // The tree of the saved definition, depth first.

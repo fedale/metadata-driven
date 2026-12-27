@@ -8,7 +8,8 @@
     textarea through form-editor ("write");
   - visual_controller: that controller, told when the tab is chosen ("open"); dashboard-editor by default;
   - language: html for a layout, which has no Format nor check of its own; yaml by default;
-  - preview: the page the Preview tab shows, null for none; preview_help: the line above it.
+  - preview: the page the Preview tab shows, null for none; preview_help: the line above it;
+  - preview_draft: that page is posted what is written, as "definition", and shows that instead of what is saved.
 #}
 <section class="md-editor" data-form-editor-target="card" aria-label="{{ 'admin.form.definition'|trans }}">
     <div class="md-editor__bar" data-form-editor-target="bar" hidden>
@@ -48,7 +49,7 @@
     {% if preview %}
         <div class="md-editor__panel md-editor__preview" data-form-editor-target="previewPanel" hidden>
             <p class="gv-muted">{{ preview_help }}</p>
-            <iframe title="{{ 'admin.form.preview_tab'|trans }}" data-form-editor-target="frame" data-src="{{ preview }}"></iframe>
+            <iframe title="{{ 'admin.form.preview_tab'|trans }}" data-form-editor-target="frame" {{ preview_draft|default(false) ? 'data-draft' : 'data-src' }}="{{ preview }}"></iframe>
         </div>
     {% endif %}
     <div class="md-editor__status" data-form-editor-target="statusBar" hidden>

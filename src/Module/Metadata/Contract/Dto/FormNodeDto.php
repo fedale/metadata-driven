@@ -49,6 +49,39 @@ final readonly class FormNodeDto
     }
 
     /**
+     * @param array<mixed> $node as compiled by FormDefinitionCompiler
+     */
+    public static function fromCompiled(array $node): self
+    {
+        $service = [];
+        foreach (\is_array($node['service'] ?? null) ? $node['service'] : [] as $field) {
+            if (\is_array($field)) {
+                /** @var array<string, mixed> $settings compiled: a map */
+                $settings = \is_array($field['settings'] ?? null) ? $field['settings'] : [];
+                $service[] = new ServiceFieldDto(self::string($field, 'name'), self::string($field, 'type'), self::string($field, 'label'), true === ($field['required'] ?? false), $settings, ServiceFieldAsk::tryFrom(self::string($field, 'ask')) ?? ServiceFieldAsk::Always);
+            }
+        }
+
+        return new self(
+            self::string($node, 'name'),
+            self::string($node, 'label'),
+            self::string($node, 'object'),
+            \is_string($node['via'] ?? null) ? $node['via'] : null,
+            FormNodeMode::tryFrom(self::string($node, 'mode')) ?? FormNodeMode::One,
+            \is_int($node['min'] ?? null) ? $node['min'] : 0,
+            \is_int($node['max'] ?? null) ? $node['max'] : null,
+            \is_array($node['fields'] ?? null) ? array_values(array_filter($node['fields'], is_string(...))) : null,
+            $service,
+            array_map(static fn (mixed $section): self => self::fromCompiled(\is_array($section) ? $section : []), \is_array($node['sections'] ?? null) ? array_values($node['sections']) : []),
+            true === ($node['inline'] ?? false),
+            \is_array($node['required'] ?? null) ? array_values(array_filter($node['required'], is_string(...))) : [],
+            \is_string($node['layout'] ?? null) ? $node['layout'] : null,
+            \is_string($node['description'] ?? null) ? $node['description'] : null,
+            \is_int($node['columns'] ?? null) ? $node['columns'] : 1,
+        );
+    }
+
+    /**
      * The names the layout places: the rest is shown after it.
      *
      * @return list<string>
@@ -85,5 +118,13 @@ final readonly class FormNodeDto
         }
 
         return array_values(array_unique($objects));
+    }
+
+    /**
+     * @param array<mixed> $map
+     */
+    private static function string(array $map, string $key): string
+    {
+        return \is_string($map[$key] ?? null) ? $map[$key] : '';
     }
 }

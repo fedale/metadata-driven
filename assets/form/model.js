@@ -1,5 +1,6 @@
-import { isMap, isScalar, isSeq } from 'yaml';
+import { Scalar, isMap, isScalar, isSeq } from 'yaml';
 import { YamlModel, isNull, takeComments } from '../editor/yaml_model.js';
+import { FormViewModel } from '../form_view/model.js';
 
 /*
  * A form's YAML (docs/forms.md) as the visual editor changes it. A node, the root or a section, is
@@ -7,6 +8,7 @@ import { YamlModel, isNull, takeComments } from '../editor/yaml_model.js';
  * - A key goes where the reference lists it, not after the sections.
  * - What a list or a layout says of a field, a service field or a section follows it: renamed with
  *   it, taken away with it. In a layout only its {token} changes, whatever the HTML around it.
+ * - A layout made of groups is changed as that of a form view (form_view/model.js).
  */
 const NODE_KEYS = ['name', 'label', 'description', 'object', 'via', 'mode', 'min', 'max', 'inline', 'fields', 'required', 'service_fields', 'columns', 'layout', 'sections'];
 const SERVICE_KEYS = ['name', 'type', 'label', 'required', 'ask', 'settings'];
@@ -167,10 +169,41 @@ export class FormModel extends YamlModel {
         this.set(path, 'via', via);
     }
 
-    /** The fields on a number of columns, or on one line ("inline"): one or the other. */
+    /** The fields on a number of columns, or on one line ("inline"): one or the other, and no layout. */
     arrange(path, arrangement) {
+        this.set(path, 'layout', undefined);
         this.set(path, 'inline', 'inline' === arrangement ? true : undefined);
         this.set(path, 'columns', 'inline' === arrangement || 1 === Number(arrangement) ? undefined : Number(arrangement));
+    }
+
+    /** The fields in a first group, side by side if they were on columns. */
+    startGroups(path, title, fields) {
+        const groups = new FormViewModel('');
+        groups.addGroup(title);
+        fields.forEach((name) => groups.place(name, 0));
+        groups.setGroup(0, 'columns', (this.node(path).toJS(this.document).columns ?? 1) > 1);
+        this.setLayout(path, groups.toString());
+    }
+
+    /** Changes the groups of a layout made of them; without groups there is no layout any more. */
+    changeGroups(path, change) {
+        const groups = new FormViewModel(String(this.node(path).get('layout') ?? ''));
+        change(groups);
+        this.setLayout(path, groups.toString());
+    }
+
+    setLayout(path, text) {
+        this.set(path, 'inline', undefined);
+        this.set(path, 'columns', undefined);
+        if ('' === text) {
+            this.set(path, 'layout', undefined);
+
+            return;
+        }
+        // As one writes it by hand: a line of HTML on a line of its own.
+        const written = new Scalar(`${text}\n`);
+        written.type = Scalar.BLOCK_LITERAL;
+        this.write(this.node(path), 'layout', written);
     }
 
     // The parts.

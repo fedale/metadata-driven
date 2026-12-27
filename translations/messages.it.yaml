@@ -1556,7 +1556,12 @@ admin:
             one_column: 'Uno sotto l''altro'
             columns: 'Su %count% colonne'
             inline: 'Su una riga'
-            layout_help: 'I campi sono disposti da un layout HTML: cambialo nella scheda YAML. Un campo tolto qui esce anche dal layout.'
+            groups: 'In gruppi'
+            html: 'Con un layout HTML'
+            layout_lost: 'Il layout di questi campi viene tolto. Continuare?'
+            groups_help: 'Scegli un gruppo nella sua scheda per cambiarlo, o trascina i campi da uno all''altro.'
+            left_help: 'Quello che non sta in nessun gruppo: il modulo lo mostra alla fine, in quest''ordine.'
+            layout_help: 'Il layout contiene qualcosa che l''editor visuale non scrive: cambialo nella scheda YAML. Un campo tolto qui esce anche dal layout.'
             fields: 'Campi'
             all_fields: 'Tutti i campi, anche quelli aggiunti in seguito all''oggetto'
             required_help: 'Spunta un campo per renderlo obbligatorio in questo modulo.'
@@ -1598,7 +1603,8 @@ admin:
         yaml_valid: YAML valido
         lines: '%count% righe'
         cursor: 'Riga %line%, Col %column%'
-        preview_help: 'Il modulo salvato: salva per vedere qui le modifiche.'
+        preview_help: 'Il modulo com''è scritto, salvato o no. Non si può compilare; una sezione a righe ne mostra almeno una.'
+        preview_problems: 'Nessuna anteprima finché questi errori non sono corretti:'
         structure: Struttura del modulo
         from_saved: Dalla definizione salvata
         structure_after_save: 'La struttura compare una volta salvato il modulo.'

@@ -1560,7 +1560,12 @@ admin:
             one_column: 'One below the other'
             columns: 'On %count% columns'
             inline: 'On one line'
-            layout_help: 'An HTML layout places the fields: change it in the YAML tab. A field taken away here leaves it.'
+            groups: 'In groups'
+            html: 'By an HTML layout'
+            layout_lost: 'The layout of these fields goes away. Continue?'
+            groups_help: 'Choose a group in its card to change it, or drag the fields from one to another.'
+            left_help: 'What is in no group: the form shows it at the end, in this order.'
+            layout_help: 'The layout has something the visual editor does not write: change it in the YAML tab. A field taken away here leaves it.'
             fields: 'Fields'
             all_fields: 'Every field, also those added to the object later'
             required_help: 'Tick a field to make this form require it.'
@@ -1602,7 +1607,8 @@ admin:
         yaml_valid: YAML valid
         lines: '%count% lines'
         cursor: 'Ln %line%, Col %column%'
-        preview_help: 'The saved form: save to see your changes here.'
+        preview_help: 'The form as it is written, saved or not. Nothing can be filled in; a section of rows shows at least one.'
+        preview_problems: 'No preview until these errors are fixed:'
         structure: Form structure
         from_saved: From the saved definition
         structure_after_save: 'The structure shows once the form is saved.'

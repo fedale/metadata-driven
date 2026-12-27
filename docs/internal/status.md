@@ -484,8 +484,8 @@ Things that are not obvious from a single file, and that are easy to break.
   `@codemirror/*`, `@lezer/highlight` and `yaml` through the importmap) over the textarea it keeps
   filled in: line numbers, the YAML coloured, `{tokens}` and HTML tags marked; a status bar (YAML
   valid or its first error, lines, cursor), a star while unsaved, **Format** (the `yaml`
-  library's printing), full screen (Esc leaves). The **Preview** tab is the saved form, in a frame
-  of `/f/<form>/new`. Below: where labels are translated (now pointing at **Custom text**), the
+  library's printing), full screen (Esc leaves). The **Preview** tab is the form as written, in a frame
+  posted to `/admin/form-preview` (until 2026-12-27 the saved one). Below: where labels are translated (now pointing at **Custom text**), the
   structure of the saved definition (a node a row: object, via, many, min/max, fields, service
   fields), the objects (those of the form first, each with its parent's object and the fields it
   shows; the others, five then **Show all**; searched by name or field, `tile-filter`), and
@@ -610,7 +610,9 @@ Things that are not obvious from a single file, and that are easy to break.
   `AdminViewController`; forms started from an object or a view, `FormProposal`) is merged
   (2026-12-27, branch `views_page_forms_from_view`); 3b, the visual editor of the
   structure (`form_structure_editor_controller.js`, `assets/form/model.js`, `FormEditor`), is merged
-  (2026-12-27, branch `form_editor_structure`); then 3c, layouts and preview.
+  (2026-12-27, branch `form_editor_structure`); 3c, layouts in groups (`assets/editor/groups.js`) and the preview of
+  what is written (`FormPreviewController`, `readForm()`), is merged (2026-12-27, branch
+  `form_editor_layouts`). It was the last phase.
 - **Passkeys** (asked 2026-12-25): phase 1, the members' passkeys on the base host, its subdomains and
   the console, merged into `main` on 2026-12-25; the passkeys removed by a
   password reset, and an email for each added, merged the same day. Left for a phase 2, if asked: the workspaces' own domains (a relying party per domain, or
