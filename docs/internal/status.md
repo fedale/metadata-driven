@@ -1417,15 +1417,12 @@ Smaller ones, left as they are by the user's choice (2026-11-12; they may pick t
 
 ### Other open items
 
-- **Kanban** (asked 2026-12-26): a `board` renderer in gridview-bundle, declared in a grid view.
-  Planned in [kanban-plan.md](kanban-plan.md), approved on 2026-12-27 with every recommended
-  choice. Phase 1 (the `board` renderer, read-only) is committed in gridview-bundle, branch
-  `board_renderer`, not released. Phase 2 (the `board` key of a grid view, the totals, the visual
-  editor) is committed on branch `board_views`; it needs the linked bundle, so it is merged
-  only after the release of phase 3 (1.15.0) and the raise of `composer.json`. Phase 3 (the move, in the bundle) is
-  committed on its branch `board_move`. Phase 4 (the app answers the moves: `RecordMoveController`,
-  `RecordMover`, `RecordMoveForm`) is written on branch `board_move` of the application, awaiting
-  review; then the release of the bundle's 1.15.0, and phase 5 (the CRM's `pipeline` view).
+- **Kanban** (asked 2026-12-26): a `board` renderer in gridview-bundle (1.15.0, released 2026-12-27),
+  declared in a grid view. Planned in [kanban-plan.md](kanban-plan.md), approved on 2026-12-27 with
+  every recommended choice. Phases 1 and 3 (the renderer, the move) are the bundle's; phases 2 and 4
+  (the `board` key, the totals, the visual editor; `RecordMoveController`, `RecordMover`,
+  `RecordMoveForm`) are the application's, merged into `main` on 2026-12-27, no migration. Phase 5, the
+  `pipeline` view of `fedale/crm`, is on branch `crm` of the catalog.
 - **Vocabulary** (see [../glossary.md](../glossary.md)): on 2026-11-14 the user asked for one
   word per concept; on 2026-11-15, after comparing the app with Drupal, Directus and Twenty CRM
   (the closest), object, field, record and view stay. Renamed: composite form → form, landlord /
