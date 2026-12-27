@@ -1,7 +1,8 @@
 # Plan: kanban, as a renderer of gridview-bundle
 
 Status: **approved** on 2026-12-27, with every recommended choice. Phase 1 done in gridview-bundle (branch
-`board_renderer`, not released); phase 2 done (branch `board_views`); phase 3 in progress. Neither is merged:
+`board_renderer`, not released); phase 2 done (branch `board_views`); phase 3 written (branch
+`board_move`), awaiting review. Neither is merged:
 the application waits for the bundle's 1.15.0.
 
 Asked on 2026-12-26, for the pipeline of `fedale/crm`: the opportunities in a column per stage, with
