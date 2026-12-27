@@ -73,7 +73,7 @@ final class UpgradePackageConsoleCommand
             $io->listing($report->kept);
         }
         if ($report->samples > 0) {
-            $io->text(\sprintf('This version has %d sample records, which an upgrade does not load.', $report->samples));
+            $io->text(\sprintf('This version has %d sample records, which an upgrade does not load: metadata:package:samples:load %s does.', $report->samples, $report->name));
         }
         $io->success($report->dryRun
             ? \sprintf('%s can be upgraded from %s to %s. Dry run: nothing was changed.', $report->name, $report->from, $report->to)

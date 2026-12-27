@@ -238,6 +238,40 @@ spec:
 - They are written as every seed is, with no workflow run: what a workflow would write (a history)
   must be among them.
 
+#### Loading them later, and removing them
+
+```bash
+symfony console metadata:package:samples:load acme/desk
+symfony console metadata:package:samples:remove acme/desk --dry-run   # what would go
+symfony console metadata:package:samples:remove acme/desk             # those nobody changed
+symfony console metadata:package:samples:remove acme/desk --all       # the changed ones too
+```
+
+Or **Load…** and **Remove…** on **Manage → Packages → Installed** ([admin](admin.md#packages--adminpackages)).
+
+**Loading** writes the samples of the version installed, all or none, under the names the objects and fields
+have here now. The installation keeps them: the package is not downloaded again. It is refused while samples loaded
+before are still here, when an object they go in is archived or deleted, or when one no longer fits (a field made
+required since, a unique value taken).
+
+**Removing** knows the samples by id, so a record of yours that looks like one is never taken for it. There
+are two ways:
+
+| | Those nobody changed (the default) | All of them (`--all`) |
+|---|---|---|
+| A sample changed here | stays | goes |
+| A sample that a record of yours points at | stays, and so does what it points at | goes, and the relation's [delete rule](field-types.md#relation) applies: your record is deleted with it (`cascade`) or loses the reference (`set_null`) |
+| A sample held by a `restrict` relation | stays | stays, with every sample whose delete would take it along |
+| Your records | none is touched | some may be deleted: the preview says how many, by object |
+| Who, in the admin | whoever installs packages | the workspace's super admins, typing the package's name |
+
+- Changed means different in a field of the package; a rename, or a computed field, does not count.
+- A record of an archived object counts as one that points at a sample: it may be restored.
+- Those that stay remain known as samples: a later removal finds them, an upgrade leaves them alone.
+- No workflow runs, and the records' [history](history.md) names the package.
+- Removed, they can be loaded again: unlike those of other deleted records, their
+  [unique](field-types.md#rules-common-to-every-type) values are free.
+
 Which records should be needed, and which samples? A package useless without its records (the regions of a
 country) needs them. A model that works empty, and only looks better full, has samples. An application before
 this version refuses a package with samples.
@@ -732,7 +766,8 @@ Records are matched by their key.
   deleted, is a conflict, resolved by `--strategy` as the other items are.
 - A **`once` seed**: nothing happens; its records are the user's.
 - A **`sample` seed**: nothing happens, whether its records were loaded or not. When the new version has
-  sample records and none were loaded here, the upgrade says how many.
+  sample records and none were loaded here, the upgrade says how many:
+  [load them](#loading-them-later-and-removing-them) afterwards if you want them.
 
 A field or an object renamed, by the new version or on this instance, changes no record: rows are
 compared by the fields' ids, and written under the names they have here. The values of a field

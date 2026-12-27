@@ -156,7 +156,7 @@ One branch each, reviewed before the next.
    seeds per object, the column, summaries, upgrade, uninstall's counts, requirements, export, MCP. Tests:
    install with and without over HTTP and from the console; an upgrade bringing samples writes none; dates around
    midnight in the workspace's time zone.
-3. **Load and remove** (application): both, in the admin and the console. Tests: a changed sample and all it points
+3. **Load and remove** (application; written on 2026-12-27, see [below](#phase-3-as-delivered)): both, in the admin and the console. Tests: a changed sample and all it points
    at stay; a user's record linked to a sample; "all" with `cascade`, `set_null` and `restrict`; after a
    rename; after an upgrade that dropped the samples; load, remove, load again.
 4. **`fedale/crm` 1.1.0** (catalog), after the application's release. First the catalog's own update to the format and the site's table.
@@ -190,9 +190,21 @@ As planned, but for:
   installs without them. An install that asks for them is still all or nothing.
 - **The column** keeps a print of each value, by the field's id, rather than one per record: a field added or archived by a
   later upgrade then makes no sample look changed.
-- **The upgrade** says how many samples the new version has, when none are loaded here. Where to load them is
-  phase 3's to add, on its pages and in the command's text.
+- **The upgrade** says how many samples the new version has, when none are loaded here. Phase 3 adds
+  where to load them.
 - **`--sample`** is the console's only; the admin's export page does not offer it.
+
+## Phase 3 as delivered
+
+As planned, but for:
+
+- **Unique values**: the application keeps those of a deleted record reserved, so samples removed could not be loaded
+  again (a member's email in the CRM). Removing a sample empties the unique fields of its deleted row.
+- **Archived objects**: their samples stay and remain known; their records hold what they point at, as they may be restored.
+- **All of them, with a `restrict` relation**: the samples whose delete would cascade to the one held stay too, instead of
+  the whole removal failing.
+- **References the user may not read** count too: `WholeRecordsInterface` reads them, and the preview gives only numbers.
+- The fingerprint of the preview covers which records go, not only how many.
 
 ## Not in this plan
 

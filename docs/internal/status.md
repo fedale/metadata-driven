@@ -1448,8 +1448,13 @@ Smaller ones, left as they are by the user's choice (2026-11-12; they may pick t
   [sample-data-plan.md](sample-data-plan.md), approved the same day with every recommended choice. A seed
   `mode: sample`, loaded only if asked for, removable; four phases, the last one `fedale/crm` 1.1.0.
   Phase 1, the format, released as 2.14.0 on 2026-12-27.
-  Phase 2, installing them (merged 2026-12-27, not released; one migration, `Version20270106100000`): `SampleRecords`,
-  `SeedWriter::writeSamples()`, `PackageInstallation::getSamples()`. Phase 3 (load later, remove) must go out in the same release.
+  Phase 2, installing them (merged 2026-12-27, released in 1.15.0; one migration, `Version20270106100000`): `SampleRecords`,
+  `SeedWriter::writeSamples()`, `PackageInstallation::getSamples()`.
+  Phase 3, loading them later and removing them (merged 2026-12-27, released in 1.15.0; no migration): `Package/Application/Samples` (`SampleLoader`,
+  `SampleRemover`), `PackageSamplesController`, two commands. Contracts new in Record: `WholeRecordsInterface` (reads whatever the
+  user may not, for decisions only) and `DeletedRecordsInterface` (frees the unique values of a removed sample).
+  Found on the way, not fixed: a package can't carry a many-to-many field through a junction object, since the installer creates the field
+  before the junction's unique set, which the field needs; `RedisSessionRegistryTest::testPurgesWhatEndedBefore` fails on `main`.
   Whatever reads a package's seeds uses `SampleRecords::neededSeeds()` or `seeds()`: an object may have one of each.
 - **Vocabulary** (see [../glossary.md](../glossary.md)): on 2026-11-14 the user asked for one
   word per concept; on 2026-11-15, after comparing the app with Drupal, Directus and Twenty CRM

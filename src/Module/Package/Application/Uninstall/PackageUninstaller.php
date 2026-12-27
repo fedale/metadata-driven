@@ -32,7 +32,7 @@ use App\Module\Package\Domain\Repository\PackageInstallationRepository;
 use App\Module\Package\Domain\Repository\PackageItemRepository;
 use App\Module\Package\Domain\Repository\PersistenceReset;
 use App\Module\Record\Contract\RecordCounterInterface;
-use App\Module\Record\Contract\RecordFinderInterface;
+use App\Module\Record\Contract\WholeRecordsInterface;
 use App\Module\Workflow\Contract\Dto\WorkflowSource;
 use App\Module\Workflow\Contract\PackagedWorkflowsInterface;
 use App\Shared\Message\Message;
@@ -62,7 +62,7 @@ final class PackageUninstaller
         private readonly RequiredPackages $required,
         private readonly PackageRoles $packageRoles,
         private readonly SeedFingerprints $fingerprints,
-        private readonly RecordFinderInterface $records,
+        private readonly WholeRecordsInterface $records,
         private readonly MetadataManagerInterface $metadata,
         private readonly MetadataRegistryInterface $registry,
         private readonly StableMetadataInterface $stable,
@@ -332,10 +332,10 @@ final class PackageUninstaller
                     $fields[$owned->fieldIds[$field->id]] = $field->name;
                 }
             }
-            $prints = array_column($samples, 'prints', 'id');
             $counts[$now->name] ??= 0;
-            foreach ($this->records->each($now->name) as $record) {
-                if (isset($prints[$record->id]) && SampleRecords::isUnchanged($record, $prints[$record->id], $fields)) {
+            foreach ($samples as ['id' => $id, 'prints' => $prints]) {
+                $record = $this->records->find($now->name, $id);
+                if (null !== $record && SampleRecords::isUnchanged($record, $prints, $fields)) {
                     ++$counts[$now->name];
                 }
             }

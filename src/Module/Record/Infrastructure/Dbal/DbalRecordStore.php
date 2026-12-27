@@ -109,6 +109,21 @@ final class DbalRecordStore implements RecordStore
         return $this->connection->executeStatement($sql, [$now, $now, $id], [Types::DATETIME_IMMUTABLE, Types::DATETIME_IMMUTABLE, $this->table->idType($object)]) > 0;
     }
 
+    public function releaseUniqueValues(ObjectDefinitionDto $object, string $id): void
+    {
+        $columns = [];
+        foreach ([...$object->fields, ...$object->archivedFields] as $field) {
+            if ($field->isUnique && $field->storesColumn()) {
+                $columns[] = $this->table->quote($field->columnName).' = NULL';
+            }
+        }
+        if ([] === $columns) {
+            return;
+        }
+        $sql = \sprintf('UPDATE %s SET %s WHERE %s = ? AND %s IS NOT NULL', $this->table->table($object), implode(', ', $columns), $this->table->quote('id'), $this->table->quote('deleted_at'));
+        $this->connection->executeStatement($sql, [$id], [$this->table->idType($object)]);
+    }
+
     public function find(ObjectDefinitionDto $object, string $id, ?RecordScope $scope = null): ?RecordOutput
     {
         $sql = \sprintf(

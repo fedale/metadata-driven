@@ -25,7 +25,6 @@ use App\Module\Package\Application\RequiredItems;
 use App\Module\Package\Application\RequiredPackages;
 use App\Module\Package\Application\RoleTargets;
 use App\Module\Package\Application\SampleRecords;
-use App\Module\Package\Application\SeedNames;
 use App\Module\Package\Application\SeedWriter;
 use App\Module\Package\Application\WorkflowReferences;
 use App\Module\Package\Domain\Exception\InstallRefused;
@@ -558,19 +557,7 @@ final class PackageUpgrader
         if ([] === $seeds->writes && [] === $seeds->deletes) {
             return;
         }
-        $keys = $this->required->records($theirs, $required['packages'], $required['items']);
-        foreach (SampleRecords::neededSeeds($theirs) as $seed) {
-            $object = self::string($seed->spec['object'] ?? null);
-            if (!$names->hasObject($object)) {
-                // Archived here.
-                continue;
-            }
-            $key = self::string($seed->spec['key'] ?? null);
-            $keyId = SeedNames::ids(SeedNames::object($theirs, $object))[$key] ?? null;
-            foreach ($this->fingerprints->current($names->object($object), null !== $keyId && $names->hasField($keyId) ? $names->field($keyId) : $key) as $value => $record) {
-                $keys[$object][$value] = $record->id;
-            }
-        }
+        $keys = $this->fingerprints->keys($theirs, $names) + $this->required->records($theirs, $required['packages'], $required['items']);
         try {
             $this->seedWriter->write($theirs, new PackageNames($theirs, $required['items']), $seeds->writes, $keys, $names);
         } catch (InstallRefused $e) {

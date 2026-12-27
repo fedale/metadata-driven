@@ -466,6 +466,14 @@ package:
         too_many_requirements: '%package% richiede più di %max% pacchetti che questa istanza non ha: installane prima qualcuno.'
         unreachable: '%url% non si può scaricare: %error%'
         wrong_format: '%name% %version% è nel formato %format%; questa istanza legge %formats%.'
+    samples:
+        already_loaded: 'Qui ci sono già record di esempio di %name%: rimuovili prima.'
+        busy: 'Qualcos''altro li sta usando: riprova tra poco.'
+        none: '%name% %version% non ha record di esempio.'
+        not_deletable: 'Un record di "%object%" non si può eliminare: %reason%'
+        not_loaded: 'Qui non sono caricati record di esempio di %name%.'
+        objects_gone: 'Servono oggetti archiviati o eliminati qui: %objects%.'
+        refused: 'Non è cambiato niente: %reasons%'
     uninstall:
         busy: 'Qualcos''altro sta usando quello che verrebbe eliminato: non è cambiato niente, riprova tra poco.'
         not_installed: '%name% non è installato.'

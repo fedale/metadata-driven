@@ -184,7 +184,7 @@ A model packaged to be installed in one go, and upgraded later (see [Packages](p
   an index**, a package named `vendor/name` or `vendor/name@1.0.0`, from any index or one of
   them, whose trial install opens as for **Try and preview…**.
 - **Installed** (`/admin/packages`, the first page): each package, its version, when it was
-  installed and upgraded, and the index it came from. **Export a package…** and **Add package**
+  installed and upgraded, the index it came from, and its [sample records](packages.md#sample-records), to load or remove. **Export a package…** and **Add package**
   (to Install) are over the list.
 - **Available** (`/admin/packages/available`): the newest version of every package the indexes
   offer, with its title, what it is for, how many objects, records and sample records it holds, and the packages it
@@ -229,6 +229,12 @@ installs, but this deletes everyone's records. Its page lists what goes, with th
 fields added here, and what stays; the package's name, typed back, uninstalls it. When something that
 stays uses it, the page says what instead. If anything changed since the page was opened, nothing is
 deleted and the new list is shown. See [Uninstalling a package](packages.md#uninstalling-a-package).
+
+**Load…** and **Remove…**, on **Installed**, are for the [sample records](packages.md#loading-them-later-and-removing-them)
+of a package, shown when it has some. **Remove…** lists how many go and how many stay, by object: at first those nobody
+changed go, and no other record is touched. A super admin can follow **Remove all of them, those changed here too…**: that page
+says how many other records are deleted or lose a reference, and asks for the package's name. If anything changed since the page was
+opened, nothing is removed and the new numbers are shown.
 
 **Upgrade from …** lists the changes the new version brings, then each **conflict**, an item
 both the new version and this instance changed: this instance's version and the new one side by

@@ -55,6 +55,30 @@ final class SeedFingerprints
     }
 
     /**
+     * The records the package needs that are here, found by the value of their key, for the
+     * references to them; those of an object archived here left out.
+     *
+     * @return array<string, array<string, string>> object id => key => record id
+     */
+    public function keys(Package $package, CurrentNames $names): array
+    {
+        $keys = [];
+        foreach (SampleRecords::neededSeeds($package) as $seed) {
+            $object = self::string($seed->spec['object'] ?? null);
+            if (!$names->hasObject($object)) {
+                continue;
+            }
+            $key = self::string($seed->spec['key'] ?? null);
+            $keyId = SeedNames::ids(SeedNames::object($package, $object))[$key] ?? null;
+            foreach ($this->current($names->object($object), null !== $keyId && $names->hasField($keyId) ? $names->field($keyId) : $key) as $value => $record) {
+                $keys[$object][(string) $value] = $record->id;
+            }
+        }
+
+        return $keys;
+    }
+
+    /**
      * The live records of an object, by the value of their key.
      *
      * @return array<string, RecordOutput>
@@ -113,6 +137,6 @@ final class SeedFingerprints
 
     private static function string(mixed $value): string
     {
-        return \is_string($value) ? $value : throw new \LogicException('An object has a name.');
+        return \is_string($value) ? $value : throw new \LogicException('A value the checker requires is missing.');
     }
 }

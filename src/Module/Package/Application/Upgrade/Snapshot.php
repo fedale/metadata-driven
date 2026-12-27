@@ -86,6 +86,23 @@ final class Snapshot
     }
 
     /**
+     * How many sample records the installed version has, loaded or not.
+     *
+     * @param array<string, mixed> $snapshot
+     */
+    public static function samples(array $snapshot): int
+    {
+        $count = 0;
+        foreach ($snapshot as $entry) {
+            if (\is_array($entry) && DocumentKind::Seed->value === ($entry['kind'] ?? null) && \is_array($entry['spec'] ?? null) && SeedRecords::SAMPLE === ($entry['spec']['mode'] ?? null)) {
+                $count += \count(\is_array($entry['records'] ?? null) ? $entry['records'] : []);
+            }
+        }
+
+        return $count;
+    }
+
+    /**
      * The packages the installed version requires, with their constraints, as its manifest
      * says: the snapshot keeps the manifest, so what a package requires needs no record of
      * its own.

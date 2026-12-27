@@ -56,6 +56,11 @@ interface RecordStore
     public function softDelete(ObjectDefinitionDto $object, string $id, \DateTimeImmutable $now): bool;
 
     /**
+     * Empties the unique columns of a soft deleted record, which the unique indexes still cover.
+     */
+    public function releaseUniqueValues(ObjectDefinitionDto $object, string $id): void;
+
+    /**
      * @phpstan-impure the result changes after every write
      */
     public function find(ObjectDefinitionDto $object, string $id, ?RecordScope $scope = null): ?RecordOutput;
