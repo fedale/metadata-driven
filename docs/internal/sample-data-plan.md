@@ -182,6 +182,10 @@ contacts, activities, tasks and notes: enough to fill the pipeline and both dash
 An application before the new one is still offered `crm` 1.1.0, the newest in the index, and refuses it. It can install
 `fedale/crm@1.0.0` by name; the README says so.
 
+**As delivered** (2026-12-27): 240 records. One opportunity is in Swiss francs, so that the tile *Open in other
+currencies* has a line too. The domains end in `.example`, which RFC 2606 keeps unregistered as it does `example.com`, and
+read better. In the first days of January little is *won this year*: the dates are relative, the year is not.
+
 ## Phase 2 as delivered
 
 As planned, but for:

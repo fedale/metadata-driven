@@ -52,7 +52,7 @@ final class CrmPackageTest extends WebTestCase
 
     protected function setUp(): void
     {
-        $directory = $_SERVER['CRM_PACKAGE_DIR'] ?? \dirname(__DIR__, 5).'/metadata-driven-packages/packages/fedale/crm/1.0.0';
+        $directory = $_SERVER['CRM_PACKAGE_DIR'] ?? \dirname(__DIR__, 5).'/metadata-driven-packages/packages/fedale/crm/1.1.0';
         if (!\is_string($directory) || !is_file($directory.'/package.yaml')) {
             self::markTestSkipped('No fedale/crm package here: name its directory in CRM_PACKAGE_DIR.');
         }
