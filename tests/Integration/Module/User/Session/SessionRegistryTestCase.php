@@ -30,7 +30,9 @@ abstract class SessionRegistryTestCase extends KernelTestCase
         $this->anna = $users->createUser('anna@example.com', 'correct horse battery staple');
         $this->bob = $users->createUser('bob@example.com', 'correct horse battery staple');
         $this->workspace = self::getContainer()->get(CurrentWorkspace::class)->id();
-        $this->now = new \DateTimeImmutable('2026-11-28 10:00:00');
+        // The real time, in whole seconds as the storages keep it: Redis drops an ended session by its
+        // own clock, so with a fixed date these tests would fail some weeks after it.
+        $this->now = new \DateTimeImmutable()->setTimestamp(time());
     }
 
     public function testFindsWhatItStarted(): void
