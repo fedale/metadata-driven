@@ -5,6 +5,8 @@ numbered and released: [docs/releasing.md](docs/releasing.md).
 
 ## Unreleased
 
+## 1.14.0
+
 No migration.
 
 - A grid view can show its records on a board, a lane per value of a select or status field, next to the table: each lane
