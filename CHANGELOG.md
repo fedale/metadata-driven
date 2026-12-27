@@ -5,6 +5,8 @@ numbered and released: [docs/releasing.md](docs/releasing.md).
 
 ## Unreleased
 
+## 1.15.0
+
 One migration: `doctrine:migrations:migrate`.
 
 - A package can carry **sample records**, examples to try it with, apart from those it needs. Installing it asks whether to
