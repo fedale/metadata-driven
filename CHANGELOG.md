@@ -5,6 +5,10 @@ numbered and released: [docs/releasing.md](docs/releasing.md).
 
 ## Unreleased
 
+## 1.13.0
+
+No migration.
+
 - **Manage > Views** lists the views of every object, with a search and a filter by type. **Add view** asks for the object
   and the type, and what is opened from there comes back there ([docs/admin.md](docs/admin.md#views--adminviews)).
 - A new form starts from an object, with all its fields, or from a form view, whose layout is copied; the commented example is

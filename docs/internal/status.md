@@ -843,6 +843,8 @@ Things that are not obvious from a single file, and that are easy to break.
   the tag `v1.11.0` on that merge.
   1.12.0 (a record read through a form, the Views page, the visual editors of the views): merged on 2026-12-27
   (branch `release_1_12_0`), with the tag `v1.12.0` on that merge.
+  1.13.0 (the Views page of Manage, forms started from an object or a view, the visual editor and the preview of the
+  forms): merged on 2026-12-27 (branch `release_1_13_0`), with the tag `v1.13.0` on that merge.
 - **Categories and tags of the packages** (asked 2026-12-26; branch `package_category_filters`, merged into
   `main` the same day, no migration): Available filters on them (`?category=`, `?tag=`). They are read from the `search.json` beside an index's
   `index.json` (`PackageSources::categories()`, `PackageCategories`): unsigned, for browsing only, and left out
