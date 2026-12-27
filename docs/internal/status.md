@@ -598,7 +598,7 @@ Things that are not obvious from a single file, and that are easy to break.
 
 ### In progress
 
-- **Views** (asked 2026-12-27; branch `record_views`, to be reviewed; no migration): the view of a form
+- **Views** (asked 2026-12-27; merged on 2026-12-27, branch `record_views`; no migration): the view of a form
   (`FormController::show()`, `FormViewFactory`; a field missing from `RecordOutput::$values` is one not to show),
   the Views page of Records (`HomePage`), the type of a view chosen first (`admin_view_type`). Views defined on their
   own, with a form's structure but not its writing rules, wait for the user to try the forms' views. The visual editor
