@@ -18,6 +18,11 @@
                 <option name="jsonb">true</option>
             </options>
         </field>
+        <field name="samples" type="json" nullable="true">
+            <options>
+                <option name="jsonb">true</option>
+            </options>
+        </field>
         <field name="installedAt" type="datetime_immutable"/>
         <field name="upgradedAt" type="datetime_immutable" nullable="true"/>
     </entity>

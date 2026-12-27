@@ -30,6 +30,7 @@ use Fedale\PackageFormat\Archive;
 use Fedale\PackageFormat\PackageDirectory;
 use Symfony\Bundle\FrameworkBundle\Controller\AbstractController;
 use Symfony\Component\Filesystem\Filesystem;
+use Symfony\Component\Form\Extension\Core\Type\CheckboxType;
 use Symfony\Component\Form\Extension\Core\Type\ChoiceType;
 use Symfony\Component\Form\Extension\Core\Type\TextType;
 use Symfony\Component\Form\FormError;
@@ -157,15 +158,19 @@ final class PackageFileController extends AbstractController
     {
         $this->denyUnlessAdministrator();
         $opened = $this->uploads->open($token) ?? throw $this->createNotFoundException('No such upload: it was installed, given up, or removed a day later.');
-        $confirm = $this->forms->createNamedBuilder('install')->getForm()->handleRequest($request);
+        $confirm = $this->forms->createNamedBuilder('install')
+            ->add('samples', CheckboxType::class, ['required' => false])
+            ->getForm()
+            ->handleRequest($request);
         $real = $confirm->isSubmitted() && $confirm->isValid();
+        $samples = $real && true === $confirm->get('samples')->getData();
 
         $reports = [];
         $reasons = [];
         LongRequest::releaseSession($request);
         $this->monitor->begin($this->getUser()?->getUserIdentifier() ?? '');
         try {
-            $reports = LongRequest::run($request, fn (): array => $this->installer->installAll([$opened], dryRun: !$real));
+            $reports = LongRequest::run($request, fn (): array => $this->installer->installAll([$opened], dryRun: !$real, samples: $samples));
         } catch (InstallRefused $e) {
             $reasons = $e->reasons;
         } catch (OperationCancelled) {

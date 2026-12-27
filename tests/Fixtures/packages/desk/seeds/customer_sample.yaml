@@ -1,0 +1,9 @@
+format: metadata-driven/v2
+kind: Seed
+id: acme.seed.customer_sample
+spec:
+  object: acme.customer
+  mode: sample
+  records:
+    - { _key: ada, name: Ada's Books }
+    - { _key: bob, name: Bob's Garage }

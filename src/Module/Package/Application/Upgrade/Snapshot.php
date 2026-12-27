@@ -41,7 +41,8 @@ final class Snapshot
             // Its fields under the names the objects above have them.
             $names = SeedNames::between(SeedNames::object($package, $seed->spec['object'] ?? null), SeedNames::object($items, $seed->spec['object'] ?? null));
             $key = $seed->spec['key'] ?? null;
-            $named = new Document($seed->kind, $seed->id, ['key' => \is_string($key) ? $names[$key] ?? $key : $key] + $seed->spec, $seed->path);
+            // A sample seed has no key: its records are named by one of their own.
+            $named = new Document($seed->kind, $seed->id, (\is_string($key) ? ['key' => $names[$key] ?? $key] : []) + $seed->spec, $seed->path);
             $snapshot[$seed->path] = self::document($named) + [
                 'records' => array_map(static fn (array $row): array => SeedNames::row($row, $names, keepGone: true), $seedRecords->of($package, $seed)),
                 'fingerprints' => $fingerprints[$seed->path] ?? [],

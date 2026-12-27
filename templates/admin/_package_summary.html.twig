@@ -12,6 +12,7 @@
         {% if summary.description %}<p class="md-package__description">{{ summary.description }}</p>{% endif %}
         <p class="gv-muted">
             {{- 'admin.package_admin.details.object_count'|trans({'%count%': summary.objects|length}) }} · {{ 'admin.package_admin.details.record_count'|trans({'%count%': summary.records, '%number%': summary.records|md_number}) -}}
+            {% if summary.samples > 0 %} · {{ 'admin.package_admin.details.sample_count'|trans({'%count%': summary.samples, '%number%': summary.samples|md_number}) }}{% endif -%}
             {% if summary.requires is not empty %} · {{ 'admin.package_admin.details.requires_list'|trans({'%packages%': summary.requires|keys|join(', ')}) }}{% endif -%}
         </p>
     {% else %}

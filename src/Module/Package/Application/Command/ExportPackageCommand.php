@@ -19,6 +19,8 @@ final readonly class ExportPackageCommand
      *                                               item must be exported or of a package required
      * @param list<string>               $dashboards the dashboards exported, by name: every object and
      *                                               role they name must be exported or of a package required
+     * @param list<string>               $samples    the objects whose records are exported as samples,
+     *                                               loaded only if asked for; none of them in $seeds
      */
     public function __construct(
         public string $name,
@@ -33,6 +35,7 @@ final readonly class ExportPackageCommand
         public array $roles = [],
         public array $sections = [],
         public array $dashboards = [],
+        public array $samples = [],
     ) {
     }
 }

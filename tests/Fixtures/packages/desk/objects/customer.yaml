@@ -1,0 +1,11 @@
+format: metadata-driven/v2
+kind: Object
+id: acme.customer
+spec:
+  name: customer
+  label: Customer
+  plural: Customers
+  label_field: acme.customer.name
+  fields:
+    - { id: acme.customer.name, name: name, type: text, label: Name, required: true }
+    - { id: acme.customer.tickets_open, name: tickets_open, type: rollup, label: Tickets, settings: { source: ticket.customer, function: count } }

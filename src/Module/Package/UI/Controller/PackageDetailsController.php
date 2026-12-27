@@ -68,7 +68,8 @@ final class PackageDetailsController extends AbstractController
         // For browsing only, from beside the index: none when it does not classify its packages.
         $categories = null === $summary ? null : $this->sources->categories($offer->located->index);
         $category = $categories?->categoryOf($vendor.'/'.$name);
-        $records = ($summary->records ?? 0) + array_sum(array_column($missing, 'records'));
+        // The trial goes through the samples too, those of the package asked for.
+        $records = ($summary->records ?? 0) + ($summary->samples ?? 0) + array_sum(array_column($missing, 'records'));
 
         return $this->render('admin/package_details.html.twig', [
             'package' => $vendor.'/'.$name,

@@ -4,10 +4,10 @@ declare(strict_types=1);
 
 namespace App\Module\Package\Application\Upgrade;
 
+use App\Module\Package\Application\SampleRecords;
 use App\Module\Package\Application\SeedNames;
 use App\Shared\Message\Message;
 use Fedale\PackageFormat\Document;
-use Fedale\PackageFormat\DocumentKind;
 use Fedale\PackageFormat\Package;
 use Fedale\PackageFormat\SeedRecords;
 
@@ -41,7 +41,8 @@ final class SeedPlanner
         $changes = new SeedChanges();
         $baseSeeds = self::byObject($base);
 
-        foreach ($theirs->documentsOf(DocumentKind::Seed) as $seed) {
+        // No upgrade writes the samples, nor changes those loaded: they are the user's to play with.
+        foreach (SampleRecords::neededSeeds($theirs) as $seed) {
             $objectId = self::string($seed->spec['object'] ?? null);
             $baseSeed = $baseSeeds[$objectId] ?? null;
             $managed = 'managed' === ($seed->spec['mode'] ?? 'once');
@@ -191,12 +192,12 @@ final class SeedPlanner
     }
 
     /**
-     * @return array<string, Document> the seeds of a package, by the id of their object
+     * @return array<string, Document> the seeds of a package, the samples' left out, by the id of their object
      */
     private static function byObject(Package $package): array
     {
         $seeds = [];
-        foreach ($package->documentsOf(DocumentKind::Seed) as $seed) {
+        foreach (SampleRecords::neededSeeds($package) as $seed) {
             $seeds[self::string($seed->spec['object'] ?? null)] = $seed;
         }
 

@@ -2103,6 +2103,9 @@ admin:
             unreadable: Il contenuto di questo pacchetto non si può leggere.
             object_count: '{0}Nessun oggetto|{1}1 oggetto|]1,Inf[%count% oggetti'
             record_count: '{0}nessun record|{1}1 record|]1,Inf[%number% record'
+            sample_count: '{1}1 record di esempio|]1,Inf[%number% record di esempio'
+            samples: Record di esempio
+            samples_help: 'Esempi per provarlo, caricati solo se lo chiedi.'
             requires_list: 'richiede %packages%'
             requires: Richiede
             requirement_installed: '(installata la %version%)'
@@ -2146,6 +2149,10 @@ admin:
         roles_unassigned: 'Ruoli (non assegnati a nessuno: assegnali nella pagina dei membri)'
         install_button: 'Conferma e installa %name% %version%'
         install_button_many: 'Conferma e installa %name% %version%, con ciò che richiede'
+        samples: '{1}Carica anche il record di esempio|]1,Inf[Carica anche i record di esempio (%number%)'
+        samples_help: 'Record inventati, per vederlo in azione. Nessun aggiornamento li tocca.'
+        samples_refused: 'I suoi record di esempio non si possono caricare qui; il package si può installare senza:'
+        upgrade_samples: '{1}Questa versione ha un record di esempio, che un aggiornamento non carica.|]1,Inf[Questa versione ha %number% record di esempio, che un aggiornamento non carica.'
         installed_one: 'Pacchetto %packages% installato.'
         installed_many: 'Pacchetti %packages% installati.'
         upgrade_title: 'Aggiorna %package%'

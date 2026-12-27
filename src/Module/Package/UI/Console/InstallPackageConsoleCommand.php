@@ -30,12 +30,13 @@ final class InstallPackageConsoleCommand
         #[Argument('The directory of the package, or its name in an index: vendor/name, vendor/name@1.0.0')] string $package,
         #[Option('Go through the whole install, then roll it back: nothing is changed')] bool $dryRun = false,
         #[Option('The index to download it from, by name (metadata:package:repo list)')] ?string $repo = null,
+        #[Option('Load the package\'s sample records too: examples to try it with')] bool $withSamples = false,
     ): int {
         try {
             // Named from an index, it comes with the packages it requires that are missing.
             $chain = $this->locator->openWithRequirements($package, $repo);
             try {
-                $reports = $this->installer->installAll($chain, $dryRun);
+                $reports = $this->installer->installAll($chain, $dryRun, $withSamples);
             } finally {
                 foreach ($chain as $opened) {
                     $this->locator->close($opened);
@@ -72,6 +73,7 @@ final class InstallPackageConsoleCommand
                 ['Forms' => [] === $report->forms ? '—' : implode(', ', $report->forms)],
                 ['Translations' => (string) $report->translations],
                 ['Records' => (string) $report->records],
+                ['Sample records' => self::samples($report)],
                 ['Workflows (drafts)' => [] === $report->workflows ? '—' : implode(', ', $report->workflows)],
                 ['Roles (assigned to no one)' => [] === $report->roles ? '—' : implode(', ', $report->roles)],
                 ['Navigation sections' => [] === $report->sections ? '—' : implode(', ', $report->sections)],
@@ -79,6 +81,15 @@ final class InstallPackageConsoleCommand
             );
             if ([] !== $report->skippedLocales) {
                 $io->warning(\sprintf('Languages this instance does not have, left out: %s.', implode(', ', $report->skippedLocales)));
+            }
+        }
+        if ([] !== $last->samplesRefused) {
+            $io->warning('Its sample records cannot be loaded here:');
+            $io->listing($last->samplesRefused);
+            if ($withSamples) {
+                $io->error('The package can be installed only without --with-samples.');
+
+                return Command::FAILURE;
             }
         }
         $installed = implode(', ', array_map(static fn (InstallReport $report): string => $report->name.' '.$report->version, $reports));
@@ -91,5 +102,14 @@ final class InstallPackageConsoleCommand
         }
 
         return Command::SUCCESS;
+    }
+
+    private static function samples(InstallReport $report): string
+    {
+        return match (true) {
+            0 === $report->samples => '—',
+            $report->samplesLoaded => (string) $report->samples,
+            default => \sprintf('%d, not loaded (--with-samples)', $report->samples),
+        };
     }
 }

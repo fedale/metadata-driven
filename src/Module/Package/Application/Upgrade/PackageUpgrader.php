@@ -24,6 +24,7 @@ use App\Module\Package\Application\PackageRoles;
 use App\Module\Package\Application\RequiredItems;
 use App\Module\Package\Application\RequiredPackages;
 use App\Module\Package\Application\RoleTargets;
+use App\Module\Package\Application\SampleRecords;
 use App\Module\Package\Application\SeedNames;
 use App\Module\Package\Application\SeedWriter;
 use App\Module\Package\Application\WorkflowReferences;
@@ -121,6 +122,7 @@ final class PackageUpgrader
         private readonly PackageNavigation $navigation,
         private readonly WorkspaceDashboardsInterface $dashboards,
         private readonly OperationMonitor $monitor,
+        private readonly SampleRecords $samples,
     ) {
     }
 
@@ -163,6 +165,7 @@ final class PackageUpgrader
                 ...array_map(static fn (Change $change): Message => $change->describe(), array_values(array_filter($plan->conflicts(), static fn (Change $change): bool => Strategy::Keep === $resolution->for($change->key())))),
                 ...array_map(static fn (array $conflict): Message => $conflict['description'], array_values(array_filter($seeds->conflicts, static fn (array $conflict): bool => Strategy::Keep === $resolution->for($conflict['key'])))),
             ],
+            $this->newSamples($theirs, $installation),
         );
         try {
             return $this->transactions->run(function () use ($theirs, $base, $mine, $changes, $steps, $seeds, $required, $installation, $source, $report, $dryRun): UpgradeReport {
@@ -233,7 +236,17 @@ final class PackageUpgrader
             $this->trialReads->ofUpgrade($undisputed, $seeds, $steps, $theirs, $mine, $required['packages'], $required['items']),
             $this->trialReads->writes($undisputed, $seeds, $steps, $theirs, $mine, $required['items']),
             $undisputed,
+            $this->newSamples($theirs, $installation),
         );
+    }
+
+    /**
+     * The sample records the new version has and this instance does not: none is loaded by an
+     * upgrade, which says so. None when some are loaded already.
+     */
+    private function newSamples(Package $theirs, PackageInstallation $installation): int
+    {
+        return null === $installation->getSamples() ? $this->samples->count($theirs) : 0;
     }
 
     /**
@@ -546,7 +559,7 @@ final class PackageUpgrader
             return;
         }
         $keys = $this->required->records($theirs, $required['packages'], $required['items']);
-        foreach ($theirs->documentsOf(DocumentKind::Seed) as $seed) {
+        foreach (SampleRecords::neededSeeds($theirs) as $seed) {
             $object = self::string($seed->spec['object'] ?? null);
             if (!$names->hasObject($object)) {
                 // Archived here.

@@ -4,10 +4,10 @@ declare(strict_types=1);
 
 namespace App\Module\Package\Application\Upgrade;
 
+use App\Module\Package\Application\SampleRecords;
 use App\Module\Package\Application\SeedNames;
 use App\Module\Record\Contract\Dto\RecordOutput;
 use App\Module\Record\Contract\RecordFinderInterface;
-use Fedale\PackageFormat\DocumentKind;
 use Fedale\PackageFormat\Package;
 
 /**
@@ -32,12 +32,12 @@ final class SeedFingerprints
      * @param Package $package the version installed, for its seeds
      * @param Package $owned   what the instance holds of the package: the names here
      *
-     * @return array<string, array<string, string>> seed path => key => fingerprint
+     * @return array<string, array<string, string>> seed path => key => fingerprint, the samples' left out (SampleRecords)
      */
     public function of(Package $base, Package $package, Package $owned): array
     {
         $fingerprints = [];
-        foreach ($package->documentsOf(DocumentKind::Seed) as $seed) {
+        foreach (SampleRecords::neededSeeds($package) as $seed) {
             $object = SeedNames::object($owned, $seed->spec['object'] ?? null);
             if (null === $object) {
                 continue;
@@ -85,6 +85,14 @@ final class SeedFingerprints
         ksort($values);
 
         return hash('sha256', json_encode($values, \JSON_THROW_ON_ERROR));
+    }
+
+    /**
+     * One value of a record, printed.
+     */
+    public static function ofValue(mixed $value): string
+    {
+        return substr(hash('sha256', json_encode(self::normalize($value), \JSON_THROW_ON_ERROR)), 0, 16);
     }
 
     private static function normalize(mixed $value): mixed

@@ -2107,6 +2107,9 @@ admin:
             unreadable: What this package holds cannot be read.
             object_count: '{0}No objects|{1}1 object|]1,Inf[%count% objects'
             record_count: '{0}no records|{1}1 record|]1,Inf[%number% records'
+            sample_count: '{1}1 sample record|]1,Inf[%number% sample records'
+            samples: Sample records
+            samples_help: Examples to try it with, loaded only if you ask for them.
             requires_list: 'requires %packages%'
             requires: Requires
             requirement_installed: '(%version% installed)'
@@ -2150,6 +2153,10 @@ admin:
         roles_unassigned: 'Roles (assigned to no one: give them on the members page)'
         install_button: 'Confirm and install %name% %version%'
         install_button_many: 'Confirm and install %name% %version%, with what it requires'
+        samples: '{1}Load the sample record too|]1,Inf[Load the sample records too (%number%)'
+        samples_help: Invented records, to see it at work. No upgrade touches them.
+        samples_refused: 'Its sample records cannot be loaded here; the package can be installed without them:'
+        upgrade_samples: '{1}This version has a sample record, which an upgrade does not load.|]1,Inf[This version has %number% sample records, which an upgrade does not load.'
         installed_one: 'Package %packages% installed.'
         installed_many: 'Packages %packages% installed.'
         upgrade_title: 'Upgrade %package%'

@@ -20,6 +20,7 @@ use App\Module\Metadata\Contract\WorkspaceNavigationInterface;
 use App\Module\Package\Application\Command\ExportPackageCommand;
 use App\Module\Package\Domain\Exception\InvalidExport;
 use App\Module\Package\Domain\Model\ItemKind;
+use App\Module\Package\Domain\Repository\PackageInstallationRepository;
 use App\Module\Package\Domain\Repository\PackageItemRepository;
 use App\Module\Workflow\Contract\Dto\WorkflowSource;
 use App\Module\Workflow\Contract\Exception\InvalidWorkflowSource;
@@ -61,6 +62,7 @@ final class PackageExporter
         private readonly PackageNavigation $navigation,
         private readonly WorkspaceNavigationInterface $sections,
         private readonly WorkspaceDashboardsInterface $dashboards,
+        private readonly PackageInstallationRepository $installations,
     ) {
     }
 
@@ -202,7 +204,7 @@ final class PackageExporter
             }
         }
         $documents = [...$documents, ...$this->translationDocuments($prefix, $objects, $forms, $sectionNames, self::dashboardNames($dashboards))];
-        [$seeds, $files] = $this->seedExporter->export($prefix, $objects, $command->seeds, $refs, [] === $command->seeds ? [] : $this->required->seededKeys($required, $requiredItems));
+        [$seeds, $files] = $this->seedExporter->export($prefix, $objects, $command->seeds, $refs, [] === $command->seeds && [] === $command->samples ? [] : $this->required->seededKeys($required, $requiredItems), $command->samples, $this->loadedSamples());
         $documents = [...$documents, ...$seeds];
 
         $package = new Package($this->manifest($command, $documents, $this->required->constraints($command->name, $requires)), $documents, null, $files);
@@ -213,6 +215,21 @@ final class PackageExporter
         $this->items->add($ids->newItems());
 
         return $package;
+    }
+
+    /**
+     * @return array<string, true> the ids of the records here that are samples of an installed package
+     */
+    private function loadedSamples(): array
+    {
+        $ids = [];
+        foreach ($this->installations->all() as $installation) {
+            foreach ($installation->getSamples() ?? [] as $samples) {
+                $ids += array_fill_keys(array_column($samples, 'id'), true);
+            }
+        }
+
+        return $ids;
     }
 
     /**

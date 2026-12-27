@@ -85,6 +85,7 @@
             </table>
         {% endif %}
         <dl class="md-facts">
+            {% if summary.samples > 0 %}<dt>{{ 'admin.package_admin.details.samples'|trans }}</dt><dd>{{ summary.samples|md_number }} <span class="gv-muted">{{ 'admin.package_admin.details.samples_help'|trans }}</span></dd>{% endif %}
             {% if summary.views > 0 %}<dt>{{ 'admin.views'|trans }}</dt><dd>{{ summary.views }}</dd>{% endif %}
             {% for label, names in {
                 'admin.forms': summary.forms,

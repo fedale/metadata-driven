@@ -1,0 +1,10 @@
+format: metadata-driven/v2
+kind: Object
+id: acme.topic
+spec:
+  name: topic
+  label: Topic
+  plural: Topics
+  label_field: acme.topic.name
+  fields:
+    - { id: acme.topic.name, name: name, type: text, label: Name, required: true, unique: true }

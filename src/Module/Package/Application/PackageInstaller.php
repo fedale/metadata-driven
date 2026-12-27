@@ -81,6 +81,7 @@ final class PackageInstaller
         private readonly PackageNavigation $navigation,
         private readonly WorkspaceDashboardsInterface $dashboards,
         private readonly OperationMonitor $monitor,
+        private readonly SampleRecords $samples,
     ) {
     }
 
@@ -95,9 +96,9 @@ final class PackageInstaller
      *                        items, a package it requires is missing or in a version it does
      *                        not allow, or a step was refused (nothing is then left behind)
      */
-    public function install(Package $package, string $source, bool $dryRun = false): InstallReport
+    public function install(Package $package, string $source, bool $dryRun = false, bool $samples = false): InstallReport
     {
-        return $this->installAll([new OpenedPackage($package, $source, null)], $dryRun)[0];
+        return $this->installAll([new OpenedPackage($package, $source, null)], $dryRun, $samples)[0];
     }
 
     /**
@@ -108,19 +109,22 @@ final class PackageInstaller
      * goes through them all.
      *
      * @param non-empty-list<OpenedPackage> $packages
+     * @param bool                          $samples  whether to load the sample records of the last one,
+     *                                                the package asked for; a dry run tries them anyway
      *
      * @return non-empty-list<InstallReport> in the same order
      *
      * @throws InstallRefused naming the package refused when there are several
      */
-    public function installAll(array $packages, bool $dryRun = false): array
+    public function installAll(array $packages, bool $dryRun = false, bool $samples = false): array
     {
         try {
-            return $this->transactions->run(function () use ($packages, $dryRun): array {
+            return $this->transactions->run(function () use ($packages, $dryRun, $samples): array {
                 $reports = [];
-                foreach ($packages as $opened) {
+                foreach ($packages as $i => $opened) {
+                    $asked = $i === array_key_last($packages);
                     try {
-                        $reports[] = $this->recordActivity->within(self::activity($opened->package), fn (): InstallReport => $this->installOne($opened->package, $opened->source, $dryRun));
+                        $reports[] = $this->recordActivity->within(self::activity($opened->package), fn (): InstallReport => $this->installOne($opened->package, $opened->source, $dryRun, $asked, $asked && $samples));
                     } catch (InstallRefused $e) {
                         throw \count($packages) > 1 ? $e->of($opened->package->name(), $opened->package->version()) : $e;
                     }
@@ -154,9 +158,12 @@ final class PackageInstaller
     /**
      * Checks a package against this instance as it is now, then installs it.
      *
+     * @param bool $asked   whether it is the package asked for, not one it requires
+     * @param bool $samples whether to load its sample records
+     *
      * @throws InstallRefused
      */
-    private function installOne(Package $package, string $source, bool $dryRun): InstallReport
+    private function installOne(Package $package, string $source, bool $dryRun, bool $asked, bool $samples): InstallReport
     {
         $this->monitor->package($package->name());
         $required = $this->required->installed($package);
@@ -176,7 +183,7 @@ final class PackageInstaller
             throw InstallRefused::collisions($collisions);
         }
 
-        return $this->apply($package, $names, $source, $dryRun, $required, $requires, $requiredItems);
+        return $this->apply($package, $names, $source, $dryRun, $asked, $samples, $required, $requires, $requiredItems);
     }
 
     /**
@@ -267,10 +274,12 @@ final class PackageInstaller
     }
 
     /**
+     * @param bool          $asked    as in installOne()
+     * @param bool          $samples  as in installOne()
      * @param list<Package> $required the packages it requires, as installed
      * @param list<string>  $requires their names
      */
-    private function apply(Package $package, PackageNames $names, string $source, bool $dryRun, array $required, array $requires, RequiredItems $requiredItems): InstallReport
+    private function apply(Package $package, PackageNames $names, string $source, bool $dryRun, bool $asked, bool $samples, array $required, array $requires, RequiredItems $requiredItems): InstallReport
     {
         $items = [];
         $objects = $package->documentsOf(DocumentKind::Object);
@@ -414,14 +423,31 @@ final class PackageInstaller
         $count += $this->translate($translations, $enabled, static fn (string $key): bool => !TranslationKey::isText($key));
 
         // The records last: their tables, fields and forms all exist by now.
-        $records = $this->seeds->write($package, $names, null, $this->required->records($package, $required, $requiredItems));
+        $keys = $this->required->records($package, $required, $requiredItems);
+        $written = $this->seeds->write($package, $names, null, $keys);
 
         $this->monitor->phase(OperationMonitor::FINISHING);
         // The items first: the snapshot reads back what the package owns now.
         $this->items->add($items);
         $owned = $this->exporter->ownedState($package->name(), $requires);
         $snapshot = Snapshot::of($owned, $package, $this->seedRecords, $this->fingerprints->of($owned, $package, $owned));
-        $this->installations->save(new PackageInstallation(Uuid::v7(), $package->name(), $package->version(), $source, $snapshot, new \DateTimeImmutable()));
+        $installation = new PackageInstallation(Uuid::v7(), $package->name(), $package->version(), $source, $snapshot, new \DateTimeImmutable());
+        $this->installations->save($installation);
+
+        $refused = [];
+        if ($samples || ($dryRun && $asked)) {
+            try {
+                foreach ($written->ids as $object => $ids) {
+                    $keys[$object] = $ids + ($keys[$object] ?? []);
+                }
+                $loaded = $this->seeds->writeSamples($package, $names, $keys);
+                $installation->setSamples($this->samples->remember($owned, $loaded->ids));
+                $this->installations->save($installation);
+            } catch (InstallRefused $e) {
+                // A trial says so: the package can be installed without them.
+                $refused = $dryRun ? $e->reasons : throw $e;
+            }
+        }
 
         return new InstallReport(
             $package->name(),
@@ -433,12 +459,15 @@ final class PackageInstaller
             \count($package->documentsOf(DocumentKind::View)),
             $forms,
             $count,
-            $records,
+            $written->count,
             array_values(array_unique($skipped)),
             $workflows,
             array_values($roles),
             $sections,
             $dashboards,
+            $this->samples->count($package),
+            $samples,
+            $refused,
         );
     }
 

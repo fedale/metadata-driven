@@ -1,0 +1,7 @@
+format: metadata-driven/v2
+kind: Seed
+id: acme.seed.ticket_sample
+spec:
+  object: acme.ticket
+  mode: sample
+  source: seeds/tickets.csv

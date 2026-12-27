@@ -72,6 +72,9 @@ final class UpgradePackageConsoleCommand
             $io->section('Kept as they are here (--strategy=keep)');
             $io->listing($report->kept);
         }
+        if ($report->samples > 0) {
+            $io->text(\sprintf('This version has %d sample records, which an upgrade does not load.', $report->samples));
+        }
         $io->success($report->dryRun
             ? \sprintf('%s can be upgraded from %s to %s. Dry run: nothing was changed.', $report->name, $report->from, $report->to)
             : \sprintf('%s upgraded from %s to %s.', $report->name, $report->from, $report->to));

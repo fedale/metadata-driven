@@ -8,6 +8,7 @@ use App\Module\Dashboard\Contract\WorkspaceDashboardsInterface;
 use App\Module\Metadata\Contract\MetadataManagerInterface;
 use App\Module\Metadata\Contract\MetadataRegistryInterface;
 use App\Module\Record\Contract\Dto\RecordInput;
+use App\Module\Record\Contract\RecordFinderInterface;
 use App\Module\Record\Contract\RecordManagerInterface;
 use App\Tests\Support\ExamplePackage;
 use App\Tests\Support\SignsIn;
@@ -106,6 +107,20 @@ final class PackageFilesTest extends WebTestCase
         self::assertSelectorTextContains('.md-flash--success', 'Package acme/shop 1.0.0 installed.');
         self::assertTrue(self::getContainer()->get(MetadataRegistryInterface::class)->hasObject('product'));
         self::assertSelectorTextContains('body', 'upload: example.tar.gz');
+    }
+
+    public function testLoadsTheSamplesOfAnUploadWhenTicked(): void
+    {
+        self::signInAsSuperAdmin($this->client);
+        $archive = $this->directory.'/desk.tar.gz';
+        (new Archive())->pack(ExamplePackage::DESK, $archive);
+
+        $crawler = $this->upload($archive);
+        $form = $crawler->selectButton('Confirm and install acme/desk 1.0.0')->form();
+        $this->client->submit($form, ['install[samples]' => '1']);
+
+        self::assertResponseRedirects('/admin/packages', 303);
+        self::assertCount(3, iterator_to_array(self::getContainer()->get(RecordFinderInterface::class)->each('ticket'), false));
     }
 
     public function testAnUploadGivenUpIsGone(): void

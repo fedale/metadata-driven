@@ -187,7 +187,7 @@ A model packaged to be installed in one go, and upgraded later (see [Packages](p
   installed and upgraded, and the index it came from. **Export a package…** and **Add package**
   (to Install) are over the list.
 - **Available** (`/admin/packages/available`): the newest version of every package the indexes
-  offer, with its title, what it is for, how many objects and records it holds, and the packages it
+  offer, with its title, what it is for, how many objects, records and sample records it holds, and the packages it
   requires; then **Details**, and **Try and preview…**, or **Upgrade from …** when an older version is
   installed. **Details** (`/admin/packages/available/<index>/<vendor>/<name>`) is the package's page,
   read without installing anything: each object with its fields and records, the forms, dashboards,
@@ -209,7 +209,9 @@ Install, an upgrade Available, the export Installed.
 
 **Try and preview…** runs a trial install, rolled back: the page lists what installing creates
 (objects, fields, views, forms, translations, records), or every reason it cannot. **Confirm
-and install** on that page installs it for real. A package requiring others this instance doesn't have comes with them:
+and install** on that page installs it for real. When the package has
+[sample records](packages.md#sample-records), examples to try it with, a checkbox over the button loads them too: it is
+not ticked. If they do not fit this workspace, the page says why, and the package installs without them. A package requiring others this instance doesn't have comes with them:
 the page lists each, requirements first, with the index it comes from, and the button installs them all together (see
 [Packages requiring packages](packages.md#packages-requiring-packages)).
 
