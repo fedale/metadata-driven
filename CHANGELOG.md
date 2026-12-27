@@ -5,6 +5,8 @@ numbered and released: [docs/releasing.md](docs/releasing.md).
 
 ## Unreleased
 
+## 1.14.1
+
 No migration.
 
 - A page showing a board takes the whole window, so that more lanes are in view without scrolling, and the words of
