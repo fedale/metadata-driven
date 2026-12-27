@@ -682,6 +682,9 @@ class ObjectDefinition
     private function assertLayout(string $viewName, string $source): void
     {
         $tokens = ViewDefinitionDto::tokens($source);
+        if ([] === $tokens) {
+            throw InvalidMetadataDefinition::viewWithoutToken($viewName);
+        }
         foreach ($tokens as $field) {
             if (!$this->hasField($field)) {
                 throw InvalidMetadataDefinition::unknownViewField($this->name, $viewName, $field);

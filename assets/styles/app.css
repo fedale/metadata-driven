@@ -918,6 +918,22 @@ td > .md-empty { margin: 0; border: 0; }
 .md-visual__settings .md-visual__filter { padding: .6rem; border: 1px solid var(--gv-color-border); border-radius: var(--gv-radius); background: var(--gv-color-bg); }
 .md-visual__filter > .md-icon-btn { justify-self: end; }
 .md-visual__filter--page legend { font-weight: 600; }
+.md-visual > div > .md-visual__preview { margin-bottom: 1.25rem; }
+/* The one of a grid view: its first records, then its columns, a row each, to drag up and down. */
+.md-visual__preview h2 { margin: 0 0 .5rem; font-size: 1rem; }
+.md-visual__preview h2 small { font-weight: 400; }
+.md-visual__table { overflow-x: auto; }
+.md-visual__table td { min-width: 7rem; max-width: 20rem; overflow-wrap: anywhere; }
+.md-visual__bar .md-visual__add { flex: 0 1 16rem; width: auto; min-width: 0; }
+.md-visual__columns { display: grid; gap: .4rem; margin: 0; padding: 0; list-style: none; }
+.md-visual__column { position: relative; display: flex; align-items: center; gap: .5rem; padding: .35rem .5rem .35rem .75rem; border: 1px solid var(--gv-color-border); border-radius: var(--gv-radius); background: var(--gv-color-bg); }
+.md-visual__column .md-visual__grip { margin-top: 0; }
+.md-visual__column--chosen { border-color: var(--gv-color-primary); box-shadow: 0 0 0 1px var(--gv-color-primary); }
+.md-visual__column--before::before, .md-visual__column--after::before { content: ""; position: absolute; inset-inline: 0; top: calc(-.2rem - 2px); height: 4px; border-radius: 2px; background: var(--gv-color-primary); }
+.md-visual__column--after::before { top: auto; bottom: calc(-.2rem - 2px); }
+.md-visual__choose { display: flex; flex: 1; flex-wrap: wrap; align-items: baseline; gap: 0 .6rem; min-width: 0; padding: .25rem 0; border: 0; background: none; color: inherit; font: inherit; text-align: left; overflow-wrap: anywhere; cursor: pointer; }
+.md-visual__item--labelled > span { flex: 1; min-width: 0; align-self: center; font-size: .875rem; overflow-wrap: anywhere; }
+.md-visual__settings .md-visual__item--labelled select.gv-form-control { flex: 0 0 8rem; width: 8rem; }
 .md-editor--fullscreen .md-visual { height: 100%; overflow: auto; }
 @container md-visual (max-width: 46rem) {
     .md-visual__area { grid-template-columns: minmax(0, 1fr); }
@@ -1895,6 +1911,7 @@ fieldset.md-role-includes-field { min-inline-size: 0; max-inline-size: 56rem; }
 .md-chip--used { border-color: var(--gv-color-primary); background: var(--md-accent-soft); }
 .md-kbd { padding: 0 .3rem; border: 1px solid color-mix(in srgb, currentColor 40%, transparent); border-radius: 4px; font: .7rem/1.5 var(--md-font-mono); opacity: .8; }
 .md-form-editor__form { margin: 0; }
+.md-form-editor__form > .md-form { margin-top: 1rem; }
 .md-form-editor__name { max-width: 28rem; margin-bottom: 1rem; }
 
 .md-editor { overflow: hidden; border: 1px solid var(--gv-color-border); border-radius: 12px; background: var(--gv-color-bg); }

@@ -1,6 +1,7 @@
 # Plan: a visual editor for the views
 
-Status: **approved** on 2026-12-27, with the recommended choices. Nothing is built yet.
+Status: **approved** on 2026-12-27, with the recommended choices. Phase 1 is merged (branch `grid_view_editor`,
+2026-12-27); phase 2 waits for the user to try it.
 
 A grid view is written in YAML, whose keys one has to remember. The aim is to write one without
 knowing the syntax, with the YAML still there for whoever prefers it. The type is chosen before the
@@ -37,6 +38,15 @@ preview that compiles a definition without saving it.
 
 Tests: the YAML written for each change, comments kept (JavaScript model); the catalogue and the preview over HTTP;
 the preview showing no field its reader may not read.
+
+### As delivered
+
+- The preview is above the columns, as wide as the editor, not beside them: a grid needs the width. It has
+  five records at most, and leaves out the columns hidden at first.
+- `GridViewPreviewController` is in the Record module, where the grid is; `MetadataManagerInterface::readGridView()`
+  compiles without saving. The renderers describe their options with `CellRendererInterface::options()`.
+- What the two visual editors share was taken out of the dashboards' (`assets/editor/visual_editor.js`).
+- The model has tests of its own, run by node through `GridViewModelTest` (skipped where there is no node).
 
 ## Phase 2: the form views
 

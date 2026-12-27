@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 namespace App\Module\Metadata\Contract;
 
+use App\Module\Metadata\Contract\Dto\GridRendererOption;
 use App\Shared\Message\Message;
 
 /**
@@ -16,6 +17,13 @@ interface GridRendererCatalogInterface
      * @return list<string>
      */
     public function names(): array;
+
+    /**
+     * The options the renderer takes, for an editor to offer.
+     *
+     * @return list<GridRendererOption>
+     */
+    public function options(string $renderer): array;
 
     /**
      * @param array<string, mixed> $options

@@ -602,7 +602,9 @@ Things that are not obvious from a single file, and that are easy to break.
   (`FormController::show()`, `FormViewFactory`; a field missing from `RecordOutput::$values` is one not to show),
   the Views page of Records (`HomePage`), the type of a view chosen first (`admin_view_type`). Views defined on their
   own, with a form's structure but not its writing rules, wait for the user to try the forms' views. The visual editor
-  of the grid views is planned in [view-editor-plan.md](view-editor-plan.md), approved on 2026-12-27; phase 1 is next.
+  of the grid views is planned in [view-editor-plan.md](view-editor-plan.md), approved on 2026-12-27; phase 1 (the grid views,
+  and the refusal of a form view without tokens) is merged (2026-12-27, branch `grid_view_editor`); phase 2 (the form
+  views) waits for the user to try it.
 - **Passkeys** (asked 2026-12-25): phase 1, the members' passkeys on the base host, its subdomains and
   the console, merged into `main` on 2026-12-25; the passkeys removed by a
   password reset, and an email for each added, merged the same day. Left for a phase 2, if asked: the workspaces' own domains (a relying party per domain, or

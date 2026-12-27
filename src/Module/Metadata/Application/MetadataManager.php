@@ -38,13 +38,16 @@ use App\Module\Metadata\Application\Handler\RestrictFieldHandler;
 use App\Module\Metadata\Application\Handler\SaveFormHandler;
 use App\Module\Metadata\Application\Handler\SaveViewHandler;
 use App\Module\Metadata\Application\Handler\TranslateHandler;
+use App\Module\Metadata\Application\View\GridViewCompiler;
 use App\Module\Metadata\Contract\Dto\FieldRestriction;
+use App\Module\Metadata\Contract\Dto\GridViewDto;
 use App\Module\Metadata\Contract\Dto\KeyType;
 use App\Module\Metadata\Contract\Dto\ViewKind;
 use App\Module\Metadata\Contract\Event\MetadataChanged;
 use App\Module\Metadata\Contract\Exception\MetadataInputInvalid;
 use App\Module\Metadata\Contract\Exception\ObjectDefinitionNotFound;
 use App\Module\Metadata\Contract\MetadataManagerInterface;
+use App\Module\Metadata\Contract\MetadataRegistryInterface;
 use App\Module\Metadata\Domain\Model\ObjectDefinition;
 use App\Module\Metadata\Domain\Repository\ObjectDefinitionRepository;
 use App\Shared\Transaction\TransactionRunner;
@@ -72,6 +75,8 @@ final class MetadataManager implements MetadataManagerInterface
         private readonly ConfigureFieldSettingsHandler $configureSettings,
         private readonly SaveViewHandler $saveView,
         private readonly DeleteViewHandler $deleteView,
+        private readonly GridViewCompiler $grids,
+        private readonly MetadataRegistryInterface $registry,
         private readonly SaveFormHandler $saveForm,
         private readonly DeleteFormHandler $deleteForm,
         private readonly TranslateHandler $translate,
@@ -200,6 +205,15 @@ final class MetadataManager implements MetadataManagerInterface
     public function saveView(string $objectName, ViewKind $kind, string $name, string $source, bool $isDefault = false): string
     {
         return ($this->saveView)($this->valid(new SaveViewCommand($objectName, $name, $source, $kind, $isDefault)));
+    }
+
+    public function readGridView(string $objectName, string $source): GridViewDto
+    {
+        if (!$this->registry->hasObject($objectName)) {
+            throw ObjectDefinitionNotFound::named($objectName);
+        }
+
+        return GridViewDto::fromCompiled($this->grids->compile($this->registry->getObject($objectName), $source));
     }
 
     public function deleteView(string $objectName, ViewKind $kind, string $name): void

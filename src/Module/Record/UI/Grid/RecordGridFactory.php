@@ -62,7 +62,6 @@ use Twig\Markup;
  */
 final class RecordGridFactory
 {
-    public const int DEFAULT_PAGE_SIZE = 25;
     /** The most labels in use the filter of a tags field lists; past them it takes a text. */
     public const int MAX_FILTER_LABELS = 200;
 
@@ -109,7 +108,7 @@ final class RecordGridFactory
             'dataSource' => $this->source,
             'model' => ['object' => $object->name],
             'identifier' => 'id',
-            'pagination' => ['defaultPageSize' => $grid->pageSize ?? self::DEFAULT_PAGE_SIZE],
+            'pagination' => ['defaultPageSize' => $grid->pageSize ?? GridViewDto::DEFAULT_PAGE_SIZE],
         ];
         if (null === $grid) {
             $columns = [];

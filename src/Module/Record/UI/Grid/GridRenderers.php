@@ -42,6 +42,11 @@ final class GridRenderers implements GridRendererCatalogInterface
         return array_keys($this->renderers);
     }
 
+    public function options(string $renderer): array
+    {
+        return $this->get($renderer)->options();
+    }
+
     public function optionErrors(string $renderer, array $options): array
     {
         return $this->get($renderer)->optionErrors($options);

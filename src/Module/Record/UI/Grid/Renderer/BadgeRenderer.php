@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 namespace App\Module\Record\UI\Grid\Renderer;
 
+use App\Module\Metadata\Contract\Dto\GridRendererOption;
 use App\Shared\Message\Message;
 
 /**
@@ -17,6 +18,11 @@ final class BadgeRenderer implements CellRendererInterface
     public function name(): string
     {
         return 'badge';
+    }
+
+    public function options(): array
+    {
+        return [new GridRendererOption('tones', 'by_value', choices: self::TONES)];
     }
 
     public function optionErrors(array $options): array
