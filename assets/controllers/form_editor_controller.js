@@ -14,6 +14,7 @@ import { parseDocument } from 'yaml';
  * - The status bar says whether the YAML parses (or its first error), the lines, the cursor.
  * - Format rewrites the YAML as the yaml library prints it; not when it does not parse. It is there
  *   with the YAML tab only: on the others nothing would be seen to change.
+ * - The layout of a view is HTML ("language"): no check, which the server does, and no Format.
  * - A star on the tab while the text differs from the saved one.
  * - Full screen, left with Esc; Ctrl/Cmd+S saves, from anywhere on the page.
  * - The Preview tab loads the saved form (the "Open the form" page) in a frame, on first show.
@@ -26,7 +27,7 @@ export default class extends Controller {
         'dirty', 'yamlTab', 'previewTab', 'visualTab', 'visualPanel', 'yamlPanel', 'previewPanel', 'frame', 'format', 'fullscreen', 'shortcut',
         'others', 'showAll'];
 
-    static values = { valid: String, lines: String, cursor: String };
+    static values = { language: { type: String, default: 'yaml' }, valid: String, lines: String, cursor: String };
 
     connect() {
         this.onKeydown = this.keydown.bind(this);
@@ -42,7 +43,7 @@ export default class extends Controller {
             extensions: [
                 basicSetup,
                 keymap.of([indentWithTab]),
-                yaml(),
+                ...('yaml' === this.languageValue ? [yaml()] : []),
                 syntaxHighlighting(highlightStyle),
                 tokens,
                 EditorView.contentAttributes.of({ 'aria-label': this.textareaTarget.labels?.[0]?.textContent.trim() ?? '' }),
@@ -60,6 +61,7 @@ export default class extends Controller {
         this.cardTarget.classList.add('md-editor--ready');
         this.barTarget.hidden = false;
         this.statusBarTarget.hidden = false;
+        this.validityTarget.hidden = 'yaml' !== this.languageValue;
         if (this.hasShortcutTarget) {
             this.shortcutTarget.textContent = /Mac|iP(hone|ad)/.test(navigator.platform) ? '⌘S' : 'Ctrl S';
             this.shortcutTarget.hidden = false;
@@ -88,9 +90,11 @@ export default class extends Controller {
 
     check() {
         const text = this.view.state.doc.toString();
-        const error = parseDocument(text).errors[0];
-        this.validityTarget.classList.toggle('md-editor__validity--invalid', undefined !== error);
-        this.validityTarget.textContent = error ? `YAML: ${error.message.split('\n')[0]}` : this.validValue;
+        if ('yaml' === this.languageValue) {
+            const error = parseDocument(text).errors[0];
+            this.validityTarget.classList.toggle('md-editor__validity--invalid', undefined !== error);
+            this.validityTarget.textContent = error ? `YAML: ${error.message.split('\n')[0]}` : this.validValue;
+        }
         this.dirtyTarget.hidden = text === this.saved;
         this.linesTarget.textContent = this.linesValue.replace('%count%', this.view.state.doc.lines);
     }
@@ -157,7 +161,7 @@ export default class extends Controller {
             });
         }
         this.statusBarTarget.hidden = 'yaml' !== shown;
-        this.formatTarget.hidden = 'yaml' !== shown;
+        this.formatTarget.hidden = 'yaml' !== shown || 'yaml' !== this.languageValue;
     }
 
     collapseOthers() {

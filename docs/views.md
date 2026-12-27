@@ -31,9 +31,10 @@ deploy is needed.
 Take a `book` object with the fields `title`, `isbn`, `summary`, `price` and `published_on`.
 
 **From the admin UI:** open `/admin/objects/book`, then **Views → Add a view**. Choose
-**Form**, give it a machine name (`main`), paste the layout and save. The help under the
-layout lists the tokens of the object. After saving, **Edit** on the view has a preview link: a
-new book form that uses this view.
+**Form** and give it a machine name (`main`). A new view starts with every field in one group: split it in
+the **Visual** tab, or paste the layout in the **HTML layout** one, and save. **How it is written** lists
+the tokens of the object. After saving, **Edit** on the view has a **Preview** tab: a new book form that
+uses this view.
 
 **From the console:** save the layout in a file, then:
 
@@ -42,6 +43,20 @@ symfony console metadata:view:save book main layouts/book.html
 ```
 
 Open `/o/book/new`: the form follows the layout.
+
+## The visual editor of a layout
+
+The page of a form view has two tabs on one layout: **Visual**, and the HTML as it is saved.
+
+- The groups are laid out as in the form: **Add a group**, then drag the fields into it. A field is dragged
+  within its group, to another one, or to **After the layout**, the fields the layout does not place.
+- Choose a group to change it: its title, its frame, whether it is beside the group before it, whether its
+  fields are side by side, its order. **Add a field** and the arrows do what dragging does, with the
+  keyboard or on a phone.
+- The editor writes, and reads, only these elements: `<fieldset>`, `<legend>` with a text, `<div class="md-columns">` around
+  groups or around fields, and the tokens. A layout holding anything else, such as a heading, a text or
+  a class of its own, is not touched: the tab says so, and it is changed as HTML.
+- The first change writes the whole layout again, one token a line.
 
 ## Writing a layout
 
@@ -290,7 +305,8 @@ no longer places it. See [Renaming and archiving](lifecycle.md).
 | Model | `ViewDefinition`, part of the `ObjectDefinition` aggregate like the fields; `ObjectDefinition::saveView()` checks the tokens and keeps one default per kind |
 | Sanitizing | `SaveViewHandler`, with the `view_layout` sanitizer of `config/packages/html_sanitizer.yaml` |
 | Grid definitions | `GridViewCompiler` (Metadata) checks and compiles them; renderer names and options are checked through `GridRendererCatalogInterface`, implemented by `GridRenderers` (Record) |
-| Visual editor | `grid_view_editor_controller.js`, which reads and writes the YAML through `assets/grid_view/model.js`; what it offers comes from `GridViewEditor` (Admin), the preview from `GridViewPreviewController` (Record), which compiles the definition with `MetadataManagerInterface::readGridView()`. The controls are shared with the dashboards' editor (`assets/editor/visual_editor.js`) |
+| Visual editor of a layout | `form_view_editor_controller.js`, with `assets/form_view/model.js`, which reads the HTML into groups or says it cannot; what it offers comes from `FormViewEditor` (Admin) |
+| Visual editor of a grid | `grid_view_editor_controller.js`, which reads and writes the YAML through `assets/grid_view/model.js`; what it offers comes from `GridViewEditor` (Admin), the preview from `GridViewPreviewController` (Record), which compiles the definition with `MetadataManagerInterface::readGridView()`. The controls are shared with the dashboards' editor (`assets/editor/visual_editor.js`) |
 | Read side | `ObjectDefinitionDto::$views` and `view(ViewKind $kind, ?string $name)`, served from the cached metadata snapshot; a change drops the cache like any metadata change. A grid view carries `ViewDefinitionDto::$grid` (`GridViewDto`, `GridColumnDto`) |
 | Rendering | Form: the Twig function `record_form_layout(form, layout)` (`RecordFormLayout` in the Record module), called before `form_rest()` in `templates/record/form.html.twig`. Grid: `RecordGridFactory::create($object, $view)` builds the columns; `DbalRecordGridSource` filters a virtual column on its fields (passed in the grid's model, checked against the object) |
 | API | `MetadataManagerInterface::saveView()` / `deleteView()`, the same calls the admin UI uses |

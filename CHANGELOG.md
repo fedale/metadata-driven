@@ -18,6 +18,9 @@ No migration.
 - A grid view has a visual editor next to its YAML: columns to drag, hide and rename, virtual columns, renderers, the
   initial order, with a preview of the first records. A new one starts with every field of the object
   ([docs/views.md](docs/views.md#the-visual-editor)).
+- A form view has a visual editor next to its HTML: groups with a title, side by side or one below the other, and the
+  fields to drag into them. A layout with anything else in it is still edited as HTML, untouched. A new one starts with
+  every field in one group ([docs/views.md](docs/views.md#the-visual-editor-of-a-layout)).
 - A form view whose layout places no field is refused, with a message saying what a layout is. It applies to
   `metadata:view:save` and to the packages too; a view already saved stays until it is saved again.
 

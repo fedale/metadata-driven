@@ -1,7 +1,7 @@
 import { register } from 'node:module';
 
 /*
- * The packages of importmap.php for the tests run by node (GridViewModelTest): those downloaded in
+ * The packages of importmap.php for the tests run by node (ViewEditorModelsTest): those downloaded in
  * assets/vendor, as the browser gets them.
  */
 const source = `

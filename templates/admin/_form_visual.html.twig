@@ -1,0 +1,25 @@
+{#
+  The visual editor of a form view, filled by form_view_editor_controller.js from the HTML: the groups
+  as the form lays them out, the fields left out of the layout, and the settings of the group chosen.
+#}
+<div class="md-visual" data-action="keydown.enter->form-view-editor#keep">
+    <div class="md-visual__bar">
+        <button type="button" class="gv-btn gv-btn-primary" data-form-view-editor-target="add" data-action="form-view-editor#add">{{ 'admin.view.form_editor.add'|trans }}</button>
+        <button type="button" class="gv-btn" data-form-view-editor-target="undo" data-action="form-view-editor#undo" disabled>{{ 'admin.view.editor.undo'|trans }}</button>
+        <span class="md-visually-hidden" role="status" data-form-view-editor-target="status"></span>
+    </div>
+    <p class="md-visual__broken" data-form-view-editor-target="broken" hidden>{{ 'admin.view.form_editor.broken'|trans }}</p>
+    <div class="md-visual__area" data-form-view-editor-target="area" data-action="dragover->form-view-editor#dragOver dragleave->form-view-editor#dragLeave drop->form-view-editor#drop">
+        <div class="md-visual__layout">
+            <div class="md-visual__boxes" data-form-view-editor-target="canvas"></div>
+            <p class="gv-muted" data-form-view-editor-target="empty" hidden>{{ 'admin.view.form_editor.empty'|trans }}</p>
+            <section class="md-visual__box md-visual__box--left" aria-labelledby="fields-left">
+                <h2 id="fields-left">{{ 'admin.view.form_editor.left'|trans }}</h2>
+                <p class="gv-muted">{{ 'admin.view.form_editor.left_help'|trans }}</p>
+                <ul class="md-visual__fields md-visual__fields--left" data-form-view-editor-target="tray"></ul>
+                <p class="gv-muted" data-form-view-editor-target="trayEmpty" hidden>{{ 'admin.view.form_editor.left_none'|trans }}</p>
+            </section>
+        </div>
+        <div class="md-visual__panel" data-form-view-editor-target="panel"></div>
+    </div>
+</div>
