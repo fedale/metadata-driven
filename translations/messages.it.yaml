@@ -592,6 +592,10 @@ record:
     edit_title: 'Modifica: %object%'
     actions: Esegui
     grid_views: Viste della griglia
+    move:
+        needs: 'Per spostarlo lì, al record serve anche:'
+        transition: Come
+        submit: Sposta
     showing: 'Mostrati %shown% di %total%.'
     delete: Elimina
     delete_confirm: 'Eliminare questo elemento (%object%)?'

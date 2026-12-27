@@ -1,0 +1,11 @@
+{# What a move on a board asks before it is made, in the board's dialog, which posts it back to
+   the move's own url. #}
+{{ form_start(form, {attr: {novalidate: 'novalidate'}}) }}
+    {{ form_errors(form) }}
+    {% if form.values|length > 0 %}<p>{{ 'record.move.needs'|trans }}</p>{% endif %}
+    {{ form_rest(form) }}
+    <div class="md-sheet__actions">
+        <button type="button" class="gv-btn" data-gv-cancel>{{ 'form.cancel'|trans }}</button>
+        <button type="submit" class="gv-btn gv-btn-primary">{{ 'record.move.submit'|trans }}</button>
+    </div>
+{{ form_end(form) }}

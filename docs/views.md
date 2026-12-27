@@ -265,7 +265,25 @@ board:
 - A reader who may not read the `group_by` field sees the table only. One who may not read the number,
   or what tells its amounts apart, sees no totals.
 - The export is the grid's: every record of the filters.
-- The cards are read, not moved: a record changes lane when it is edited.
+- A card changes lane by dragging it, or from its **Move to…** menu: see below.
+
+#### Moving a card
+
+Moving a card writes the `group_by` field of its record, as saving its form would: the same
+[permissions](access.md), [workflows](workflows.md) before and after, and history. Whoever may not
+update the object's records, or not write that field, sees a board to read only.
+
+- **A `select`** takes the value of the lane.
+- **A `status`** takes the [transition](field-types.md#status) that leads there. With more than one, the
+  board asks which; with none the user may take, the card goes back and says so.
+- **Required fields of the new lane** are asked first, in a dialog: with `reason` required and its
+  [condition](field-types.md#conditions) on `stage: lost`, moving a deal to **Lost** asks for the reason alone, and
+  cancelling leaves the deal where it was. As in the form, a field whose condition is no longer met
+  is emptied: a deal taken out of **Lost** loses its reason.
+- **A refusal** (a workflow's `refuse`, a role that may not change that record) puts the card back and
+  shows its message.
+- **When someone else moved it first**, the card goes back and the board is read again.
+- The order inside a lane is the view's sort: a card cannot be placed between two others.
 
 ### One grid per view
 

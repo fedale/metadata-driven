@@ -4,6 +4,8 @@ declare(strict_types=1);
 
 namespace App\Module\Record\UI\Grid;
 
+use App\Module\Access\Contract\AccessCheckerInterface;
+use App\Module\Access\Contract\RecordAction;
 use App\Module\FieldType\Contract\Dto\Widget;
 use App\Module\FieldType\Contract\Dto\WidgetKind;
 use App\Module\FieldType\Contract\FieldTypeRegistryInterface;
@@ -22,6 +24,7 @@ use App\Module\Record\Application\RecordLabels;
 use App\Module\Record\Application\RecordValueText;
 use App\Module\Record\Contract\Dto\RecordActionLink;
 use App\Module\Record\Contract\RecordColumnsInterface;
+use App\Module\Record\UI\Controller\RecordMoveController;
 use App\Module\Search\Contract\SearchConfigurationInterface;
 use Fedale\GridviewBundle\Column\ActionButton;
 use Fedale\GridviewBundle\Column\Config\AbstractColumnConfig;
@@ -52,6 +55,7 @@ use Symfony\Component\Intl\Countries;
 use Symfony\Component\Intl\Currencies;
 use Symfony\Component\Intl\Languages;
 use Symfony\Component\Routing\Generator\UrlGeneratorInterface;
+use Symfony\Component\Security\Csrf\CsrfTokenManagerInterface;
 use Symfony\Contracts\Translation\TranslatorInterface;
 use Twig\Markup;
 
@@ -80,6 +84,8 @@ final class RecordGridFactory
         private readonly FieldAccess $fieldAccess,
         private readonly FormPages $formPages,
         private readonly TranslatorInterface $translator,
+        private readonly AccessCheckerInterface $access,
+        private readonly CsrfTokenManagerInterface $csrf,
         /** @var iterable<RecordColumnsInterface> */
         #[AutowireIterator('app.record_columns')]
         private readonly iterable $extraColumns = [],
@@ -175,7 +181,7 @@ final class RecordGridFactory
             ->setSearchModel($this->searchModel)
             ->setDataProvider($dataProvider)
             ->setColumns($columns)
-            ->setOptions($this->options($object, $view, $selectionActions))
+            ->setOptions($this->options($object, $view, $selectionActions, moves: true))
             ->renderGridview();
     }
 
@@ -184,10 +190,12 @@ final class RecordGridFactory
      * RecordGridDescriptors: one source, so its copy cannot drift from the real grid.
      *
      * @param list<RecordActionLink> $selectionActions see create()
+     * @param bool                   $moves            the cards of the board may move: not told to the
+     *                                                 settings, which have no use for its token
      *
      * @return array<string, mixed>
      */
-    public function options(ObjectDefinitionDto $object, ?ViewDefinitionDto $view = null, array $selectionActions = []): array
+    public function options(ObjectDefinitionDto $object, ?ViewDefinitionDto $view = null, array $selectionActions = [], bool $moves = false): array
     {
         // A view other than the default one has a page (and an export) of its own.
         $named = null !== $view && !$view->isDefault;
@@ -207,7 +215,7 @@ final class RecordGridFactory
             'display' => [
                 'title' => $object->labelPlural,
                 'layout' => $layout,
-                ...$this->board($object, $view),
+                ...$this->board($object, $view, $moves),
             ],
             // The fields of the search box: configured in the metadata, or every text-like field.
             'behavior' => ['globalSearch' => $this->search->fieldsFor($object)],
@@ -322,7 +330,7 @@ final class RecordGridFactory
      *
      * @return array<string, mixed> the "renderer" option of the grid; none without a board
      */
-    private function board(ObjectDefinitionDto $object, ?ViewDefinitionDto $view): array
+    private function board(ObjectDefinitionDto $object, ?ViewDefinitionDto $view, bool $moves): array
     {
         $grid = null === $view?->grid ? null : self::readable($view->grid, $this->fieldAccess->unreadable($object));
         if (null === $grid?->board) {
@@ -349,8 +357,26 @@ final class RecordGridFactory
             'default' => $grid->board->isDefault ? 'board' : 'table',
             'map' => [
                 'table' => [],
-                'board' => ['laneField' => $field->name, 'lanes' => $lanes] + (null === $title ? [] : ['titleField' => $title]),
+                'board' => ['laneField' => $field->name, 'lanes' => $lanes] + (null === $title ? [] : ['titleField' => $title]) + ($moves ? $this->moves($object, $field) : []),
             ],
+        ]];
+    }
+
+    /**
+     * Lets the cards change lane, for a user who may change its field on some record of the
+     * object: on which ones is told when a card is moved (RecordMoveController).
+     *
+     * @return array<string, mixed>
+     */
+    private function moves(ObjectDefinitionDto $object, FieldDefinitionDto $field): array
+    {
+        if (!$this->access->canRecords($object->name, RecordAction::Update) || !$this->fieldAccess->canWrite($object, $field, false)) {
+            return [];
+        }
+
+        return ['move' => [
+            'url' => $this->urls->generate('record_move', ['object' => $object->name, 'field' => $field->name]),
+            'token' => $this->csrf->getToken(RecordMoveController::CSRF)->getValue(),
         ]];
     }
 

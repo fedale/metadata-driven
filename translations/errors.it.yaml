@@ -697,6 +697,8 @@ record:
     state:
         changed_meanwhile: 'Lo stato è cambiato nel frattempo: riprova.'
         transitions_only: 'Cambia solo con le sue transizioni.'
+    move:
+        no_transition: 'Non puoi spostarlo da "%from%" a "%to%".'
     value:
         computed: 'Questo campo è calcolato: non si può scrivere.'
         restricted: 'Non puoi modificare questo campo.'
