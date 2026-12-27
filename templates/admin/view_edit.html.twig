@@ -5,12 +5,13 @@
 {% block title %}{{ heading }} · {{ object.labelPlural }}{% endblock %}
 
 {% block body %}
-    <p><a href="{{ path('admin_object_show', {object: object.name}) }}">&larr; {{ object.labelPlural }}</a></p>
+    {# Back to where the view was opened from: the list of all, or the object's. #}
+    <p>{% if list %}<a href="{{ path('admin_view_index') }}">&larr; {{ 'admin.views'|trans }}</a>{% else %}<a href="{{ path('admin_object_views', {object: object.name}) }}">&larr; {{ object.labelPlural }}</a>{% endif %}</p>
     <h1>{{ heading }} <span class="gv-muted">· <code>{{ object.name }}</code></span></h1>
 
     {% if not view %}
         {# The type was chosen on the page before; another one is another definition. #}
-        <p class="gv-muted">{{ ('admin.view.describe.' ~ kind.value)|trans }} <a href="{{ path('admin_view_type', {object: object.name}) }}">{{ 'admin.view.change_type'|trans }}</a></p>
+        <p class="gv-muted">{{ ('admin.view.describe.' ~ kind.value)|trans }} <a href="{{ list ? path('admin_view_start', {object: object.name}) : path('admin_view_type', {object: object.name}) }}">{{ 'admin.view.change_type'|trans }}</a></p>
     {% else %}
         <dl class="md-facts">
             <dt>{{ 'admin.view.type'|trans }}</dt><dd>{{ ('admin.view.kind.' ~ view.kind.value)|trans }}</dd>

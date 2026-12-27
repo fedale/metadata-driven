@@ -43,6 +43,12 @@ It is a **copy**: changing the view later does not change the form, nor the othe
 
 Tests: the page and its permission; both proposals saved as they are for each object of the test workspace; a view placing a system field.
 
+### As delivered
+
+- On a view's page there is one way only, **Save and create a form**, new view or not: a link would have lost
+  the changes not saved.
+- A view's page opened from the list carries `?list=1`, to come back to it.
+
 ## Phase 3b: the visual editor, structure
 
 A **Visual** tab beside YAML, for new and existing forms. The YAML stays the only truth, as in the other editors:

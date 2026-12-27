@@ -5,10 +5,11 @@ import { Controller } from '@hotwired/stimulus';
  * tiles whose label holds every word typed stay, ignoring case and accents; a section left
  * without tiles hides with its heading, and a message says when nothing matches. Once one types,
  * the lens gives way to a button emptying the box; Esc empties it too. Filtering happens in the
- * page: every tile is already there.
+ * page: every tile is already there. A page may also have a select of kinds ("kind"): only the tiles
+ * with the data-kind chosen stay.
  */
 export default class extends Controller {
-    static targets = ['input', 'tile', 'section', 'empty', 'lens', 'reset'];
+    static targets = ['input', 'tile', 'section', 'empty', 'lens', 'reset', 'kind'];
 
     filter() {
         const typed = '' !== this.inputTarget.value;
@@ -20,10 +21,11 @@ export default class extends Controller {
             this.resetTarget.toggleAttribute('hidden', !typed);
         }
         const words = normalize(this.inputTarget.value).split(/\s+/).filter(Boolean);
+        const kind = this.hasKindTarget ? this.kindTarget.value : '';
         let shown = 0;
         for (const tile of this.tileTargets) {
             const label = normalize(tile.dataset.label ?? tile.textContent);
-            const match = words.every((word) => label.includes(word));
+            const match = words.every((word) => label.includes(word)) && ('' === kind || tile.dataset.kind === kind);
             tile.hidden = !match;
             shown += match ? 1 : 0;
         }

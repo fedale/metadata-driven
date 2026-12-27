@@ -11,6 +11,7 @@ use App\Module\Access\Contract\RecordAction;
 use App\Module\Access\Contract\WorkspaceRolesInterface;
 use App\Module\Admin\UI\Form\FieldSettingsForm;
 use App\Module\Admin\UI\Form\LifecycleForms;
+use App\Module\Admin\UI\FormProposal;
 use App\Module\Admin\UI\FormViewEditor;
 use App\Module\Admin\UI\GridViewEditor;
 use App\Module\FieldType\Contract\Dto\WidgetKind;
@@ -49,6 +50,7 @@ use Symfony\Component\Form\FormFactoryInterface;
 use Symfony\Component\Form\FormInterface;
 use Symfony\Component\HttpFoundation\Request;
 use Symfony\Component\HttpFoundation\Response;
+use Symfony\Component\HttpKernel\Attribute\MapQueryParameter;
 use Symfony\Component\Routing\Attribute\Route;
 use Symfony\Component\Routing\Requirement\EnumRequirement;
 use Symfony\Contracts\Translation\TranslatorInterface;
@@ -617,7 +619,7 @@ final class AdminController extends AbstractController
     }
 
     #[Route('/objects/{object}/views/new/{kind}', name: 'view_new', requirements: ['kind' => new EnumRequirement(ViewKind::class)], methods: ['GET', 'POST'])]
-    public function newView(string $object, ViewKind $kind, Request $request): Response
+    public function newView(string $object, ViewKind $kind, Request $request, #[MapQueryParameter] bool $list = false): Response
     {
         $this->denyUnlessAdministrator();
         $definition = $this->objectOr404($object);
@@ -628,15 +630,15 @@ final class AdminController extends AbstractController
             if ($this->saveView($form, $definition, $kind, $name)) {
                 $this->addFlash('success', $this->translator->trans('admin.view.created', ['%name%' => $name]));
 
-                return $this->backToObject($definition, 'views');
+                return $this->afterView($definition, $kind, $name, $request, $list);
             }
         }
 
-        return $this->render('admin/view_edit.html.twig', ['object' => $definition, 'view' => null, 'kind' => $kind, 'form' => $form] + $this->viewEditor($definition, $kind));
+        return $this->render('admin/view_edit.html.twig', ['object' => $definition, 'view' => null, 'kind' => $kind, 'form' => $form, 'list' => $list] + $this->viewEditor($definition, $kind));
     }
 
     #[Route('/objects/{object}/views/{kind}/{view}', name: 'view_edit', requirements: ['kind' => new EnumRequirement(ViewKind::class)], methods: ['GET', 'POST'])]
-    public function editView(string $object, ViewKind $kind, string $view, Request $request): Response
+    public function editView(string $object, ViewKind $kind, string $view, Request $request, #[MapQueryParameter] bool $list = false): Response
     {
         $this->denyUnlessAdministrator();
         $definition = $this->objectOr404($object);
@@ -646,7 +648,7 @@ final class AdminController extends AbstractController
         if ($form->isSubmitted() && $form->isValid() && $this->saveView($form, $definition, $kind, $view)) {
             $this->addFlash('success', $this->translator->trans('admin.view.saved'));
 
-            return $this->backToObject($definition, 'views');
+            return $this->afterView($definition, $kind, $view, $request, $list);
         }
 
         return $this->render('admin/view_edit.html.twig', [
@@ -654,12 +656,13 @@ final class AdminController extends AbstractController
             'view' => $viewDefinition,
             'kind' => $kind,
             'form' => $form,
-            'delete_form' => $this->viewDeleteForm($definition, $viewDefinition)->createView(),
+            'list' => $list,
+            'delete_form' => $this->viewDeleteForm($definition, $viewDefinition, $list)->createView(),
         ] + $this->viewEditor($definition, $kind));
     }
 
     #[Route('/objects/{object}/views/{kind}/{view}/delete', name: 'view_delete', requirements: ['kind' => new EnumRequirement(ViewKind::class)], methods: ['POST'])]
-    public function deleteView(string $object, ViewKind $kind, string $view, Request $request): Response
+    public function deleteView(string $object, ViewKind $kind, string $view, Request $request, #[MapQueryParameter] bool $list = false): Response
     {
         $this->denyUnlessAdministrator();
         $definition = $this->objectOr404($object);
@@ -668,7 +671,27 @@ final class AdminController extends AbstractController
             $this->applyAndFlash(fn () => $this->manager->deleteView($definition->name, $kind, $view), $this->translator->trans('admin.view.deleted', ['%name%' => $view]));
         }
 
-        return $this->backToObject($definition, 'views');
+        return $this->backToViews($definition, $list);
+    }
+
+    /**
+     * Where a saved view leads: to a form copying its layout, when that button saved it, else to its list.
+     */
+    private function afterView(ObjectDefinitionDto $object, ViewKind $kind, string $view, Request $request, bool $list): Response
+    {
+        if (ViewKind::Form === $kind && $request->request->getBoolean('create_form')) {
+            return $this->redirectToRoute('admin_form_new', ['from' => FormProposal::fromView($object, $view)], Response::HTTP_SEE_OTHER);
+        }
+
+        return $this->backToViews($object, $list);
+    }
+
+    /**
+     * The list the view was opened from: that of every object, or the object's own.
+     */
+    private function backToViews(ObjectDefinitionDto $object, bool $list): Response
+    {
+        return $list ? $this->redirectToRoute('admin_view_index', [], Response::HTTP_SEE_OTHER) : $this->backToObject($object, 'views');
     }
 
     /**
@@ -892,10 +915,10 @@ final class AdminController extends AbstractController
     /**
      * @return FormInterface<mixed>
      */
-    private function viewDeleteForm(ObjectDefinitionDto $object, ViewDefinitionDto $view): FormInterface
+    private function viewDeleteForm(ObjectDefinitionDto $object, ViewDefinitionDto $view, bool $list = false): FormInterface
     {
         return $this->forms->createNamedBuilder('delete_view', FormType::class, null, [
-            'action' => $this->generateUrl('admin_view_delete', ['object' => $object->name, 'kind' => $view->kind->value, 'view' => $view->name]),
+            'action' => $this->generateUrl('admin_view_delete', ['object' => $object->name, 'kind' => $view->kind->value, 'view' => $view->name] + ($list ? ['list' => 1] : [])),
         ])->getForm();
     }
 

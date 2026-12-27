@@ -784,6 +784,10 @@ td > .md-empty { margin: 0; border: 0; }
 .md-home__search-reset:hover { color: var(--gv-color-text); background: var(--gv-color-bg-hover); }
 .md-home__search-icon[hidden], .md-home__search-reset[hidden] { display: none; }
 .md-tiles > li[hidden], .md-home-section[hidden] { display: none; }
+/* The filters above a list: the search box and a select (admin/views.html.twig). */
+.md-list-filters { display: flex; flex-wrap: wrap; align-items: center; gap: .5rem .75rem; margin: .25rem 0 1rem; }
+.md-list-filters .md-home__search { flex: 1 1 14rem; margin: 0; }
+.md-list-filters select { flex: 0 1 12rem; width: auto; min-width: 0; }
 
 /* The Records pages' links: tiles in a grid, an icon by kind (object, grid view, form), the
    label and what it opens, an object's count of records on the right. */
@@ -871,7 +875,7 @@ td > .md-empty { margin: 0; border: 0; }
 .md-dashboard-refresh[hidden] { display: none; }
 .md-dashboard-filters__reset { margin: .75rem 0 0; font-size: .875rem; }
 .md-dashboard__foot { display: flex; flex-wrap: wrap; gap: .25rem 1rem; justify-content: space-between; font-size: .8rem; }
-/* Above the editor of a new dashboard: what to propose one from. */
+/* Above the editor of a new dashboard or form: what to start it from. */
 .md-visual-start { display: flex; flex-wrap: wrap; align-items: center; gap: .5rem .75rem; }
 .md-visual-start select { flex: 0 1 16rem; width: auto; min-width: 0; }
 .md-visual-start p { flex-basis: 100%; margin: 0; font-size: .875rem; }

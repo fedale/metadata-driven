@@ -796,6 +796,7 @@ admin:
     add:
         object: Add object
         form: Add form
+        view: Add view
         dashboard: Add dashboard
         section: Add section
         object_group: Add group
@@ -1484,6 +1485,17 @@ admin:
                 created_at: 'Created on'
                 updated_at: 'Updated on'
         new: New view
+        intro: 'The views of every object: a grid view chooses the columns of the records, a form view lays out the form of one record.'
+        empty: No views yet.
+        search: Search by name or object
+        every_type: Every type
+        choose_object: Choose an object
+        continue: Continue
+        start:
+            grid: 'Grid: the list of the records, its columns and their order'
+            form: 'Form: the layout of a record''s form'
+        create_form: Create a form
+        save_and_create_form: Save and create a form
         title: 'View %name%'
         kind:
             form: Form
@@ -1514,6 +1526,14 @@ admin:
     form:
         intro: 'A form writes a record and the records related to it at once: a profile, its phones, the qualifications of an account...'
         new: New form
+        start:
+            from: 'Start from'
+            example: 'The commented example'
+            views: 'Form views'
+            button: 'Start'
+            object_help: 'A form on this object with every field it has. Nothing is saved until you do.'
+            view_help: 'The view''s layout, copied: changing the view later does not change the form. Add sections for the related records. Nothing is saved until you do.'
+            replace: 'This replaces what you have written. Go on?'
         empty: No forms yet.
         open_form: Open the form
         name_help: 'Lowercase letters, digits and single underscores, starting with a letter. The form opens at /f/<name>/new.'

@@ -1,0 +1,65 @@
+{% extends 'admin/_layout.html.twig' %}
+
+{# The views of every object, filtered as one types and by type (tile-filter controller). The pages
+   opened from here come back here: "list". #}
+
+{% block title %}{{ 'admin.views'|trans }} · {{ 'admin.title'|trans }}{% endblock %}
+
+{% block body %}
+    <div class="md-page__header">
+        <h1>{{ 'admin.views'|trans }}</h1>
+        <a class="gv-btn gv-btn-primary" href="{{ path('admin_view_start') }}">{{ 'admin.add.view'|trans }}</a>
+    </div>
+    <p class="gv-muted">{{ 'admin.view.intro'|trans }}</p>
+
+    {% if rows is empty %}
+        {{ include('_empty.html.twig', {icon: 'views', text: 'admin.view.empty'|trans}, with_context: false) }}
+    {% else %}
+        <div data-controller="tile-filter">
+            <div class="md-list-filters">
+                <div class="md-home__search">
+                    <input type="search" class="gv-form-control" placeholder="{{ 'admin.view.search'|trans }}" aria-label="{{ 'admin.view.search'|trans }}" autocomplete="off"
+                           data-tile-filter-target="input" data-action="input->tile-filter#filter keydown.esc->tile-filter#clear">
+                    <svg class="md-home__search-icon" data-tile-filter-target="lens" viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><circle cx="11" cy="11" r="7"/><path d="M20 20l-3.5-3.5"/></svg>
+                    <button type="button" class="md-home__search-reset" data-tile-filter-target="reset" data-action="tile-filter#reset" hidden title="{{ 'home.search.reset'|trans }}" aria-label="{{ 'home.search.reset'|trans }}">
+                        <svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><path d="M6 6l12 12M18 6L6 18"/></svg>
+                    </button>
+                </div>
+                <select class="gv-form-control" aria-label="{{ 'admin.view.type'|trans }}" autocomplete="off" data-tile-filter-target="kind" data-action="tile-filter#filter">
+                    <option value="">{{ 'admin.view.every_type'|trans }}</option>
+                    {% for kind in kinds %}<option value="{{ kind.value }}">{{ ('admin.view.kind.' ~ kind.value)|trans }}</option>{% endfor %}
+                </select>
+            </div>
+            <p class="gv-muted" data-tile-filter-target="empty" hidden>{{ 'home.search.none'|trans }}</p>
+            <table class="md-table" data-tile-filter-target="section">
+                <thead>
+                    <tr>
+                        <th scope="col">{{ 'admin.name'|trans }}</th>
+                        <th scope="col">{{ 'admin.object_heading'|trans }}</th>
+                        <th scope="col">{{ 'admin.view.type'|trans }}</th>
+                        <th scope="col">{{ 'admin.object.default'|trans }}</th>
+                        <th scope="col"><span class="md-visually-hidden">{{ 'admin.actions'|trans }}</span></th>
+                    </tr>
+                </thead>
+                <tbody>
+                    {% for row in rows %}
+                        {% set kind = row.view.kind.value %}
+                        <tr data-tile-filter-target="tile" data-kind="{{ kind }}" data-label="{{ row.view.name }} {{ row.object.labelPlural }} {{ row.object.name }}">
+                            <td><a href="{{ path('admin_view_edit', {object: row.object.name, kind: kind, view: row.view.name, list: 1}) }}"><code>{{ row.view.name }}</code></a></td>
+                            <td><a href="{{ path('admin_object_views', {object: row.object.name}) }}">{{ row.object.labelPlural }}</a></td>
+                            <td>{{ ('admin.view.kind.' ~ kind)|trans }}</td>
+                            <td>{{ row.view.isDefault ? 'admin.object.is_default'|trans : '' }}</td>
+                            <td>
+                                {% if kind == 'grid' %}
+                                    <a href="{{ path('record_grid', {object: row.object.name, grid: row.view.name}) }}">{{ 'admin.open'|trans }}</a>
+                                {% else %}
+                                    <a href="{{ path('admin_form_new', {from: 'view:' ~ row.object.name ~ '.' ~ row.view.name}) }}">{{ 'admin.view.create_form'|trans }}</a>
+                                {% endif %}
+                            </td>
+                        </tr>
+                    {% endfor %}
+                </tbody>
+            </table>
+        </div>
+    {% endif %}
+{% endblock %}

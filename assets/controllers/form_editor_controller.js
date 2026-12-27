@@ -20,6 +20,7 @@ import { parseDocument } from 'yaml';
  * - The Preview tab loads the saved form (the "Open the form" page) in a frame, on first show.
  * - With a Visual tab (a dashboard's), it is shown first; its controller writes the text through
  *   write(), as if it was typed: it can be undone here too.
+ * - A new form starts from what is chosen above it, which replaces the text: start().
  * - The other objects show their first five, then all on "Show all" or once one searches.
  */
 export default class extends Controller {
@@ -126,6 +127,15 @@ export default class extends Controller {
         this.fullscreenTarget.setAttribute('aria-pressed', String(on));
         document.documentElement.style.overflow = on ? 'hidden' : '';
         this.view?.requestMeasure();
+    }
+
+    /** Another start is asked for: once something is written, or was refused, Turbo asks first. */
+    start({ target }) {
+        if (this.hasTextareaTarget && ('written' in target.dataset || this.textareaTarget.value !== this.textareaTarget.defaultValue)) {
+            target.dataset.turboConfirm = target.dataset.confirm;
+        } else {
+            delete target.dataset.turboConfirm;
+        }
     }
 
     write({ detail: { text } }) {

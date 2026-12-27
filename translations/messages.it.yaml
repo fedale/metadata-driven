@@ -792,6 +792,7 @@ admin:
     add:
         object: Aggiungi oggetto
         form: Aggiungi modulo
+        view: Aggiungi vista
         dashboard: Aggiungi dashboard
         section: Aggiungi sezione
         object_group: Aggiungi gruppo
@@ -1480,6 +1481,17 @@ admin:
                 created_at: 'Creato il'
                 updated_at: 'Aggiornato il'
         new: Nuova vista
+        intro: 'Le viste di tutti gli oggetti: una vista griglia sceglie le colonne dei record, una vista modulo dispone il modulo di un record.'
+        empty: Ancora nessuna vista.
+        search: Cerca per nome o oggetto
+        every_type: Ogni tipo
+        choose_object: Scegli un oggetto
+        continue: Continua
+        start:
+            grid: 'Griglia: l''elenco dei record, le sue colonne e il loro ordine'
+            form: 'Modulo: la disposizione del modulo di un record'
+        create_form: Crea un modulo
+        save_and_create_form: Salva e crea un modulo
         title: 'Vista %name%'
         kind:
             form: Modulo
@@ -1510,6 +1522,14 @@ admin:
     form:
         intro: 'Un modulo scrive in una volta un record e i record collegati: un profilo, i suoi telefoni, i titoli di studio di un account...'
         new: Nuovo modulo
+        start:
+            from: 'Parti da'
+            example: 'L''esempio commentato'
+            views: 'Viste modulo'
+            button: 'Parti'
+            object_help: 'Un modulo su questo oggetto, con tutti i suoi campi. Niente è salvato finché non salvi.'
+            view_help: 'Il layout della vista, copiato: cambiare poi la vista non cambia il modulo. Aggiungi le sezioni per i record collegati. Niente è salvato finché non salvi.'
+            replace: 'Questo sostituisce ciò che hai scritto. Continuare?'
         empty: Ancora nessun modulo.
         open_form: Apri il modulo
         name_help: 'Lettere minuscole, cifre e trattini bassi singoli, a partire da una lettera. Il modulo si apre su /f/<nome>/new.'

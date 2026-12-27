@@ -30,7 +30,8 @@ deploy is needed.
 
 Take a `book` object with the fields `title`, `isbn`, `summary`, `price` and `published_on`.
 
-**From the admin UI:** open `/admin/objects/book`, then **Views → Add a view**. Choose
+**From the admin UI:** open `/admin/objects/book`, then **Views → Add a view** (or **Manage → Views → Add view**, which asks
+for the object too). Choose
 **Form** and give it a machine name (`main`). A new view starts with every field in one group: split it in
 the **Visual** tab, or paste the layout in the **HTML layout** one, and save. **How it is written** lists
 the tokens of the object. After saving, **Edit** on the view has a **Preview** tab: a new book form that
@@ -57,6 +58,7 @@ The page of a form view has two tabs on one layout: **Visual**, and the HTML as 
   groups or around fields, and the tokens. A layout holding anything else, such as a heading, a text or
   a class of its own, is not touched: the tab says so, and it is changed as HTML.
 - The first change writes the whole layout again, one token a line.
+- **Save and create a form** saves the view, then opens a new [form](forms.md#starting-a-form) with a copy of its layout.
 
 ## Writing a layout
 
