@@ -1455,6 +1455,9 @@ Smaller ones, left as they are by the user's choice (2026-11-12; they may pick t
   Phase 3, loading them later and removing them (merged 2026-12-27, released in 1.15.0; no migration): `Package/Application/Samples` (`SampleLoader`,
   `SampleRemover`), `PackageSamplesController`, two commands. Contracts new in Record: `WholeRecordsInterface` (reads whatever the
   user may not, for decisions only) and `DeletedRecordsInterface` (frees the unique values of a removed sample).
+  Phase 4, in the catalog's repository (written 2026-12-27, to be published with two pull requests, in this order): branch
+  `package_format_2_14` (the tools on format 2.14, samples told apart on a package's page), then `crm_samples` (`fedale/crm`
+  1.1.0: 240 samples, their rules in the catalog's `CrmSamplesTest`). `CrmPackageTest` passes on it, and looks for 1.1.0 by default.
   Found on the way, not fixed: a package can't carry a many-to-many field through a junction object, since the installer creates the field
   before the junction's unique set, which the field needs; `RedisSessionRegistryTest::testPurgesWhatEndedBefore` fails on `main`.
   Whatever reads a package's seeds uses `SampleRecords::neededSeeds()` or `seeds()`: an object may have one of each.
