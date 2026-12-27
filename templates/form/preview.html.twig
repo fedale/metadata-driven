@@ -1,0 +1,9 @@
+{#
+  The page of a form being written (FormPreviewController), in the Preview tab of its editor: as it
+  will be, with nothing to fill in, to submit nor to leave to.
+#}
+{% extends 'form/page.html.twig' %}
+{% use '_bare.html.twig' %}
+
+{% block sheet_header %}<header class="md-sheet__header"><h1 class="md-sheet__title">{{ definition.label }}</h1></header>{% endblock %}
+{% block sheet_footer %}{% endblock %}

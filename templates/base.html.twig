@@ -155,6 +155,6 @@
             {% endif %}
         </footer>
         {% endblock %}
-        {% if app.user and assistant_available() %}{{ include('assistant/_panel.html.twig') }}{% endif %}
+        {% block assistant %}{% if app.user and assistant_available() %}{{ include('assistant/_panel.html.twig') }}{% endif %}{% endblock %}
     </body>
 </html>

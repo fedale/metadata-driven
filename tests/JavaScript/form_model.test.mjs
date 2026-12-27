@@ -128,6 +128,54 @@ test('one record or many, and how the fields are laid out', () => {
     assert.equal(changed('object: a\ncolumns: 2\n', (model) => model.arrange([], 'inline')), 'object: a\ninline: true\n');
 });
 
+test('lays a node out in groups, and back', () => {
+    const plain = 'object: a # it\ncolumns: 2\nsections: []\n';
+    const grouped = `object: a # it
+layout: |
+  <fieldset>
+      <legend>Data</legend>
+      <div class="md-columns">
+          {email}
+          {city}
+      </div>
+  </fieldset>
+sections: []
+`;
+    assert.equal(changed(plain, (model) => model.startGroups([], 'Data', ['email', 'city'])), grouped);
+    // One excludes the others.
+    assert.equal(changed(grouped, (model) => model.arrange([], '3')), 'object: a # it\ncolumns: 3\nsections: []\n');
+    assert.doesNotMatch(changed(SOURCE, (model) => model.startGroups([0, 0], 'Data', ['number'])), /inline/);
+});
+
+test('changes the groups of a layout, and only those', () => {
+    const source = `# Kept.
+object: a
+sections:
+  - name: b
+    object: b # this too
+    layout: "{one} {two}" # and this
+    sections:
+      - { name: rows, object: c }
+`;
+    const text = changed(source, (model) => model.changeGroups([0], (groups) => {
+        groups.addGroup('Rows');
+        groups.place('rows', 1);
+        groups.place('two', 1, 0);
+    }));
+    assert.deepEqual(new FormModel(text).data.sections[0].layout, '{one}\n<fieldset>\n    <legend>Rows</legend>\n    {two}\n    {rows}\n</fieldset>\n');
+    for (const comment of ['# Kept.', '# this too', '# and this']) {
+        assert.ok(text.includes(comment), text);
+    }
+    // A section placed is renamed and taken away with its token, whatever group it is in.
+    assert.match(changed(text, (model) => model.renameSection([0, 0], 'lines')), /\{lines\}/);
+    assert.doesNotMatch(changed(text, (model) => model.removeSection([0, 0])), /\{rows\}/);
+    // Without groups there is no layout.
+    assert.doesNotMatch(changed(text, (model) => model.changeGroups([0], (groups) => {
+        groups.removeGroup(1);
+        groups.removeGroup(0);
+    })), /layout/);
+});
+
 test('another relation is no field of the section any more', () => {
     assert.equal(changed('object: a\nsections:\n  - { name: b, object: b, via: a, fields: [ c, other ], required: [ other ] }\n', (model) => model.setVia([0], 'other')),
         'object: a\nsections:\n  - { name: b, object: b, via: other, fields: [ c ] }\n');

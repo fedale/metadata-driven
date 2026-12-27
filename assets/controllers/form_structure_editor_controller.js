@@ -1,5 +1,7 @@
+import { chipsOf, groupBox, groupName, groupPanel, groupRows, markGroups, positionAt } from '../editor/groups.js';
 import { ICONS, VisualEditor, h } from '../editor/visual_editor.js';
 import { FormModel } from '../form/model.js';
+import { FormViewModel } from '../form_view/model.js';
 
 /* stimulusFetch: 'lazy' */
 /*
@@ -10,6 +12,8 @@ import { FormModel } from '../form/model.js';
  *   have: the objects with a relation pointing at its own.
  * - The panel has the settings of the node chosen. A field is dragged within its node, or moved with
  *   the buttons of the panel, with the keyboard or on a touch screen.
+ * - A node laid out in groups shows them in its card, as the editor of the form views does, with its
+ *   service fields and its sections among what they place. A layout with other HTML is only told.
  * - A node is named by its path, the position of each section from the root down.
  * - What it offers comes from the catalogue (FormEditor). A value it does not know is kept and shown
  *   as written: only the server says what is wrong.
@@ -25,6 +29,16 @@ export default class extends VisualEditor {
         this.dragged = null;
         this.startHistory();
         this.load(this.textarea.value);
+    }
+
+    /** The path of the node chosen; "group" is the one chosen of its groups, none on another node. */
+    get selected() {
+        return this.path;
+    }
+
+    set selected(path) {
+        this.path = path;
+        this.group = null;
     }
 
     load(text) {
@@ -68,6 +82,40 @@ export default class extends VisualEditor {
         return String(node.label || node.name || node.object || this.t('section'));
     }
 
+    /** The groups of a node, null when it has no layout, or one with other HTML. */
+    groups(node) {
+        const { groups } = node.layout ? new FormViewModel(String(node.layout)) : { groups: [] };
+
+        return groups.length > 0 ? groups : null;
+    }
+
+    /** What the groups of a node may place: the sections of the root are cards of their own. */
+    placeable(node, path) {
+        return [...this.shown(node), ...node.service_fields.map(({ name }) => name), ...(0 === path.length ? [] : node.sections.map(({ name }) => name))].filter(Boolean);
+    }
+
+    left(node, path) {
+        const placed = this.groups(node).flatMap(({ fields }) => fields);
+
+        return this.placeable(node, path).filter((name) => !placed.includes(name));
+    }
+
+    /** What a name of a layout stands for. */
+    thing(node, name) {
+        const named = (list) => list.find((one) => one.name === name);
+        const field = this.field(node, name);
+        if (field) {
+            return { label: field.label, note: field.type, required: field.required || node.required.includes(name) };
+        }
+        const service = named(node.service_fields);
+        if (service) {
+            return { label: service.label || name, note: this.t('service'), required: true === service.required };
+        }
+        const section = named(node.sections);
+
+        return section ? { label: this.name(section), note: this.t('section') } : { label: name, note: '' };
+    }
+
     /** The relation fields of an object pointing at another. */
     relations(object, target) {
         return Object.entries(this.catalogueValue.objects[object]?.fields ?? {}).filter(([, field]) => field.target === target);
@@ -88,6 +136,8 @@ export default class extends VisualEditor {
         while (undefined === this.node(this.selected)) {
             this.selected = this.selected.slice(0, -1);
         }
+        const groups = this.groups(this.node(this.selected));
+        this.group = null === groups || null === this.group ? null : Math.min(this.group, groups.length - 1);
         const { sections } = this.content;
         this.canvasTarget.replaceChildren(
             this.card(this.content, []),
@@ -116,9 +166,9 @@ export default class extends VisualEditor {
     }
 
     card(node, path) {
-        const chosen = same(path, this.selected);
-        const fields = this.shown(node);
-        const facts = [node.object, node.via ? this.t('via', { field: this.label(node, node.via) }) : null, 'many' === node.mode ? this.t('many_note') : null, node.layout ? this.t('layout_note') : null];
+        const chosen = same(path, this.selected) && null === this.group;
+        const groups = this.groups(node);
+        const facts = [node.object, node.via ? this.t('via', { field: this.label(node, node.via) }) : null, 'many' === node.mode ? this.t('many_note') : null, node.layout && null === groups ? this.t('layout_note') : null];
         const columns = node.inline || node.layout ? 1 : node.columns ?? 1;
 
         return h('section', { class: `md-visual__box${chosen ? ' md-visual__box--chosen' : ''}`, 'data-path': path.join('.'), 'aria-label': this.name(node), onclick: (event) => {
@@ -128,11 +178,11 @@ export default class extends VisualEditor {
         } },
         h('button', { type: 'button', class: 'md-visual__choose', 'aria-pressed': String(chosen) },
             h('strong', {}, this.name(node)), h('small', { class: 'gv-muted' }, facts.filter(Boolean).join(' · '))),
-        h('ul', { class: `md-visual__fields${node.inline ? ' md-visual__fields--inline' : ''}`, style: columns > 1 ? `--columns: ${columns}` : null },
-            ...fields.map((name, index) => this.chip(node, path, name, index)),
+        ...(null !== groups ? this.grouped(node, path, groups) : [h('ul', { class: `md-visual__fields${node.inline ? ' md-visual__fields--inline' : ''}`, style: columns > 1 ? `--columns: ${columns}` : null },
+            ...this.shown(node).map((name, index) => this.chip(node, name, { path, index })),
             ...node.service_fields.map((field) => h('li', { class: 'md-visual__field md-visual__field--service' },
                 h('span', {}, field.label || field.name || '', true === field.required ? this.star() : null),
-                h('small', { class: 'gv-muted' }, this.t('service'))))),
+                h('small', { class: 'gv-muted' }, this.t('service')))))]),
         // The sections of the root are cards of their own, after it.
         ...(0 === path.length ? [] : [
             ...node.sections.map((section, index) => this.card(section, [...path, index])),
@@ -140,15 +190,41 @@ export default class extends VisualEditor {
         ]));
     }
 
-    chip(node, path, name, index) {
-        const field = this.field(node, name);
+    /** The groups of a node, and under them what they leave out. */
+    grouped(node, path, groups) {
+        const chip = (name) => this.chip(node, name, { path, name });
+        const left = this.left(node, path);
+
+        return [
+            h('div', { class: 'md-visual__boxes md-visual__groups' }, ...groupRows(groups, groups.map((group, index) => groupBox(group, index, {
+                chosen: index === this.group && same(path, this.selected), choose: (one) => this.choose(path, one), chip, t: (key) => this.g(key),
+            })))),
+            h('button', { type: 'button', class: 'gv-btn md-visual__add-group', onclick: (event) => {
+                event.stopPropagation();
+                this.addGroup(path);
+            } }, this.g('add')),
+            h('section', { class: 'md-visual__box md-visual__box--left', 'aria-label': this.g('left') },
+                h('h3', {}, this.g('left')),
+                h('p', { class: 'gv-muted' }, 0 === left.length ? this.g('left_none') : this.t('left_help')),
+                h('ul', { class: 'md-visual__fields md-visual__fields--left' }, ...left.map(chip))),
+        ];
+    }
+
+    /** A text about the groups. */
+    g(key, values = {}) {
+        return this.t(`groups.${key}`, values);
+    }
+
+    /** What is dragged tells where it is: a position among the fields, or a name among the groups. */
+    chip(node, name, dragged) {
+        const { label, note, required } = this.thing(node, name);
         const chip = h('li', {
             class: 'md-visual__field', draggable: 'true', title: this.t('drag'), 'data-field': name,
             ondragstart: (event) => {
                 event.stopPropagation();
-                this.dragged = { path, index };
+                this.dragged = dragged;
                 event.dataTransfer.effectAllowed = 'move';
-                event.dataTransfer.setData('text/plain', this.label(node, name));
+                event.dataTransfer.setData('text/plain', label);
                 chip.classList.add('md-visual__tile--dragged');
             },
             ondragend: () => {
@@ -157,8 +233,8 @@ export default class extends VisualEditor {
                 this.mark(null);
             },
         }, h('span', { 'aria-hidden': 'true', class: 'md-visual__grip', html: ICONS.grip }),
-        h('span', {}, this.label(node, name), field?.required || node.required.includes(name) ? this.star() : null),
-        h('small', { class: 'gv-muted' }, field?.type ?? ''));
+        h('span', {}, label, required ? this.star() : null),
+        h('small', { class: 'gv-muted' }, note));
 
         return chip;
     }
@@ -189,17 +265,22 @@ export default class extends VisualEditor {
         this.cardOf(path)?.querySelector('.md-visual__choose').focus();
     }
 
-    choose(path) {
-        if (same(path, this.selected)) {
+    focusGroup(path, index) {
+        (this.boxes(path)[index]?.querySelector('.md-visual__choose') ?? this.cardOf(path)?.querySelector('.md-visual__choose'))?.focus();
+    }
+
+    choose(path, group = null) {
+        if (same(path, this.selected) && group === this.group) {
             return;
         }
         const focused = this.canvasTarget.contains(document.activeElement);
         this.selected = path;
+        this.group = group;
         this.last = { key: null, at: 0 };
         this.draw();
         this.drawPanel();
         if (focused) {
-            this.focusCard(path);
+            this.focusGroup(path, group ?? -1);
         }
     }
 
@@ -250,7 +331,73 @@ export default class extends VisualEditor {
         }
     }
 
-    // Dragging a field: before another one of its node, or after them all.
+    // The groups of a node.
+
+    /** Changes them; the one chosen is followed by a field of its, since two without a frame become one. */
+    regroup(path, change, anchor, options) {
+        return this.change((model) => {
+            model.changeGroups(path, change);
+            if (undefined !== anchor) {
+                const groups = this.groups(model.node(path).toJS(model.document)) ?? [];
+                const index = groups.findIndex(({ fields }) => fields.includes(anchor));
+                this.group = index < 0 ? null : index;
+            }
+        }, options);
+    }
+
+    addGroup(path) {
+        const { length } = this.groups(this.node(path));
+        this.selected = path;
+        this.group = length;
+        if (this.regroup(path, (groups) => groups.addGroup(this.g('new_group')))) {
+            const title = this.panelTarget.querySelector('[data-key="title"]');
+            title?.focus();
+            title?.select();
+        }
+    }
+
+    removeGroup(path, index) {
+        this.group = null;
+        if (this.regroup(path, (groups) => groups.removeGroup(index))) {
+            this.say(this.g('group_removed'));
+            this.focusGroup(path, index);
+        }
+    }
+
+    moveGroup(path, from, to) {
+        const anchor = this.groups(this.node(path))[from].fields[0];
+        this.group = to;
+        if (this.regroup(path, (groups) => groups.moveGroup(from, to), anchor)) {
+            this.say(this.t('moved', { place: to + 1 }));
+        }
+    }
+
+    place(path, name, index, position) {
+        const node = this.node(path);
+        const groups = this.groups(node);
+        const group = groupName(groups[index], (key) => this.g(key));
+        if (this.regroup(path, (all) => all.place(name, index, position), this.anchor(path, groups, name, index))) {
+            this.say(this.g('placed', { tile: this.thing(node, name).label, group }));
+        }
+    }
+
+    unplace(path, name) {
+        const node = this.node(path);
+        if (this.regroup(path, (all) => all.unplace(name), this.anchor(path, this.groups(node), name))) {
+            this.say(this.g('unplaced', { tile: this.thing(node, name).label }));
+        }
+    }
+
+    /** A field that stays in the group chosen while another one moves. */
+    anchor(path, groups, moving, to = null) {
+        if (null === this.group || !same(path, this.selected)) {
+            return undefined;
+        }
+
+        return this.group === to ? moving : groups[this.group].fields.find((name) => name !== moving);
+    }
+
+    // Dragging: a field before another one of its node, or after them all; with groups, as in a form view.
 
     dragOver(event) {
         const place = this.placeAt(event);
@@ -274,8 +421,17 @@ export default class extends VisualEditor {
         const from = this.dragged;
         this.dragged = null;
         this.mark(null);
-        if (null !== place) {
-            event.preventDefault();
+        if (null === place) {
+            return;
+        }
+        event.preventDefault();
+        if (undefined !== from.name) {
+            if (null !== place.group) {
+                this.place(from.path, from.name, place.group, place.position);
+            } else if (!this.left(this.node(from.path), from.path).includes(from.name)) {
+                this.unplace(from.path, from.name);
+            }
+        } else {
             this.selected = from.path;
             this.moveField(from.path, from.index, place > from.index ? place - 1 : place);
         }
@@ -284,6 +440,9 @@ export default class extends VisualEditor {
     placeAt(event) {
         if (null === this.dragged || !this.cardOf(this.dragged.path)?.contains(event.target)) {
             return null;
+        }
+        if (undefined !== this.dragged.name) {
+            return this.groupAt(event);
         }
         const chips = this.chips(this.dragged.path);
         const place = chips.findIndex((chip) => {
@@ -297,13 +456,35 @@ export default class extends VisualEditor {
         return place < 0 ? chips.length : place;
     }
 
+    groupAt(event) {
+        const { path } = this.dragged;
+        if (this.tray(path)?.contains(event.target)) {
+            return { group: null };
+        }
+        const boxes = this.boxes(path);
+        const group = boxes.findIndex((box) => box.contains(event.target));
+
+        return group < 0 ? null : { group, position: positionAt(chipsOf(boxes[group]), this.groups(this.node(path))[group].columns, event) };
+    }
+
+    boxes(path) {
+        return [...this.cardOf(path)?.querySelectorAll(':scope > .md-visual__groups [data-group]') ?? []];
+    }
+
+    tray(path) {
+        return this.cardOf(path)?.querySelector(':scope > .md-visual__box--left');
+    }
+
     chips(path) {
         return [...this.cardOf(path).querySelectorAll(':scope > .md-visual__fields > [data-field]')];
     }
 
     mark(place) {
+        this.canvasTarget.querySelectorAll('.md-visual__box--over').forEach((box) => box.classList.remove('md-visual__box--over'));
         this.canvasTarget.querySelectorAll('.md-visual__column--before, .md-visual__column--after').forEach((chip) => chip.classList.remove('md-visual__column--before', 'md-visual__column--after'));
-        if (null !== place) {
+        if (undefined !== this.dragged?.name) {
+            markGroups(this.boxes(this.dragged.path), this.tray(this.dragged.path), place);
+        } else if (null !== place) {
             const chips = this.chips(this.dragged.path);
             chips[place]?.classList.add('md-visual__column--before');
             if (place === chips.length) {
@@ -319,15 +500,38 @@ export default class extends VisualEditor {
         }
     }
 
-    // The panel: the settings of the node chosen.
+    // The panel: the settings of the node chosen, or of the group chosen in it.
 
     drawPanel() {
         const focused = this.panelTarget.contains(document.activeElement) ? document.activeElement.dataset.key : null;
-        this.panelTarget.replaceChildren(...(this.areaTarget.hidden ? [] : this.nodePanel(this.node(this.selected), this.selected)));
+        this.panelTarget.replaceChildren(...(this.areaTarget.hidden ? [] : null === this.group ? this.nodePanel(this.node(this.selected), this.selected) : this.groupPanel(this.node(this.selected), this.selected, this.group)));
         if (focused) {
             const again = [...this.panelTarget.querySelectorAll('[data-key]')].find((control) => control.dataset.key === focused && !control.disabled);
-            (again ?? this.panelTarget.querySelector('[data-key="label"]'))?.focus();
+            (again ?? this.panelTarget.querySelector('[data-key="label"], [data-key="done"]'))?.focus();
         }
+    }
+
+    groupPanel(node, path, index) {
+        const groups = this.groups(node);
+
+        return groupPanel(this, {
+            groups,
+            index,
+            left: this.left(node, path),
+            label: (name) => this.thing(node, name).label,
+            t: (key) => this.g(key),
+            // Without a frame nor a field there would be nothing to write.
+            canUnframe: groups[index].fields.length > 0,
+            set: (key, value, options) => this.regroup(path, (all) => all.setGroup(index, key, value), groups[index].fields[0], options),
+            place: (name, position) => this.place(path, name, index, position),
+            unplace: (name) => this.unplace(path, name),
+            move: (to) => this.moveGroup(path, index, to),
+            remove: () => this.removeGroup(path, index),
+            done: () => {
+                this.choose(path);
+                this.focusGroup(path, index);
+            },
+        });
     }
 
     nodePanel(node, path) {
@@ -354,7 +558,7 @@ export default class extends VisualEditor {
                     ? this.select('via', this.t('relation', { object: parent.object }), relations, node.via, (via) => this.change((model) => model.setVia(path, via)))
                     : null,
                 ...(root ? [] : this.countRows(node, path)),
-                node.layout ? h('p', { class: 'gv-muted' }, this.t('layout_help')) : this.arrangement(node, path),
+                this.arrangement(node, path),
                 this.fieldRows(node, path),
                 this.serviceRows(node, path)),
         ].filter(Boolean);
@@ -411,13 +615,33 @@ export default class extends VisualEditor {
         if (path.length > 0) {
             options.push({ value: 'inline', label: this.t('inline') });
         }
+        options.push({ value: 'groups', label: this.t('groups') });
+        const grouped = null !== this.groups(node);
+        if (node.layout && !grouped) {
+            options.push({ value: 'html', label: this.t('html') });
+        }
+        const now = grouped ? 'groups' : node.layout ? 'html' : true === node.inline ? 'inline' : String(node.columns ?? 1);
+        const row = this.select('arrangement', this.t('arrangement'), options, now, (value) => {
+            if (node.layout && !window.confirm(this.t('layout_lost'))) {
+                this.drawPanel();
 
-        return this.select('arrangement', this.t('arrangement'), options, true === node.inline ? 'inline' : String(node.columns ?? 1), (value) => this.change((model) => model.arrange(path, value)));
+                return;
+            }
+            const fields = [...this.shown(node), ...node.service_fields.map(({ name }) => name)].filter(Boolean);
+            this.change((model) => ('groups' === value ? model.startGroups(path, this.g('new_group'), fields) : model.arrange(path, value)));
+        });
+        if (node.layout) {
+            row.append(h('small', { class: 'gv-muted' }, this.t(grouped ? 'groups_help' : 'layout_help')));
+        }
+
+        return row;
     }
 
     fieldRows(node, path) {
         const all = this.all(node);
         const shown = this.shown(node);
+        // The groups have an order of their own.
+        const ordered = null === this.groups(node);
         const left = Object.entries(this.object(node)?.fields ?? {}).filter(([name]) => name !== node.via && !shown.includes(name));
 
         return h('fieldset', { class: 'md-visual__group' },
@@ -441,8 +665,8 @@ export default class extends VisualEditor {
                     }),
                     h('span', {}, label),
                     // Its key follows the field, and so does the focus.
-                    this.tool(`up-${name}`, 'earlier', label, 'up', () => this.moveField(path, index, index - 1), 0 === index),
-                    this.tool(`down-${name}`, 'later', label, 'down', () => this.moveField(path, index, index + 1), index === shown.length - 1),
+                    ordered ? this.tool(`up-${name}`, 'earlier', label, 'up', () => this.moveField(path, index, index - 1), 0 === index) : null,
+                    ordered ? this.tool(`down-${name}`, 'later', label, 'down', () => this.moveField(path, index, index + 1), index === shown.length - 1) : null,
                     out);
             }),
             left.length > 0 ? this.select('add-field', this.t('add_field'), left.map(([value, { label, system }]) => ({ value, label, group: system ? this.t('system') : null })), '', (name) => this.change((model) => model.addField(path, name, all)), this.t('add_field'), true) : null);

@@ -942,7 +942,7 @@ td > .md-empty { margin: 0; border: 0; }
 .md-visual__box { min-width: 0; padding: .75rem 1rem 1rem; border: 1px solid var(--gv-color-border); border-radius: calc(var(--gv-radius) + 3px); background: var(--gv-color-bg); cursor: pointer; }
 .md-visual__box--bare, .md-visual__box--left { border-style: dashed; }
 .md-visual__box--left { background: var(--gv-color-bg-subtle); cursor: default; }
-.md-visual__box--left h2 { margin: 0; font-size: 1rem; }
+.md-visual__box--left :is(h2, h3) { margin: 0; font-size: 1rem; }
 .md-visual__box p { margin: .25rem 0 0; font-size: .875rem; }
 .md-visual__box--chosen { border-color: var(--gv-color-primary); box-shadow: 0 0 0 1px var(--gv-color-primary); }
 .md-visual__box--over { background: var(--gv-color-bg-hover); }
@@ -957,6 +957,7 @@ td > .md-empty { margin: 0; border: 0; }
 .md-visual__fields--inline { display: flex; flex-wrap: wrap; }
 .md-visual__field--service { border-style: dashed; cursor: default; }
 .md-visual__box > .md-visual__box, .md-visual__box > .md-visual__add-section { margin-top: .75rem; }
+.md-visual__box > .md-visual__groups, .md-visual__box > .md-visual__add-group { margin-top: .75rem; }
 .md-visual .md-visual__add-section { justify-self: start; width: auto; max-width: 100%; }
 .md-visual__start { max-width: 30rem; }
 .md-visual__item > input[type="checkbox"] { flex: none; align-self: center; margin-right: .25rem; }

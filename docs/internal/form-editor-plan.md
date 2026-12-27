@@ -99,6 +99,16 @@ preview controller in the Record module, for administrators only, draws it with 
 
 Tests: the preview of an unsaved definition saves nothing; its errors; who may not administer is refused.
 
+### As delivered
+
+- Choosing **In groups** starts with one group holding every field and service field, side by side if they were on columns.
+- Removing the last group removes the layout, and two neighbours without a frame become one: the layout in the YAML has
+  nothing to tell them apart.
+- The groups are drawn by `assets/editor/groups.js`, for this editor and the one of the form views.
+- The preview shows a row in every section of rows, also when none is asked, or their fields would not be seen.
+- Its labels are not translated, since the translations belong to a saved form; the `{t:name}` texts are, by `FormLocalizerInterface`.
+- It is at `/admin/form-preview`, since under `/admin/forms/` it would hide a form of that name.
+
 ## In every phase
 
 No migration and no change to the YAML of forms and views, so nothing for the packages. Texts in English and Italian; `docs/forms.md`, `docs/views.md`,

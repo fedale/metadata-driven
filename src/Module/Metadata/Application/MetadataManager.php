@@ -20,6 +20,7 @@ use App\Module\Metadata\Application\Command\RestrictFieldCommand;
 use App\Module\Metadata\Application\Command\SaveFormCommand;
 use App\Module\Metadata\Application\Command\SaveViewCommand;
 use App\Module\Metadata\Application\Command\TranslateCommand;
+use App\Module\Metadata\Application\Form\FormDefinitionCompiler;
 use App\Module\Metadata\Application\Handler\ArchiveHandler;
 use App\Module\Metadata\Application\Handler\ChangeFieldRulesHandler;
 use App\Module\Metadata\Application\Handler\ConfigureFieldConditionHandler;
@@ -40,6 +41,8 @@ use App\Module\Metadata\Application\Handler\SaveViewHandler;
 use App\Module\Metadata\Application\Handler\TranslateHandler;
 use App\Module\Metadata\Application\View\GridViewCompiler;
 use App\Module\Metadata\Contract\Dto\FieldRestriction;
+use App\Module\Metadata\Contract\Dto\FormDefinitionDto;
+use App\Module\Metadata\Contract\Dto\FormNodeDto;
 use App\Module\Metadata\Contract\Dto\GridViewDto;
 use App\Module\Metadata\Contract\Dto\KeyType;
 use App\Module\Metadata\Contract\Dto\ViewKind;
@@ -78,6 +81,7 @@ final class MetadataManager implements MetadataManagerInterface
         private readonly GridViewCompiler $grids,
         private readonly MetadataRegistryInterface $registry,
         private readonly SaveFormHandler $saveForm,
+        private readonly FormDefinitionCompiler $formCompiler,
         private readonly DeleteFormHandler $deleteForm,
         private readonly TranslateHandler $translate,
         private readonly RenameObjectHandler $renameObject,
@@ -224,6 +228,13 @@ final class MetadataManager implements MetadataManagerInterface
     public function saveForm(string $name, string $definition): string
     {
         return ($this->saveForm)($this->valid(new SaveFormCommand($name, $definition)));
+    }
+
+    public function readForm(string $definition): FormDefinitionDto
+    {
+        $compiled = $this->formCompiler->compile($definition);
+
+        return new FormDefinitionDto('', '', $compiled['label'], FormNodeDto::fromCompiled($compiled['root']), $definition);
     }
 
     public function deleteForm(string $name): void
