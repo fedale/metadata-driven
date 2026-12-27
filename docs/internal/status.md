@@ -1438,7 +1438,7 @@ Smaller ones, left as they are by the user's choice (2026-11-12; they may pick t
   `pipeline` view of `fedale/crm`, is published with the package (2026-12-27).
   Then its looks (branch `board_width`, 2026-12-27): a page with a board takes the whole window
   (`.md-layout:has(.gv-board)`, over the workspace's width), with narrower lanes (`--gv-lane-width`); the move
-  button's words on one line are the bundle's (branch `board_card_actions`, for 1.15.1, to require here).
+  button's words on one line are the bundle's (1.15.1, required here).
 - **Vocabulary** (see [../glossary.md](../glossary.md)): on 2026-11-14 the user asked for one
   word per concept; on 2026-11-15, after comparing the app with Drupal, Directus and Twenty CRM
   (the closest), object, field, record and view stay. Renamed: composite form → form, landlord /
