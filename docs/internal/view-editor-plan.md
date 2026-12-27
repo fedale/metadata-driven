@@ -68,7 +68,8 @@ the preview showing no field its reader may not read.
 
 ## Phase 3, if asked
 
-The same for the forms (`/admin/forms`): sections and relations make it a larger work, with a plan of its own.
+The same for the forms (`/admin/forms`): sections and relations make it a larger work, with a plan of its own:
+[form-editor-plan.md](form-editor-plan.md).
 
 ## Decided (2026-12-27)
 
