@@ -100,7 +100,7 @@ final class PackageFilesTest extends WebTestCase
         self::assertSelectorTextContains('h1', 'acme/shop 1.0.0');
         self::assertFalse(self::getContainer()->get(MetadataRegistryInterface::class)->hasObject('product'));
 
-        $this->client->submit($crawler->selectButton('Install acme/shop 1.0.0')->form());
+        $this->client->submit($crawler->selectButton('Confirm and install acme/shop 1.0.0')->form());
         self::assertResponseRedirects('/admin/packages', 303);
         $this->client->followRedirect();
         self::assertSelectorTextContains('.md-flash--success', 'Package acme/shop 1.0.0 installed.');

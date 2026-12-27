@@ -5,6 +5,12 @@ numbered and released: [docs/releasing.md](docs/releasing.md).
 
 ## Unreleased
 
+No migration.
+
+- Installing a package from the admin names its two steps: **Try and preview…** runs the trial, which changes nothing, and
+  **Confirm and install** installs it. Both links used to read "Install"
+  ([docs/admin.md](docs/admin.md#packages--adminpackages)).
+
 ## 1.14.1
 
 No migration.

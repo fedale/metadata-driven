@@ -64,7 +64,7 @@ final class PackageAdminControllerTest extends WebTestCase
         self::assertAnySelectorTextContains('table', 'No: accepted unsigned');
         // What it offers is on Available, with its link.
         $crawler = $this->client->request('GET', '/admin/packages/available');
-        self::assertSame('/admin/packages/install?package=acme/shop@1.0.0&repo=acme', $crawler->filter('a:contains("Install…")')->attr('href'));
+        self::assertSame('/admin/packages/install?package=acme/shop@1.0.0&repo=acme', $crawler->filter('a:contains("Try and preview…")')->attr('href'));
     }
 
     public function testFiltersWhatTheIndexesOfferByCategoryAndTag(): void
@@ -147,7 +147,7 @@ final class PackageAdminControllerTest extends WebTestCase
         self::assertSelectorTextContains('main .md-flash--warning', 'Not installed yet.');
         self::assertFalse(self::getContainer()->get(MetadataRegistryInterface::class)->hasObject('product'));
 
-        $this->client->submit($crawler->selectButton('Install acme/shop 1.0.0')->form());
+        $this->client->submit($crawler->selectButton('Confirm and install acme/shop 1.0.0')->form());
         self::assertResponseRedirects('/admin/packages');
         $this->client->followRedirect();
         self::assertSelectorTextContains('.md-flash--success', 'Package acme/shop 1.0.0 installed.');
@@ -167,7 +167,7 @@ final class PackageAdminControllerTest extends WebTestCase
         self::assertSelectorTextContains('main', 'From '.self::INDEX);
         self::assertFalse(self::getContainer()->get(MetadataRegistryInterface::class)->hasObject('region'));
 
-        $this->client->submit($crawler->selectButton('Install acme/people 1.0.0 and what it requires')->form());
+        $this->client->submit($crawler->selectButton('Confirm and install acme/people 1.0.0, with what it requires')->form());
         self::assertResponseRedirects('/admin/packages');
         $this->client->followRedirect();
         self::assertSelectorTextContains('.md-flash--success', 'Packages acme/places 1.3.0, acme/people 1.0.0 installed.');
@@ -227,7 +227,7 @@ final class PackageAdminControllerTest extends WebTestCase
         $crawler = $this->client->request('GET', '/admin/packages/install');
         self::assertSame(['From an archive', 'From an index'], $crawler->filter('main h2')->each(static fn ($heading): string => $heading->text()));
         $this->client->submit($crawler->selectButton('Try the install')->form(['package' => 'acme/shop', 'repo' => 'acme']));
-        self::assertSelectorExists('button:contains("Install acme/shop 1.0.0")');
+        self::assertSelectorExists('button:contains("Confirm and install acme/shop 1.0.0")');
     }
 
     /**
@@ -240,7 +240,7 @@ final class PackageAdminControllerTest extends WebTestCase
         self::getContainer()->get(PackageSources::class)->add('acme', self::INDEX, unsigned: true);
 
         $this->client->request('GET', '/admin/packages/available');
-        self::assertSelectorExists('a[data-busy="check"][data-turbo-prefetch="false"]:contains("Install…")');
+        self::assertSelectorExists('a[data-busy="check"][data-turbo-prefetch="false"]:contains("Try and preview…")');
         self::assertSelectorExists('dialog[data-controller="busy"]:not([open]) [data-kind="check"]:contains("Step 1 of 2")');
 
         $this->client->request('GET', '/admin/packages/install');
@@ -258,7 +258,7 @@ final class PackageAdminControllerTest extends WebTestCase
         self::getContainer()->get(PackageSources::class)->add('acme', self::INDEX, unsigned: true);
         $install = '/admin/packages/install?package=acme/shop@1.0.0&repo=acme';
         $crawler = $this->client->request('GET', $install);
-        $form = $crawler->selectButton('Install acme/shop 1.0.0')->form();
+        $form = $crawler->selectButton('Confirm and install acme/shop 1.0.0')->form();
         $token = (string) $crawler->filter('dialog[data-controller="busy"] input[name="_token"]')->attr('value');
 
         // Asked with nothing running: it stops nothing that starts later.
