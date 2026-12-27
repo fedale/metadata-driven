@@ -1,0 +1,31 @@
+{#
+  The first records of a grid view being written (GridViewPreviewController), or why there are none.
+  A table of its own and not the bundle's grid, whose filters are a form: this goes inside one.
+#}
+{% if problems is not empty %}
+    <ul class="md-visual__problems">
+        {% for problem in problems %}<li>{{ problem }}</li>{% endfor %}
+    </ul>
+{% elseif not readable %}
+    <p class="gv-muted">{{ 'admin.view.editor.not_readable'|trans }}</p>
+{% elseif gridview.dataLoadFailed %}
+    <p class="gv-muted">{{ 'admin.view.editor.failed'|trans }}</p>
+{% else %}
+    {% set shown = columns|filter(column => column.isVisible() and column.kind == 'data') %}
+    {% if shown is empty %}
+        <p class="gv-muted">{{ 'admin.view.editor.no_column'|trans }}</p>
+    {% else %}
+        {# The styles of the bundle's cells, a badge's, are for what is inside a grid. #}
+        <div data-gridview><table class="md-table">
+            <thead><tr>{% for column in shown %}<th scope="col" data-col-key="{{ column.attribute }}">{{ gv_header_label(column.label) }}</th>{% endfor %}</tr></thead>
+            <tbody>
+                {% for row in models %}
+                    {% set index = loop.index0 %}
+                    <tr>{% for column in shown %}<td data-col-key="{{ column.attribute }}">{{ include('@FedaleGridview/gridview/sections/dataview/_cell.html.twig', {column: column, row: row, rowIndex: index}, with_context: false) }}</td>{% endfor %}</tr>
+                {% else %}
+                    <tr><td colspan="{{ shown|length }}" class="gv-muted">{{ 'admin.view.editor.no_record'|trans }}</td></tr>
+                {% endfor %}
+            </tbody>
+        </table></div>
+    {% endif %}
+{% endif %}

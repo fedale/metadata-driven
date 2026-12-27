@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 namespace App\Module\Record\UI\Grid\Renderer;
 
+use App\Module\Metadata\Contract\Dto\GridRendererOption;
 use App\Shared\Message\Message;
 
 /**
@@ -18,6 +19,11 @@ final class TruncateRenderer implements CellRendererInterface
     public function name(): string
     {
         return 'truncate';
+    }
+
+    public function options(): array
+    {
+        return [new GridRendererOption('length', 'integer', self::DEFAULT_LENGTH, self::MAX_LENGTH)];
     }
 
     public function optionErrors(array $options): array

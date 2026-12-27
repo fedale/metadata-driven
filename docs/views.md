@@ -132,9 +132,25 @@ sort: { published_on: desc }                               # optional: the initi
 page_size: 50                                              # optional (default 25)
 ```
 
-**From the admin UI:** **Views → Add a view → Grid**, paste the definition.
+**From the admin UI:** **Views → Add a view → Grid**: a new view starts with every field of the object,
+and is changed in the **Visual** tab or in the YAML itself (see [The visual editor](#the-visual-editor)).
 **From the console:** `metadata:view:save book main grid.yaml --kind=grid`. The admin shows the
 definition as it was written, comments included.
+
+### The visual editor
+
+The page of a grid view has two tabs on one definition: **Visual**, and the YAML as it is saved.
+
+- On top, the first five records as the grid shows them, a moment after each change. They are read
+  with your rights: a record or a field you may not read is not there. An error of the definition is
+  told in their place. Nothing is saved until **Save**.
+- The columns, in order: drag one by its grip, or choose it and use the arrows. **Add a column** offers
+  the fields not listed yet, without the passwords, which cannot be shown; **Add a virtual column**
+  makes one that joins several fields.
+- Next to them the settings of the column chosen: heading, **Visible at first** (`hidden`), sorting,
+  filter, renderer with its options. **Grid settings** has the initial order and the rows per page.
+- A change is written in the YAML and leaves the rest of it as it is, comments included. A setting at its
+  default is not written. A YAML with an error is corrected in its own tab first.
 
 ### Columns
 
@@ -186,9 +202,11 @@ so a view never carries code.
 | `date` | `format` (PHP date format, default `d/m/Y`) | A date, or a date and time, formatted: the view's format over the user's [date format](settings.md); a date and time in the user's time zone |
 
 A developer adds a renderer with a class implementing
-`App\Module\Record\UI\Grid\Renderer\CellRendererInterface` (`name()`, `optionErrors()`,
+`App\Module\Record\UI\Grid\Renderer\CellRendererInterface` (`name()`, `options()`, `optionErrors()`,
 `render()`): it is registered by itself, and accepted by the views from then on. `render()`
-returns HTML, so it escapes what it prints. `optionErrors()` returns texts or messages
+returns HTML, so it escapes what it prints. `options()` describes the options for the visual editor;
+the texts it shows are `admin.view.editor.renderers.<name>` and `admin.view.editor.options.<option>` in
+`translations/messages.<locale>.yaml`, the names themselves until they are there. `optionErrors()` returns texts or messages
 (`App\Shared\Message\Message`, translated in `translations/errors.<locale>.yaml`): a message
 is shown in the user's language, a text as it is written.
 
@@ -232,6 +250,7 @@ and renderer options, a sort direction other than `asc`/`desc`, a
 | The layout is not empty, at most 20,000 characters | `This value should not be blank.` |
 | Every token names a field of the object | `View "main": object "book" has no field "nickname".` |
 | Every `{t:name}` token names a defined text | `View "main": {t:sale} is no text: define "text.sale" in en first (Manage > Translations > Custom text).` |
+| At least one field is placed: a layout without tokens is most often the YAML of a grid | `View "main": the layout places no field. A form view is HTML with a {field} token...` |
 | A field is placed once | `View "main": the field "title" is placed more than once.` |
 | Tokens are in the text, not inside a tag | `View "main": {field} tokens go in the text, not inside a tag or an attribute.` |
 
@@ -271,6 +290,7 @@ no longer places it. See [Renaming and archiving](lifecycle.md).
 | Model | `ViewDefinition`, part of the `ObjectDefinition` aggregate like the fields; `ObjectDefinition::saveView()` checks the tokens and keeps one default per kind |
 | Sanitizing | `SaveViewHandler`, with the `view_layout` sanitizer of `config/packages/html_sanitizer.yaml` |
 | Grid definitions | `GridViewCompiler` (Metadata) checks and compiles them; renderer names and options are checked through `GridRendererCatalogInterface`, implemented by `GridRenderers` (Record) |
+| Visual editor | `grid_view_editor_controller.js`, which reads and writes the YAML through `assets/grid_view/model.js`; what it offers comes from `GridViewEditor` (Admin), the preview from `GridViewPreviewController` (Record), which compiles the definition with `MetadataManagerInterface::readGridView()`. The controls are shared with the dashboards' editor (`assets/editor/visual_editor.js`) |
 | Read side | `ObjectDefinitionDto::$views` and `view(ViewKind $kind, ?string $name)`, served from the cached metadata snapshot; a change drops the cache like any metadata change. A grid view carries `ViewDefinitionDto::$grid` (`GridViewDto`, `GridColumnDto`) |
 | Rendering | Form: the Twig function `record_form_layout(form, layout)` (`RecordFormLayout` in the Record module), called before `form_rest()` in `templates/record/form.html.twig`. Grid: `RecordGridFactory::create($object, $view)` builds the columns; `DbalRecordGridSource` filters a virtual column on its fields (passed in the grid's model, checked against the object) |
 | API | `MetadataManagerInterface::saveView()` / `deleteView()`, the same calls the admin UI uses |

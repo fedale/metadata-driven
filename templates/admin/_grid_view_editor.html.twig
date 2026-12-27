@@ -1,0 +1,43 @@
+{#
+  The form of a grid view: the YAML editor (admin/_yaml_editor.html.twig) with a visual editor of the
+  same YAML in its first tab, and how it is written.
+  - form, object; catalogue: what the visual editor offers (GridViewEditor); example.
+#}
+{% set texts = {} %}
+{% for key in ['virtual', 'new_virtual', 'column', 'hidden_note', 'grid', 'add', 'added', 'drag', 'earlier', 'later', 'remove', 'removed', 'moved', 'done', 'label', 'name', 'name_help', 'template', 'template_help', 'insert', 'visible', 'visible_help', 'sortable', 'filter', 'renderer', 'renderer_none', 'value', 'add_value', 'sort', 'sort_add', 'direction', 'ascending', 'descending', 'page_size', 'choose', 'failed', 'failed_change'] %}
+    {% set texts = texts|merge({(key): ('admin.view.editor.' ~ key)|trans}) %}
+{% endfor %}
+{% for column in catalogue.sortColumns %}{% set texts = texts|merge({('sort.' ~ column): ('admin.view.editor.sort_columns.' ~ column)|trans}) %}{% endfor %}
+{% for tone in ['neutral', 'info', 'success', 'warning', 'danger'] %}{% set texts = texts|merge({('choice.' ~ tone): ('admin.view.editor.choices.' ~ tone)|trans}) %}{% endfor %}
+<div class="md-form-editor" data-controller="form-editor grid-view-editor"
+     data-action="grid-view-editor:write->form-editor#write"
+     data-grid-view-editor-catalogue-value="{{ catalogue|json_encode }}"
+     data-grid-view-editor-texts-value="{{ texts|json_encode }}"
+     data-grid-view-editor-preview-value="{{ path('admin_grid_preview', {object: object.name}) }}"
+     data-form-editor-valid-value="{{ 'admin.form.yaml_valid'|trans }}"
+     data-form-editor-lines-value="{{ 'admin.form.lines'|trans }}"
+     data-form-editor-cursor-value="{{ 'admin.form.cursor'|trans }}">
+    {{ form_start(form, {attr: {class: 'md-form-editor__form', novalidate: 'novalidate', 'data-form-editor-target': 'form'}}) }}
+        {{ form_errors(form) }}
+        {% if form.name is defined %}
+            <div class="md-form-editor__name">{{ form_row(form.name) }}</div>
+        {% endif %}
+        {{ include('admin/_yaml_editor.html.twig', {
+            field: form.source,
+            visual: include('admin/_grid_visual.html.twig', with_context: false),
+            visual_controller: 'grid-view-editor',
+            preview: null,
+        }, with_context: false) }}
+        <div class="md-form">{{ form_row(form.isDefault) }}</div>
+        <button type="submit" class="gv-btn gv-btn-primary">
+            {{ 'admin.save'|trans }}
+            <kbd class="md-kbd" data-form-editor-target="shortcut" hidden>Ctrl S</kbd>
+        </button>
+    {{ form_end(form) }}
+
+    <details class="md-card">
+        <summary>{{ 'admin.view.editor.written'|trans }}</summary>
+        {{ form_help(form.source) }}
+        <pre class="md-code">{{ example }}</pre>
+    </details>
+</div>

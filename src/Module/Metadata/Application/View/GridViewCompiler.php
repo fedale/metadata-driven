@@ -5,6 +5,7 @@ declare(strict_types=1);
 namespace App\Module\Metadata\Application\View;
 
 use App\Module\Metadata\Application\Translation\DefinedTexts;
+use App\Module\Metadata\Contract\Dto\GridViewDto;
 use App\Module\Metadata\Contract\Dto\ObjectDefinitionDto;
 use App\Module\Metadata\Contract\Dto\ViewDefinitionDto;
 use App\Module\Metadata\Contract\Exception\MetadataInputInvalid;
@@ -35,9 +36,6 @@ use Symfony\Component\Yaml\Yaml;
 final class GridViewCompiler
 {
     public const string INPUT = 'source';
-    public const array SYSTEM_SORT_COLUMNS = ['created_at', 'updated_at'];
-    private const int MAX_LABEL_LENGTH = 100;
-    private const int MAX_PAGE_SIZE = 500;
     private const array ROOT_KEYS = ['columns', 'sort', 'page_size'];
     private const array COLUMN_KEYS = ['field', 'name', 'template', 'label', 'renderer', 'options', 'hidden', 'sortable', 'filter'];
 
@@ -140,8 +138,8 @@ final class GridViewCompiler
 
                 return null;
             }
-            if (!\is_string($template) || '' === trim($template) || mb_strlen($template) > self::MAX_LABEL_LENGTH * 2) {
-                $this->errors[] = new Message('metadata.grid_view.template_invalid', '%path%: "template" must be a text with {field} tokens, at most %max% characters.', ['path' => $path, 'max' => self::MAX_LABEL_LENGTH * 2]);
+            if (!\is_string($template) || '' === trim($template) || mb_strlen($template) > GridViewDto::MAX_TEMPLATE_LENGTH) {
+                $this->errors[] = new Message('metadata.grid_view.template_invalid', '%path%: "template" must be a text with {field} tokens, at most %max% characters.', ['path' => $path, 'max' => GridViewDto::MAX_TEMPLATE_LENGTH]);
 
                 return null;
             }
@@ -256,7 +254,7 @@ final class GridViewCompiler
         }
         $compiled = [];
         foreach ($sort as $key => $direction) {
-            $sortable = \in_array($key, self::SYSTEM_SORT_COLUMNS, true) || true === ($columns[$key]['sortable'] ?? false);
+            $sortable = \in_array($key, GridViewDto::SYSTEM_SORT_COLUMNS, true) || true === ($columns[$key]['sortable'] ?? false);
             if (!$sortable) {
                 $this->errors[] = new Message('metadata.grid_view.sort_column_invalid', '"sort": "%column%" is no sortable column of the grid (nor created_at, updated_at).', ['column' => (string) $key]);
                 continue;
@@ -273,8 +271,8 @@ final class GridViewCompiler
 
     private function pageSize(mixed $pageSize): ?int
     {
-        if (null !== $pageSize && (!\is_int($pageSize) || $pageSize < 1 || $pageSize > self::MAX_PAGE_SIZE)) {
-            $this->errors[] = new Message('metadata.grid_view.page_size_invalid', '"page_size" must be an integer from 1 to %max%.', ['max' => self::MAX_PAGE_SIZE]);
+        if (null !== $pageSize && (!\is_int($pageSize) || $pageSize < 1 || $pageSize > GridViewDto::MAX_PAGE_SIZE)) {
+            $this->errors[] = new Message('metadata.grid_view.page_size_invalid', '"page_size" must be an integer from 1 to %max%.', ['max' => GridViewDto::MAX_PAGE_SIZE]);
 
             return null;
         }
@@ -287,8 +285,8 @@ final class GridViewCompiler
         if (null === $label) {
             return null;
         }
-        if (!\is_string($label) || '' === trim($label) || mb_strlen($label) > self::MAX_LABEL_LENGTH) {
-            $this->errors[] = new Message('metadata.grid_view.label_invalid', '%path%: "label" must be a text of 1 to %max% characters.', ['path' => $path, 'max' => self::MAX_LABEL_LENGTH]);
+        if (!\is_string($label) || '' === trim($label) || mb_strlen($label) > GridViewDto::MAX_LABEL_LENGTH) {
+            $this->errors[] = new Message('metadata.grid_view.label_invalid', '%path%: "label" must be a text of 1 to %max% characters.', ['path' => $path, 'max' => GridViewDto::MAX_LABEL_LENGTH]);
 
             return null;
         }

@@ -70,6 +70,7 @@ final class ViewDefinitionTest extends KernelTestCase
     {
         yield 'unknown field' => ['<div>{nickname}</div>', 'object "pet" has no field "nickname"'];
         yield 'field placed twice' => ['{name}<hr>{name}', 'the field "name" is placed more than once'];
+        yield 'no field at all' => ["columns:\n  - name", 'the layout places no field. A form view is HTML with a {field} token'];
         yield 'token in an attribute' => ['<div class="{name}">Name</div>', 'tokens go in the text'];
     }
 

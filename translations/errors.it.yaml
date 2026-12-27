@@ -388,6 +388,7 @@ metadata:
         form_without_field: '"%form%", %path%'
         unique_together: 'è univoco insieme a %fields%'
     view_named: 'Vista "%view%"'
+    view_without_token: 'Vista "%view%": il layout non posiziona nessun campo. Una vista modulo è HTML con un token {campo} dove va ciascun campo; le colonne di una griglia sono una vista di tipo griglia.'
     view_token_inside_tag: 'Vista "%view%": i token {field} vanno nel testo, non dentro un tag o un attributo.'
     write_only_field:
         label: 'Il campo "%field%" è di sola scrittura (il suo valore non viene mai riletto): non può essere l''etichetta dei record.'

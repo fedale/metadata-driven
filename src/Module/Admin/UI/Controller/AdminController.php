@@ -11,6 +11,7 @@ use App\Module\Access\Contract\RecordAction;
 use App\Module\Access\Contract\WorkspaceRolesInterface;
 use App\Module\Admin\UI\Form\FieldSettingsForm;
 use App\Module\Admin\UI\Form\LifecycleForms;
+use App\Module\Admin\UI\GridViewEditor;
 use App\Module\FieldType\Contract\Dto\WidgetKind;
 use App\Module\FieldType\Contract\Exception\UnknownFieldType;
 use App\Module\FieldType\Contract\FieldTypeInterface;
@@ -106,6 +107,7 @@ final class AdminController extends AbstractController
         private readonly FormulaPreviewInterface $formulaPreview,
         private readonly WorkspaceRolesInterface $roles,
         private readonly RecordCounterInterface $records,
+        private readonly GridViewEditor $gridEditor,
     ) {
     }
 
@@ -628,7 +630,7 @@ final class AdminController extends AbstractController
             }
         }
 
-        return $this->render('admin/view_edit.html.twig', ['object' => $definition, 'view' => null, 'kind' => $kind, 'form' => $form]);
+        return $this->render('admin/view_edit.html.twig', ['object' => $definition, 'view' => null, 'kind' => $kind, 'form' => $form] + $this->viewEditor($definition, $kind));
     }
 
     #[Route('/objects/{object}/views/{kind}/{view}', name: 'view_edit', requirements: ['kind' => new EnumRequirement(ViewKind::class)], methods: ['GET', 'POST'])]
@@ -651,7 +653,7 @@ final class AdminController extends AbstractController
             'kind' => $kind,
             'form' => $form,
             'delete_form' => $this->viewDeleteForm($definition, $viewDefinition)->createView(),
-        ]);
+        ] + $this->viewEditor($definition, $kind));
     }
 
     #[Route('/objects/{object}/views/{kind}/{view}/delete', name: 'view_delete', requirements: ['kind' => new EnumRequirement(ViewKind::class)], methods: ['POST'])]
@@ -665,6 +667,16 @@ final class AdminController extends AbstractController
         }
 
         return $this->backToObject($definition, 'views');
+    }
+
+    /**
+     * What the visual editor needs; none for a form view yet.
+     *
+     * @return array<string, mixed>
+     */
+    private function viewEditor(ObjectDefinitionDto $object, ViewKind $kind): array
+    {
+        return ViewKind::Grid === $kind ? ['catalogue' => $this->gridEditor->catalogue($object), 'example' => self::GRID_VIEW_EXAMPLE] : [];
     }
 
     /**
@@ -837,7 +849,7 @@ final class AdminController extends AbstractController
         $tokens = implode(' ', array_map(static fn (string $name): string => '{'.$name.'}', array_keys($object->fields)));
         $builder = $this->forms->createNamedBuilder('view', FormType::class, [
             'name' => $view?->name,
-            'source' => $view?->source,
+            'source' => null === $view && ViewKind::Grid === $kind ? $this->gridEditor->start($object) : $view?->source,
             'isDefault' => $view?->isDefault,
         ]);
         if (null === $view) {
@@ -857,7 +869,7 @@ final class AdminController extends AbstractController
                     },
                     '%tokens%' => $tokens,
                 ]),
-                'attr' => ['rows' => 16, 'class' => 'md-code-input', 'placeholder' => ViewKind::Grid === $kind ? self::GRID_VIEW_EXAMPLE : self::FORM_VIEW_EXAMPLE],
+                'attr' => ['rows' => 16, 'class' => 'md-code-input', 'placeholder' => ViewKind::Grid === $kind ? self::GRID_VIEW_EXAMPLE : self::FORM_VIEW_EXAMPLE, 'spellcheck' => 'false'],
             ])
             ->add('isDefault', CheckboxType::class, [
                 'label' => 'admin.view.default_view',

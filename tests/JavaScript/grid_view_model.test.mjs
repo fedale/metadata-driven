@@ -1,0 +1,91 @@
+import assert from 'node:assert/strict';
+import { test } from 'node:test';
+import { GridViewModel } from '../../assets/grid_view/model.js';
+
+const SOURCE = `# The list of the books.
+columns:
+  - title # the first
+  - { field: price, label: Price }
+  # Joined.
+  - { name: author, template: '{first} {last}' }
+sort: { author: desc, created_at: asc }
+page_size: 50
+`;
+
+function changed(source, change) {
+    const model = new GridViewModel(source);
+    assert.equal(model.valid, true);
+    change(model);
+
+    return model.toString();
+}
+
+test('reads the columns, the sort and the page size', () => {
+    assert.deepEqual(new GridViewModel(SOURCE).data, {
+        columns: [{ field: 'title' }, { field: 'price', label: 'Price' }, { name: 'author', template: '{first} {last}' }],
+        sort: [{ key: 'author', direction: 'desc' }, { key: 'created_at', direction: 'asc' }],
+        pageSize: 50,
+    });
+});
+
+test('writes nothing else than the change', () => {
+    assert.equal(changed(SOURCE, (model) => model.setColumn(1, ['label'], 'Price (€)')), SOURCE.replace('label: Price', 'label: Price (€)'));
+});
+
+test('a column is a name until it has a setting', () => {
+    const hidden = changed(SOURCE, (model) => model.setColumn(0, ['hidden'], true));
+    assert.equal(hidden, SOURCE.replace('- title #', '- { field: title, hidden: true } #'));
+    assert.equal(changed(hidden, (model) => model.setColumn(0, ['hidden'], undefined)), SOURCE);
+    assert.equal(changed(SOURCE, (model) => model.setColumn(0, ['hidden'], undefined)), SOURCE);
+});
+
+test('the options go away with the last of them', () => {
+    const toned = changed('columns:\n  - state\n', (model) => {
+        model.setColumn(0, ['renderer'], 'badge');
+        model.setColumn(0, ['options', 'tones', '1'], 'danger');
+        model.setColumn(0, ['options', 'tones', 'true'], 'info');
+    });
+    assert.equal(toned, 'columns:\n  - { field: state, renderer: badge, options: { tones: { \'1\': danger, "true": info } } }\n');
+    assert.equal(changed(toned, (model) => {
+        model.setColumn(0, ['options', 'tones', 'true'], undefined);
+        model.setColumn(0, ['options', 'tones', '1'], undefined);
+    }), 'columns:\n  - { field: state, renderer: badge }\n');
+    // Written by hand as a number, it is the same value.
+    assert.equal(changed('columns:\n  - { field: state, renderer: badge, options: { tones: { 1: info } } }\n', (model) => model.setColumn(0, ['options', 'tones', '1'], 'danger')), 'columns:\n  - { field: state, renderer: badge, options: { tones: { 1: danger } } }\n');
+});
+
+test('adds, moves and removes the columns', () => {
+    assert.equal(changed(SOURCE, (model) => model.addColumn({ field: 'isbn' })), SOURCE.replace("{last}' }\n", "{last}' }\n  - isbn\n"));
+    assert.equal(changed('', (model) => model.addColumn({ field: 'isbn' })), 'columns:\n  - isbn\n');
+    assert.equal(changed('columns: []\n', (model) => model.addColumn({ name: 'both', label: 'Both', template: '{a} {b}' })), 'columns:\n  - { name: both, label: Both, template: "{a} {b}" }\n');
+    assert.equal(changed('columns: [a, b, c]\n', (model) => model.moveColumn(0, 2)), 'columns: [ b, c, a ]\n');
+    assert.equal(changed('columns:\n  - a\n  - b\n', (model) => model.removeColumn(0)), 'columns:\n  - b\n');
+});
+
+test('the sort follows its column', () => {
+    assert.deepEqual(Object.keys(new GridViewModel(changed(SOURCE, (model) => model.renameColumn(2, 'writer'))).document.toJS().sort), ['writer', 'created_at']);
+    assert.match(changed(SOURCE, (model) => model.removeColumn(2)), /^sort: \{ created_at: asc \}$/m);
+    assert.match(changed(SOURCE, (model) => model.setColumn(2, ['sortable'], false)), /^sort: \{ created_at: asc \}$/m);
+    assert.doesNotMatch(changed('columns: [a, b]\nsort: { a: asc }\n', (model) => model.removeColumn(0)), /sort/);
+});
+
+test('changes the order and the page size', () => {
+    assert.match(changed(SOURCE, (model) => model.changeSort('author', 'title')), /^sort: \{ title: desc, created_at: asc \}$/m);
+    assert.match(changed(SOURCE, (model) => model.moveSort(1, 0)), /^sort: \{ created_at: asc, author: desc \}$/m);
+    assert.match(changed(SOURCE, (model) => model.addSort('author', 'asc')), /^sort: \{ author: asc, created_at: asc \}$/m);
+    assert.equal(changed('columns: [a]\n', (model) => model.addSort('a')), 'columns: [ a ]\nsort: { a: asc }\n');
+    assert.doesNotMatch(changed(SOURCE, (model) => model.setPageSize(undefined)), /page_size/);
+});
+
+test('quotes a text the server would read as something else', () => {
+    assert.equal(changed('columns:\n  - a\n', (model) => model.setColumn(0, ['label'], '2026-01-01')), "columns:\n  - { field: a, label: '2026-01-01' }\n");
+});
+
+test('tells what it cannot edit', () => {
+    for (const source of ['columns: [a', 'columns: a', 'columns: [[a]]', '- a', 'columns: [1]', 'sort: name', 'columns: [&x a, *x]']) {
+        assert.equal(new GridViewModel(source).valid, false, source);
+    }
+    for (const source of ['', '# nothing\n', 'columns:\n', 'columns: [a]\nother: 1\n']) {
+        assert.equal(new GridViewModel(source).valid, true, source);
+    }
+});

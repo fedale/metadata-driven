@@ -6,13 +6,14 @@
   - field: the form field of the definition;
   - visual: the content of a Visual tab, shown first; none when left out. Its controller writes in the
     textarea through form-editor ("write");
+  - visual_controller: that controller, told when the tab is chosen ("open"); dashboard-editor by default;
   - preview: the page the Preview tab shows, null for none; preview_help: the line above it.
 #}
 <section class="md-editor" data-form-editor-target="card" aria-label="{{ 'admin.form.definition'|trans }}">
     <div class="md-editor__bar" data-form-editor-target="bar" hidden>
         <div role="tablist" class="md-editor__tabs">
             {% if visual|default %}
-                <button type="button" role="tab" class="md-editor__tab" aria-selected="false" data-form-editor-target="visualTab" data-action="form-editor#showVisual dashboard-editor#open">{{ 'admin.form.visual_tab'|trans }}</button>
+                <button type="button" role="tab" class="md-editor__tab" aria-selected="false" data-form-editor-target="visualTab" data-action="form-editor#showVisual {{ visual_controller|default('dashboard-editor') }}#open">{{ 'admin.form.visual_tab'|trans }}</button>
             {% endif %}
             <button type="button" role="tab" class="md-editor__tab" aria-selected="true" data-form-editor-target="yamlTab" data-action="form-editor#showYaml">
                 {{ 'admin.form.yaml_tab'|trans }}<span class="md-editor__dirty" data-form-editor-target="dirty" hidden aria-label="{{ 'admin.form.unsaved'|trans }}">*</span>

@@ -1,5 +1,5 @@
-import { Controller } from '@hotwired/stimulus';
 import { DashboardModel, alone } from '../dashboard/model.js';
+import { ICONS, VisualEditor, h } from '../editor/visual_editor.js';
 
 /* stimulusFetch: 'lazy' */
 /*
@@ -15,15 +15,14 @@ import { DashboardModel, alone } from '../dashboard/model.js';
  * - What it offers comes from the catalogue (DashboardCatalogue). A value it does not know is kept
  *   and shown as written: only the server says what is wrong.
  */
-export default class extends Controller {
-    static targets = ['add', 'undo', 'status', 'broken', 'area', 'canvas', 'empty', 'panel'];
+export default class extends VisualEditor {
+    static targets = ['add', 'broken', 'area', 'canvas', 'empty', 'panel'];
     static values = { catalogue: Object, texts: Object, preview: String };
 
     connect() {
         this.cards = [];
         this.selected = null;
-        this.history = [];
-        this.last = { key: null, at: 0 };
+        this.startHistory();
         this.seen = new IntersectionObserver((entries) => entries.forEach((entry) => {
             const card = this.cards.find(({ element }) => element === entry.target);
             if (card) {
@@ -46,21 +45,8 @@ export default class extends Controller {
         this.cards = [];
     }
 
-    get textarea() {
-        return this.element.querySelector('[data-form-editor-target~="textarea"]');
-    }
-
     get tiles() {
         return this.content.tiles ?? [];
-    }
-
-    /** The Visual tab is chosen: the YAML may have been changed in its own. */
-    open() {
-        const text = this.textarea.value;
-        if (text !== this.source) {
-            this.remember(null);
-            this.load(text);
-        }
     }
 
     load(text) {
@@ -76,55 +62,6 @@ export default class extends Controller {
         }
         this.draw();
         this.drawPanel();
-    }
-
-    /**
-     * Makes a change and writes it. The changes with the same key made one after the other, as the
-     * letters of a title, are undone together.
-     */
-    change(make, { key = null, panel = true } = {}) {
-        const before = this.source;
-        try {
-            make(this.model);
-            this.source = this.model.toString();
-            this.content = this.model.data;
-        } catch (error) {
-            // Something written by hand the change can't be made in, such as an alias of what goes away.
-            console.error(error);
-            this.load(before);
-            this.say(this.t('failed_change'));
-
-            return false;
-        }
-        if (this.source !== before) {
-            this.remember(key, before);
-            this.dispatch('write', { detail: { text: this.source } });
-        }
-        this.draw();
-        if (panel) {
-            this.drawPanel();
-        }
-
-        return true;
-    }
-
-    remember(key, text = this.source) {
-        const now = Date.now();
-        if (null === key || key !== this.last.key || now - this.last.at > 1500) {
-            this.history = [...this.history.slice(-99), text];
-        }
-        this.last = { key, at: now };
-        this.undoTarget.disabled = false;
-    }
-
-    undo() {
-        const text = this.history.pop();
-        this.undoTarget.disabled = 0 === this.history.length;
-        this.last = { key: null, at: 0 };
-        if (undefined !== text) {
-            this.dispatch('write', { detail: { text } });
-            this.load(text);
-        }
     }
 
     /** A dashboard is asked for to start from: once something is written, Turbo asks first. */
@@ -813,27 +750,7 @@ export default class extends Controller {
         return `value.${name}` in this.textsValue ? this.t(`value.${name}`, { field: this.fieldAt(object, field)?.label ?? field ?? '' }) : String(value);
     }
 
-    withUnknown(options, values) {
-        return [...options, ...values.filter((value) => !options.some((option) => option.value === String(value))).map((value) => ({ value: String(value), label: String(value) }))];
-    }
-
     // The controls. None has a name: the YAML alone is posted.
-
-    put(path, value, options) {
-        return this.change((model) => model.set(path, value), options);
-    }
-
-    row(key, label, control, help = null) {
-        control.id = `md-visual-${key}`;
-        if (help) {
-            control.setAttribute('aria-describedby', `${control.id}-help`);
-        }
-
-        return h('div', { class: 'gv-form-row' },
-            h('label', { class: 'gv-form-label', for: control.id }, label),
-            control,
-            help ? h('small', { id: `${control.id}-help`, class: 'gv-muted' }, help) : null);
-    }
 
     text(key, label, value, path, long = false, help = null) {
         const input = h(long ? 'textarea' : 'input', {
@@ -843,47 +760,6 @@ export default class extends Controller {
         });
 
         return this.row(key, label, input, help);
-    }
-
-    number(key, label, value, standard, max, path) {
-        const input = h('input', {
-            type: 'number', min: 1, max, step: 1, class: 'gv-form-control', 'data-key': key, value: value ?? '', placeholder: standard,
-            oninput: () => this.put(path, '' === input.value ? undefined : Number(input.value), { key: path.join('.'), panel: false }),
-        });
-
-        return this.row(key, label, input);
-    }
-
-    /** With "empty", a first option for no choice; bare, the label is for screen readers only. */
-    select(key, label, options, value, change, empty = null, bare = false) {
-        const known = this.withUnknown(options, null === (value ?? null) || '' === value ? [] : [value]);
-        const first = empty ?? (null === (value ?? null) || '' === value ? this.t('choose') : null);
-        const groups = new Map();
-        const control = h('select', { class: 'gv-form-control', 'data-key': key, onchange: () => change(control.value) });
-        if (null !== first) {
-            control.append(h('option', { value: '', disabled: null === empty }, first));
-        }
-        known.forEach((option) => {
-            const element = h('option', { value: option.value }, option.label);
-            if (!option.group) {
-                control.append(element);
-
-                return;
-            }
-            if (!groups.has(option.group)) {
-                groups.set(option.group, h('optgroup', { label: option.group }));
-                control.append(groups.get(option.group));
-            }
-            groups.get(option.group).append(element);
-        });
-        control.value = value ?? '';
-        if (bare) {
-            control.setAttribute('aria-label', label);
-
-            return control;
-        }
-
-        return this.row(key, label, control);
     }
 
     /** Several of the options, in their own order. */
@@ -906,39 +782,8 @@ export default class extends Controller {
         return options.find((option) => option.value === value)?.label ?? String(value);
     }
 
-    checks(key, options, chosen, change) {
-        return options.map(({ value, label }) => {
-            const box = h('input', { type: 'checkbox', value, checked: chosen.includes(value), 'data-key': `${key}-${value}`, onchange: () => {
-                change(options.map((option) => option.value).filter((one) => (one === value ? box.checked : chosen.includes(one))));
-            } });
-
-            return h('label', { class: 'md-visual__check' }, box, ` ${label}`);
-        });
-    }
-
-    removeButton(key, name, run, disabled = false) {
-        const label = this.t('remove', { tile: name });
-
-        return h('button', { type: 'button', class: 'gv-btn md-icon-btn', title: label, 'aria-label': label, disabled, 'data-key': key, html: ICONS.close, onclick: run });
-    }
-
-    /** Enter in a setting is no reason to save the dashboard. */
-    keep(event) {
-        if (['INPUT', 'SELECT'].includes(event.target.tagName)) {
-            event.preventDefault();
-        }
-    }
-
     name(tile) {
         return String(tile.label || this.t('tile'));
-    }
-
-    say(text) {
-        this.statusTarget.textContent = text;
-    }
-
-    t(key, values = {}) {
-        return Object.entries(values).reduce((text, [name, value]) => text.replaceAll(`%${name}%`, () => value), this.textsValue[key] ?? key);
     }
 }
 
@@ -973,34 +818,3 @@ function converted(value, operator) {
 
     return ['in', 'between'].includes(operator) ? all.filter((one) => '' !== one) : all[0];
 }
-
-/** An element; "on…" are listeners, "html" its content as markup (the icons below only). */
-function h(tag, attributes = {}, ...children) {
-    const element = document.createElement(tag);
-    Object.entries(attributes).forEach(([name, value]) => {
-        if ('html' === name) {
-            element.innerHTML = value;
-        } else if (name.startsWith('on')) {
-            element.addEventListener(name.slice(2), value);
-        } else if (['value', 'checked', 'disabled'].includes(name)) {
-            element[name] = value;
-        } else if (null !== value) {
-            element.setAttribute(name, value);
-        }
-    });
-    element.append(...children.filter((child) => null !== child));
-
-    return element;
-}
-
-const icon = (path) => `<svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="${path}"/></svg>`;
-const ICONS = {
-    grip: icon('M9 6h.01M15 6h.01M9 12h.01M15 12h.01M9 18h.01M15 18h.01'),
-    edit: icon('M4 20h4L19 9l-4-4L4 16zM13 7l4 4'),
-    earlier: icon('M19 12H5M11 6l-6 6 6 6'),
-    later: icon('M5 12h14M13 6l6 6-6 6'),
-    up: icon('M12 19V5M6 11l6-6 6 6'),
-    duplicate: icon('M9 9h11v11H9zM5 15H4V4h11v1'),
-    remove: icon('M4 7h16M9 7V4h6v3M6 7l1 13h10l1-13'),
-    close: icon('M6 6l12 12M18 6L6 18'),
-};

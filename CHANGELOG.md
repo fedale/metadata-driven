@@ -15,6 +15,11 @@ No migration.
   ([docs/getting-started.md](docs/getting-started.md#the-home-page)).
 - **Add a view** asks for the type first, grid or form, then for its definition, with the help and the example of that
   type only. "Used for" is now "Type" ([docs/admin.md](docs/admin.md#views)).
+- A grid view has a visual editor next to its YAML: columns to drag, hide and rename, virtual columns, renderers, the
+  initial order, with a preview of the first records. A new one starts with every field of the object
+  ([docs/views.md](docs/views.md#the-visual-editor)).
+- A form view whose layout places no field is refused, with a message saying what a layout is. It applies to
+  `metadata:view:save` and to the packages too; a view already saved stays until it is saved again.
 
 ## 1.11.0
 
