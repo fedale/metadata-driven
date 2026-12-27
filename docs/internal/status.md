@@ -1420,7 +1420,7 @@ Smaller ones, left as they are by the user's choice (2026-11-12; they may pick t
 ### Other open items
 
 - **The `fedale/crm` package** (2026-12-26): version 1.0.0 written in the catalog's repository, branch
-  `crm`, not published. Its acceptance tests are here, `CrmPackageTest` (skipped without the package:
+  `crm`, published by merging its pull request there. Its acceptance tests are here, `CrmPackageTest` (skipped without the package:
   `CRM_PACKAGE_DIR` names its directory). What it found missing in the application, none of it done:
   - a package can't carry a `many_to_many` field through a junction object: the installer makes the
     fields before the `unique_together` the field asks for (`PackageInstaller::apply()`);
@@ -1428,8 +1428,8 @@ Smaller ones, left as they are by the user's choice (2026-11-12; they may pick t
     immutable"), though docs/field-types.md says it reads as its date in UTC;
   - a chart's table of values always has a total, which adds amounts of different currencies.
 
-  Its `pipeline` view (phase 5 of [kanban-plan.md](kanban-plan.md)) needs the boards: publish the
-  package only once a version of the application with them is released (1.14.0).
+  Its `pipeline` view (phase 5 of [kanban-plan.md](kanban-plan.md)) needs the boards, so the
+  package needs the application 1.14.0 or later (released on 2026-12-27).
 - **Kanban** (asked 2026-12-26): a `board` renderer in gridview-bundle (1.15.0, released 2026-12-27),
   declared in a grid view. Planned in [kanban-plan.md](kanban-plan.md), approved on 2026-12-27 with
   every recommended choice. Phases 1 and 3 (the renderer, the move) are the bundle's; phases 2 and 4
