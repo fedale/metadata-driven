@@ -6,6 +6,7 @@ namespace App\Module\Package\Application\Source;
 
 use App\Module\Package\Application\ProblemMessages;
 use App\Module\Package\Domain\Exception\PackageSourceFailed;
+use App\Module\Package\Domain\Model\PackageInstallation;
 use App\Module\Package\Domain\Model\PackageSource;
 use App\Module\Package\Domain\Repository\PackageSourceRepository;
 use App\Shared\Message\Message;
@@ -193,6 +194,53 @@ final class PackageSources
         }
 
         return $found;
+    }
+
+    /**
+     * The newest version of each package installed, where it is newer than the one here. Looked for
+     * as locate() does: in the index the package came from, while it is among these; else in all of
+     * them, and then only one may offer it. An index that cannot be read is left out.
+     *
+     * @param array<string, PackageInstallation> $installed by package name
+     *
+     * @return array{array<string, LocatedPackage>, PackageSourceFailed|null} the versions by package
+     *                                                                        name, and why an index was left out
+     *
+     * @throws PackageSourceFailed the catalog is configured without its key
+     */
+    public function upgrades(array $installed): array
+    {
+        $sources = $this->indexes();
+        $known = array_column($sources, 'url');
+        $offers = [];
+        $failure = null;
+        foreach ($sources as $source) {
+            try {
+                $index = $this->index($source['url']);
+            } catch (PackageSourceFailed $e) {
+                $failure ??= $e;
+                continue;
+            }
+            foreach ($installed as $name => $installation) {
+                $from = $installation->getSource();
+                if ([] !== $index->versions($name) && ($from === $source['url'] || !\in_array($from, $known, true))) {
+                    $latest = $index->latest($name);
+                    $offers[$name][] = null === $latest ? null : new LocatedPackage($source['name'], $source['url'], $latest, $source['key']);
+                }
+            }
+        }
+        $upgrades = [];
+        foreach ($offers as $name => $offered) {
+            // Another index not read may offer it too: only its own one is enough then.
+            if (null !== $failure && $offered[0]?->index !== $installed[$name]->getSource()) {
+                continue;
+            }
+            if (1 === \count($offered) && null !== $offered[0] && PackageOffer::UPGRADE === PackageOffer::of($offered[0], $installed[$name])->action) {
+                $upgrades[$name] = $offered[0];
+            }
+        }
+
+        return [$upgrades, $failure];
     }
 
     /**

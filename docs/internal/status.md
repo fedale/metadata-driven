@@ -1461,6 +1461,10 @@ Smaller ones, left as they are by the user's choice (2026-11-12; they may pick t
   Found on the way, not fixed: a package can't carry a many-to-many field through a junction object, since the installer creates the field
   before the junction's unique set, which the field needs; `RedisSessionRegistryTest::testPurgesWhatEndedBefore` fails on `main`.
   Whatever reads a package's seeds uses `SampleRecords::neededSeeds()` or `seeds()`: an object may have one of each.
+- **Upgrade from Installed** (asked 2026-12-27, branch `upgrade_from_installed`, merged into
+  `main` the same day, released in 1.16.0; no migration): `/admin/packages` shows
+  **Upgrade to …** beside the version, as only Available did. The page reads no index: a lazy frame
+  (`admin_package_updates`) asks for the table again with `PackageSources::upgrades()`, which follows the rule of `locate()`.
 - **Vocabulary** (see [../glossary.md](../glossary.md)): on 2026-11-14 the user asked for one
   word per concept; on 2026-11-15, after comparing the app with Drupal, Directus and Twenty CRM
   (the closest), object, field, record and view stay. Renamed: composite form → form, landlord /

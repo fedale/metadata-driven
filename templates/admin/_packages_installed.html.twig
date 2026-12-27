@@ -1,0 +1,52 @@
+{#
+  The packages installed, each with its upgrade when an index offers a newer version: `upgrades`
+  (LocatedPackage by package name).
+  loading: the indexes were not read yet, the frame asks for the same table with what they say,
+  so that a slow index does not hold up the page. Its links leave the frame.
+#}
+<turbo-frame id="packages-installed" target="_top"{% if loading %} src="{{ path('admin_package_updates') }}"{% endif %}>
+    <table class="md-table">
+        <thead>
+            <tr>
+                <th scope="col">{{ 'admin.package_heading'|trans }}</th>
+                <th scope="col">{{ 'admin.package_admin.version'|trans }}</th>
+                <th scope="col">{{ 'admin.package_admin.installed'|trans }}</th>
+                <th scope="col">{{ 'admin.package_admin.upgraded'|trans }}</th>
+                <th scope="col">{{ 'admin.package_admin.from'|trans }}</th>
+                {% if samples is not empty %}<th scope="col">{{ 'admin.package_admin.details.samples'|trans }}</th>{% endif %}
+                {% if may_uninstall %}<th scope="col"><span class="md-visually-hidden">{{ 'admin.package_admin.uninstall.link'|trans }}</span></th>{% endif %}
+            </tr>
+        </thead>
+        <tbody>
+            {% for installation in installed %}
+                <tr>
+                    <td><code>{{ installation.name }}</code></td>
+                    <td>{{ installation.version }}
+                        {% set located = upgrades[installation.name] ?? null %}
+                        {% if located %}
+                            {# No prefetch: the page goes through the upgrade, then rolls it back. #}
+                            <a class="md-package__upgrade" href="{{ path('admin_package_upgrade', {package: installation.name ~ '@' ~ located.entry.version, repo: located.source}) }}" data-turbo-prefetch="false" data-busy="check">{{ 'admin.package_admin.upgrade_to_link'|trans({'%version%': located.entry.version}) }}</a>
+                        {% endif %}
+                    </td>
+                    <td>{{ installation.installedAt|md_datetime }}</td>
+                    <td>{{ installation.upgradedAt ? installation.upgradedAt|md_datetime : '—' }}</td>
+                    <td class="md-file__name">{{ installation.source }}</td>
+                    {% if samples is not empty %}
+                        <td>
+                            {%- if installation.samples is not null -%}
+                                <a href="{{ path('admin_package_samples_remove', {package: installation.name}) }}" data-turbo-prefetch="false" data-busy="samples_check">{{ 'admin.package_admin.sample_records.remove_link'|trans }}</a>
+                            {%- elseif samples[installation.name] is defined -%}
+                                <a href="{{ path('admin_package_samples_load', {package: installation.name}) }}">{{ 'admin.package_admin.sample_records.load_link'|trans }}</a>
+                            {%- else -%}—{%- endif -%}
+                        </td>
+                    {% endif %}
+                    {% if may_uninstall %}
+                        {# No prefetch: the page counts every record. #}
+                        <td><a href="{{ path('admin_package_uninstall', {package: installation.name}) }}" data-turbo-prefetch="false" data-busy="uninstall_check">{{ 'admin.package_admin.uninstall.link'|trans }}</a></td>
+                    {% endif %}
+                </tr>
+            {% endfor %}
+        </tbody>
+    </table>
+    {% if unreachable %}<p class="gv-muted">{{ 'admin.package_admin.upgrades_unknown'|trans({'%reason%': unreachable}) }}</p>{% endif %}
+</turbo-frame>

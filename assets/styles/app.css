@@ -1045,6 +1045,7 @@ td > .md-empty { margin: 0; border: 0; }
 .md-package-filter[aria-current] { border-color: var(--gv-color-primary); background: var(--md-accent-soft); font-weight: 600; }
 .md-package-filter span { color: var(--gv-color-text-muted); font-weight: 400; }
 .md-package__actions > * + * { margin-inline-start: .75rem; }
+.md-package__upgrade { display: block; white-space: nowrap; }
 .md-package__readme { max-width: 44rem; overflow-wrap: anywhere; }
 .md-package__readme table { display: block; overflow-x: auto; border-collapse: collapse; }
 .md-package__readme th, .md-package__readme td { padding: .25rem .75rem; border-bottom: 1px solid var(--gv-table-border); text-align: left; }

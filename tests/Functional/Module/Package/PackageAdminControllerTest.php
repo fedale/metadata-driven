@@ -224,6 +224,73 @@ final class PackageAdminControllerTest extends WebTestCase
         self::assertSame('Label', self::getContainer()->get(MetadataRegistryInterface::class)->getObject('tag')->labelSingular);
     }
 
+    public function testOffersTheUpgradeOfAnInstalledPackage(): void
+    {
+        $this->publish(['1.0.0' => $this->archive('1.0.0'), '1.1.0' => $this->archive('1.1.0')]);
+        self::getContainer()->get(PackageSources::class)->add('acme', self::INDEX, unsigned: true);
+        self::getContainer()->get(PackageInstaller::class)->install(ExamplePackage::package(), self::INDEX);
+
+        // The page does not wait for the indexes: its frame asks for the table with what they offer.
+        $asked = \count(FakePackageServer::requests());
+        $crawler = $this->client->request('GET', '/admin/packages');
+        self::assertCount($asked, FakePackageServer::requests());
+        self::assertSelectorNotExists('a:contains("Upgrade to")');
+        $frame = $crawler->filter('turbo-frame#packages-installed[target="_top"]');
+
+        $crawler = $this->client->request('GET', (string) $frame->attr('src'));
+        self::assertResponseIsSuccessful();
+        self::assertSelectorNotExists('turbo-frame#packages-installed[src]');
+        $link = $crawler->filter('turbo-frame#packages-installed a:contains("Upgrade to 1.1.0…")');
+        self::assertSame('/admin/packages/upgrade?package=acme/shop@1.1.0&repo=acme', $link->attr('href'));
+
+        $crawler = $this->client->click($link->link());
+        $this->client->submit($crawler->selectButton('Upgrade to 1.1.0')->form());
+        self::assertResponseRedirects('/admin/packages');
+        $this->client->request('GET', '/admin/packages/updates');
+        self::assertSelectorTextContains('#packages-installed', '1.1.0');
+        self::assertSelectorNotExists('a:contains("Upgrade to")');
+    }
+
+    /**
+     * A package installed from a file: the one index offering it, never one of two.
+     */
+    public function testOffersTheUpgradeOfAPackageFromElsewhereWhenOneIndexHasIt(): void
+    {
+        $this->publish(['1.1.0' => $this->archive('1.1.0')]);
+        $sources = self::getContainer()->get(PackageSources::class);
+        $sources->add('acme', self::INDEX, unsigned: true);
+        self::getContainer()->get(PackageInstaller::class)->install(ExamplePackage::package(), 'shop.tar.gz');
+
+        $this->client->request('GET', '/admin/packages/updates');
+        self::assertSelectorExists('a:contains("Upgrade to 1.1.0…")');
+
+        $other = 'https://other.example/index.json';
+        FakePackageServer::serve($other, (string) file_get_contents($this->directory.'/index.json'));
+        $sources->add('other', $other, unsigned: true);
+        $this->client->request('GET', '/admin/packages/updates');
+        self::assertResponseIsSuccessful();
+        self::assertSelectorNotExists('a:contains("Upgrade to")');
+
+        // Nor while one of them cannot be read: it may offer the package too.
+        FakePackageServer::answer($other, static fn (): MockResponse => new MockResponse('', ['http_code' => 503]));
+        $this->client->request('GET', '/admin/packages/updates');
+        self::assertSelectorNotExists('a:contains("Upgrade to")');
+        self::assertSelectorTextContains('#packages-installed p', $other.' answered 503.');
+    }
+
+    public function testListsWhatIsInstalledWhenAnIndexCannotBeRead(): void
+    {
+        $this->publish(['1.1.0' => $this->archive('1.1.0')]);
+        self::getContainer()->get(PackageSources::class)->add('acme', self::INDEX, unsigned: true);
+        self::getContainer()->get(PackageInstaller::class)->install(ExamplePackage::package(), self::INDEX);
+        FakePackageServer::reset();
+
+        $this->client->request('GET', '/admin/packages/updates');
+        self::assertResponseIsSuccessful();
+        self::assertSelectorTextContains('#packages-installed td', 'acme/shop');
+        self::assertSelectorTextContains('#packages-installed p', 'Newer versions may be missing from this list: '.self::INDEX);
+    }
+
     public function testRemovesAnIndex(): void
     {
         $this->publish(['1.0.0' => $this->archive('1.0.0')]);
@@ -364,8 +431,9 @@ final class PackageAdminControllerTest extends WebTestCase
     {
         self::signIn($this->client, 'reader@example.com');
 
-        $this->client->request('GET', '/admin/packages');
-
-        self::assertResponseStatusCodeSame(403);
+        foreach (['/admin/packages', '/admin/packages/updates'] as $url) {
+            $this->client->request('GET', $url);
+            self::assertResponseStatusCodeSame(403, $url);
+        }
     }
 }

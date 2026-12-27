@@ -5,6 +5,9 @@ numbered and released: [docs/releasing.md](docs/releasing.md).
 
 ## Unreleased
 
+- **Manage → Packages → Installed** offers **Upgrade to …** beside a package's version when an index has a newer one, as
+  Available does.
+
 ## 1.15.0
 
 One migration: `doctrine:migrations:migrate`.

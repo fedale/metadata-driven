@@ -21,43 +21,7 @@
     {% if installed is empty %}
         {{ include('_empty.html.twig', {icon: 'packages', text: 'admin.package_admin.none_installed'|trans}, with_context: false) }}
     {% else %}
-        <table class="md-table">
-            <thead>
-                <tr>
-                    <th scope="col">{{ 'admin.package_heading'|trans }}</th>
-                    <th scope="col">{{ 'admin.package_admin.version'|trans }}</th>
-                    <th scope="col">{{ 'admin.package_admin.installed'|trans }}</th>
-                    <th scope="col">{{ 'admin.package_admin.upgraded'|trans }}</th>
-                    <th scope="col">{{ 'admin.package_admin.from'|trans }}</th>
-                    {% if samples is not empty %}<th scope="col">{{ 'admin.package_admin.details.samples'|trans }}</th>{% endif %}
-                    {% if may_uninstall %}<th scope="col"><span class="md-visually-hidden">{{ 'admin.package_admin.uninstall.link'|trans }}</span></th>{% endif %}
-                </tr>
-            </thead>
-            <tbody>
-                {% for installation in installed %}
-                    <tr>
-                        <td><code>{{ installation.name }}</code></td>
-                        <td>{{ installation.version }}</td>
-                        <td>{{ installation.installedAt|md_datetime }}</td>
-                        <td>{{ installation.upgradedAt ? installation.upgradedAt|md_datetime : '—' }}</td>
-                        <td class="md-file__name">{{ installation.source }}</td>
-                        {% if samples is not empty %}
-                            <td>
-                                {%- if installation.samples is not null -%}
-                                    <a href="{{ path('admin_package_samples_remove', {package: installation.name}) }}" data-turbo-prefetch="false" data-busy="samples_check">{{ 'admin.package_admin.sample_records.remove_link'|trans }}</a>
-                                {%- elseif samples[installation.name] is defined -%}
-                                    <a href="{{ path('admin_package_samples_load', {package: installation.name}) }}">{{ 'admin.package_admin.sample_records.load_link'|trans }}</a>
-                                {%- else -%}—{%- endif -%}
-                            </td>
-                        {% endif %}
-                        {% if may_uninstall %}
-                            {# No prefetch: the page counts every record. #}
-                            <td><a href="{{ path('admin_package_uninstall', {package: installation.name}) }}" data-turbo-prefetch="false" data-busy="uninstall_check">{{ 'admin.package_admin.uninstall.link'|trans }}</a></td>
-                        {% endif %}
-                    </tr>
-                {% endfor %}
-            </tbody>
-        </table>
+        {{ include('admin/_packages_installed.html.twig', {upgrades: {}, unreachable: null, loading: true}) }}
     {% endif %}
     {{ include('admin/_package_busy.html.twig', with_context: false) }}
 
