@@ -1420,7 +1420,7 @@ Smaller ones, left as they are by the user's choice (2026-11-12; they may pick t
 ### Other open items
 
 - **The `fedale/crm` package** (2026-12-26): version 1.0.0 written in the catalog's repository, branch
-  `crm`, published by merging its pull request there. Its acceptance tests are here, `CrmPackageTest` (skipped without the package:
+  `crm`, published on 2026-12-27. Its acceptance tests are here, `CrmPackageTest` (skipped without the package:
   `CRM_PACKAGE_DIR` names its directory). What it found missing in the application, none of it done:
   - a package can't carry a `many_to_many` field through a junction object: the installer makes the
     fields before the `unique_together` the field asks for (`PackageInstaller::apply()`);
@@ -1435,7 +1435,10 @@ Smaller ones, left as they are by the user's choice (2026-11-12; they may pick t
   every recommended choice. Phases 1 and 3 (the renderer, the move) are the bundle's; phases 2 and 4
   (the `board` key, the totals, the visual editor; `RecordMoveController`, `RecordMover`,
   `RecordMoveForm`) are the application's, merged into `main` on 2026-12-27, no migration. Phase 5, the
-  `pipeline` view of `fedale/crm`, is on branch `crm` of the catalog.
+  `pipeline` view of `fedale/crm`, is published with the package (2026-12-27).
+  Then its looks (branch `board_width`, 2026-12-27): a page with a board takes the whole window
+  (`.md-layout:has(.gv-board)`, over the workspace's width), with narrower lanes (`--gv-lane-width`); the move
+  button's words on one line are the bundle's (branch `board_card_actions`, for 1.15.1, to require here).
 - **Vocabulary** (see [../glossary.md](../glossary.md)): on 2026-11-14 the user asked for one
   word per concept; on 2026-11-15, after comparing the app with Drupal, Directus and Twenty CRM
   (the closest), object, field, record and view stay. Renamed: composite form → form, landlord /

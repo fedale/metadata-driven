@@ -330,7 +330,8 @@ Two layouts, one template each; a page picks one with `{% extends %}`:
 
 - **Width**: the content is centred and no wider than `--md-layout-max-width` (80rem, 1280px);
   below it, the layout follows the window. The header and the footer span the window, their
-  contents aligned with the content.
+  contents aligned with the content. A page showing a [board](views.md#the-board) takes the whole
+  window, whatever the workspace's width, so that as many lanes as fit are in view.
 - **Wide content**: content wider than the layout (a grid with many columns, a wide table)
   scrolls sideways inside the content area (`.md-page`, `overflow-x: auto`); the page itself
   never does. Being a scroll container, the content clips what sticks out of it: the
