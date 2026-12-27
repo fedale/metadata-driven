@@ -1,17 +1,17 @@
 {% extends 'base_sidebar.html.twig' %}
 
 {#
-  The Records pages (HomeController): in the sidebar (record/_sidebar.html.twig), Objects (/) and
-  Forms (/forms), each with how many links it holds, and Dashboards; in the content, that page's sections (docs/getting-started.md, "The
+  The Records pages (HomeController): in the sidebar (record/_sidebar.html.twig), Objects (/),
+  Forms (/forms) and Views (/views), each with how many links it holds, and Dashboards; in the content, that page's sections (docs/getting-started.md, "The
   home page"), each a grid of tiles: an icon for the kind of link, its label, what it opens and,
   for an object, how many records it holds, on the right.
   The last section, unlabelled, holds what is in none: headed "Other" after labelled ones.
-  Next to the title, Add object / Add form, for whoever may create one (admin.metadata). Under it,
+  Next to the title, Add object / Add form (a view is added from its object), for whoever may create one (admin.metadata). Under it,
   when the page lists more than the workspace's threshold (docs/settings.md, "Layout"), a search
   box filtering the tiles as one types (tile-filter controller).
 #}
 
-{% set titles = {objects: 'home.title', forms: 'home.forms'} %}
+{% set titles = {objects: 'home.title', forms: 'home.forms', views: 'home.views'} %}
 
 {% block title %}{{ titles[current]|trans }}{% endblock %}
 
@@ -24,7 +24,7 @@
     <div class="md-page__header">
         <h1>{{ titles[current]|trans }}</h1>
         {# Creating an object or a form takes admin.metadata, as its admin page does. #}
-        {% if can_administer %}
+        {% if can_administer and current != 'views' %}
             <div class="md-page__actions">
                 {% if current == 'forms' %}
                     <a class="gv-btn gv-btn-primary" href="{{ path('admin_form_new') }}">{{ 'home.add_form'|trans }}</a>
@@ -55,6 +55,12 @@
                 <p class="gv-muted">{{ 'home.forms_empty_admin'|trans({'%url%': path('admin_form_new')})|raw }}</p>
             {% else %}
                 <p class="gv-muted">{{ 'home.forms_empty'|trans }}</p>
+            {% endif %}
+        {% elseif current == 'views' %}
+            {% if can_administer %}
+                <p class="gv-muted">{{ 'home.views_empty_admin'|trans({'%url%': path('admin_index')})|raw }}</p>
+            {% else %}
+                <p class="gv-muted">{{ 'home.views_empty'|trans }}</p>
             {% endif %}
         {% elseif can_administer %}
             <p class="gv-muted">{{ 'home.empty_admin'|trans({'%url%': path('admin_object_new')})|raw }}</p>

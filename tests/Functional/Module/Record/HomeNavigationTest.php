@@ -21,7 +21,7 @@ use Symfony\Component\DomCrawler\Crawler;
 /**
  * The Records pages grouped by the workspace's sections (phase 2 of
  * docs/internal/app-package-plan.md), each link shown to whom may open it; then "Other". The
- * objects at /, the forms at /forms, the sidebar linking the two.
+ * objects at /, the forms at /forms, the grid views at /views, the sidebar linking them.
  */
 final class HomeNavigationTest extends WebTestCase
 {
@@ -61,12 +61,8 @@ final class HomeNavigationTest extends WebTestCase
         $crawler = $this->client->request('GET', '/');
 
         self::assertResponseIsSuccessful();
-        // Reports lists nothing: left out. The product is in Shop through its grid view.
-        self::assertSame([
-            'Shop' => ['Categories', 'Products · Low stock'],
-            'Other' => ['Suppliers'],
-        ], self::sectionsOf($crawler));
-        self::assertSame('/o/product/grid/low_stock', $crawler->filter('a:contains("Products · Low stock")')->attr('href'));
+        // Reports lists nothing: left out. The product is in no section: its grid view is.
+        self::assertSame(['Shop' => ['Categories'], 'Other' => ['Products', 'Suppliers']], self::sectionsOf($crawler));
         self::assertSame('/admin/objects/new', $crawler->filter('.md-page__actions a:contains("Add object")')->attr('href'));
     }
 
@@ -81,11 +77,10 @@ final class HomeNavigationTest extends WebTestCase
 
         $crawler = $this->client->request('GET', '/');
 
-        // The deleted one left out; a grid view, no count.
+        // The deleted one left out.
         $count = static fn (string $label): string => $crawler->filter(\sprintf('.md-tile:contains("%s") .md-tile__count', $label))->each(static fn (Crawler $badge): string => (string) $badge->attr('title'))[0] ?? '';
         self::assertSame('2 records', $count('Suppliers'));
         self::assertSame('No records', $count('Categories'));
-        self::assertCount(0, $crawler->filter('.md-tile--view .md-tile__count'));
     }
 
     public function testListsTheFormsOnAPageOfTheirOwn(): void
@@ -100,9 +95,31 @@ final class HomeNavigationTest extends WebTestCase
         self::assertSame('/admin/forms/new', $crawler->filter('.md-page__actions a:contains("Add form")')->attr('href'));
         // The sidebar: its pages, this one current, each with how many links it holds.
         self::assertSame(
-            [['/', 'Objects 3', null], ['/forms', 'Forms 2', 'page'], ['/dashboards', 'Dashboards 0', null]],
+            [['/', 'Objects 3', null], ['/forms', 'Forms 2', 'page'], ['/views', 'Views 1', null], ['/dashboards', 'Dashboards 0', null]],
             $crawler->filter('.md-side-nav a')->each(static fn (Crawler $link): array => [$link->attr('href'), preg_replace('/\s+/', ' ', trim($link->text())), $link->attr('aria-current')]),
         );
+    }
+
+    public function testListsTheGridViewsOnAPageOfTheirOwn(): void
+    {
+        $manager = self::getContainer()->get(MetadataManagerInterface::class);
+        $manager->saveView('supplier', ViewKind::Grid, 'main', "columns: [name]\n");
+        // Neither a form view, nor one of a hidden object.
+        $manager->saveView('supplier', ViewKind::Form, 'sheet', '<div>{name}</div>');
+        $manager->createField('product_tag', 'name', 'text', 'Name');
+        $manager->saveView('product_tag', ViewKind::Grid, 'main', "columns: [name]\n");
+        self::signInAsSuperAdmin($this->client);
+
+        $crawler = $this->client->request('GET', '/views');
+
+        self::assertResponseIsSuccessful();
+        self::assertSame(['Shop' => ['Products · Low stock'], 'Other' => ['Suppliers · Main']], self::sectionsOf($crawler));
+        self::assertSame('/o/product/grid/low_stock', $crawler->filter('a:contains("Products · Low stock")')->attr('href'));
+        self::assertCount(0, $crawler->filter('.md-tile__count'));
+        self::assertSelectorNotExists('.md-page__actions');
+        self::assertSame('page', $crawler->filter('.md-side-nav a[href="/views"]')->attr('aria-current'));
+        $this->client->request('GET', '/o/supplier/grid/main');
+        self::assertResponseIsSuccessful();
     }
 
     public function testTheDashboardsPageHasTheSameSidebar(): void
@@ -110,7 +127,7 @@ final class HomeNavigationTest extends WebTestCase
         self::signInAsSuperAdmin($this->client);
         $entries = fn (string $url): array => $this->client->request('GET', $url)->filter('.md-side-nav a')->each(static fn (Crawler $link): string => preg_replace('/\s+/', ' ', trim($link->text())) ?? '');
 
-        self::assertSame(['Objects 3', 'Forms 2', 'Dashboards 0'], $entries('/dashboards'));
+        self::assertSame(['Objects 3', 'Forms 2', 'Views 1', 'Dashboards 0'], $entries('/dashboards'));
         self::assertSame($entries('/forms'), $entries('/dashboards'));
     }
 
@@ -128,7 +145,7 @@ final class HomeNavigationTest extends WebTestCase
         self::assertSelectorExists('.md-home__search-icon[data-tile-filter-target=lens]');
         self::assertSelectorExists('button.md-home__search-reset[hidden][aria-label="Clear the search"]');
         // Each tile carries its label for the filter.
-        self::assertSame(['Categories', 'Products · Low stock', 'Suppliers'], $crawler->filter('[data-tile-filter-target=tile]')->each(static fn (Crawler $tile): string => (string) $tile->attr('data-label')));
+        self::assertSame(['Categories', 'Products', 'Suppliers'], $crawler->filter('[data-tile-filter-target=tile]')->each(static fn (Crawler $tile): string => (string) $tile->attr('data-label')));
         // 2 forms: not more than 2.
         $this->client->request('GET', '/forms');
         self::assertSelectorNotExists('input[type=search]');
@@ -140,7 +157,8 @@ final class HomeNavigationTest extends WebTestCase
 
         $crawler = $this->client->request('GET', '/');
 
-        self::assertSame(['Shop' => ['Products · Low stock'], 'Other' => ['Suppliers']], self::sectionsOf($crawler));
+        self::assertSame(['Products', 'Suppliers'], $crawler->filter('.md-tile__label')->each(static fn (Crawler $link): string => $link->text()));
+        self::assertSame(['Shop' => ['Products · Low stock']], self::sectionsOf($this->client->request('GET', '/views')));
         // Without admin.metadata: no button to add an object, nor a form.
         self::assertSelectorNotExists('.md-page__actions');
         $this->client->request('GET', '/forms');

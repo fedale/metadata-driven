@@ -22,6 +22,7 @@
         {{ include('record/_sheet_header.html.twig', {
             crumb: object.labelPlural, crumb_url: can_list ? back : null, title: definition.label,
             back: back, can_save: can_save, can_save_new: can_save_new,
+            views: id is null ? [] : [{form: definition.name, label: definition.label, id: id}],
         }) }}
 
         <div class="md-sheet__body" data-controller="form-index"

@@ -1,0 +1,21 @@
+{% extends 'base.html.twig' %}
+
+{# The first step of a new view: its type, a card each; its definition is the next page. #}
+
+{% block title %}{{ 'admin.view.new'|trans }} · {{ object.labelPlural }}{% endblock %}
+
+{% block body %}
+    <p><a href="{{ path('admin_object_views', {object: object.name}) }}">&larr; {{ object.labelPlural }}</a></p>
+    <h1>{{ 'admin.view.new'|trans }}: {{ 'admin.view.choose_type'|trans }}</h1>
+
+    <ul class="md-type-list">
+        {% for kind in kinds %}
+            <li>
+                <a class="md-type-list__card" href="{{ path('admin_view_new', {object: object.name, kind: kind.value}) }}">
+                    <strong>{{ ('admin.view.kind.' ~ kind.value)|trans }}</strong>
+                    <span class="gv-muted">{{ ('admin.view.describe.' ~ kind.value)|trans }}</span>
+                </a>
+            </li>
+        {% endfor %}
+    </ul>
+{% endblock %}

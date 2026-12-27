@@ -5,6 +5,17 @@ numbered and released: [docs/releasing.md](docs/releasing.md).
 
 ## Unreleased
 
+No migration.
+
+- A record can be read through a form: `/f/<form>/<id>` shows it with its related records, laid out as the form does,
+  with the values in place of the inputs. **View** leads there from the grid, the record and the form
+  ([docs/forms.md](docs/forms.md#the-view-of-a-form)).
+- **Records** has a **Views** page with every grid view one may open. The views of the workspace's sections move there
+  from **Objects**, where an object listed only through a view is now under **Other**
+  ([docs/getting-started.md](docs/getting-started.md#the-home-page)).
+- **Add a view** asks for the type first, grid or form, then for its definition, with the help and the example of that
+  type only. "Used for" is now "Type" ([docs/admin.md](docs/admin.md#views)).
+
 ## 1.11.0
 
 No migration.

@@ -448,6 +448,7 @@ login:
 home:
     title: Objects
     forms: Forms
+    views: Views
     add_object: Add object
     add_form: Add form
     record_count: '{0} No records|{1} One record|]1,Inf[ %count% records'
@@ -455,6 +456,7 @@ home:
     search:
         objects: Search the objects
         forms: Search the forms
+        views: Search the views
         none: 'Nothing matches.'
         reset: Clear the search
     other: Other
@@ -462,6 +464,8 @@ home:
     empty_admin: 'No objects yet. <a href="%url%">Create the first one</a>.'
     forms_empty: 'There is no form you can fill in yet.'
     forms_empty_admin: 'No forms yet. <a href="%url%">Create the first one</a>.'
+    views_empty: 'There is no view you can open yet.'
+    views_empty_admin: 'No grid view yet. Open an <a href="%url%">object</a>, then <strong>Views</strong>, to add one.'
     hint:
         object: Browse the records
         view: A saved grid view
@@ -673,6 +677,11 @@ form:
     repeat: 'Repeat %label%'
     required_note: Required field
     machine_names: Machine names
+    view:
+        open: View
+        back: Back
+        edit: Edit
+        empty: Empty
     index:
         label: Parts of the form
         required: '%done%/%total% required'
@@ -1255,7 +1264,6 @@ admin:
         archived_fields_help: 'Out of the forms and grids; their columns and values are kept. <code>metadata:purge %object% --field=&lt;name&gt;</code> deletes one for good.'
         add_view: Add a view
         no_views: 'No views yet. The record form shows the fields one after another; the grid has a column per field.'
-        used_for: Used for
         default: Default
         is_default: 'yes'
         pointed_at_by: Pointed at by
@@ -1387,19 +1395,24 @@ admin:
         new: New view
         title: 'View %name%'
         kind:
-            form: form
-            grid: grid
-        used_for_form: The record form
-        used_for_grid: The record grid
+            form: Form
+            grid: Grid
+        type: Type
+        choose_type: choose its type
+        change_type: Change the type
+        new_kind:
+            form: New form view
+            grid: New grid view
+        describe:
+            grid: 'The list of the records: which columns, in which order, visible or hidden. Written in YAML.'
+            form: 'The layout of a record''s form: where each field goes, not which ones; the fields left out follow it. Written in HTML.'
         preview: Preview
         preview_grid: '%objects% with this view'
         preview_form: 'New %object% with this view'
         layout: Layout (HTML)
         grid_definition: Grid definition (YAML)
-        layout_or_grid: Layout (HTML) or grid definition (YAML)
         form_help: 'Put a {field} token where each field goes; the fields left out follow the layout. A {t:name} token shows a text of Manage > Translations in the user''s language. Scripts, styles and event attributes are removed; class attributes are kept.'
         grid_help: 'The columns in order: a field name, or a map with field, label, renderer (truncate, badge, date), options, hidden, sortable, filter; a virtual column takes a name and a template of {field} tokens. A label may hold {t:name} tokens (Manage > Translations). Optional: sort and page_size.'
-        both_help: 'Form: %form% Grid: %grid%'
         fields_help: '%help% Fields: %tokens%.'
         default_view: Default view
         default_help: 'Used when the page names no view. The first view of a kind is the default; to change it, mark another view.'

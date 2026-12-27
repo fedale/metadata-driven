@@ -1533,6 +1533,19 @@ fieldset.md-role-includes-field { min-inline-size: 0; max-inline-size: 56rem; }
 .md-fields--3 > div { grid-template-columns: repeat(3, minmax(0, 1fr)); }
 .md-fields--4 > div { grid-template-columns: repeat(4, minmax(0, 1fr)); }
 
+/* The values of a record on a form's view, on the columns of the form. */
+.md-values { display: grid; gap: 1rem 1.25rem; margin: 0 0 1rem; }
+.md-values--2 { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+.md-values--3 { grid-template-columns: repeat(3, minmax(0, 1fr)); }
+.md-values--4 { grid-template-columns: repeat(4, minmax(0, 1fr)); }
+.md-value { min-width: 0; }
+.md-value dt { font-size: .875rem; color: var(--gv-color-text-muted); }
+.md-value dd { margin: .15rem 0 0; white-space: pre-line; overflow-wrap: anywhere; }
+.md-value-rows { display: grid; gap: .75rem; counter-reset: md-row; }
+.md-value-row { border: 1px solid var(--gv-color-border); border-radius: var(--gv-radius); }
+.md-value-row--inline { padding: .6rem 1rem; }
+.md-value-row--inline > .md-values { grid-template-columns: repeat(auto-fit, minmax(8rem, 1fr)); margin: 0; }
+
 /* The rows of a one-to-many section, numbered. */
 .md-sheet .gv-collection__rows { counter-reset: md-row; }
 .md-row { counter-increment: md-row; padding: 0; overflow: hidden; }
@@ -1564,7 +1577,7 @@ fieldset.md-role-includes-field { min-inline-size: 0; max-inline-size: 56rem; }
     .md-index { display: none; }
 }
 @media (max-width: 40rem) {
-    .md-fields > div { grid-template-columns: minmax(0, 1fr); }
+    .md-fields > div, .md-values { grid-template-columns: minmax(0, 1fr); }
     .md-sheet__header { flex-wrap: wrap; }
     .md-card { padding: 1rem; }
 }

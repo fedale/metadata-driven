@@ -15,6 +15,7 @@ use App\Module\Metadata\Contract\Dto\ViewDefinitionDto;
 use App\Module\Preference\Contract\Dto\Formats;
 use App\Module\Preference\Contract\FormatsInterface;
 use App\Module\Record\Application\FieldAccess;
+use App\Module\Record\Application\FormPages;
 use App\Module\Record\Application\Grid\RecordGridSourceInterface;
 use App\Module\Record\Application\RecordLabels;
 use App\Module\Record\Application\RecordValueText;
@@ -50,6 +51,7 @@ use Symfony\Component\Intl\Countries;
 use Symfony\Component\Intl\Currencies;
 use Symfony\Component\Intl\Languages;
 use Symfony\Component\Routing\Generator\UrlGeneratorInterface;
+use Symfony\Contracts\Translation\TranslatorInterface;
 use Twig\Markup;
 
 /**
@@ -76,6 +78,8 @@ final class RecordGridFactory
         private readonly FileCell $fileCell,
         private readonly FormatsInterface $formats,
         private readonly FieldAccess $fieldAccess,
+        private readonly FormPages $formPages,
+        private readonly TranslatorInterface $translator,
         /** @var iterable<RecordColumnsInterface> */
         #[AutowireIterator('app.record_columns')]
         private readonly iterable $extraColumns = [],
@@ -338,20 +342,6 @@ final class RecordGridFactory
     }
 
     /**
-     * The labels of a tags field as badges. Between them a text separator, hidden on screen: a
-     * screen reader and the export read "Urgent, client x".
-     */
-    private static function tagBadges(mixed $value): Markup
-    {
-        $badges = array_map(
-            static fn (string $label): string => '<span class="gv-badge">'.htmlspecialchars($label, \ENT_QUOTES).'</span>',
-            \is_array($value) ? array_values(array_filter($value, \is_string(...))) : [],
-        );
-
-        return new Markup([] === $badges ? '' : '<span class="md-tags-cell">'.implode('<span class="md-tags-cell__separator">, </span>', $badges).'</span>', 'UTF-8');
-    }
-
-    /**
      * The filter of a tags field: its labels to pick, any of them. They are the suggestions of
      * the field, or else the labels its records hold; past MAX_FILTER_LABELS of those, a text
      * the labels are matched against.
@@ -419,7 +409,7 @@ final class RecordGridFactory
                 ->value(fn (array $row): Markup => new Markup($this->fileCell->render($name, $row), 'UTF-8'))
                 ->filter(FilterType::Boolean),
             // A badge per label; filters on the labels held (any of those picked), no sort (a set).
-            WidgetKind::Tags => $this->tagsFilter($object, $field, $widget, TextColumn::new($name)->value(static fn (array $row): Markup => self::tagBadges($row[$name] ?? null))),
+            WidgetKind::Tags => $this->tagsFilter($object, $field, $widget, TextColumn::new($name)->value(static fn (array $row): Markup => TagBadges::render($row[$name] ?? null))),
         };
     }
 
@@ -440,8 +430,26 @@ final class RecordGridFactory
         );
     }
 
+    /**
+     * Edit, after a link to the view of each form about the object: "View" for the only one, else
+     * the name of each.
+     */
     private function actions(ObjectDefinitionDto $object): ActionColumn
     {
+        $forms = $this->formPages->of($object->name);
+        $views = [];
+        foreach ($forms as $form) {
+            $label = 1 === \count($forms) ? $this->translator->trans('form.view.open') : $form->label;
+            $views['view_'.$form->name] = new ActionButton(function (array $row) use ($form, $label): string {
+                $id = $row['id'] ?? null;
+
+                return \is_string($id) ? \sprintf(
+                    '<a href="%s" data-turbo-frame="_top">%s</a>',
+                    htmlspecialchars($this->urls->generate('form_show', ['form' => $form->name, 'id' => $id]), \ENT_QUOTES),
+                    htmlspecialchars($label, \ENT_QUOTES),
+                ) : '';
+            });
+        }
         $edit = new ActionButton(function (array $row) use ($object): string {
             $id = $row['id'] ?? null;
             if (!\is_string($id)) {
@@ -449,9 +457,9 @@ final class RecordGridFactory
             }
             $url = $this->urls->generate('record_edit', ['object' => $object->name, 'id' => $id]);
 
-            return \sprintf('<a href="%s" data-turbo-frame="_top">Edit</a>', htmlspecialchars($url, \ENT_QUOTES));
+            return \sprintf('<a href="%s" data-turbo-frame="_top">%s</a>', htmlspecialchars($url, \ENT_QUOTES), htmlspecialchars($this->translator->trans('form.view.edit'), \ENT_QUOTES));
         });
 
-        return ActionColumn::new()->label(false)->layout('{edit}')->buttons(['edit' => $edit]);
+        return ActionColumn::new()->label(false)->layout(implode(' ', array_map(static fn (string $name): string => '{'.$name.'}', [...array_keys($views), 'edit'])))->buttons([...$views, 'edit' => $edit]);
     }
 }

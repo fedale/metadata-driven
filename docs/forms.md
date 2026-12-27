@@ -255,12 +255,28 @@ Unknown keys are refused too, so a typo does not go unnoticed.
 | Page | Needs, on every object of the form |
 |---|---|
 | Open a new form, save it | `create` |
-| Open an existing one | `read` |
+| Open an existing one, or its [view](#the-view-of-a-form) | `read` |
 | Save an existing one | `create`, `update` and `delete` (rows are added and removed) |
 
 Without the save permissions an existing form opens read-only. The **Forms** page of Records
 (`/forms`, see [the home page](getting-started.md#the-home-page)) lists the forms the user may
 fill in.
+
+## The view of a form
+
+`/f/<name>/<root id>` shows an existing record through the form, to read: the same cards, sections,
+columns and [layouts](#layouts), with each value in place of its input, written as the grid writes
+it (an option by its label, a date in the user's format, a file as a link). There is nothing to
+define: every form has its view.
+
+- **View** leads there from the grid of the root object, from the record's page and from the form. With several forms
+  on one object, each is listed by its label.
+- It takes `read` on every object of the form. **Edit**, for whoever may save it, opens the form.
+- Left out: the service fields, which belong to no record; the passwords; the fields the user may
+  not read; those whose [condition](field-types.md#conditions) the record does not meet. A token of one of them in a layout places nothing.
+- An empty value is a dash, an empty section says "No entries".
+- A `many_to_many` field going through a junction object shows the names of the linked records, not
+  the junction's own fields.
 
 ## A portal's sign-up
 

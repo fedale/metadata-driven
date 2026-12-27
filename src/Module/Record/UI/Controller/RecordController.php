@@ -15,6 +15,7 @@ use App\Module\Metadata\Contract\Exception\ObjectDefinitionNotFound;
 use App\Module\Metadata\Contract\MetadataRegistryInterface;
 use App\Module\Record\Application\Activity\RecordHistory;
 use App\Module\Record\Application\CascadeTargets;
+use App\Module\Record\Application\FormPages;
 use App\Module\Record\Application\Grid\RecordGridSourceInterface;
 use App\Module\Record\Contract\Dto\RecordInput;
 use App\Module\Record\Contract\Dto\RecordLabel;
@@ -76,6 +77,7 @@ final class RecordController extends AbstractController
         private readonly iterable $panels,
         private readonly RecordTransitionsInterface $transitions,
         private readonly RecordCounterInterface $counter,
+        private readonly FormPages $formPages,
     ) {
     }
 
@@ -252,6 +254,7 @@ final class RecordController extends AbstractController
             'actions' => array_merge(...array_map(static fn (RecordActionsInterface $actions): array => $actions->actionsFor($definition->name, $id), [...$this->actions])),
             'panels' => array_merge(...array_map(static fn (RecordPanelsInterface $panels): array => $panels->panelsFor($definition->name, $id), [...$this->panels])),
             'transitions' => $this->transitions->available($definition->name, $record),
+            'form_pages' => $this->formPages->of($definition->name),
         ]);
     }
 

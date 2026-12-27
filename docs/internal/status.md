@@ -4,7 +4,7 @@ Internal notes for whoever (human or agent) picks the work up, on any machine. R
 starting a task; update it in the same branch whenever a decision is taken, a feature lands or the
 work queue changes. The user-facing documentation is in [../README.md](../README.md).
 
-Last updated: 2026-12-26.
+Last updated: 2026-12-27.
 
 ## Setting up on a new machine
 
@@ -598,6 +598,11 @@ Things that are not obvious from a single file, and that are easy to break.
 
 ### In progress
 
+- **Views** (asked 2026-12-27; merged on 2026-12-27, branch `record_views`; no migration): the view of a form
+  (`FormController::show()`, `FormViewFactory`; a field missing from `RecordOutput::$values` is one not to show),
+  the Views page of Records (`HomePage`), the type of a view chosen first (`admin_view_type`). Views defined on their
+  own, with a form's structure but not its writing rules, wait for the user to try the forms' views. The visual editor
+  of the grid views is planned in [view-editor-plan.md](view-editor-plan.md), approved on 2026-12-27; phase 1 is next.
 - **Passkeys** (asked 2026-12-25): phase 1, the members' passkeys on the base host, its subdomains and
   the console, merged into `main` on 2026-12-25; the passkeys removed by a
   password reset, and an email for each added, merged the same day. Left for a phase 2, if asked: the workspaces' own domains (a relying party per domain, or

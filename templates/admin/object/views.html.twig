@@ -5,7 +5,7 @@
 {% block section %}
     <div class="md-page__header">
         <h2 id="object-page-title">{{ 'admin.views'|trans }}</h2>
-        <a class="gv-btn gv-btn-primary" href="{{ path('admin_view_new', {object: object.name}) }}">{{ 'admin.object.add_view'|trans }}</a>
+        <a class="gv-btn gv-btn-primary" href="{{ path('admin_view_type', {object: object.name}) }}">{{ 'admin.object.add_view'|trans }}</a>
     </div>
     {% if object.views is empty %}
         <p class="gv-muted">{{ 'admin.object.no_views'|trans }}</p>
@@ -14,7 +14,7 @@
             <thead>
                 <tr>
                     <th scope="col">{{ 'admin.name'|trans }}</th>
-                    <th scope="col">{{ 'admin.object.used_for'|trans }}</th>
+                    <th scope="col">{{ 'admin.view.type'|trans }}</th>
                     <th scope="col">{{ 'admin.object.default'|trans }}</th>
                     <th scope="col"><span class="md-visually-hidden">{{ 'admin.actions'|trans }}</span></th>
                 </tr>

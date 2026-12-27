@@ -8,7 +8,7 @@ use App\Module\Record\Application\Home\HomePage;
 use Twig\Attribute\AsTwigFunction;
 
 /**
- * How many objects and forms the Records pages list, for their sidebar on the other pages that
+ * How many objects, forms and grid views the Records pages list, for their sidebar on the other pages that
  * show it (the dashboards').
  */
 final readonly class HomeLinkCounts
@@ -19,7 +19,7 @@ final readonly class HomeLinkCounts
     }
 
     /**
-     * @return array{objects: int, forms: int}
+     * @return array{objects: int, forms: int, views: int}
      */
     #[AsTwigFunction('home_link_counts')]
     public function counts(): array

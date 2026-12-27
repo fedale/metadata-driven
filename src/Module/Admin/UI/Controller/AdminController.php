@@ -71,6 +71,14 @@ final class AdminController extends AbstractController
         'other' => 'admin_object_other',
     ];
     private const array TYPE_ORDER = ['text', 'number', 'date', 'time', 'boolean', 'select', 'tags', 'email', 'tel', 'url', 'color', 'country', 'language', 'currency', 'password', 'file', 'relation'];
+    /** Shown in an empty form view: groups of fields side by side. */
+    private const string FORM_VIEW_EXAMPLE = <<<'HTML'
+        <div class="md-columns">
+            <fieldset><legend>Person</legend> {first_name} {last_name}</fieldset>
+            <fieldset><legend>Contacts</legend> {email} {city}</fieldset>
+        </div>
+        HTML;
+
     private const string GRID_VIEW_EXAMPLE = <<<'YAML'
         columns:
           - title
@@ -593,24 +601,34 @@ final class AdminController extends AbstractController
         return $this->redirectToRoute('admin_field_edit', ['object' => $definition->name, 'field' => $field, 'tab' => 'access'], Response::HTTP_SEE_OTHER);
     }
 
-    #[Route('/objects/{object}/views/new', name: 'view_new', methods: ['GET', 'POST'])]
-    public function newView(string $object, Request $request): Response
+    /**
+     * First what the view is, then its definition: a grid's and a form's are written differently.
+     */
+    #[Route('/objects/{object}/views/new', name: 'view_type', methods: ['GET'])]
+    public function chooseViewType(string $object): Response
+    {
+        $this->denyUnlessAdministrator();
+
+        return $this->render('admin/view_type.html.twig', ['object' => $this->objectOr404($object), 'kinds' => [ViewKind::Grid, ViewKind::Form]]);
+    }
+
+    #[Route('/objects/{object}/views/new/{kind}', name: 'view_new', requirements: ['kind' => new EnumRequirement(ViewKind::class)], methods: ['GET', 'POST'])]
+    public function newView(string $object, ViewKind $kind, Request $request): Response
     {
         $this->denyUnlessAdministrator();
         $definition = $this->objectOr404($object);
-        $form = $this->viewForm($definition, null)->handleRequest($request);
+        $form = $this->viewForm($definition, $kind, null)->handleRequest($request);
 
         if ($form->isSubmitted() && $form->isValid()) {
             $name = $this->text($form, 'name');
-            $kind = $form->get('kind')->getData();
-            if ($kind instanceof ViewKind && $this->saveView($form, $definition, $kind, $name)) {
+            if ($this->saveView($form, $definition, $kind, $name)) {
                 $this->addFlash('success', $this->translator->trans('admin.view.created', ['%name%' => $name]));
 
                 return $this->backToObject($definition, 'views');
             }
         }
 
-        return $this->render('admin/view_edit.html.twig', ['object' => $definition, 'view' => null, 'form' => $form]);
+        return $this->render('admin/view_edit.html.twig', ['object' => $definition, 'view' => null, 'kind' => $kind, 'form' => $form]);
     }
 
     #[Route('/objects/{object}/views/{kind}/{view}', name: 'view_edit', requirements: ['kind' => new EnumRequirement(ViewKind::class)], methods: ['GET', 'POST'])]
@@ -619,7 +637,7 @@ final class AdminController extends AbstractController
         $this->denyUnlessAdministrator();
         $definition = $this->objectOr404($object);
         $viewDefinition = $this->viewOr404($definition, $kind, $view);
-        $form = $this->viewForm($definition, $viewDefinition)->handleRequest($request);
+        $form = $this->viewForm($definition, $kind, $viewDefinition)->handleRequest($request);
 
         if ($form->isSubmitted() && $form->isValid() && $this->saveView($form, $definition, $kind, $view)) {
             $this->addFlash('success', $this->translator->trans('admin.view.saved'));
@@ -630,6 +648,7 @@ final class AdminController extends AbstractController
         return $this->render('admin/view_edit.html.twig', [
             'object' => $definition,
             'view' => $viewDefinition,
+            'kind' => $kind,
             'form' => $form,
             'delete_form' => $this->viewDeleteForm($definition, $viewDefinition)->createView(),
         ]);
@@ -809,47 +828,36 @@ final class AdminController extends AbstractController
     }
 
     /**
-     * The name and the kind are the identity of a view: set at creation only.
+     * The name and the kind are the identity of a view: set at creation only, the kind chosen first.
      *
      * @return FormInterface<mixed>
      */
-    private function viewForm(ObjectDefinitionDto $object, ?ViewDefinitionDto $view): FormInterface
+    private function viewForm(ObjectDefinitionDto $object, ViewKind $kind, ?ViewDefinitionDto $view): FormInterface
     {
         $tokens = implode(' ', array_map(static fn (string $name): string => '{'.$name.'}', array_keys($object->fields)));
         $builder = $this->forms->createNamedBuilder('view', FormType::class, [
             'name' => $view?->name,
-            'kind' => $view->kind ?? ViewKind::Form,
             'source' => $view?->source,
             'isDefault' => $view?->isDefault,
         ]);
         if (null === $view) {
-            $builder
-                ->add('name', TextType::class, ['label' => 'admin.machine_name', 'help' => 'admin.name_help'])
-                ->add('kind', EnumType::class, ['label' => 'admin.object.used_for', 'class' => ViewKind::class, 'choice_label' => static fn (ViewKind $kind): string => match ($kind) {
-                    ViewKind::Form => 'admin.view.used_for_form',
-                    ViewKind::Grid => 'admin.view.used_for_grid',
-                }]);
+            $builder->add('name', TextType::class, ['label' => 'admin.machine_name', 'help' => 'admin.name_help']);
         }
 
         return $builder
             ->add('source', TextareaType::class, [
-                'label' => match ($view?->kind) {
+                'label' => match ($kind) {
                     ViewKind::Form => 'admin.view.layout',
                     ViewKind::Grid => 'admin.view.grid_definition',
-                    null => 'admin.view.layout_or_grid',
                 },
                 'help' => $this->translator->trans('admin.view.fields_help', [
-                    '%help%' => match ($view?->kind) {
+                    '%help%' => match ($kind) {
                         ViewKind::Form => $this->translator->trans('admin.view.form_help'),
                         ViewKind::Grid => $this->translator->trans('admin.view.grid_help'),
-                        null => $this->translator->trans('admin.view.both_help', [
-                            '%form%' => $this->translator->trans('admin.view.form_help'),
-                            '%grid%' => $this->translator->trans('admin.view.grid_help'),
-                        ]),
                     },
                     '%tokens%' => $tokens,
                 ]),
-                'attr' => ['rows' => 16, 'class' => 'md-code-input', 'placeholder' => ViewKind::Grid === $view?->kind || null === $view ? self::GRID_VIEW_EXAMPLE : null],
+                'attr' => ['rows' => 16, 'class' => 'md-code-input', 'placeholder' => ViewKind::Grid === $kind ? self::GRID_VIEW_EXAMPLE : self::FORM_VIEW_EXAMPLE],
             ])
             ->add('isDefault', CheckboxType::class, [
                 'label' => 'admin.view.default_view',
