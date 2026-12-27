@@ -1,7 +1,8 @@
 # Plan: kanban, as a renderer of gridview-bundle
 
-Status: **approved** on 2026-12-27, with every recommended choice. Phase 1 in progress in gridview-bundle
-(branch `board_renderer`).
+Status: **approved** on 2026-12-27, with every recommended choice. Phase 1 done in gridview-bundle (branch
+`board_renderer`, not released); phase 2 done (branch `board_views`); phase 3 in progress. Neither is merged:
+the application waits for the bundle's 1.15.0.
 
 Asked on 2026-12-26, for the pipeline of `fedale/crm`: the opportunities in a column per stage, with
 totals per currency and a filter on the owner. The user prefers a renderer in gridview-bundle to a
@@ -100,7 +101,8 @@ board:
   click away, and the views, exports and navigation links work as they do.
 - Lanes are the field's options, in their order, with their translated labels. The colours are the
   `tones` of that field's `badge` renderer, when the view has one.
-- The visual editor of grid views (v1.13.0, after this plan was written) must keep the key, and offer it.
+- The visual editor of grid views (v1.13.0, after this plan was written) offers the key in **Grid settings**;
+  its preview stays a table.
 - `GridViewCompiler` checks the key. A field's renaming follows it (`DefinitionRewriter::gridField()`), and
   its archiving is held back (`MetadataUsages`). A view compiled before has no `board`: no migration.
 

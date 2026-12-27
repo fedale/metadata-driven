@@ -78,6 +78,14 @@ interface FieldTypeCatalogInterface
     public function isSearchable(string $type): bool;
 
     /**
+     * Whether a field of this type, with these settings, holds a number, which a total can add up:
+     * a formula or a rollup may, or not.
+     *
+     * @param array<string, mixed> $settings resolved settings of the field
+     */
+    public function isNumeric(string $type, array $settings): bool;
+
+    /**
      * Validates the given settings and merges them with the type defaults.
      *
      * @param array<string, mixed> $settings

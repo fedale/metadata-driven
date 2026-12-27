@@ -84,7 +84,7 @@ An object's own views are also on its **Views** page (`/admin/objects/<object>/v
 (the layout of the record form); then a machine name, the definition, and whether it is the default
 view. A form view is an HTML layout with a `{field}` token per field, with a
 [visual editor](views.md#the-visual-editor-of-a-layout) of its groups; a grid view is a YAML list of
-columns, with a [visual editor](views.md#the-visual-editor) too and a preview of the first records; a new one starts with every field. **Change the type** goes back to
+columns, with a [visual editor](views.md#the-visual-editor) too and a preview of the first records, and may show them in lanes ([board](views.md#the-board)); a new one starts with every field. **Change the type** goes back to
 the first step; the type of a saved view does not change. **How it is written** lists the fields of the object. **Edit** changes the definition and the default
 flag, links to a preview (a new record with the form view, the grid with the grid view) and has
 the **Delete** button; on a form view, **Save and create a form** goes on to a form with the same layout. A grid view's errors are all shown at once under its definition. See

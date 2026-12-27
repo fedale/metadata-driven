@@ -4,8 +4,10 @@ declare(strict_types=1);
 
 namespace App\Module\Admin\UI;
 
+use App\Module\FieldType\Contract\Dto\WidgetKind;
 use App\Module\FieldType\Contract\FieldTypeRegistryInterface;
 use App\Module\Metadata\Contract\Dto\FieldDefinitionDto;
+use App\Module\Metadata\Contract\Dto\GridBoardDto;
 use App\Module\Metadata\Contract\Dto\GridViewDto;
 use App\Module\Metadata\Contract\Dto\ObjectDefinitionDto;
 use App\Module\Metadata\Contract\GridRendererCatalogInterface;
@@ -75,13 +77,14 @@ final readonly class GridViewEditor
     }
 
     /**
-     * @return array{label: string, type: string, sortable: bool, joinable: bool, choices: list<array{value: string, label: string}>}
+     * @return array{label: string, type: string, sortable: bool, joinable: bool, lanes: bool, numeric: bool, unit: bool, choices: list<array{value: string, label: string}>}
      */
     private function field(FieldDefinitionDto $field): array
     {
         $type = $this->fieldTypes->get($field->type);
         $choices = [];
-        foreach ($type->widget($field->settings)->choices() as $value => $label) {
+        $widget = $type->widget($field->settings);
+        foreach ($widget->choices() as $value => $label) {
             $choices[] = ['value' => (string) $value, 'label' => $label];
         }
 
@@ -91,6 +94,10 @@ final readonly class GridViewEditor
             'sortable' => $type->isSortable(),
             // In the template of a virtual column: a value with a text of its own.
             'joinable' => $type->isSortable() && null === $field->relation(),
+            // On a board: its values as lanes, itself as the number totalled, or as what tells the amounts apart.
+            'lanes' => \in_array($field->type, GridBoardDto::GROUP_TYPES, true) && \count($choices) <= GridBoardDto::MAX_LANES,
+            'numeric' => \in_array($widget->kind, [WidgetKind::Integer, WidgetKind::Number], true),
+            'unit' => \in_array($field->type, GridBoardDto::TOTAL_BY_TYPES, true),
             'choices' => $choices,
         ];
     }

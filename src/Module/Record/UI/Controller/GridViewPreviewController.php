@@ -62,6 +62,7 @@ final class GridViewPreviewController extends AbstractController
                 'problems' => $this->messages->transAll(array_merge(...array_values($e->errors))),
             ], new Response(status: Response::HTTP_UNPROCESSABLE_ENTITY));
         }
+        // The records in a table, a board included: its lanes would not fit, nor tell more.
         $view = new ViewDefinitionDto('', ViewKind::Grid, self::NAME, '', false, new GridViewDto($grid->columns, $grid->sort, min(self::ROWS, $grid->pageSize ?? self::ROWS)));
 
         return $this->grids->create($this->metadata->getObject($object), $view)

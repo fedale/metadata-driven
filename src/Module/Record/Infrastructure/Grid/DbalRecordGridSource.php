@@ -15,6 +15,7 @@ use App\Module\Preference\Contract\FormatsInterface;
 use App\Module\Record\Application\FieldAccess;
 use App\Module\Record\Application\Grid\RecordGridSourceInterface;
 use App\Module\Record\Application\RecordLabels;
+use App\Module\Record\Application\RecordValueText;
 use App\Module\Record\Contract\RecordColumnsInterface;
 use App\Module\Record\Infrastructure\Dbal\RecordSearchTerm;
 use App\Module\Record\Infrastructure\Dbal\RecordTable;
@@ -22,11 +23,13 @@ use Doctrine\DBAL\ArrayParameterType;
 use Doctrine\DBAL\Connection;
 use Doctrine\DBAL\Query\QueryBuilder;
 use Doctrine\DBAL\Types\Types;
+use Fedale\GridviewBundle\Board\LaneSummary;
 use Fedale\GridviewBundle\DataSource\FilterCriterion;
 use Fedale\GridviewBundle\DataSource\FilterOperator;
 use Fedale\GridviewBundle\DataSource\GridQuery;
 use Fedale\GridviewBundle\DataSource\SortDirection;
 use Symfony\Component\DependencyInjection\Attribute\AutowireIterator;
+use Symfony\Component\DependencyInjection\Attribute\Target;
 
 /**
  * Runs a grid query on an object table with DBAL.
@@ -56,6 +59,9 @@ final class DbalRecordGridSource implements RecordGridSourceInterface
     public function __construct(
         private readonly Connection $connection,
         private readonly MetadataRegistryInterface $metadata,
+        // The labels in the reader's language: the totals of a board are texts.
+        #[Target('localizedMetadata')]
+        private readonly MetadataRegistryInterface $localized,
         private readonly RecordTable $table,
         private readonly RecordLabels $labels,
         private readonly FieldTypeRegistryInterface $fieldTypes,
@@ -87,6 +93,76 @@ final class DbalRecordGridSource implements RecordGridSourceInterface
         $count = $this->filtered($object, $query)->select('COUNT(*)')->executeQuery()->fetchOne();
 
         return is_numeric($count) ? (int) $count : 0;
+    }
+
+    public function summarizeLanes(GridQuery $query, string $laneField, array $lanes): array
+    {
+        $object = $this->object($query);
+        // The same rows as the cards'. The lane and the total are read as a filter would.
+        $lane = $this->table->valueExpression($object, $this->columnField($object, $laneField), self::ALIAS);
+        [$amount, $by] = $this->laneTotal($object, $query);
+        $kind = null === $by ? 'NULL' : \sprintf("NULLIF(%s, '')", $this->table->asText($by, self::ALIAS));
+        $sum = null === $amount ? 'NULL' : \sprintf('SUM(%s)', $this->table->valueExpression($object, $amount, self::ALIAS));
+        $groups = $this->filtered($object, $query)
+            ->select($lane.' AS lane', $kind.' AS kind', 'COUNT(*) AS records', $sum.' AS total')
+            ->andWhere($lane.' IN (:lanes)')
+            ->setParameter('lanes', $lanes, ArrayParameterType::STRING)
+            ->groupBy('1, 2')
+            ->orderBy('2', 'ASC NULLS LAST')
+            ->executeQuery();
+
+        $named = $this->localized->getObject($object->name);
+        $counts = $totals = [];
+        foreach ($groups->iterateAssociative() as $group) {
+            $value = $this->string($group['lane']);
+            $counts[$value] = ($counts[$value] ?? 0) + (is_numeric($group['records']) ? (int) $group['records'] : 0);
+            // No amount among them: nothing to total, which is not zero.
+            if (null !== $amount && is_numeric($group['total'])) {
+                $totals[$value][] = $this->totalText($named->field($amount->name), (string) $group['total'], null === $by ? null : $named->field($by->name), \is_string($group['kind']) ? $group['kind'] : null);
+            }
+        }
+
+        $summaries = [];
+        foreach ($counts as $value => $count) {
+            $summaries[$value] = new LaneSummary($count, $totals[$value] ?? []);
+        }
+
+        return $summaries;
+    }
+
+    /**
+     * What GridQuery::$source asks to total in each lane: the number, and what tells its amounts
+     * apart. Refused, as a filter would be, when the user may not read either: without the
+     * currency, the amounts of several would be added up.
+     *
+     * @return array{FieldDefinitionDto|null, FieldDefinitionDto|null}
+     */
+    private function laneTotal(ObjectDefinitionDto $object, GridQuery $query): array
+    {
+        $total = \is_array($query->source) ? ($query->source[self::LANE_TOTAL] ?? null) : null;
+        if (!\is_array($total) || !\is_string($total['field'] ?? null)) {
+            return [null, null];
+        }
+
+        return [$this->columnField($object, $total['field']), \is_string($total['by'] ?? null) ? $this->columnField($object, $total['by']) : null];
+    }
+
+    /**
+     * A total as the user reads it: "EUR 1,200.00"; with the name of the field when nothing else
+     * says what it is.
+     */
+    private function totalText(FieldDefinitionDto $amount, string $total, ?FieldDefinitionDto $by, ?string $kind): string
+    {
+        $number = $this->formats->current()->number($total, RecordValueText::decimals($this->fieldTypes->get($amount->type)->widget($amount->settings)));
+        if (null === $by) {
+            return $amount->label.': '.$number;
+        }
+        if (null === $kind) {
+            return \sprintf('%s (%s: –)', $number, $by->label);
+        }
+
+        // A select's label; a currency by its code, shorter than its name and the same everywhere.
+        return ($this->fieldTypes->get($by->type)->widget($by->settings)->choices()[$kind] ?? $kind).' '.$number;
     }
 
     public function fetch(GridQuery $query): iterable

@@ -73,6 +73,10 @@
                 "enabled": true,
                 "fetch": "lazy"
             },
+            "board": {
+                "enabled": true,
+                "fetch": "lazy"
+            },
             "mercure": {
                 "enabled": true,
                 "fetch": "lazy"

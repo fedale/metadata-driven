@@ -6,7 +6,7 @@ namespace App\Module\Metadata\Contract\Dto;
 
 /**
  * The compiled definition of a grid view: which columns the record grid shows, in order,
- * its initial sort and its page size.
+ * its initial sort, its page size and its board.
  */
 final readonly class GridViewDto
 {
@@ -21,11 +21,13 @@ final readonly class GridViewDto
      * @param list<GridColumnDto>         $columns
      * @param array<string, 'asc'|'desc'> $sort     column key (or created_at, updated_at) => direction
      * @param int|null                    $pageSize null: the grid's default
+     * @param GridBoardDto|null           $board    null: a table only
      */
     public function __construct(
         public array $columns,
         public array $sort,
         public ?int $pageSize,
+        public ?GridBoardDto $board = null,
     ) {
     }
 
@@ -61,7 +63,7 @@ final readonly class GridViewDto
             }
         }
 
-        return new self($columns, $sort, \is_int($definition['pageSize'] ?? null) ? $definition['pageSize'] : null);
+        return new self($columns, $sort, \is_int($definition['pageSize'] ?? null) ? $definition['pageSize'] : null, GridBoardDto::fromCompiled($definition['board'] ?? null));
     }
 
     public function column(string $key): ?GridColumnDto

@@ -5,6 +5,7 @@ declare(strict_types=1);
 namespace App\Module\Metadata\Application\View;
 
 use App\Module\Metadata\Application\Translation\DefinedTexts;
+use App\Module\Metadata\Contract\Dto\GridBoardDto;
 use App\Module\Metadata\Contract\Dto\GridViewDto;
 use App\Module\Metadata\Contract\Dto\ObjectDefinitionDto;
 use App\Module\Metadata\Contract\Dto\ViewDefinitionDto;
@@ -29,6 +30,11 @@ use Symfony\Component\Yaml\Yaml;
  *       - { name: fullname, label: Full name, template: '{firstname} {lastname}' }
  *     sort: { lastname: asc }                    # optional: the initial order
  *     page_size: 50                              # optional
+ *     board:                                     # optional: the records in lanes too
+ *       group_by: stage                          # a select or status field: a lane per value
+ *       title: lastname                          # optional: the column heading a card
+ *       total: { field: amount, by: currency }   # optional: a total per lane (and currency)
+ *       default: true                            # optional: opens as a board
  *
  * Every error is collected and reported at once under the "source" input, as a Message to show
  * in the user's language.
@@ -36,7 +42,10 @@ use Symfony\Component\Yaml\Yaml;
 final class GridViewCompiler
 {
     public const string INPUT = 'source';
-    private const array ROOT_KEYS = ['columns', 'sort', 'page_size'];
+    private const array ROOT_KEYS = ['columns', 'sort', 'page_size', 'board'];
+    private const array BOARD_KEYS = ['group_by', 'title', 'total', 'default'];
+    /** The path that prefixes the errors of the board. */
+    private const string BOARD = '"board"';
     private const array COLUMN_KEYS = ['field', 'name', 'template', 'label', 'renderer', 'options', 'hidden', 'sortable', 'filter'];
 
     /** @var list<string|Message> */
@@ -50,7 +59,7 @@ final class GridViewCompiler
     }
 
     /**
-     * @return array{columns: list<array<string, mixed>>, sort: array<string, string>, pageSize: int|null}
+     * @return array{columns: list<array<string, mixed>>, sort: array<string, string>, pageSize: int|null, board?: array{groupBy: string, title: string|null, totalField: string|null, totalBy: string|null, default: bool}}
      *
      * @throws MetadataInputInvalid
      */
@@ -91,6 +100,11 @@ final class GridViewCompiler
             'sort' => $this->sort($definition['sort'] ?? [], $columns),
             'pageSize' => $this->pageSize($definition['page_size'] ?? null),
         ];
+        // Only when there is one: the other views compile as they always did.
+        $board = isset($definition['board']) ? $this->board($object, $definition['board'], $columns) : null;
+        if (null !== $board) {
+            $compiled['board'] = $board;
+        }
         if ([] !== $this->errors) {
             throw new MetadataInputInvalid([self::INPUT => $this->errors]);
         }
@@ -278,6 +292,72 @@ final class GridViewCompiler
         }
 
         return $pageSize;
+    }
+
+    /**
+     * @param array<string, array<string, mixed>> $columns
+     *
+     * @return array{groupBy: string, title: string|null, totalField: string|null, totalBy: string|null, default: bool}|null null when invalid
+     */
+    private function board(ObjectDefinitionDto $object, mixed $board, array $columns): ?array
+    {
+        if (!\is_array($board) || array_is_list($board)) {
+            $this->errors[] = new Message('metadata.grid_view.board_invalid', '"board" must be a map with at least "group_by".');
+
+            return null;
+        }
+        $this->unknownKeys(self::BOARD, $board, self::BOARD_KEYS);
+
+        $groupBy = $this->fieldOf($object, $board['group_by'] ?? null, GridBoardDto::GROUP_TYPES);
+        if (null === $groupBy) {
+            $this->errors[] = new Message('metadata.grid_view.board_group_by_invalid', '"board": "group_by" must be a select or status field of "%object%".', ['object' => $object->name]);
+        } else {
+            $lanes = \count($this->fieldTypes->conditionValues($object->field($groupBy)->type, $object->field($groupBy)->settings) ?? []);
+            if ($lanes > GridBoardDto::MAX_LANES) {
+                $this->errors[] = new Message('metadata.grid_view.board_too_many_lanes', '"board": "%field%" has %count% values, and a board at most %max% lanes.', ['field' => $groupBy, 'count' => $lanes, 'max' => GridBoardDto::MAX_LANES]);
+            }
+        }
+
+        $title = $board['title'] ?? null;
+        if (null !== $title && (!\is_string($title) || !isset($columns[$title]))) {
+            $this->errors[] = new Message('metadata.grid_view.board_title_invalid', '"board": "title" must be a column of the grid.');
+            $title = null;
+        }
+        [$totalField, $totalBy] = isset($board['total']) ? $this->boardTotal($object, $board['total']) : [null, null];
+        $default = $this->flag(self::BOARD, $board, 'default', false);
+
+        return null === $groupBy ? null : ['groupBy' => $groupBy, 'title' => $title, 'totalField' => $totalField, 'totalBy' => $totalBy, 'default' => $default];
+    }
+
+    /**
+     * @return array{string|null, string|null} the number to add up, and what tells its amounts apart
+     */
+    private function boardTotal(ObjectDefinitionDto $object, mixed $total): array
+    {
+        $field = \is_array($total) ? $this->fieldOf($object, $total['field'] ?? null) : null;
+        if (!\is_array($total) || null === $field || !$this->fieldTypes->isNumeric($object->field($field)->type, $object->field($field)->settings)) {
+            $this->errors[] = new Message('metadata.grid_view.board_total_invalid', '"board": "total" must be a map whose "field" is a number of "%object%".', ['object' => $object->name]);
+
+            return [null, null];
+        }
+        $this->unknownKeys('"board.total"', $total, ['field', 'by']);
+        if (!isset($total['by'])) {
+            return [$field, null];
+        }
+        $by = $this->fieldOf($object, $total['by'], GridBoardDto::TOTAL_BY_TYPES);
+        if (null === $by) {
+            $this->errors[] = new Message('metadata.grid_view.board_total_by_invalid', '"board": the "by" of "total" must be a currency or select field of "%object%".', ['object' => $object->name]);
+        }
+
+        return [$field, $by];
+    }
+
+    /**
+     * @param list<string>|null $types null for any
+     */
+    private function fieldOf(ObjectDefinitionDto $object, mixed $name, ?array $types = null): ?string
+    {
+        return \is_string($name) && $object->hasField($name) && (null === $types || \in_array($object->field($name)->type, $types, true)) ? $name : null;
     }
 
     private function label(string|Message $path, mixed $label): ?string
