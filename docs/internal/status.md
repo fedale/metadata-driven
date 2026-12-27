@@ -1461,7 +1461,7 @@ Smaller ones, left as they are by the user's choice (2026-11-12; they may pick t
   apart on a package's page; `fedale/crm` 1.1.0 with 240 samples, their rules in the catalog's `CrmSamplesTest`.
   `CrmPackageTest` passes on it, and looks for 1.1.0 by default. The plan is complete.
   Found on the way, not fixed: a package can't carry a many-to-many field through a junction object, since the installer creates the field
-  before the junction's unique set, which the field needs; `RedisSessionRegistryTest::testPurgesWhatEndedBefore` fails on `main`.
+  before the junction's unique set, which the field needs.
   Whatever reads a package's seeds uses `SampleRecords::neededSeeds()` or `seeds()`: an object may have one of each.
 - **Upgrade from Installed** (asked 2026-12-27, branch `upgrade_from_installed`, merged into
   `main` the same day, released in 1.16.0; no migration): `/admin/packages` shows
