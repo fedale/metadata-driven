@@ -1441,6 +1441,9 @@ Smaller ones, left as they are by the user's choice (2026-11-12; they may pick t
   Then its looks (branch `board_width`, 2026-12-27): a page with a board takes the whole window
   (`.md-layout:has(.gv-board)`, over the workspace's width), with narrower lanes (`--gv-lane-width`); the move
   button's words on one line are the bundle's (1.15.1, required here).
+- **Sample records in a package** (asked 2026-12-27, after installing `fedale/crm`, which comes empty): planned in
+  [sample-data-plan.md](sample-data-plan.md), approved the same day with every recommended choice. A seed
+  `mode: sample`, loaded only if asked for, removable; four phases, the last one `fedale/crm` 1.1.0.
 - **Vocabulary** (see [../glossary.md](../glossary.md)): on 2026-11-14 the user asked for one
   word per concept; on 2026-11-15, after comparing the app with Drupal, Directus and Twenty CRM
   (the closest), object, field, record and view stay. Renamed: composite form → form, landlord /
