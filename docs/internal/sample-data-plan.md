@@ -149,6 +149,9 @@ One branch each, reviewed before the next.
 
 1. **Format 2.14.0** (`metadata-driven-package-format`): schema, `PackageIndex`, `PackageChecker`, the relative dates (a
    class of their own, used by the application too), README. Tests: each refusal; a package without samples checked as before.
+   **Done on 2026-12-27**: merged into the format's `main`, released as v2.14.0. Phase 2 takes from it
+   `SeedRecords::isSample()`, `keyOf()`, `SAMPLE_KEY` and `RelativeDate`, and translates its new messages
+   (`errors.it.yaml`). The application must not move to 2.14 before phase 2: it would write the samples at every install.
 2. **Install and upgrade** (application, one migration): the checkbox and `--with-samples`, `SeedWriter` with two
    seeds per object, the column, summaries, upgrade, uninstall's counts, requirements, export, MCP. Tests:
    install with and without over HTTP and from the console; an upgrade bringing samples writes none; dates around

@@ -1444,6 +1444,7 @@ Smaller ones, left as they are by the user's choice (2026-11-12; they may pick t
 - **Sample records in a package** (asked 2026-12-27, after installing `fedale/crm`, which comes empty): planned in
   [sample-data-plan.md](sample-data-plan.md), approved the same day with every recommended choice. A seed
   `mode: sample`, loaded only if asked for, removable; four phases, the last one `fedale/crm` 1.1.0.
+  Phase 1, the format, released as 2.14.0 on 2026-12-27; the application stays on 2.13 until phase 2.
 - **Vocabulary** (see [../glossary.md](../glossary.md)): on 2026-11-14 the user asked for one
   word per concept; on 2026-11-15, after comparing the app with Drupal, Directus and Twenty CRM
   (the closest), object, field, record and view stay. Renamed: composite form → form, landlord /
