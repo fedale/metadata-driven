@@ -330,7 +330,12 @@ final class AdminControllerTest extends WebTestCase
         $this->addField('author', 'text', ['name' => 'city', 'label' => 'City']);
 
         $crawler = $this->client->request('GET', '/admin/objects/author/views');
-        $this->client->click($crawler->selectLink('Add a view')->link());
+        // Its type first, then its definition.
+        $crawler = $this->client->click($crawler->selectLink('Add a view')->link());
+        self::assertSame(['Grid', 'Form'], $crawler->filter('.md-type-list__card strong')->each(static fn ($type): string => $type->text()));
+        $crawler = $this->client->click($crawler->filter('.md-type-list__card')->eq(1)->link());
+        self::assertSelectorTextContains('label[for=view_source]', 'Layout (HTML)');
+        self::assertCount(0, $crawler->filter('[name="view[kind]"]'));
         self::assertSelectorTextContains('main form', '{full_name} {city}');
         $this->client->submitForm('Save', ['view[name]' => 'main', 'view[source]' => '<div class="grid">{city}<script>alert(1)</script></div>']);
         self::assertResponseRedirects('/admin/objects/author/views', 303);
@@ -360,15 +365,15 @@ final class AdminControllerTest extends WebTestCase
         $this->addField('author', 'text', ['name' => 'full_name', 'label' => 'Full name']);
         $this->addField('author', 'text', ['name' => 'city', 'label' => 'City']);
 
-        $this->client->request('GET', '/admin/objects/author/views/new');
+        $this->client->request('GET', '/admin/objects/author/views/new/grid');
         // Every error of the definition at once, on the input.
-        $this->client->submitForm('Save', ['view[name]' => 'list', 'view[kind]' => 'grid', 'view[source]' => "columns: [nickname]\npage_size: 0"]);
+        $this->client->submitForm('Save', ['view[name]' => 'list', 'view[source]' => "columns: [nickname]\npage_size: 0"]);
         self::assertResponseStatusCodeSame(422);
         self::assertAnySelectorTextContains('.gv-form-error', 'Column #1: object "author" has no field "nickname".');
         self::assertAnySelectorTextContains('.gv-form-error', '"page_size" must be an integer from 1 to 500.');
 
         $definition = "columns:\n  - { field: city, label: Town }\n  - full_name";
-        $this->client->submitForm('Save', ['view[name]' => 'list', 'view[kind]' => 'grid', 'view[source]' => $definition]);
+        $this->client->submitForm('Save', ['view[name]' => 'list', 'view[source]' => $definition]);
         self::assertResponseRedirects('/admin/objects/author/views', 303);
         self::assertSame(['city', 'full_name'], array_map(static fn ($column): string => $column->key, $this->registry()->getObject('author')->view(ViewKind::Grid)->grid->columns ?? []));
 

@@ -1,8 +1,8 @@
 {#
-  The sidebar of the Records pages: Objects (/), Forms (/forms) and Dashboards (/dashboards), the
-  last one for whoever sees a dashboard or may create one, for the workspace or for themselves.
-  - current: objects, forms or dashboards;
-  - counts: how many links the first two hold, from the pages that already know; the others leave
+  The sidebar of the Records pages: Objects (/), Forms (/forms), Views (/views) and Dashboards
+  (/dashboards), the last one for whoever sees a dashboard or may create one, for the workspace or for themselves.
+  - current: objects, forms, views or dashboards;
+  - counts: how many links the first three hold, from the pages that already know; the others leave
     it out, and it is worked out here;
   - dashboard: the name of the one shown, or its id for one's own, whose siblings are then listed.
 #}
@@ -12,6 +12,7 @@
     {% for page, entry in {
         objects: {route: 'app_home', label: 'home.title', count: counts.objects, icon: '<ellipse cx="12" cy="5" rx="8" ry="3"/><path d="M4 5v14c0 1.7 3.6 3 8 3s8-1.3 8-3V5M4 12c0 1.7 3.6 3 8 3s8-1.3 8-3"/>'},
         forms: {route: 'app_home_forms', label: 'home.forms', count: counts.forms, icon: '<path d="M14 3H6a2 2 0 0 0-2 2v14a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V9z"/><path d="M14 3v6h6M8 13h8M8 17h5"/>'},
+        views: {route: 'app_home_views', label: 'home.views', count: counts.views, icon: '<path d="M3 4h18l-7 8.5V19l-4 2v-8.5z"/>'},
         dashboards: {route: 'dashboard_index', label: 'dashboard.title', count: dashboards|length, icon: '<rect x="3" y="3" width="8" height="10" rx="1"/><rect x="13" y="3" width="8" height="6" rx="1"/><rect x="3" y="15" width="8" height="6" rx="1"/><rect x="13" y="11" width="8" height="10" rx="1"/>'},
     } %}
         {% if page != 'dashboards' or dashboards is not empty or can('admin.metadata') or can('dashboards.personal') %}

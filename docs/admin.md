@@ -75,10 +75,11 @@ They're in the administrator's language (see [Languages](i18n.md#error-messages)
 
 ## Views
 
-**Add a view** asks for a machine name, what the view is used for (the record form or the record
-grid), the definition, and whether it is the default view. A form view is an HTML layout with a
-`{field}` token per field; a grid view is a YAML list of columns, with an example in the empty
-input. The help lists the fields of the object. **Edit** changes the definition and the default
+**Add a view** takes two steps: first the type, **Grid** (the columns of the record grid) or **Form**
+(the layout of the record form); then a machine name, the definition, and whether it is the default
+view. A form view is an HTML layout with a `{field}` token per field; a grid view is a YAML list of
+columns. The empty input shows an example of the type chosen, and **Change the type** goes back to
+the first step; the type of a saved view does not change. The help lists the fields of the object. **Edit** changes the definition and the default
 flag, links to a preview (a new record with the form view, the grid with the grid view) and has
 the **Delete** button; a grid view's errors are all shown at once under its definition. See
 [Views](views.md) for how to write a view and which view a page uses.

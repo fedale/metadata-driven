@@ -447,6 +447,7 @@ login:
 home:
     title: Oggetti
     forms: Moduli
+    views: Viste
     add_object: Aggiungi oggetto
     add_form: Aggiungi modulo
     record_count: '{0} Nessun record|{1} Un record|]1,Inf[ %count% record'
@@ -454,6 +455,7 @@ home:
     search:
         objects: Cerca tra gli oggetti
         forms: Cerca tra i moduli
+        views: Cerca tra le viste
         none: 'Nessun risultato.'
         reset: Cancella la ricerca
     other: Altro
@@ -461,6 +463,8 @@ home:
     empty_admin: 'Ancora nessun oggetto. <a href="%url%">Crea il primo</a>.'
     forms_empty: 'Non c''è ancora nessun modulo che tu possa compilare.'
     forms_empty_admin: 'Ancora nessun modulo. <a href="%url%">Crea il primo</a>.'
+    views_empty: 'Non c''è ancora nessuna vista che tu possa aprire.'
+    views_empty_admin: 'Ancora nessuna vista della griglia. Apri un <a href="%url%">oggetto</a>, poi <strong>Viste</strong>, per aggiungerne una.'
     hint:
         object: Sfoglia i record
         view: Una vista salvata della griglia
@@ -672,6 +676,11 @@ form:
     repeat: 'Ripeti %label%'
     required_note: Campo obbligatorio
     machine_names: Nomi tecnici
+    view:
+        open: Visualizza
+        back: Indietro
+        edit: Modifica
+        empty: Vuoto
     index:
         label: Parti del modulo
         required: '%done%/%total% obbligatori'
@@ -1251,7 +1260,6 @@ admin:
         archived_fields_help: 'Fuori da moduli e griglie; colonne e valori restano. <code>metadata:purge %object% --field=&lt;nome&gt;</code> ne elimina uno per sempre.'
         add_view: Aggiungi una vista
         no_views: 'Ancora nessuna vista. Il modulo del record mostra i campi uno dopo l''altro; la griglia ha una colonna per campo.'
-        used_for: Usata per
         default: Predefinita
         is_default: 'sì'
         pointed_at_by: Puntato da
@@ -1383,19 +1391,24 @@ admin:
         new: Nuova vista
         title: 'Vista %name%'
         kind:
-            form: modulo
-            grid: griglia
-        used_for_form: Il modulo del record
-        used_for_grid: La griglia dei record
+            form: Modulo
+            grid: Griglia
+        type: Tipo
+        choose_type: scegli il tipo
+        change_type: Cambia tipo
+        new_kind:
+            form: Nuova vista modulo
+            grid: Nuova vista griglia
+        describe:
+            grid: 'L''elenco dei record: quali colonne, in quale ordine, visibili o nascoste. Si scrive in YAML.'
+            form: 'Il layout del modulo di un record: dove va ciascun campo, non quali; i campi non indicati seguono il layout. Si scrive in HTML.'
         preview: Anteprima
         preview_grid: '%objects% con questa vista'
         preview_form: 'Nuovo: %object%, con questa vista'
         layout: Layout (HTML)
         grid_definition: Definizione della griglia (YAML)
-        layout_or_grid: Layout (HTML) o definizione della griglia (YAML)
         form_help: 'Metti un token {campo} dove va ciascun campo; i campi non indicati seguono il layout. Un token {t:nome} mostra un testo di Gestione > Traduzioni nella lingua dell''utente. Script, stili e attributi di evento vengono rimossi; gli attributi class restano.'
         grid_help: 'Le colonne in ordine: il nome di un campo, o una mappa con field, label, renderer (truncate, badge, date), options, hidden, sortable, filter; una colonna virtuale ha un name e un template di token {campo}. Una label può contenere token {t:nome} (Gestione > Traduzioni). Facoltativi: sort e page_size.'
-        both_help: 'Modulo: %form% Griglia: %grid%'
         fields_help: '%help% Campi: %tokens%.'
         default_view: Vista predefinita
         default_help: 'Usata quando la pagina non indica una vista. La prima vista di un tipo è la predefinita; per cambiarla, segna un''altra vista.'

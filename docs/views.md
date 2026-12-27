@@ -30,8 +30,8 @@ deploy is needed.
 
 Take a `book` object with the fields `title`, `isbn`, `summary`, `price` and `published_on`.
 
-**From the admin UI:** open `/admin/objects/book`, then **Views → Add a view**. Give it a machine
-name (`main`), keep *Used for: the record form*, paste the layout and save. The help under the
+**From the admin UI:** open `/admin/objects/book`, then **Views → Add a view**. Choose
+**Form**, give it a machine name (`main`), paste the layout and save. The help under the
 layout lists the tokens of the object. After saving, **Edit** on the view has a preview link: a
 new book form that uses this view.
 
@@ -55,7 +55,7 @@ Open `/o/book/new`: the form follows the layout.
 - Each field may appear **once**.
 - To read the machine names off a form, open it as an administrator and press **Machine
   names** in its header: each label shows its name next to it.
-- The fields the layout does not place are shown **after** it, in their usual order. A layout
+- A layout says where the fields go, not which ones are shown: the fields it does not place are shown **after** it, in their usual order. A layout
   can name only the fields that matter, and the rest still shows up.
 - A token goes in the text of the HTML, never inside a tag: `<div class="{title}">` is refused.
 - A `{t:name}` token is not a field: it shows the text `text.<name>` in the user's language
@@ -132,7 +132,7 @@ sort: { published_on: desc }                               # optional: the initi
 page_size: 50                                              # optional (default 25)
 ```
 
-**From the admin UI:** **Views → Add a view**, *Used for: the record grid*, paste the definition.
+**From the admin UI:** **Views → Add a view → Grid**, paste the definition.
 **From the console:** `metadata:view:save book main grid.yaml --kind=grid`. The admin shows the
 definition as it was written, comments included.
 
@@ -197,6 +197,7 @@ is shown in the user's language, a text as it is written.
 - `/o/<object>` shows the **default** grid view; `/o/<object>/grid/<name>` any one. The grid's
   sort, page and filter links stay on that page. (`?view=` is not used for grids: the grid
   itself uses it to switch between table and cards.)
+- The **Views** page of Records (`/views`) lists the grid views of every object the user may read.
 - When an object has several grid views, the page shows them side by side above the grid, the
   default one first.
 - Each view other than the default has its own saved searches and column preferences: they
@@ -286,7 +287,8 @@ A form is laid out the same way, with a `layout` in its definition: see
 
 ## Not yet
 
-- Views of other pages: the record detail, cards. `ViewKind` is the place where such kinds
+- Views of other pages: a record's detail of its own, cards (a form's records are read on its
+  [view](forms.md#the-view-of-a-form)). `ViewKind` is the place where such kinds
   will be added.
 - Grid views: virtual columns over relations or many-to-many fields. (Counts and sums of related
   records are [rollup](field-types.md#rollup) fields, columns as any.)

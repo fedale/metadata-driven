@@ -1,0 +1,80 @@
+{#
+    A record of a form's view (FormViewNode), as form/_node.html.twig renders its controls: its
+    fields, then its sections; with a layout, placed by its {name} tokens, the rest after it. A
+    token of what the view leaves out (a service field, a password) places nothing.
+
+    At the root ("cards"), the sections are cards of their own, rendered by the page.
+#}
+{% macro node(view, cards = false) %}
+    {% import _self as nodes %}
+    {% set node = view.node %}
+    {% if node.layout %}
+        {% set parts = {} %}
+        {% for name, field in view.fields %}
+            {% set parts = parts|merge({(name): nodes.fields([field])}) %}
+        {% endfor %}
+        {% if not cards %}
+            {% for section in node.sections %}
+                {% set parts = parts|merge({(section.name): nodes.section(section, view.sections[section.name])}) %}
+            {% endfor %}
+        {% endif %}
+        <div class="md-view-layout">{{ form_view_layout(node.layout, parts) }}</div>
+        {{ nodes.fields(view.fields|filter((field, name) => name not in node.placed), node.columns) }}
+        {% if not cards %}
+            {% for section in node.sections %}
+                {% if section.name not in node.placed %}{{ parts[section.name] }}{% endif %}
+            {% endfor %}
+        {% endif %}
+    {% else %}
+        {{ nodes.fields(view.fields, node.columns) }}
+        {% if not cards %}
+            {% for section in node.sections %}{{ nodes.section(section, view.sections[section.name]) }}{% endfor %}
+        {% endif %}
+    {% endif %}
+{% endmacro %}
+
+{% macro fields(fields, columns = 1) %}
+    {% if fields is not empty %}
+        <dl class="md-values{{ columns > 1 ? ' md-values--' ~ columns }}">
+            {% for field in fields %}
+                <div class="md-value" data-field="{{ field.name }}">
+                    <dt>{{ field.label }}</dt>
+                    <dd>{% if field.value|length %}{{ field.value }}{% else %}<span class="gv-muted" aria-label="{{ 'form.view.empty'|trans }}">—</span>{% endif %}</dd>
+                </div>
+            {% endfor %}
+        </dl>
+    {% endif %}
+{% endmacro %}
+
+{# A section nested in a node: a framed group, titled. #}
+{% macro section(section, records) %}
+    {% import _self as nodes %}
+    <fieldset class="md-form-section">
+        <legend class="md-form-section__title">{{ section.label }}</legend>
+        {% if section.description %}<p class="md-form-section__description">{{ section.description }}</p>{% endif %}
+        {{ nodes.section_body(section, records) }}
+    </fieldset>
+{% endmacro %}
+
+{# The record of a section, or its rows: one below the other; "inline: true", its fields on one line. #}
+{% macro section_body(section, records) %}
+    {% import _self as nodes %}
+    {% if records is empty %}
+        <p class="gv-muted">{{ 'form.index.no_entries'|trans }}</p>
+    {% elseif section.mode.value == 'many' %}
+        <div class="md-value-rows">
+            {% for record in records %}
+                {% if section.inline %}
+                    <div class="md-value-row md-value-row--inline">{{ nodes.node(record) }}</div>
+                {% else %}
+                    <div class="md-value-row md-row">
+                        <div class="md-row__header"><span class="md-row__title">{{ object_singular(section.object) }}</span></div>
+                        <div class="md-row__body">{{ nodes.node(record) }}</div>
+                    </div>
+                {% endif %}
+            {% endfor %}
+        </div>
+    {% else %}
+        {{ nodes.node(records|first) }}
+    {% endif %}
+{% endmacro %}

@@ -60,4 +60,21 @@ final class RecordFormLayout
             $layout,
         );
     }
+
+    /**
+     * The layout of a node on a form's view: a token becomes the part rendered under that name,
+     * a field with its value or a section; nothing for one the view leaves out.
+     *
+     * @param string                            $layout sanitized when the form was saved: printed as it is
+     * @param array<string, string|\Stringable> $parts  the HTML of each field and section, by name
+     */
+    #[AsTwigFunction('form_view_layout', isSafe: ['html'])]
+    public function renderFormView(string $layout, array $parts): string
+    {
+        return (string) preg_replace_callback(
+            ViewDefinitionDto::TOKEN_PATTERN,
+            static fn (array $token): string => (string) ($parts[$token[1]] ?? ''),
+            $layout,
+        );
+    }
 }

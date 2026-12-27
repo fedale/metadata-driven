@@ -1,0 +1,53 @@
+{% extends 'base.html.twig' %}
+{% import 'form/_view_node.html.twig' as nodes %}
+
+{#
+    A form's view: a record and those related to it, laid out as the form lays them out, with
+    their values in place of the controls (FormViewFactory). The root's fields first, then each
+    section of the root, numbered cards as on the form's page.
+#}
+{% set root = definition.root %}
+
+{% block title %}{{ definition.label }}{% endblock %}
+
+{% block body %}
+    <article class="md-sheet">
+        <header class="md-sheet__header">
+            <div>
+                <p class="md-sheet__crumb"><a href="{{ path('record_index', {object: object.name}) }}">{{ object.labelPlural }}</a></p>
+                <h1 class="md-sheet__title">{{ definition.label }}</h1>
+            </div>
+            <div class="md-sheet__actions">
+                <a class="gv-btn" href="{{ path('record_index', {object: object.name}) }}">{{ 'form.view.back'|trans }}</a>
+                {% if can_save %}
+                    <a class="gv-btn gv-btn-primary" href="{{ path('form_edit', {form: definition.name, id: id}) }}">{{ 'form.view.edit'|trans }}</a>
+                {% endif %}
+            </div>
+        </header>
+
+        <div class="md-sheet__parts md-sheet__parts--single">
+            <section class="md-card" id="part-root" aria-labelledby="part-root-title">
+                <header class="md-card__header">
+                    <span class="md-card__number">01</span>
+                    <div>
+                        <h2 class="md-card__title" id="part-root-title">{{ object.labelSingular }}</h2>
+                        {% if root.description %}<p class="md-card__description">{{ root.description }}</p>{% endif %}
+                    </div>
+                </header>
+                {{ nodes.node(view, true) }}
+            </section>
+            {% for section in root.sections %}
+                <section class="md-card" id="part-{{ section.name }}" aria-labelledby="part-{{ section.name }}-title">
+                    <header class="md-card__header">
+                        <span class="md-card__number">{{ '%02d'|format(loop.index + 1) }}</span>
+                        <div>
+                            <h2 class="md-card__title" id="part-{{ section.name }}-title">{{ section.label }}</h2>
+                            {% if section.description %}<p class="md-card__description">{{ section.description }}</p>{% endif %}
+                        </div>
+                    </header>
+                    {{ nodes.section_body(section, view.sections[section.name]) }}
+                </section>
+            {% endfor %}
+        </div>
+    </article>
+{% endblock %}

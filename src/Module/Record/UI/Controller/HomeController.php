@@ -12,7 +12,8 @@ use Symfony\Component\HttpFoundation\Response;
 use Symfony\Component\Routing\Attribute\Route;
 
 /**
- * The Records pages, one per entry of their sidebar: the objects (the home page) and the forms.
+ * The Records pages, one per entry of their sidebar: the objects (the home page), the
+ * forms and the grid views.
  */
 final class HomeController extends AbstractController
 {
@@ -35,8 +36,14 @@ final class HomeController extends AbstractController
         return $this->page('forms');
     }
 
+    #[Route('/views', name: 'app_home_views', methods: ['GET'])]
+    public function views(): Response
+    {
+        return $this->page('views');
+    }
+
     /**
-     * @param 'objects'|'forms' $current
+     * @param 'objects'|'forms'|'views' $current
      */
     private function page(string $current): Response
     {

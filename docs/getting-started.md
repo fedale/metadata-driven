@@ -109,11 +109,13 @@ or import them for whoever may. A filter that matches nothing keeps the grid, to
 **Records**, in the top bar, leads to the home page. Its sidebar has these entries, each with how
 many links it holds:
 
-- **Objects** (`/`, the home page): the objects and the grid views of the workspace's sections,
-  in their order (see [Navigation](admin.md#navigation--adminnavigation)); then **Other**, the
-  objects in no section and not hidden.
+- **Objects** (`/`, the home page): the objects of the workspace's sections, in their order (see
+  [Navigation](admin.md#navigation--adminnavigation)); then **Other**, the objects in no section
+  and not hidden.
 - **Forms** (`/forms`): the forms of the sections, in their order; then **Other**, the forms in
   no section.
+- **Views** (`/views`): the [grid views](views.md#grid-views) of the sections, in their order; then
+  **Other**, those in no section, except the views of a hidden object.
 - **Dashboards** (`/dashboards`), for whoever sees one or may create one: those of the sections,
   under each section's title, then **Other**; see
   [Dashboards](dashboards.md).
