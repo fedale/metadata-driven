@@ -11,6 +11,12 @@ interface PackageInstallationRepository
     public function findByName(string $name): ?PackageInstallation;
 
     /**
+     * The same, as it is in the database now, no one else changing it until the transaction ends:
+     * two operations on it wait for each other.
+     */
+    public function lockByName(string $name): ?PackageInstallation;
+
+    /**
      * @return list<PackageInstallation> by name
      */
     public function all(): array;

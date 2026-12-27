@@ -6,7 +6,7 @@ namespace App\Module\Package\Application;
 
 use App\Module\Package\Application\Upgrade\SeedFingerprints;
 use App\Module\Record\Contract\Dto\RecordOutput;
-use App\Module\Record\Contract\RecordFinderInterface;
+use App\Module\Record\Contract\WholeRecordsInterface;
 use Fedale\PackageFormat\Document;
 use Fedale\PackageFormat\DocumentKind;
 use Fedale\PackageFormat\Package;
@@ -25,7 +25,7 @@ final class SampleRecords
 
     public function __construct(
         private readonly SeedRecords $seedRecords,
-        private readonly RecordFinderInterface $records,
+        private readonly WholeRecordsInterface $records,
     ) {
     }
 
@@ -73,12 +73,9 @@ final class SampleRecords
                 throw new \LogicException(\sprintf('Samples were written of "%s", which the package does not own here.', $objectId));
             }
             $fields = self::fields($object);
-            $keyOf = array_flip($keys);
-            foreach ($this->records->each($name) as $record) {
-                $key = $keyOf[$record->id] ?? null;
-                if (null !== $key) {
-                    $samples[$objectId][(string) $key] = ['id' => $record->id, 'prints' => array_map(static fn (string $field): string => SeedFingerprints::ofValue($record->values[$field] ?? null), $fields)];
-                }
+            foreach ($keys as $key => $id) {
+                $record = $this->records->find($name, $id) ?? throw new \LogicException(\sprintf('The sample "%s" of "%s" was just written.', $key, $objectId));
+                $samples[$objectId][(string) $key] = ['id' => $id, 'prints' => array_map(static fn (string $field): string => SeedFingerprints::ofValue($record->values[$field] ?? null), $fields)];
             }
         }
 
@@ -103,9 +100,11 @@ final class SampleRecords
     }
 
     /**
+     * The fields a sample is compared by: those of the package, as they are here.
+     *
      * @return array<string, string> field id => name, the computed ones left out
      */
-    private static function fields(Document $object): array
+    public static function fields(Document $object): array
     {
         $computed = [];
         foreach (\is_array($object->spec['fields'] ?? null) ? $object->spec['fields'] : [] as $field) {

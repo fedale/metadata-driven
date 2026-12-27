@@ -1,0 +1,79 @@
+{% extends 'admin/_layout.html.twig' %}
+
+{#
+  What removing the sample records of a package takes away and what stays, in numbers, then the
+  button. Those changed here go too with ?all=1, for the super admins.
+#}
+
+{% block title %}{{ 'admin.package_admin.sample_records.remove_title'|trans({'%package%': package}) }} · {{ 'admin.title'|trans }}{% endblock %}
+
+{% block body %}
+    <h1>{{ 'admin.package_admin.sample_records.remove_title'|trans({'%package%': package}) }}</h1>
+
+    {% if reasons is not empty %}
+        <div class="md-flash md-flash--error" role="alert">
+            <p>{{ 'admin.package_admin.sample_records.not_removed'|trans }}</p>
+            <ul>{% for reason in reasons %}<li>{{ reason|message }}</li>{% endfor %}</ul>
+        </div>
+    {% elseif outdated %}
+        <p class="md-flash md-flash--warning" role="alert">{{ 'admin.package_admin.sample_records.outdated'|trans }}</p>
+    {% endif %}
+
+    {% if report is not null %}
+        {% if report.objects is empty and report.archived == 0 %}
+            <p>{{ 'admin.package_admin.sample_records.none_left'|trans }}</p>
+            <p><a class="gv-btn" href="{{ path('admin_package_samples_load', {package: package}) }}">{{ 'admin.package_admin.sample_records.load_link'|trans }}</a></p>
+        {% else %}
+            <p>{{ (all ? 'admin.package_admin.sample_records.all_help' : 'admin.package_admin.sample_records.unchanged_help')|trans }}</p>
+            <table class="md-table">
+                <thead>
+                    <tr>
+                        <th scope="col">{{ 'admin.package_admin.uninstall.object'|trans }}</th>
+                        <th scope="col">{{ 'admin.package_admin.sample_records.go'|trans }}</th>
+                        {% if not all %}<th scope="col">{{ 'admin.package_admin.sample_records.changed'|trans }}</th>{% endif %}
+                        <th scope="col">{{ 'admin.package_admin.sample_records.held'|trans }}</th>
+                        {% if all %}
+                            <th scope="col">{{ 'admin.package_admin.sample_records.deleted'|trans }}</th>
+                            <th scope="col">{{ 'admin.package_admin.sample_records.emptied'|trans }}</th>
+                        {% endif %}
+                    </tr>
+                </thead>
+                <tbody>
+                    {% for object in report.objects %}
+                        <tr>
+                            <td><code>{{ object.name }}</code></td>
+                            <td>{{ object.removed|md_number }}</td>
+                            {% if not all %}<td>{{ object.changed|md_number }}</td>{% endif %}
+                            <td>{{ object.held|md_number }}</td>
+                            {% if all %}
+                                <td>{% if object.deleted > 0 %}<strong>{{ object.deleted|md_number }}</strong>{% else %}0{% endif %}</td>
+                                <td>{% if object.emptied > 0 %}<strong>{{ object.emptied|md_number }}</strong>{% else %}0{% endif %}</td>
+                            {% endif %}
+                        </tr>
+                    {% endfor %}
+                </tbody>
+            </table>
+            {% if report.archived > 0 %}
+                <p class="gv-muted">{{ 'admin.package_admin.sample_records.archived'|trans({'%count%': report.archived, '%number%': report.archived|md_number}) }}</p>
+            {% endif %}
+            {% if report.removed > 0 %}
+                {% if all %}
+                    <p class="md-flash md-flash--warning"><strong>{{ 'admin.package_admin.uninstall.for_good'|trans }}</strong> {{ 'admin.package_admin.uninstall.only_backup'|trans }}</p>
+                {% endif %}
+                {{ form_start(form, {attr: {class: 'md-form', 'data-busy': 'samples_remove'}}) }}
+                    {{ form_errors(form) }}
+                    {% if all %}{{ form_row(form.name, {label_translation_parameters: {'%name%': package}}) }}{% endif %}
+                    <button type="submit" class="gv-btn gv-btn-danger">{{ 'admin.package_admin.sample_records.remove_button'|trans({'%count%': report.removed, '%number%': report.removed|md_number}) }}</button>
+                    <a class="gv-btn" href="{{ path('admin_package_index') }}">{{ 'admin.package_admin.busy_cancel'|trans }}</a>
+                {{ form_end(form) }}
+            {% else %}
+                <p>{{ 'admin.package_admin.sample_records.none_goes'|trans }}</p>
+            {% endif %}
+            {% if may_remove_all %}
+                {# No prefetch: the page reads every sample. #}
+                <p><a href="{{ path('admin_package_samples_remove', all ? {package: package} : {package: package, all: 1}) }}" data-turbo-prefetch="false" data-busy="samples_check">{{ (all ? 'admin.package_admin.sample_records.unchanged_link' : 'admin.package_admin.sample_records.all_link')|trans }}</a></p>
+            {% endif %}
+        {% endif %}
+    {% endif %}
+    {{ include('admin/_package_busy.html.twig', with_context: false) }}
+{% endblock %}

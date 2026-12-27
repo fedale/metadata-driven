@@ -41,7 +41,8 @@ field has no column: its links live in a table of their own (see [`many_to_many`
   fields sent are checked: a required field left out keeps its value; set to null, it is refused.
 - **Unique** (`--unique`): a value used by another record is refused with "This value is already
   used.". A unique index backs the rule against concurrent saves. Values of deleted records stay
-  reserved (the index still holds them).
+  reserved (the index still holds them), but for a package's
+  [sample records](packages.md#loading-them-later-and-removing-them), once removed.
 - **Unique together** (`metadata:object:unique`): a set of fields of an object no two records may
   share all the values of, e.g. a person and a team on a membership. A record holding the same
   values as another one is refused with "Another record already has the same person and team.",

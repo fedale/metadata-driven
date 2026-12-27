@@ -1,0 +1,27 @@
+{% extends 'admin/_layout.html.twig' %}
+
+{# Loads the sample records of an installed package: one button, or why it cannot. #}
+
+{% block title %}{{ 'admin.package_admin.sample_records.load_title'|trans({'%package%': package}) }} · {{ 'admin.title'|trans }}{% endblock %}
+
+{% block body %}
+    <h1>{{ 'admin.package_admin.sample_records.load_title'|trans({'%package%': package}) }}</h1>
+
+    {% if reasons is not empty %}
+        <div class="md-flash md-flash--error" role="alert">
+            <p>{{ 'admin.package_admin.sample_records.not_loaded'|trans }}</p>
+            <ul>{% for reason in reasons %}<li>{{ reason|message }}</li>{% endfor %}</ul>
+        </div>
+    {% endif %}
+
+    {% if count > 0 %}
+        <p>{{ 'admin.package_admin.sample_records.load_help'|trans }}</p>
+        {{ form_start(form, {attr: {class: 'md-form', 'data-busy': 'samples_load'}}) }}
+            <button type="submit" class="gv-btn gv-btn-primary">{{ 'admin.package_admin.sample_records.load_button'|trans({'%count%': count, '%number%': count|md_number}) }}</button>
+            <a class="gv-btn" href="{{ path('admin_package_index') }}">{{ 'admin.package_admin.busy_cancel'|trans }}</a>
+        {{ form_end(form) }}
+    {% else %}
+        <p>{{ 'admin.package_admin.sample_records.none'|trans }}</p>
+    {% endif %}
+    {{ include('admin/_package_busy.html.twig', with_context: false) }}
+{% endblock %}

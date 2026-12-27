@@ -11,6 +11,10 @@ One migration: `doctrine:migrations:migrate`.
   load them: a checkbox in the admin, `--with-samples` on the console. No upgrade touches them, their dates may count
   from the day they are loaded, and `metadata:package:export --sample` writes them
   ([docs/packages.md](docs/packages.md#sample-records)). A package with samples needs this version.
+- The sample records of an installed package can be **loaded later and removed**, from the Installed page or with
+  `metadata:package:samples:load` and `metadata:package:samples:remove`. By default only those nobody changed go, and no other
+  record is touched; `--all` takes the others too, after a preview
+  ([docs/packages.md](docs/packages.md#loading-them-later-and-removing-them)).
 - Installing a package from the admin names its two steps: **Try and preview…** runs the trial, which changes nothing, and
   **Confirm and install** installs it. Both links used to read "Install"
   ([docs/admin.md](docs/admin.md#packages--adminpackages)).

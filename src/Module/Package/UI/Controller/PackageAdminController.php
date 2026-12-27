@@ -17,6 +17,7 @@ use App\Module\Package\Application\Source\PackageSummaries;
 use App\Module\Package\Application\Upgrade\ConflictView;
 use App\Module\Package\Application\Upgrade\PackageUpgrader;
 use App\Module\Package\Application\Upgrade\Resolution;
+use App\Module\Package\Application\Upgrade\Snapshot;
 use App\Module\Package\Application\Upgrade\Strategy;
 use App\Module\Package\Application\Upgrade\UpgradePreview;
 use App\Module\Package\Application\Upgrade\UpgradeReport;
@@ -84,8 +85,12 @@ final class PackageAdminController extends AbstractController
     {
         $this->denyUnlessAdministrator();
 
+        $installed = $this->installed();
+
         return $this->render('admin/packages.html.twig', [
-            'installed' => $this->installed(),
+            'installed' => $installed,
+            // Those with sample records, to load or to remove: a later version may have dropped those loaded.
+            'samples' => array_filter(array_map(static fn (PackageInstallation $installation): bool => null !== $installation->getSamples() || Snapshot::samples($installation->getSnapshot()) > 0, $installed)),
             'may_uninstall' => $this->access->holds(Permissions::SUPER_ADMIN_ROLE),
         ]);
     }

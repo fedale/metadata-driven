@@ -51,6 +51,8 @@ symfony console <command> --help        # the same reference, from the command i
 | [`metadata:package:publish`](#metadatapackagepublish) | Prepare a package version for the central catalog: copied into a checkout of it, ready for a pull request |
 | [`metadata:package:upgrade`](#metadatapackageupgrade) | Upgrade an installed package to a new version: only what it changed, what this instance changed kept |
 | [`metadata:package:uninstall`](#metadatapackageuninstall) | Uninstall a package: everything it created and every record of its objects, all or nothing |
+| [`metadata:package:samples:load`](#metadatapackagesamplesload) | Load the sample records of an installed package, all or nothing |
+| [`metadata:package:samples:remove`](#metadatapackagesamplesremove) | Remove the sample records of a package: those not changed here, or all of them |
 | [`schema:sync`](#schemasync) | Align the record tables with the metadata |
 | [`system:version`](#systemversion) | Print the application's version |
 | [`mail:test`](#mailtest) | Send a test email, to check `MAILER_DSN` and `MAILER_FROM` |
@@ -796,6 +798,36 @@ Shows each object with its records, those added or changed here among them, and 
 forms, workflows, dashboards, sections and roles that go; the roles that stay; then asks to type the name.
 Back the database up first. Fails, changing nothing, when the package is not installed, the name typed is
 another, or something that stays needs what would go: every reason is listed.
+
+## `metadata:package:samples:load`
+
+Load the [sample records](packages.md#loading-them-later-and-removing-them) of a package installed without them.
+
+```
+metadata:package:samples:load <package>
+```
+
+`package` is its name, `acme/shop`. Writes all of them or none. Fails, changing nothing, when the
+package is not installed or has none, when samples loaded before are still here, or when one does not fit: the reason is listed.
+
+## `metadata:package:samples:remove`
+
+Remove the [sample records](packages.md#loading-them-later-and-removing-them) of a package.
+
+```
+metadata:package:samples:remove <package> [--all] [--dry-run] [--confirm=NAME]
+```
+
+| Argument or option | Meaning |
+|---|---|
+| `package` | The package's name: `acme/shop` |
+| `--all` | Those changed here too. The delete rules of the relations apply: records of yours may be deleted with them. Asks to type the name |
+| `--dry-run` | Show what would go and what stays: nothing is changed |
+| `--confirm` | The name again, to confirm `--all` without a terminal |
+
+Shows, for each object, the samples that go, those that stay and why, the other records deleted and those losing a
+reference. Without `--all` no other record is touched, and nothing is asked. Fails, changing nothing, when the package
+is not installed, has no samples loaded, or a role's condition forbids a delete.
 
 ## `metadata:package:pack`
 
