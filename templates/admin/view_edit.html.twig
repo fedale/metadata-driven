@@ -25,11 +25,7 @@
     {% if kind.value == 'grid' %}
         {{ include('admin/_grid_view_editor.html.twig', {form: form, object: object, catalogue: catalogue, example: example}, with_context: false) }}
     {% else %}
-        {{ form_start(form, {attr: {class: 'md-form', novalidate: 'novalidate'}}) }}
-            {{ form_errors(form) }}
-            {{ form_rest(form) }}
-            <button type="submit" class="gv-btn gv-btn-primary">{{ 'admin.save'|trans }}</button>
-        {{ form_end(form) }}
+        {{ include('admin/_form_view_editor.html.twig', {form: form, object: object, view: view, catalogue: catalogue, example: example}, with_context: false) }}
     {% endif %}
 
     {% if delete_form is defined %}

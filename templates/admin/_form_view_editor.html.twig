@@ -1,0 +1,18 @@
+{#
+  The form of a form view: admin/_view_editor.html.twig with the visual editor of its groups.
+  - form, object, view (null for a new one); catalogue: what the visual editor offers (FormViewEditor); example.
+#}
+{% set texts = {} %}
+{% for key in ['drag', 'earlier', 'later', 'remove', 'moved', 'done', 'choose', 'failed_change'] %}
+    {% set texts = texts|merge({(key): ('admin.view.editor.' ~ key)|trans}) %}
+{% endfor %}
+{% for key in ['new_group', 'untitled', 'bare', 'drop', 'required', 'group_removed', 'placed', 'unplaced', 'hint', 'title', 'title_help', 'framed', 'beside', 'columns', 'fields', 'add_field'] %}
+    {% set texts = texts|merge({(key): ('admin.view.form_editor.' ~ key)|trans}) %}
+{% endfor %}
+{{ include('admin/_view_editor.html.twig', {
+    form: form, example: example, catalogue: catalogue, texts: texts,
+    editor: 'form-view-editor',
+    visual: include('admin/_form_visual.html.twig', with_context: false),
+    language: 'html',
+    preview: view ? path('record_new', {object: object.name, view: view.name}) : null,
+}, with_context: false) }}

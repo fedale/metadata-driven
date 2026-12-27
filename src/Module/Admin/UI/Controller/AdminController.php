@@ -11,6 +11,7 @@ use App\Module\Access\Contract\RecordAction;
 use App\Module\Access\Contract\WorkspaceRolesInterface;
 use App\Module\Admin\UI\Form\FieldSettingsForm;
 use App\Module\Admin\UI\Form\LifecycleForms;
+use App\Module\Admin\UI\FormViewEditor;
 use App\Module\Admin\UI\GridViewEditor;
 use App\Module\FieldType\Contract\Dto\WidgetKind;
 use App\Module\FieldType\Contract\Exception\UnknownFieldType;
@@ -108,6 +109,7 @@ final class AdminController extends AbstractController
         private readonly WorkspaceRolesInterface $roles,
         private readonly RecordCounterInterface $records,
         private readonly GridViewEditor $gridEditor,
+        private readonly FormViewEditor $formEditor,
     ) {
     }
 
@@ -670,13 +672,21 @@ final class AdminController extends AbstractController
     }
 
     /**
-     * What the visual editor needs; none for a form view yet.
+     * What the visual editor needs.
      *
      * @return array<string, mixed>
      */
     private function viewEditor(ObjectDefinitionDto $object, ViewKind $kind): array
     {
-        return ViewKind::Grid === $kind ? ['catalogue' => $this->gridEditor->catalogue($object), 'example' => self::GRID_VIEW_EXAMPLE] : [];
+        return ['catalogue' => $this->editorOf($kind)->catalogue($object), 'example' => ViewKind::Grid === $kind ? self::GRID_VIEW_EXAMPLE : self::FORM_VIEW_EXAMPLE];
+    }
+
+    private function editorOf(ViewKind $kind): GridViewEditor|FormViewEditor
+    {
+        return match ($kind) {
+            ViewKind::Grid => $this->gridEditor,
+            ViewKind::Form => $this->formEditor,
+        };
     }
 
     /**
@@ -849,7 +859,7 @@ final class AdminController extends AbstractController
         $tokens = implode(' ', array_map(static fn (string $name): string => '{'.$name.'}', array_keys($object->fields)));
         $builder = $this->forms->createNamedBuilder('view', FormType::class, [
             'name' => $view?->name,
-            'source' => null === $view && ViewKind::Grid === $kind ? $this->gridEditor->start($object) : $view?->source,
+            'source' => null === $view ? $this->editorOf($kind)->start($object) : $view->source,
             'isDefault' => $view?->isDefault,
         ]);
         if (null === $view) {

@@ -1,7 +1,7 @@
 # Plan: a visual editor for the views
 
 Status: **approved** on 2026-12-27, with the recommended choices. Phase 1 is merged (branch `grid_view_editor`,
-2026-12-27); phase 2 waits for the user to try it.
+2026-12-27); phase 2 too (branch `form_view_editor`, 2026-12-27).
 
 A grid view is written in YAML, whose keys one has to remember. The aim is to write one without
 knowing the syntax, with the YAML still there for whoever prefers it. The type is chosen before the
@@ -46,7 +46,7 @@ the preview showing no field its reader may not read.
 - `GridViewPreviewController` is in the Record module, where the grid is; `MetadataManagerInterface::readGridView()`
   compiles without saving. The renderers describe their options with `CellRendererInterface::options()`.
 - What the two visual editors share was taken out of the dashboards' (`assets/editor/visual_editor.js`).
-- The model has tests of its own, run by node through `GridViewModelTest` (skipped where there is no node).
+- The model has tests of its own, run by node through `ViewEditorModelsTest` (skipped where there is no node).
 
 ## Phase 2: the form views
 
@@ -56,6 +56,15 @@ the preview showing no field its reader may not read.
 - The editor: groups with a title, side by side or one below the other, the fields dragged into them. It writes only
   the HTML it can read back (`fieldset`, `legend`, `md-columns`, tokens); a layout holding anything else
   is edited as HTML, so that nothing is lost.
+
+### As delivered
+
+- One group with every field to start from, as a new grid view starts with every column.
+- The groups are drawn as the form lays them out, so there is no live preview: the **Preview** tab shows the
+  view saved. A group may also put its fields side by side, and fields may go without a frame.
+- `assets/form_view/model.js` reads the HTML without the browser's parser: a small grammar, all it does not know being
+  refused. Its tests run by node with those of the grid (`ViewEditorModelsTest`).
+- The HTML tab is CodeMirror without a language: the tags and the tokens are marked as inside a form's YAML.
 
 ## Phase 3, if asked
 

@@ -7,6 +7,7 @@
   - visual: the content of a Visual tab, shown first; none when left out. Its controller writes in the
     textarea through form-editor ("write");
   - visual_controller: that controller, told when the tab is chosen ("open"); dashboard-editor by default;
+  - language: html for a layout, which has no Format nor check of its own; yaml by default;
   - preview: the page the Preview tab shows, null for none; preview_help: the line above it.
 #}
 <section class="md-editor" data-form-editor-target="card" aria-label="{{ 'admin.form.definition'|trans }}">
@@ -16,7 +17,7 @@
                 <button type="button" role="tab" class="md-editor__tab" aria-selected="false" data-form-editor-target="visualTab" data-action="form-editor#showVisual {{ visual_controller|default('dashboard-editor') }}#open">{{ 'admin.form.visual_tab'|trans }}</button>
             {% endif %}
             <button type="button" role="tab" class="md-editor__tab" aria-selected="true" data-form-editor-target="yamlTab" data-action="form-editor#showYaml">
-                {{ 'admin.form.yaml_tab'|trans }}<span class="md-editor__dirty" data-form-editor-target="dirty" hidden aria-label="{{ 'admin.form.unsaved'|trans }}">*</span>
+                {{ ('html' == language|default('yaml') ? 'admin.view.editor.html_tab' : 'admin.form.yaml_tab')|trans }}<span class="md-editor__dirty" data-form-editor-target="dirty" hidden aria-label="{{ 'admin.form.unsaved'|trans }}">*</span>
             </button>
             {% if preview %}
                 <button type="button" role="tab" class="md-editor__tab" aria-selected="false" data-form-editor-target="previewTab" data-action="form-editor#showPreview">{{ 'admin.form.preview_tab'|trans }}</button>

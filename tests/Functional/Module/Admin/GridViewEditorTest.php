@@ -76,7 +76,7 @@ final class GridViewEditorTest extends WebTestCase
         // A text the editor would show as its key.
         self::assertStringNotContainsString('admin.view.', (string) $editor->attr('data-grid-view-editor-texts-value'));
 
-        // A form view has none.
+        // A form view has its own.
         $this->client->request('GET', '/admin/objects/pet/views/new/form');
         self::assertSelectorNotExists('[data-controller~="grid-view-editor"]');
     }
