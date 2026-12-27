@@ -5,6 +5,8 @@ numbered and released: [docs/releasing.md](docs/releasing.md).
 
 ## Unreleased
 
+## 1.16.0
+
 - **Manage → Packages → Installed** offers **Upgrade to …** beside a package's version when an index has a newer one, as
   Available does.
 
