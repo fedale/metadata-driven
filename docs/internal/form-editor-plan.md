@@ -74,6 +74,16 @@ The cards **Form structure** and **Objects and relations** below the editor stay
 Tests: the model by node, as for the views (each change on commented YAML, block and inline style, nested sections); the
 catalogue over HTTP; a form with a nested section of rows built in the browser only.
 
+### As delivered
+
+- A field taken away leaves any layout, also one the editor could not write back: only its `{token}` goes, the HTML around
+  it stays. So it is never held back by the layout, as planned at first.
+- A name is written once it is whole (on leaving the field, Enter or Ctrl+S), since the layouts follow it, and refused when it is
+  not valid or taken.
+- A definition about an object the workspace does not have, as the example may be, asks for an object to start over.
+- The writing in the YAML shared with the grid views is in `assets/editor/yaml_model.js`; the limits of a form are constants of
+  `FormNodeDto`, for the compiler and the editor alike.
+
 ## Phase 3c: the visual editor, layouts and preview
 
 - **Groups** is a third arrangement of a node: the groups editor of the form views, with the node's fields, its service fields and,

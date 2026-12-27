@@ -5,7 +5,8 @@
   - the header: the label and the name, the object and the number of sections, then Open the
     form and Save (the button of the definition's form);
   - the definition, a YAML editor (form-editor controller, CodeMirror) over its textarea, with
-    a Preview tab showing the saved form; without JavaScript, the textarea itself;
+    a Visual tab first (admin/_form_structure_visual.html.twig) and a Preview tab showing the
+    saved form; without JavaScript, the textarea itself;
   - where the labels are translated; the structure of the saved definition; the objects, those
     of the form first, each with its fields and where its relations point (the "via" of a
     section), filtered as one types (tile-filter controller);
@@ -18,7 +19,17 @@
 {% block title %}{{ heading }} · {{ 'admin.forms'|trans }} · {{ 'admin.title'|trans }}{% endblock %}
 
 {% block body %}
-    <div class="md-form-editor" data-controller="form-editor"
+    {% set texts = {} %}
+    {% for key in ['drag', 'earlier', 'later', 'remove', 'removed', 'moved', 'choose', 'failed_change'] %}
+        {% set texts = texts|merge({(key): ('admin.view.editor.' ~ key)|trans}) %}
+    {% endfor %}
+    {% for key in ['section', 'via', 'many_note', 'layout_note', 'service', 'required', 'object_unknown', 'object_none', 'start', 'add_section', 'add_card', 'add_inside', 'no_section', 'section_added', 'object', 'label', 'name', 'name_help', 'name_invalid', 'name_taken', 'description', 'relation', 'mode', 'one', 'many', 'min', 'max', 'no_limit', 'arrangement', 'one_column', 'columns', 'inline', 'layout_help', 'fields', 'all_fields', 'required_help', 'required_by_object', 'require', 'add_field', 'system', 'service_fields', 'service_help', 'type', 'must', 'ask', 'ask_always', 'ask_create', 'new_service', 'add_service'] %}
+        {% set texts = texts|merge({(key): ('admin.form.editor.' ~ key)|trans}) %}
+    {% endfor %}
+    <div class="md-form-editor" data-controller="form-editor form-structure-editor"
+         data-action="form-structure-editor:write->form-editor#write"
+         data-form-structure-editor-catalogue-value="{{ catalogue|json_encode }}"
+         data-form-structure-editor-texts-value="{{ texts|json_encode }}"
          data-form-editor-valid-value="{{ 'admin.form.yaml_valid'|trans }}"
          data-form-editor-lines-value="{{ 'admin.form.lines'|trans }}"
          data-form-editor-cursor-value="{{ 'admin.form.cursor'|trans }}">
@@ -79,6 +90,8 @@
 
             {{ include('admin/_yaml_editor.html.twig', {
                 field: form.definition,
+                visual: include('admin/_form_structure_visual.html.twig', with_context: false),
+                visual_controller: 'form-structure-editor',
                 preview: definition ? path('form_new', {form: definition.name}) : null,
                 preview_help: 'admin.form.preview_help'|trans,
             }, with_context: false) }}

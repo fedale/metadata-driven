@@ -6,6 +6,7 @@ namespace App\Module\Metadata\Application\Form;
 
 use App\Module\Metadata\Application\Translation\DefinedTexts;
 use App\Module\Metadata\Contract\Dto\FileListSettings;
+use App\Module\Metadata\Contract\Dto\FormNodeDto;
 use App\Module\Metadata\Contract\Dto\FormNodeMode;
 use App\Module\Metadata\Contract\Dto\ManyToManySettings;
 use App\Module\Metadata\Contract\Dto\ObjectDefinitionDto;
@@ -53,11 +54,7 @@ use Symfony\Component\Yaml\Yaml;
 final class FormDefinitionCompiler
 {
     public const string INPUT = 'definition';
-    private const int MAX_DEPTH = 5;
-    private const int MAX_LABEL_LENGTH = 100;
     private const int MAX_LAYOUT_LENGTH = 20000;
-    private const int MAX_DESCRIPTION_LENGTH = 300;
-    private const int MAX_COLUMNS = 4;
     private const array ROOT_KEYS = ['label', 'description', 'object', 'fields', 'required', 'service_fields', 'columns', 'layout', 'sections'];
     private const array SECTION_KEYS = ['name', 'label', 'description', 'object', 'via', 'mode', 'min', 'max', 'inline', 'fields', 'required', 'service_fields', 'columns', 'layout', 'sections'];
     private const array SERVICE_FIELD_KEYS = ['name', 'type', 'label', 'required', 'ask', 'settings'];
@@ -148,8 +145,8 @@ final class FormDefinitionCompiler
             $this->errors[] = new Message('metadata.form.sections_invalid', '%path%: "sections" must be a list.', ['path' => $path]);
             $sections = [];
         }
-        if ([] !== $sections && $depth + 1 >= self::MAX_DEPTH) {
-            $this->errors[] = new Message('metadata.form.sections_too_deep', '%path%: sections may be nested %levels% levels deep at most.', ['path' => $path, 'levels' => self::MAX_DEPTH - 1]);
+        if ([] !== $sections && $depth >= FormNodeDto::MAX_SECTION_LEVELS) {
+            $this->errors[] = new Message('metadata.form.sections_too_deep', '%path%: sections may be nested %levels% levels deep at most.', ['path' => $path, 'levels' => FormNodeDto::MAX_SECTION_LEVELS]);
             $sections = [];
         }
         $names = [];
@@ -488,8 +485,8 @@ final class FormDefinitionCompiler
         if (null === $description) {
             return null;
         }
-        if (!\is_string($description) || '' === trim($description) || mb_strlen($description) > self::MAX_DESCRIPTION_LENGTH) {
-            $this->errors[] = new Message('metadata.form.description_invalid', '%path%: "description" must be a text of 1 to %max% characters.', ['path' => $path, 'max' => self::MAX_DESCRIPTION_LENGTH]);
+        if (!\is_string($description) || '' === trim($description) || mb_strlen($description) > FormNodeDto::MAX_DESCRIPTION_LENGTH) {
+            $this->errors[] = new Message('metadata.form.description_invalid', '%path%: "description" must be a text of 1 to %max% characters.', ['path' => $path, 'max' => FormNodeDto::MAX_DESCRIPTION_LENGTH]);
 
             return null;
         }
@@ -499,8 +496,8 @@ final class FormDefinitionCompiler
 
     private function columns(string $path, mixed $columns): int
     {
-        if (!\is_int($columns) || $columns < 1 || $columns > self::MAX_COLUMNS) {
-            $this->errors[] = new Message('metadata.form.columns_invalid', '%path%: "columns" must be a number from 1 to %max%.', ['path' => $path, 'max' => self::MAX_COLUMNS]);
+        if (!\is_int($columns) || $columns < 1 || $columns > FormNodeDto::MAX_COLUMNS) {
+            $this->errors[] = new Message('metadata.form.columns_invalid', '%path%: "columns" must be a number from 1 to %max%.', ['path' => $path, 'max' => FormNodeDto::MAX_COLUMNS]);
 
             return 1;
         }
@@ -510,8 +507,8 @@ final class FormDefinitionCompiler
 
     private function label(string $path, mixed $label): string
     {
-        if (!\is_string($label) || '' === trim($label) || mb_strlen($label) > self::MAX_LABEL_LENGTH) {
-            $this->errors[] = new Message('metadata.form.label_invalid', '%path%: "label" must be a text of 1 to %max% characters.', ['path' => $path, 'max' => self::MAX_LABEL_LENGTH]);
+        if (!\is_string($label) || '' === trim($label) || mb_strlen($label) > FormNodeDto::MAX_LABEL_LENGTH) {
+            $this->errors[] = new Message('metadata.form.label_invalid', '%path%: "label" must be a text of 1 to %max% characters.', ['path' => $path, 'max' => FormNodeDto::MAX_LABEL_LENGTH]);
 
             return '';
         }

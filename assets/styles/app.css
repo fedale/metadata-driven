@@ -952,6 +952,14 @@ td > .md-empty { margin: 0; border: 0; }
 .md-visual__field { position: relative; display: flex; flex-wrap: wrap; align-items: center; gap: 0 .5rem; min-width: 0; padding: .35rem .6rem .35rem .75rem; border: 1px solid var(--gv-color-border); border-radius: var(--gv-radius); background: var(--gv-color-bg); overflow-wrap: anywhere; cursor: grab; }
 .md-visual__field .md-visual__grip { margin-top: 0; }
 .md-visual__field abbr { text-decoration: none; }
+/* The nodes of a form (admin/_form_structure_visual.html.twig): the cards of its sections, one in the other. */
+.md-visual__fields[style] { grid-template-columns: repeat(var(--columns), minmax(0, 1fr)); }
+.md-visual__fields--inline { display: flex; flex-wrap: wrap; }
+.md-visual__field--service { border-style: dashed; cursor: default; }
+.md-visual__box > .md-visual__box, .md-visual__box > .md-visual__add-section { margin-top: .75rem; }
+.md-visual .md-visual__add-section { justify-self: start; width: auto; max-width: 100%; }
+.md-visual__start { max-width: 30rem; }
+.md-visual__item > input[type="checkbox"] { flex: none; align-self: center; margin-right: .25rem; }
 .md-editor__validity[hidden] { display: none; }
 .md-visual__item--labelled > span { flex: 1; min-width: 0; align-self: center; font-size: .875rem; overflow-wrap: anywhere; }
 .md-visual__settings .md-visual__item--labelled select.gv-form-control { flex: 0 0 8rem; width: 8rem; }

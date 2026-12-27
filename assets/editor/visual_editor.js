@@ -95,6 +95,19 @@ export class VisualEditor extends Controller {
             help ? h('small', { id: `${control.id}-help`, class: 'gv-muted' }, help) : null);
     }
 
+    entry(key, label, value, write, attributes = {}, help = null) {
+        const input = h('input', { type: 'text', class: 'gv-form-control', 'data-key': key, autocomplete: 'off', value: value ?? '', ...attributes, oninput: () => write(input.value) });
+
+        return this.row(key, label, input, help);
+    }
+
+    /** A button of an icon, its label one of the texts about "tile". */
+    tool(key, action, tile, icon, run, disabled = false) {
+        const label = this.t(action, { tile });
+
+        return h('button', { type: 'button', class: 'gv-btn md-icon-btn', title: label, 'aria-label': label, disabled, 'data-key': key, html: ICONS[icon], onclick: run });
+    }
+
     number(key, label, value, standard, max, path) {
         const input = h('input', {
             type: 'number', min: 1, max, step: 1, class: 'gv-form-control', 'data-key': key, value: value ?? '', placeholder: standard,

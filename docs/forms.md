@@ -307,7 +307,27 @@ the same page. Its address names the start: `/admin/forms/new?from=object:<name>
 
 ### The editor
 
-A form's page shows the definition as it was written, comments included, in a YAML editor: line
+A form's page, and that of a new one, has the definition in two tabs, **Visual** and **YAML definition**, on the same text.
+
+#### The visual editor
+
+- A card for the root and one per section, nested as in the form, each with its fields and service fields laid out on its columns.
+  Choose a card to change it, on the right; drag a field to move it within its card.
+- **Add a section** offers only what is possible there: the objects with a relation pointing at the object of the card, each with
+  its `via`. Rows are proposed, or one record when the relation is unique. A card already four levels deep has no more.
+- The settings of a card: title, description and, for a section, its name, one record or rows with their least and most, and the relation when
+  there are several. The fields are on one to four columns or, in a section, on one line.
+- **Fields**: which ones, their order, and those this form requires. A field the object requires can't be taken away. **Every field**
+  leaves `fields` out, so a field added to the object later is shown too; any other choice lists them.
+- **Service fields**: title, name, type, required, when they are asked. Changing the type drops the `settings`, which are written in the YAML.
+- A [layout](#layouts) is written in the YAML for now; the card says it has one. It follows what is changed: a field, a service field or a section
+  taken away leaves it, a renamed one is renamed in it, and its HTML is not touched.
+- Each change is written in its place in the YAML, comments kept, and can be undone. A setting at its default is not written. A YAML with an
+  error is corrected in its own tab first. A definition about an object the workspace does not have asks for one, to start over.
+
+#### The YAML
+
+The YAML tab shows the definition as it was written, comments included: line
 numbers, colours, the `{tokens}` and HTML tags of a layout marked, whether the YAML parses and
 where the cursor is, **Format** (with the YAML tab only), full screen (Esc leaves it), Ctrl/Cmd+S to save; a star on the
 tab while there are unsaved changes. **Preview** shows the saved form, as **Open the form** does
@@ -347,6 +367,7 @@ a form, or a field the form names, cannot be archived until the form no longer u
 | Page | `FormController` at `/f/{form}`, `FormNodeType` (a node: `values`, `service`, `sections`, a row's `id`; drops the service fields an existing record is not asked), `templates/form/page.html.twig` (the sheet and its cards), `form/_node.html.twig` (a node, a section, a row), `record/_sheet_header` / `record/_sheet_footer` (shared with the record form) |
 | Starts | `FormProposal` (Admin): the YAML proposed from an object or a form view |
 | Editor | `AdminFormController` at `/admin/forms/{form}` (the structure and the objects from the saved definition), `templates/admin/form_edit.html.twig`, the `form-editor` Stimulus controller (`assets/controllers/form_editor_controller.js`: CodeMirror 6 and the `yaml` library, from the importmap) |
+| Visual editor | `form_structure_editor_controller.js`, with `assets/form/model.js`, which writes each change in the YAML; what it offers comes from `FormEditor` (Admin) |
 | Index | The `form-index` Stimulus controller (`assets/controllers/form_index_controller.js`): counts the inputs and rows of each card, marks the one in view |
 | Layouts | Checked and sanitized by `FormDefinitionCompiler` (the `view_layout` sanitizer), `FormNodeDto::$layout`; rendered by the Twig function `form_node_layout()` (`RecordFormLayout`) |
 | Rows | The `gridview-collection` Stimulus controller and the `gv-collection` classes of fedale/gridview-bundle: adds a row from the section's prototype under a fresh key, removes one, keeps `min`/`max` |
