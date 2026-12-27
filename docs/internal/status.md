@@ -810,6 +810,9 @@ Things that are not obvious from a single file, and that are easy to break.
   `BoundedDebugDataHolder` keeps 1,000 queries in debug; the metadata's state asked once per seed record
   (`StableMetadataInterface`). Merged on 2026-12-26, branch `package_install_cancel`: the dialog's Cancel and what it is
   at, with its details (`OperationMonitor`, through the shared cache pool `package.cache`; `/admin/packages/progress`), the trial told apart from the install. Still in the request: a worker is the next step if proxies cut it.
+  The two steps named apart (merged on 2026-12-27, branch `install_labels`; no migration): **Try and preview…**, then
+  **Confirm and install**, since both read "Install" and the trial looked like an install to repeat. Texts only: the
+  records are still written twice. Not asked for: installing without the preview, or a lighter trial.
 - **Numbers in the grids' Excel export** (merged on 2026-12-25, branch `gridview_1_14_1`; no
   migration): gridview-bundle 1.14.1 takes a number from its column, not from its text. It exports what a
   `formatter` draws unless the column has `exportRaw()`: `RecordGridFactory` sets it on the number

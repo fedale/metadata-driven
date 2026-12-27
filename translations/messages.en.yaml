@@ -2120,7 +2120,7 @@ admin:
             readme: From its author
         newest_version: Newest version
         index: Index
-        install_link: Install…
+        install_link: Try and preview…
         upgrade_link: 'Upgrade from %version%…'
         indexes: Indexes
         address: Address
@@ -2148,8 +2148,8 @@ admin:
         skipped_locales: 'Left out, this instance not having them: the languages %locales%.'
         workflows_drafts: 'Workflows (drafts, to activate on the workflows page)'
         roles_unassigned: 'Roles (assigned to no one: give them on the members page)'
-        install_button: 'Install %name% %version%'
-        install_button_many: 'Install %name% %version% and what it requires'
+        install_button: 'Confirm and install %name% %version%'
+        install_button_many: 'Confirm and install %name% %version%, with what it requires'
         installed_one: 'Package %packages% installed.'
         installed_many: 'Packages %packages% installed.'
         upgrade_title: 'Upgrade %package%'
