@@ -831,8 +831,10 @@ Things that are not obvious from a single file, and that are easy to break.
   (branch `release_1_9_0`), with the tag `v1.9.0` on that merge.
   1.10.0 (the available packages filtered by category and tag): merged on 2026-12-26 (branch `release_1_10_0`),
   with the tag `v1.10.0` on that merge.
-  1.11.0 (the category and tags in a package's details): prepared on 2026-12-26 (branch `release_1_11_0`), the
-  tag `v1.11.0` to put on its merge.
+  1.11.0 (the category and tags in a package's details): merged on 2026-12-26 (branch `release_1_11_0`), with
+  the tag `v1.11.0` on that merge.
+  1.12.0 (a record read through a form, the Views page, the visual editors of the views): merged on 2026-12-27
+  (branch `release_1_12_0`), with the tag `v1.12.0` on that merge.
 - **Categories and tags of the packages** (asked 2026-12-26; branch `package_category_filters`, merged into
   `main` the same day, no migration): Available filters on them (`?category=`, `?tag=`). They are read from the `search.json` beside an index's
   `index.json` (`PackageSources::categories()`, `PackageCategories`): unsigned, for browsing only, and left out

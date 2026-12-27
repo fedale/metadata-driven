@@ -5,6 +5,8 @@ numbered and released: [docs/releasing.md](docs/releasing.md).
 
 ## Unreleased
 
+## 1.12.0
+
 No migration.
 
 - A record can be read through a form: `/f/<form>/<id>` shows it with its related records, laid out as the form does,
