@@ -289,7 +289,24 @@ until it's fixed.
 
 ## Admin UI and console
 
-From the admin: **Manage → Forms** lists the forms; **New form** offers an example to start from.
+From the admin: **Manage → Forms** lists the forms, **Add form** opens the page of a new one.
+
+### Starting a form
+
+The page of a new form opens on a commented example. **Start from**, above the editor, replaces it with a definition ready to be
+saved or changed:
+
+- **an object**: its singular as the label, and every field it has;
+- **a form view**: its object, and the [layout](#layouts) of the view. `fields` is left out, so the form shows every field, as the view
+  does; when the view places a system field (`{active}`), the fields are listed with it, since a form shows those only when named.
+
+A view is **copied**: changing it later does not change the form, nor the other way round. The sections, for the records of
+other objects, are yours to add. Nothing is saved until **Save**, and what you have already written is replaced only once you
+confirm. **Create a form**, next to a form view in **Manage → Views**, and **Save and create a form** on its page, open
+the same page. Its address names the start: `/admin/forms/new?from=object:<name>` or `?from=view:<object>.<name>`.
+
+### The editor
+
 A form's page shows the definition as it was written, comments included, in a YAML editor: line
 numbers, colours, the `{tokens}` and HTML tags of a layout marked, whether the YAML parses and
 where the cursor is, **Format** (with the YAML tab only), full screen (Esc leaves it), Ctrl/Cmd+S to save; a star on the
@@ -328,6 +345,7 @@ a form, or a field the form names, cannot be archived until the form no longer u
 | Read side | `MetadataRegistryInterface::getForm()`, `FormDefinitionDto` / `FormNodeDto`, cached with the metadata |
 | Writes | `FormRecordManagerInterface` (Record): plans and checks the whole tree with `RecordManagerInterface::check()`, then writes it with the record pipeline; a service field is checked when `ServiceFieldDto::isAskedFor()` the record |
 | Page | `FormController` at `/f/{form}`, `FormNodeType` (a node: `values`, `service`, `sections`, a row's `id`; drops the service fields an existing record is not asked), `templates/form/page.html.twig` (the sheet and its cards), `form/_node.html.twig` (a node, a section, a row), `record/_sheet_header` / `record/_sheet_footer` (shared with the record form) |
+| Starts | `FormProposal` (Admin): the YAML proposed from an object or a form view |
 | Editor | `AdminFormController` at `/admin/forms/{form}` (the structure and the objects from the saved definition), `templates/admin/form_edit.html.twig`, the `form-editor` Stimulus controller (`assets/controllers/form_editor_controller.js`: CodeMirror 6 and the `yaml` library, from the importmap) |
 | Index | The `form-index` Stimulus controller (`assets/controllers/form_index_controller.js`): counts the inputs and rows of each card, marks the one in view |
 | Layouts | Checked and sanitized by `FormDefinitionCompiler` (the `view_layout` sanitizer), `FormNodeDto::$layout`; rendered by the Twig function `form_node_layout()` (`RecordFormLayout`) |

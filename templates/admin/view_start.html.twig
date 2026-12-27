@@ -1,0 +1,18 @@
+{% extends 'admin/_layout.html.twig' %}
+
+{# A new view from the list of all: the object and the type; its definition is the next page. #}
+
+{% block title %}{{ 'admin.view.new'|trans }} · {{ 'admin.title'|trans }}{% endblock %}
+
+{% block body %}
+    <p><a href="{{ path('admin_view_index') }}">&larr; {{ 'admin.views'|trans }}</a></p>
+    <h1>{{ 'admin.view.new'|trans }}</h1>
+    {% if objects is empty %}
+        {{ include('_empty.html.twig', {icon: 'objects', text: 'admin.index.empty'|trans}, with_context: false) }}
+    {% else %}
+        {{ form_start(form, {attr: {class: 'md-form'}}) }}
+            {{ form_widget(form) }}
+            <button type="submit" class="gv-btn gv-btn-primary">{{ 'admin.view.continue'|trans }}</button>
+        {{ form_end(form) }}
+    {% endif %}
+{% endblock %}

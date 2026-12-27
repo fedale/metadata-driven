@@ -606,7 +606,9 @@ Things that are not obvious from a single file, and that are easy to break.
   and the refusal of a form view without tokens) is merged (2026-12-27, branch `grid_view_editor`); phase 2 (the form
   views) is merged too (2026-12-27, branch `form_view_editor`); phase 3 (the forms, with
   a Views page in Manage and forms started from a view) was asked on 2026-12-27: planned in
-  [form-editor-plan.md](form-editor-plan.md), approved the same day; phase 3a (the Views page, forms from a view) in progress.
+  [form-editor-plan.md](form-editor-plan.md), approved the same day; phase 3a (the Views page,
+  `AdminViewController`; forms started from an object or a view, `FormProposal`) is merged
+  (2026-12-27, branch `views_page_forms_from_view`); then 3b and 3c, the visual editor.
 - **Passkeys** (asked 2026-12-25): phase 1, the members' passkeys on the base host, its subdomains and
   the console, merged into `main` on 2026-12-25; the passkeys removed by a
   password reset, and an email for each added, merged the same day. Left for a phase 2, if asked: the workspaces' own domains (a relying party per domain, or

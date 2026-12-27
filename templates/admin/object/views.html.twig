@@ -25,7 +25,7 @@
                         <td><code>{{ view.name }}</code></td>
                         <td>{{ ('admin.view.kind.' ~ view.kind.value)|trans }}</td>
                         <td>{{ view.isDefault ? 'admin.object.is_default'|trans : '' }}</td>
-                        <td><a href="{{ path('admin_view_edit', {object: object.name, kind: view.kind.value, view: view.name}) }}">{{ 'admin.edit'|trans }}</a></td>
+                        <td><a href="{{ path('admin_view_edit', {object: object.name, kind: view.kind.value, view: view.name}) }}">{{ 'admin.edit'|trans }}</a>{% if view.kind.value == 'form' %} · <a href="{{ path('admin_form_new', {from: 'view:' ~ object.name ~ '.' ~ view.name}) }}">{{ 'admin.view.create_form'|trans }}</a>{% endif %}</td>
                     </tr>
                 {% endfor %}
             </tbody>

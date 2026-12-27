@@ -5,6 +5,7 @@ declare(strict_types=1);
 namespace App\Module\Admin\UI\Controller;
 
 use App\Module\Access\Contract\AccessCheckerInterface;
+use App\Module\Admin\UI\FormProposal;
 use App\Module\Metadata\Contract\Dto\FormDefinitionDto;
 use App\Module\Metadata\Contract\Dto\FormNodeDto;
 use App\Module\Metadata\Contract\Dto\FormNodeMode;
@@ -24,6 +25,7 @@ use Symfony\Component\Form\FormFactoryInterface;
 use Symfony\Component\Form\FormInterface;
 use Symfony\Component\HttpFoundation\Request;
 use Symfony\Component\HttpFoundation\Response;
+use Symfony\Component\HttpKernel\Attribute\MapQueryParameter;
 use Symfony\Component\Routing\Attribute\Route;
 use Symfony\Contracts\Translation\TranslatorInterface;
 
@@ -56,6 +58,7 @@ final class AdminFormController extends AbstractController
         private readonly MetadataRegistryInterface $metadata,
         private readonly MetadataManagerInterface $manager,
         private readonly FormFactoryInterface $forms,
+        private readonly FormProposal $proposal,
         private readonly AccessCheckerInterface $access,
         private readonly TranslatorInterface $translator,
         private readonly MessageTranslator $messageTranslator,
@@ -70,11 +73,15 @@ final class AdminFormController extends AbstractController
         return $this->render('admin/forms.html.twig', ['forms' => $this->metadata->allForms()]);
     }
 
+    /**
+     * @param string $from what to start from, one of FormProposal::starts(); empty for the commented example
+     */
     #[Route('/new', name: 'new', methods: ['GET', 'POST'])]
-    public function new(Request $request): Response
+    public function new(Request $request, #[MapQueryParameter] string $from = ''): Response
     {
         $this->denyUnlessAdministrator();
-        $form = $this->definitionForm(null)->handleRequest($request);
+        $proposed = '' === $from ? null : $this->proposal->propose($from) ?? throw $this->createNotFoundException(\sprintf('There is nothing to start a form from: "%s".', $from));
+        $form = $this->definitionForm(null, $proposed)->handleRequest($request);
 
         if ($form->isSubmitted() && $form->isValid()) {
             $name = $this->text($form, 'name');
@@ -87,7 +94,7 @@ final class AdminFormController extends AbstractController
             }
         }
 
-        return $this->render('admin/form_edit.html.twig', ['definition' => null, 'form' => $form, 'structure' => [], 'objects' => $this->objects(null)]);
+        return $this->render('admin/form_edit.html.twig', ['definition' => null, 'form' => $form, 'structure' => [], 'objects' => $this->objects(null), 'from' => $from, 'starts' => $this->proposal->starts()]);
     }
 
     #[Route('/{form}', name: 'edit', requirements: ['form' => '[a-z][a-z0-9_]*'], methods: ['GET', 'POST'])]
@@ -244,11 +251,16 @@ final class AdminFormController extends AbstractController
     /**
      * The name is the identity of a form: set at creation only.
      *
+     * @param array{name: string, definition: string}|null $proposed
+     *
      * @return FormInterface<mixed>
      */
-    private function definitionForm(?FormDefinitionDto $definition): FormInterface
+    private function definitionForm(?FormDefinitionDto $definition, ?array $proposed = null): FormInterface
     {
-        $builder = $this->forms->createNamedBuilder('form_definition', FormType::class, ['definition' => $definition->source ?? self::EXAMPLE]);
+        $builder = $this->forms->createNamedBuilder('form_definition', FormType::class, [
+            'name' => $proposed['name'] ?? null,
+            'definition' => $definition->source ?? $proposed['definition'] ?? self::EXAMPLE,
+        ]);
         if (null === $definition) {
             $builder->add('name', TextType::class, ['label' => 'admin.machine_name', 'help' => 'admin.form.name_help']);
         }

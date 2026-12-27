@@ -5,6 +5,12 @@ numbered and released: [docs/releasing.md](docs/releasing.md).
 
 ## Unreleased
 
+- **Manage > Views** lists the views of every object, with a search and a filter by type. **Add view** asks for the object
+  and the type, and what is opened from there comes back there ([docs/admin.md](docs/admin.md#views--adminviews)).
+- A new form starts from an object, with all its fields, or from a form view, whose layout is copied; the commented example is
+  still there. **Create a form** on a form view does it in one step
+  ([docs/forms.md](docs/forms.md#starting-a-form)).
+
 ## 1.12.0
 
 No migration.
@@ -16,7 +22,7 @@ No migration.
   from **Objects**, where an object listed only through a view is now under **Other**
   ([docs/getting-started.md](docs/getting-started.md#the-home-page)).
 - **Add a view** asks for the type first, grid or form, then for its definition, with the help and the example of that
-  type only. "Used for" is now "Type" ([docs/admin.md](docs/admin.md#views)).
+  type only. "Used for" is now "Type" ([docs/admin.md](docs/admin.md#views--adminviews)).
 - A grid view has a visual editor next to its YAML: columns to drag, hide and rename, virtual columns, renderers, the
   initial order, with a preview of the first records. A new one starts with every field of the object
   ([docs/views.md](docs/views.md#the-visual-editor)).

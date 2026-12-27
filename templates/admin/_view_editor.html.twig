@@ -30,10 +30,16 @@
             preview_help: 'admin.view.editor.saved_help'|trans,
         }, with_context: false) }}
         <div class="md-form">{{ form_row(form.isDefault) }}</div>
-        <button type="submit" class="gv-btn gv-btn-primary">
-            {{ 'admin.save'|trans }}
-            <kbd class="md-kbd" data-form-editor-target="shortcut" hidden>Ctrl S</kbd>
-        </button>
+        <div class="md-page__actions">
+            <button type="submit" class="gv-btn gv-btn-primary">
+                {{ 'admin.save'|trans }}
+                <kbd class="md-kbd" data-form-editor-target="shortcut" hidden>Ctrl S</kbd>
+            </button>
+            {% if 'html' == language %}
+                {# A form of its own from this layout (docs/forms.md): saved first, as it is copied from there. #}
+                <button type="submit" name="create_form" value="1" class="gv-btn">{{ 'admin.view.save_and_create_form'|trans }}</button>
+            {% endif %}
+        </div>
     {{ form_end(form) }}
 
     <details class="md-card">

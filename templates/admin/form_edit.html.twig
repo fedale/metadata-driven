@@ -52,6 +52,25 @@
             {% endif %}
         </header>
 
+        {% if starts is defined %}
+            {# What is chosen replaces what is written: asked first, once something is (form-editor#start). #}
+            <form class="md-visual-start" action="{{ path('admin_form_new') }}" method="get" data-action="submit->form-editor#start" data-confirm="{{ 'admin.form.start.replace'|trans }}"{% if form.vars.submitted %} data-written{% endif %}>
+                <label for="form-from">{{ 'admin.form.start.from'|trans }}</label>
+                <select id="form-from" name="from" class="gv-form-control">
+                    <option value="">{{ 'admin.form.start.example'|trans }}</option>
+                    {% for group, options in {'admin.objects': starts.objects, 'admin.form.start.views': starts.views} %}
+                        {% if options is not empty %}
+                            <optgroup label="{{ group|trans }}">
+                                {% for value, label in options %}<option value="{{ value }}"{% if value == from %} selected{% endif %}>{{ label }}</option>{% endfor %}
+                            </optgroup>
+                        {% endif %}
+                    {% endfor %}
+                </select>
+                <button type="submit" class="gv-btn">{{ 'admin.form.start.button'|trans }}</button>
+                {% if from %}<p class="gv-muted">{{ (from starts with 'view:' ? 'admin.form.start.view_help' : 'admin.form.start.object_help')|trans }}</p>{% endif %}
+            </form>
+        {% endif %}
+
         {{ form_start(form, {attr: {id: 'form-definition', class: 'md-form-editor__form', novalidate: 'novalidate', 'data-form-editor-target': 'form'}}) }}
             {{ form_errors(form) }}
             {% if form.name is defined %}
