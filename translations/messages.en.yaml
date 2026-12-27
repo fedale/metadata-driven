@@ -593,6 +593,10 @@ record:
     edit_title: 'Edit %object%'
     actions: Run
     grid_views: Grid views
+    move:
+        needs: 'To move there, the record also needs:'
+        transition: How
+        submit: Move
     showing: 'Showing %shown% of %total%.'
     delete: Delete
     delete_confirm: 'Delete this %object%?'

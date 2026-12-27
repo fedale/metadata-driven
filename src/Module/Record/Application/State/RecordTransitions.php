@@ -56,7 +56,7 @@ final class RecordTransitions implements RecordTransitionsInterface
         return $options;
     }
 
-    public function apply(string $objectName, string $recordId, string $field, string $transition, bool $asRole = false): RecordOutput
+    public function apply(string $objectName, string $recordId, string $field, string $transition, bool $asRole = false, array $values = []): RecordOutput
     {
         $object = $this->metadata->getObject($objectName);
         $definition = $object->fields[$field] ?? null;
@@ -75,7 +75,7 @@ final class RecordTransitions implements RecordTransitionsInterface
             throw new TransitionRefused(\sprintf('You may not take "%s".', $taken->label));
         }
 
-        return $this->context->run($objectName, $recordId, new RecordTransition($field, $taken->name, $state, $taken->to), fn (): RecordOutput => $this->records->update($recordId, new RecordInput($objectName, [$field => $taken->to])));
+        return $this->context->run($objectName, $recordId, new RecordTransition($field, $taken->name, $state, $taken->to), fn (): RecordOutput => $this->records->update($recordId, new RecordInput($objectName, [$field => $taken->to] + $values)));
     }
 
     /**

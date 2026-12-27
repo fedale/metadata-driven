@@ -1423,7 +1423,9 @@ Smaller ones, left as they are by the user's choice (2026-11-12; they may pick t
   `board_renderer`, not released. Phase 2 (the `board` key of a grid view, the totals, the visual
   editor) is committed on branch `board_views`; it needs the linked bundle, so it is merged
   only after the release of phase 3 (1.15.0) and the raise of `composer.json`. Phase 3 (the move, in the bundle) is
-  written on its branch `board_move`, awaiting review; phase 4 (the app answers the moves) is next.
+  committed on its branch `board_move`. Phase 4 (the app answers the moves: `RecordMoveController`,
+  `RecordMover`, `RecordMoveForm`) is written on branch `board_move` of the application, awaiting
+  review; then the release of the bundle's 1.15.0, and phase 5 (the CRM's `pipeline` view).
 - **Vocabulary** (see [../glossary.md](../glossary.md)): on 2026-11-14 the user asked for one
   word per concept; on 2026-11-15, after comparing the app with Drupal, Directus and Twenty CRM
   (the closest), object, field, record and view stay. Renamed: composite form → form, landlord /

@@ -1,9 +1,9 @@
 # Plan: kanban, as a renderer of gridview-bundle
 
 Status: **approved** on 2026-12-27, with every recommended choice. Phase 1 done in gridview-bundle (branch
-`board_renderer`, not released); phase 2 done (branch `board_views`); phase 3 written (branch
-`board_move`), awaiting review. Neither is merged:
-the application waits for the bundle's 1.15.0.
+`board_renderer`, not released); phase 2 done (branch `board_views`); phase 3 done (the bundle's
+branch `board_move`); phase 4 written (the application's branch `board_move`), awaiting review. None is
+merged: the application waits for the bundle's 1.15.0. See "Phase 4 as delivered" at the end.
 
 Asked on 2026-12-26, for the pipeline of `fedale/crm`: the opportunities in a column per stage, with
 totals per currency and a filter on the owner. The user prefers a renderer in gridview-bundle to a
@@ -191,3 +191,17 @@ Phases 2 and 4 are developed against a linked bundle and merged after its releas
 
 Limits on the cards of a lane, lanes across (a second grouping), collapsing lanes, adding a card from a
 lane, editing on the card, several pipelines. None is needed for what was asked.
+
+## Phase 4 as delivered
+
+- One route for every board, `POST /o/{object}/move/{field}`: the field makes the lanes, so the view is
+  not named. Its token is a session one (`record_move`): the stateless `submit` needs the script that
+  completes it in a form.
+- **The missing fields are asked before anything is written.** An update validates only the values it
+  carries, so a stage sent alone to *Lost* would pass without its reason: `RecordMover::missing()` looks at
+  the required fields whose condition the new value meets and that are empty. Conditions do not chain, so
+  one question is enough. A field the user may not write is not asked, as their form does not.
+- `RecordTransitionsInterface::apply()` takes other values to write with the transition.
+- The lane is checked twice: when the move arrives, and again on the locked row before the write.
+- A refusal by a workflow, a policy or a restriction is a message; only an error on a field of the dialog
+  shows in the dialog's form.
