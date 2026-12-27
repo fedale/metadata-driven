@@ -1417,6 +1417,9 @@ Smaller ones, left as they are by the user's choice (2026-11-12; they may pick t
 
 ### Other open items
 
+- **Kanban** (asked 2026-12-26): a `board` renderer in gridview-bundle, declared in a grid view.
+  Planned in [kanban-plan.md](kanban-plan.md), approved on 2026-12-27 with every recommended
+  choice; phase 1 in progress in gridview-bundle, branch `board_renderer`.
 - **Vocabulary** (see [../glossary.md](../glossary.md)): on 2026-11-14 the user asked for one
   word per concept; on 2026-11-15, after comparing the app with Drupal, Directus and Twenty CRM
   (the closest), object, field, record and view stay. Renamed: composite form → form, landlord /
