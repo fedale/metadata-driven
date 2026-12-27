@@ -10,14 +10,17 @@ use App\Module\Package\Application\OperationMonitor;
 use App\Module\Package\Application\PackageInstaller;
 use App\Module\Package\Application\Source\PackageSources;
 use App\Module\Package\Domain\Repository\PackageInstallationRepository;
+use App\Module\Record\Contract\RecordFinderInterface;
 use App\Tests\Support\ExamplePackage;
 use App\Tests\Support\FakePackageServer;
 use App\Tests\Support\PublishesPackages;
 use App\Tests\Support\PublishesPlacesAndPeople;
 use App\Tests\Support\RemovesDirectories;
 use App\Tests\Support\SignsIn;
+use Fedale\PackageFormat\Archive;
 use Symfony\Bundle\FrameworkBundle\KernelBrowser;
 use Symfony\Bundle\FrameworkBundle\Test\WebTestCase;
+use Symfony\Component\DomCrawler\Field\ChoiceFormField;
 use Symfony\Component\HttpClient\Response\MockResponse;
 
 /**
@@ -145,6 +148,7 @@ final class PackageAdminControllerTest extends WebTestCase
         }
         // The preview is a trial: nothing is installed yet, and it says so.
         self::assertSelectorTextContains('main .md-flash--warning', 'Not installed yet.');
+        self::assertSelectorNotExists('input[name="install[samples]"]');
         self::assertFalse(self::getContainer()->get(MetadataRegistryInterface::class)->hasObject('product'));
 
         $this->client->submit($crawler->selectButton('Confirm and install acme/shop 1.0.0')->form());
@@ -152,6 +156,34 @@ final class PackageAdminControllerTest extends WebTestCase
         $this->client->followRedirect();
         self::assertSelectorTextContains('.md-flash--success', 'Package acme/shop 1.0.0 installed.');
         self::assertSame('1.0.0', self::getContainer()->get(PackageInstallationRepository::class)->findByName('acme/shop')?->getVersion());
+    }
+
+    /**
+     * The checkbox is there only for a package with samples, and not ticked.
+     */
+    public function testLoadsTheSampleRecordsOnlyWhenTicked(): void
+    {
+        $archive = $this->archive('1.0.0');
+        $copy = $this->directory.'/shop-1.0.0';
+        file_put_contents($copy.'/seeds/tag_sample.yaml', "format: metadata-driven/v2\nkind: Seed\nid: acme.seed.tag_sample\nspec:\n  object: acme.tag\n  mode: sample\n  records:\n    - { _key: one, name: Sample one }\n    - { _key: two, name: Sample two }\n");
+        (new Archive())->pack($copy, $archive);
+        $this->publish(['1.0.0' => $archive]);
+        self::getContainer()->get(PackageSources::class)->add('acme', self::INDEX, unsigned: true);
+
+        $this->client->request('GET', '/admin/packages/available/acme/acme/shop');
+        self::assertAnySelectorTextContains('.md-facts dt', 'Sample records');
+
+        $crawler = $this->client->request('GET', '/admin/packages/install?package=acme/shop@1.0.0&repo=acme');
+        self::assertSelectorTextContains('main form', 'Load the sample records too (2)');
+        $form = $crawler->selectButton('Confirm and install acme/shop 1.0.0')->form();
+        $box = $form['install[samples]'];
+        self::assertInstanceOf(ChoiceFormField::class, $box);
+        self::assertFalse($box->hasValue());
+        $box->tick();
+        $this->client->submit($form);
+
+        self::assertResponseRedirects('/admin/packages');
+        self::assertNotNull(self::getContainer()->get(RecordFinderInterface::class)->findBy('tag', 'name', 'Sample two'));
     }
 
     public function testPreviewsAndInstallsAPackageWithTheRequirementsItComesWith(): void

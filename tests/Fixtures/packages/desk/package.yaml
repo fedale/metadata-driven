@@ -1,0 +1,13 @@
+format: metadata-driven/v2
+kind: Package
+id: acme/desk
+spec:
+  version: 1.0.0
+  label: Desk
+  description: Customers and their tickets, with sample records of both.
+  license: MIT
+  requires:
+    format: metadata-driven/v2
+  resources:
+    - 'objects/*.yaml'
+    - 'seeds/*.yaml'

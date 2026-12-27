@@ -13,7 +13,7 @@ final readonly class PackageSummary
     /**
      * @param array<string, string>                                                               $requires   the packages it requires: name => constraint
      * @param list<array{name: string, labels: array<string, string>, fields: int, records: int}> $objects    labels: its plural by language, '' for the package's own
-     * @param int                                                                                 $records    those of every object, a required package's included
+     * @param int                                                                                 $records    those of every object, the samples left out
      * @param list<string>                                                                        $forms
      * @param list<string>                                                                        $dashboards
      * @param list<string>                                                                        $workflows
@@ -39,6 +39,8 @@ final readonly class PackageSummary
         public array $sections,
         public array $locales,
         public ?string $readme,
+        /** The sample records, written only if asked for. */
+        public int $samples = 0,
     ) {
     }
 

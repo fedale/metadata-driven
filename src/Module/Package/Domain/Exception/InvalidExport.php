@@ -123,6 +123,16 @@ final class InvalidExport extends PackageException
         return new self(\sprintf('A seed of "%s" needs the object itself: add it to the objects.', $object));
     }
 
+    public static function seedAndSample(string $object): self
+    {
+        return new self(\sprintf('The records of "%s" are exported as a seed or as samples: one of the two.', $object));
+    }
+
+    public static function pointsAtSample(string $object, string $field, string $target, string $id): self
+    {
+        return new self(\sprintf('The records of "%s" point at record %s of "%s" (%s), a sample record of its package, which is left out: export the records of both as samples, or change the reference.', $object, $id, $target, $field));
+    }
+
     public static function noKey(string $object, string $why): self
     {
         return new self(\sprintf('The records of "%s" need a key, a unique field naming each record: %s.', $object, $why));

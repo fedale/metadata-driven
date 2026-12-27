@@ -22,6 +22,8 @@ final readonly class UpgradeReport
         public bool $dryRun,
         public array $applied,
         public array $kept,
+        /** The sample records of the new version, which an upgrade does not load. */
+        public int $samples = 0,
     ) {
     }
 }

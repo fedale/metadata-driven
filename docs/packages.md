@@ -47,6 +47,7 @@ packages/shop/
 | `--label`, `--description` | The title of the package (default: from its name) and a line about it |
 | `--license` | An SPDX identifier such as `MIT` (default `proprietary`) |
 | `--seed` | Export the records of an object as a seed: `category`, or `category:title` to name its key (default: its first unique field). Repeat it for each object |
+| `--sample` | Export the records of an object as [sample records](#sample-records), instead of `--seed`. Repeat it for each object |
 | `--workflow` | A workflow to export, by name (see [Workflows](#workflows)). Repeat it for each workflow |
 | `--role` | A role to export, by name (see [Roles](#roles)). Repeat it for each role |
 | `--section` | A section of the home page to export, by name (see [Navigation](#navigation)). Repeat it for each section |
@@ -56,7 +57,12 @@ With `--seed`, the records of the object go into `seeds/<object>.csv`, each rela
 the key of its record and each file copied into `files/<object>/<file id>/<name>`. Every object
 its records point at needs its own `--seed`: `The records of "product" point at records of "tag"
 (tags): export its records too.` Every record needs its key, and passwords are left out (their
-hash is never read back).
+hash is never read back). The sample records loaded with an installed package are left out, and
+a record pointing at one is refused.
+
+With `--sample`, they go into `seeds/<object>_sample.csv`, each named by a `_key` made for it
+(`company-1`), without their files. The dates are written as they are: change them by hand into
+relative ones.
 
 An export is refused when an exported item points outside it: a relation or a many-to-many field
 whose target is not exported (`Object "product" points at "category" (category.target), which is
@@ -189,7 +195,7 @@ BRG-02,Bergen table,table,,Tables,wood,
 - **Labels.** A `tags` field holds a YAML list (`labels: [urgent, client x]`), or labels
   separated by `|` in a CSV cell. An upgrade compares them as a set: another order changes
   nothing. An export refuses a label holding `|`, which would read back as two.
-- **`mode`**: `once` (the default) or `managed`. Both are written at install. A `managed` seed
+- **`mode`**: `once` (the default), `managed`, or `sample` (see [Sample records](#sample-records)). The first two are written at install. A `managed` seed
   is kept in line with new versions of the package; the records of a `once` seed belong to the
   user from then on (see [Upgrading the records](#upgrading-the-records)).
 
@@ -199,6 +205,42 @@ the target's seed, every file is in the package. Whether a value fits its field 
 pattern) is checked at install, record by record, with the rules of the object; a refused
 record names its line (`seeds/product.yaml: seeds/products.csv:3: sku: ...`) and rolls back the
 whole install.
+
+### Sample records
+
+A package can bring examples to try it with, beside the records it needs: invented customers and
+orders, so that its lists, boards and dashboards are not empty. Whoever installs it chooses whether
+to have them, and no upgrade touches them. They go in a seed of `mode: sample`, one per object, besides the
+object's other seed if it has one:
+
+```yaml
+format: metadata-driven/v2
+kind: Seed
+id: acme.seed.order_sample
+spec:
+  object: acme.order
+  mode: sample
+  records:                       # or source: a CSV file, _key being a column
+    - { _key: first, title: First order, customer: ada, due: '+12 days' }
+```
+
+- **`_key`** names a record within the package, for the references to it. It is no field and isn't
+  stored: the object needs no unique field, and the seed has no `key`. It differs from the keys of the object's
+  other seed.
+- **References**: a sample points at samples and needed records of the package, and at the needed
+  records of the packages it requires. A needed record never points at a sample, nor does
+  another package: it may not be there.
+- **Relative dates**, in a `date` field: `today`, `+12 days`, `-3 weeks`, `+1 month`, `-1 year`, then
+  a time if the field has one (`+2 days 14:30`). They count from the day the samples are loaded, in
+  the workspace's [time zone](settings.md#time-zones) (else the system's, else UTC). Any other date is
+  written as in the other seeds.
+- **No files**: a sample gives no value to a `file` field.
+- They are written as every seed is, with no workflow run: what a workflow would write (a history)
+  must be among them.
+
+Which records should be needed, and which samples? A package useless without its records (the regions of a
+country) needs them. A model that works empty, and only looks better full, has samples. An application before
+this version refuses a package with samples.
 
 ## Workflows
 
@@ -480,6 +522,11 @@ The records of the seeds come last, once every table and field exists. A dry run
 too before rolling back: the files they upload are left in the storage, without a record, for
 [`metadata:files:gc`](console.md#metadatafilesgc).
 
+The [sample records](#sample-records) are loaded only with `--with-samples` (in the admin, a
+checkbox on the page of the trial), and only those of the package named, not of the ones
+installed along with it. A dry run goes through them whatever is asked: when they don't fit, it says so, and
+the package can still be installed without them.
+
 Translations in a language this instance does not have are left out, with a warning; the rest
 is installed. The permissions of the new objects (`record.<object>.read`, …) are created with
 them; give them to the users who need them (see [Users and permissions](access.md)).
@@ -684,6 +731,8 @@ Records are matched by their key.
   since it was written (in a field of the package; a field of their own does not count), or
   deleted, is a conflict, resolved by `--strategy` as the other items are.
 - A **`once` seed**: nothing happens; its records are the user's.
+- A **`sample` seed**: nothing happens, whether its records were loaded or not. When the new version has
+  sample records and none were loaded here, the upgrade says how many.
 
 A field or an object renamed, by the new version or on this instance, changes no record: rows are
 compared by the fields' ids, and written under the names they have here. The values of a field

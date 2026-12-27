@@ -38,12 +38,15 @@ final class SeedExporter
      * @param array<string, string|null>           $seeds    object name => its key field, null for the first unique one
      * @param array<string, array<string, string>> $required the records of the required packages' objects a
      *                                                       record may point at: object name => record id => key
+     * @param list<string>                         $samples  the objects whose records are exported as samples
+     * @param array<string, true>                  $loaded   the ids of the records here that are samples of an
+     *                                                       installed package: no seed takes them, being examples
      *
      * @return array{list<Document>, array<string, PackageFile>}
      *
      * @throws InvalidExport
      */
-    public function export(string $prefix, array $objects, array $seeds, ItemReferences $refs, array $required = []): array
+    public function export(string $prefix, array $objects, array $seeds, ItemReferences $refs, array $required = [], array $samples = [], array $loaded = []): array
     {
         $keys = [];
         $records = [];
@@ -52,6 +55,9 @@ final class SeedExporter
             $key = $this->keyField($object, $key);
             $records[$name] = [];
             foreach ($this->records->each($name) as $record) {
+                if (isset($loaded[$record->id])) {
+                    continue;
+                }
                 $value = self::text($record->values[$key->name] ?? null, $key);
                 if (null === $value || '' === trim($value)) {
                     throw InvalidExport::recordWithoutKey($name, $key->name, $record->id);
@@ -60,6 +66,21 @@ final class SeedExporter
                 $records[$name][] = $record;
             }
             $seeds[$name] = $key->name;
+        }
+        $samples = array_values(array_unique($samples));
+        foreach ($samples as $name) {
+            if (isset($seeds[$name])) {
+                throw InvalidExport::seedAndSample($name);
+            }
+            if (!isset($objects[$name])) {
+                throw InvalidExport::seedOfNoObject($name);
+            }
+            $records[$name] = [];
+            foreach ($this->records->each($name) as $record) {
+                $records[$name][] = $record;
+                $keys[$name][$record->id] = \sprintf('%s-%d', $name, \count($records[$name]));
+            }
+            $keys[$name] ??= [];
         }
 
         $documents = [];
@@ -71,17 +92,11 @@ final class SeedExporter
             foreach ($records[$name] as $record) {
                 $row = [];
                 foreach ($fields as $field) {
-                    $row[$field->name] = $this->cell($object, $field, $record, $keys, $required, $files);
+                    $row[$field->name] = $this->cell($object, $field, $record, $keys, $required, $files, $loaded);
                 }
                 $rows[] = $row;
             }
-            // A system field true in every record says nothing: the records installed get true.
-            foreach ($fields as $fieldName => $field) {
-                if ($field->isSystem && [] === array_filter($rows, static fn (array $row): bool => 'true' !== $row[$fieldName])) {
-                    unset($fields[$fieldName]);
-                    $rows = array_map(static fn (array $row): array => array_diff_key($row, [$fieldName => true]), $rows);
-                }
-            }
+            [$fields, $rows] = self::withoutIdleSystemFields($fields, $rows);
             $source = \sprintf('seeds/%s.csv', $name);
             $files[$source] = new StringFile(SeedRecords::toCsv(array_keys($fields), $rows));
             $documents[] = new Document(DocumentKind::Seed, \sprintf('%s.seed.%s', $prefix, $name), [
@@ -91,7 +106,49 @@ final class SeedExporter
             ], \sprintf('seeds/%s.yaml', $name));
         }
 
+        foreach ($samples as $name) {
+            $object = $objects[$name];
+            // A sample holds no file.
+            $fields = array_filter($this->exportedFields($object), static fn (FieldDefinitionDto $field): bool => 'file' !== $field->type);
+            $rows = [];
+            foreach ($records[$name] as $record) {
+                $row = [SeedRecords::SAMPLE_KEY => $keys[$name][$record->id]];
+                foreach ($fields as $field) {
+                    $row[$field->name] = $this->cell($object, $field, $record, $keys, $required, $files, $loaded);
+                }
+                $rows[] = $row;
+            }
+            [$fields, $rows] = self::withoutIdleSystemFields($fields, $rows);
+            $source = \sprintf('seeds/%s_sample.csv', $name);
+            $files[$source] = new StringFile(SeedRecords::toCsv([SeedRecords::SAMPLE_KEY, ...array_keys($fields)], $rows));
+            $documents[] = new Document(DocumentKind::Seed, \sprintf('%s.seed.%s_sample', $prefix, $name), [
+                'object' => $refs->object($name),
+                'mode' => SeedRecords::SAMPLE,
+                'source' => $source,
+            ], \sprintf('seeds/%s_sample.yaml', $name));
+        }
+
         return [$documents, $files];
+    }
+
+    /**
+     * A system field true in every record says nothing: the records installed get true.
+     *
+     * @param array<string, FieldDefinitionDto> $fields
+     * @param list<array<string, string|null>>  $rows
+     *
+     * @return array{array<string, FieldDefinitionDto>, list<array<string, string|null>>}
+     */
+    private static function withoutIdleSystemFields(array $fields, array $rows): array
+    {
+        foreach ($fields as $name => $field) {
+            if ($field->isSystem && [] === array_filter($rows, static fn (array $row): bool => 'true' !== $row[$name])) {
+                unset($fields[$name]);
+                $rows = array_map(static fn (array $row): array => array_diff_key($row, [$name => true]), $rows);
+            }
+        }
+
+        return [$fields, $rows];
     }
 
     /**
@@ -135,8 +192,9 @@ final class SeedExporter
      * @param array<string, array<string, string>> $keys     object name => record id => key
      * @param array<string, array<string, string>> $required the same, of the required packages' objects
      * @param array<string, PackageFile>           $files    the files of the package, filled here
+     * @param array<string, true>                  $loaded   the ids of the records that are samples here
      */
-    private function cell(ObjectDefinitionDto $object, FieldDefinitionDto $field, RecordOutput $record, array $keys, array $required, array &$files): ?string
+    private function cell(ObjectDefinitionDto $object, FieldDefinitionDto $field, RecordOutput $record, array $keys, array $required, array &$files, array $loaded = []): ?string
     {
         $value = $record->values[$field->name] ?? null;
         if (null === $value || [] === $value) {
@@ -155,6 +213,9 @@ final class SeedExporter
                 // required package's record must be one it seeds, the install finding it by key.
                 if (null === $reference && !$exported) {
                     throw InvalidExport::unseededRecord($object->name, $field->name, $target, \is_string($id) ? $id : '?');
+                }
+                if (null === $reference && \is_string($id) && isset($loaded[$id])) {
+                    throw InvalidExport::pointsAtSample($object->name, $field->name, $target, $id);
                 }
                 if (null === $reference) {
                     continue;

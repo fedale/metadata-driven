@@ -1,0 +1,10 @@
+format: metadata-driven/v2
+kind: Seed
+id: acme.seed.topic
+spec:
+  object: acme.topic
+  key: name
+  mode: managed
+  records:
+    - { name: Billing }
+    - { name: Delivery }

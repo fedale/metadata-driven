@@ -36,6 +36,18 @@
             {% endif %}
         {% endfor %}
         {{ form_start(confirm, {attr: {'data-busy': 'install'}}) }}
+            {% if last.samplesRefused is not empty %}
+                {% do confirm.samples.setRendered() %}
+                <div class="md-flash md-flash--warning" role="status">
+                    <p>{{ 'admin.package_admin.samples_refused'|trans }}</p>
+                    <ul>{% for reason in last.samplesRefused %}<li>{{ reason|message }}</li>{% endfor %}</ul>
+                </div>
+            {% elseif last.samples > 0 %}
+                {{ form_row(confirm.samples, {label: 'admin.package_admin.samples'|trans({'%count%': last.samples, '%number%': last.samples|md_number}), translation_domain: false, attr: {'aria-describedby': 'package-samples-help'}}) }}
+                <p class="gv-muted" id="package-samples-help">{{ 'admin.package_admin.samples_help'|trans }}</p>
+            {% else %}
+                {% do confirm.samples.setRendered() %}
+            {% endif %}
             <button type="submit" class="gv-btn gv-btn-primary">{{ (many ? 'admin.package_admin.install_button_many' : 'admin.package_admin.install_button')|trans({'%name%': last.name, '%version%': last.version}) }}</button>
         {{ form_end(confirm) }}
     {% endif %}

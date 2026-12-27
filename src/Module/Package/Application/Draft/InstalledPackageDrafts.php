@@ -118,17 +118,16 @@ final readonly class InstalledPackageDrafts
         $now = SeedNames::ids($object);
         $records = [];
         foreach (\is_array($seed->spec['records'] ?? null) ? $seed->spec['records'] : [] as $record) {
-            $records[] = array_intersect_key(SeedNames::row(self::keyed($record), $names), $now);
+            $records[] = array_intersect_key(SeedNames::row(self::keyed($record), $names), $now + (SeedRecords::isSample($seed) ? [SeedRecords::SAMPLE_KEY => true] : []));
         }
-        $key = \is_string($seed->spec['key'] ?? null) ? $seed->spec['key'] : '';
+        $key = $seed->spec['key'] ?? null;
 
-        return new Document($seed->kind, $seed->id, ['object' => $objectId, 'key' => $names[$key] ?? $key] + ['records' => $records] + $seed->spec, $seed->path);
+        return new Document($seed->kind, $seed->id, ['object' => $objectId] + (\is_string($key) ? ['key' => $names[$key] ?? $key] : []) + ['records' => $records] + $seed->spec, $seed->path);
     }
 
     private static function csv(Document $seed): string
     {
-        $key = \is_string($seed->spec['key'] ?? null) ? $seed->spec['key'] : '';
-        $header = [$key => true];
+        $header = [SeedRecords::keyOf($seed) => true];
         $records = [];
         foreach (\is_array($seed->spec['records'] ?? null) ? $seed->spec['records'] : [] as $record) {
             $row = [];

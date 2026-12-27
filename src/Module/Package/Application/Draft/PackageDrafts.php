@@ -167,12 +167,14 @@ final readonly class PackageDrafts
     }
 
     /**
+     * @param bool $samples whether to load its sample records too
+     *
      * @throws InvalidPackage
      * @throws InstallRefused
      */
-    public function install(PackageDraft $draft): InstallReport
+    public function install(PackageDraft $draft, bool $samples = false): InstallReport
     {
-        return $this->installer->install($this->tried($draft), self::source($draft));
+        return $this->installer->install($this->tried($draft), self::source($draft), samples: $samples);
     }
 
     /**
@@ -258,7 +260,7 @@ final readonly class PackageDrafts
         return new UpgradePreview($preview->name, $preview->from, $preview->to, $preview->changes, $preview->conflicts, [
             ...$this->access->trialRefusals($preview->reads),
             ...$this->rights->refusals($preview->planned, $preview->writes, $package, $mine, $required),
-        ]);
+        ], samples: $preview->samples);
     }
 
     /**

@@ -33,6 +33,8 @@ final readonly class UpgradePreview
         public array $reads = [],
         public array $writes = [],
         public array $planned = [],
+        /** The sample records of the new version, which an upgrade does not load. */
+        public int $samples = 0,
     ) {
     }
 }

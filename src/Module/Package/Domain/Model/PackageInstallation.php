@@ -15,6 +15,9 @@ class PackageInstallation
 {
     private ?\DateTimeImmutable $upgradedAt = null;
 
+    /** @var array<string, array<string, array{id: string, prints: array<string, string>}>>|null */
+    private ?array $samples = null;
+
     /**
      * @param array<string, mixed> $snapshot the documents, by path, each as {kind, id, spec}
      */
@@ -66,6 +69,25 @@ class PackageInstallation
     public function getSnapshot(): array
     {
         return $this->snapshot;
+    }
+
+    /**
+     * The package's sample records loaded here (SampleRecords), by object id and key: apart from the
+     * snapshot, which an upgrade writes again from a version that may have others. Null: none.
+     *
+     * @return array<string, array<string, array{id: string, prints: array<string, string>}>>|null
+     */
+    public function getSamples(): ?array
+    {
+        return $this->samples;
+    }
+
+    /**
+     * @param array<string, array<string, array{id: string, prints: array<string, string>}>>|null $samples
+     */
+    public function setSamples(?array $samples): void
+    {
+        $this->samples = [] === $samples ? null : $samples;
     }
 
     public function getInstalledAt(): \DateTimeImmutable

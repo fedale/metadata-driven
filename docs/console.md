@@ -671,7 +671,7 @@ Write objects, with their fields and views, forms, workflows, roles, dashboards,
 navigation and their translations as a package: a directory of YAML documents (see [Packages](packages.md)).
 
 ```
-metadata:package:export <name> <release> <directory> [--object=OBJECT]... [--form=FORM]... [--label=LABEL] [--description=DESCRIPTION] [--license=LICENSE] [--seed=SEED]... [--workflow=WORKFLOW]... [--role=ROLE]... [--section=SECTION]... [--dashboard=DASHBOARD]...
+metadata:package:export <name> <release> <directory> [--object=OBJECT]... [--form=FORM]... [--label=LABEL] [--description=DESCRIPTION] [--license=LICENSE] [--seed=SEED]... [--sample=OBJECT]... [--workflow=WORKFLOW]... [--role=ROLE]... [--section=SECTION]... [--dashboard=DASHBOARD]...
 ```
 
 | Argument or option | Meaning |
@@ -684,6 +684,7 @@ metadata:package:export <name> <release> <directory> [--object=OBJECT]... [--for
 | `--label`, `--description` | The title (default: from the name) and a line about the package |
 | `--license` | An SPDX identifier, such as `MIT` (default `proprietary`) |
 | `--seed` | Export the records of an object as a seed: `object`, or `object:key` to name its key field (default: its first unique field). Repeatable |
+| `--sample` | Export the records of an object as [sample records](packages.md#sample-records), loaded only if asked for; its files are left out. Repeatable |
 | `--workflow` | A workflow to export, by name, as its draft reads (else its active version); installed as a draft (see [Packages](packages.md#workflows)). Repeatable |
 | `--role` | A role to export, by name: every right it gives must be on an exported item or one of another installed package; installed assigned to no one (see [Packages](packages.md#roles)). Repeatable |
 | `--section` | A section of the home page to export, by name: everything it lists must be exported or of another installed package; the hidden objects among those exported go along (see [Packages](packages.md#navigation)). Repeatable |
@@ -723,13 +724,14 @@ directory, they must be installed already (see
 [Packages requiring packages](packages.md#packages-requiring-packages)).
 
 ```
-metadata:package:install <package> [--dry-run] [--repo=NAME]
+metadata:package:install <package> [--dry-run] [--with-samples] [--repo=NAME]
 ```
 
 | Argument or option | Meaning |
 |---|---|
 | `package` | The directory of the package, or its name in an index: `acme/shop` (its newest version) or `acme/shop@1.0.0` |
 | `--dry-run` | Go through the whole install, then roll it back: nothing is changed |
+| `--with-samples` | Load the package's [sample records](packages.md#sample-records) too: examples to try it with. Without it, the command says how many it has |
 | `--repo` | The index to download it from, when several offer it |
 
 ```bash

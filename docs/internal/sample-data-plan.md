@@ -152,7 +152,7 @@ One branch each, reviewed before the next.
    **Done on 2026-12-27**: merged into the format's `main`, released as v2.14.0. Phase 2 takes from it
    `SeedRecords::isSample()`, `keyOf()`, `SAMPLE_KEY` and `RelativeDate`, and translates its new messages
    (`errors.it.yaml`). The application must not move to 2.14 before phase 2: it would write the samples at every install.
-2. **Install and upgrade** (application, one migration): the checkbox and `--with-samples`, `SeedWriter` with two
+2. **Install and upgrade** (application, one migration; written on 2026-12-27, see [below](#phase-2-as-delivered)): the checkbox and `--with-samples`, `SeedWriter` with two
    seeds per object, the column, summaries, upgrade, uninstall's counts, requirements, export, MCP. Tests:
    install with and without over HTTP and from the console; an upgrade bringing samples writes none; dates around
    midnight in the workspace's time zone.
@@ -181,6 +181,18 @@ contacts, activities, tasks and notes: enough to fill the pipeline and both dash
 
 An application before the new one is still offered `crm` 1.1.0, the newest in the index, and refuses it. It can install
 `fedale/crm@1.0.0` by name; the README says so.
+
+## Phase 2 as delivered
+
+As planned, but for:
+
+- **A trial whose samples do not fit** does not refuse the package: it says why, offers no checkbox, and the package
+  installs without them. An install that asks for them is still all or nothing.
+- **The column** keeps a print of each value, by the field's id, rather than one per record: a field added or archived by a
+  later upgrade then makes no sample look changed.
+- **The upgrade** says how many samples the new version has, when none are loaded here. Where to load them is
+  phase 3's to add, on its pages and in the command's text.
+- **`--sample`** is the console's only; the admin's export page does not offer it.
 
 ## Not in this plan
 

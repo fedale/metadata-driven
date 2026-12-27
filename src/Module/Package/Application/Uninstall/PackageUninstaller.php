@@ -20,6 +20,7 @@ use App\Module\Package\Application\OperationMonitor;
 use App\Module\Package\Application\PackageExporter;
 use App\Module\Package\Application\PackageRoles;
 use App\Module\Package\Application\RequiredPackages;
+use App\Module\Package\Application\SampleRecords;
 use App\Module\Package\Application\SeedNames;
 use App\Module\Package\Application\Upgrade\SeedFingerprints;
 use App\Module\Package\Application\Upgrade\Snapshot;
@@ -31,6 +32,7 @@ use App\Module\Package\Domain\Repository\PackageInstallationRepository;
 use App\Module\Package\Domain\Repository\PackageItemRepository;
 use App\Module\Package\Domain\Repository\PersistenceReset;
 use App\Module\Record\Contract\RecordCounterInterface;
+use App\Module\Record\Contract\RecordFinderInterface;
 use App\Module\Workflow\Contract\Dto\WorkflowSource;
 use App\Module\Workflow\Contract\PackagedWorkflowsInterface;
 use App\Shared\Message\Message;
@@ -60,6 +62,7 @@ final class PackageUninstaller
         private readonly RequiredPackages $required,
         private readonly PackageRoles $packageRoles,
         private readonly SeedFingerprints $fingerprints,
+        private readonly RecordFinderInterface $records,
         private readonly MetadataManagerInterface $metadata,
         private readonly MetadataRegistryInterface $registry,
         private readonly StableMetadataInterface $stable,
@@ -280,7 +283,8 @@ final class PackageUninstaller
     }
 
     /**
-     * How many records of each object are as the package's seeds wrote them.
+     * How many records of each object are as the package's seeds wrote them, the samples loaded
+     * included.
      *
      * @return array<string, int> by object, those without a seed left out
      */
@@ -288,7 +292,7 @@ final class PackageUninstaller
     {
         $installed = Snapshot::toPackage($installation->getSnapshot());
         $counts = [];
-        $seeds = $installed->documentsOf(DocumentKind::Seed);
+        $seeds = SampleRecords::neededSeeds($installed);
         foreach ($seeds as $seed) {
             $before = SeedNames::object($installed, $seed->spec['object'] ?? null);
             $now = null === $before ? null : array_find($owned->objects, static fn (ObjectDefinitionDto $object): bool => $owned->objectIds[$object->id] === $before->id);
@@ -313,6 +317,25 @@ final class PackageUninstaller
             $this->monitor->item(OperationMonitor::COUNTING, $now->name, \count($seeds));
             foreach ($this->fingerprints->current($now->name, $keyNow) as $value => $record) {
                 if (($printed[$value] ?? null) === SeedFingerprints::fingerprint($record, $names)) {
+                    ++$counts[$now->name];
+                }
+            }
+        }
+        foreach ($installation->getSamples() ?? [] as $objectId => $samples) {
+            $now = array_find($owned->objects, static fn (ObjectDefinitionDto $object): bool => $owned->objectIds[$object->id] === $objectId);
+            if (null === $now || !$now->isActive) {
+                continue;
+            }
+            $fields = [];
+            foreach ($now->fields as $field) {
+                if (isset($owned->fieldIds[$field->id])) {
+                    $fields[$owned->fieldIds[$field->id]] = $field->name;
+                }
+            }
+            $prints = array_column($samples, 'prints', 'id');
+            $counts[$now->name] ??= 0;
+            foreach ($this->records->each($now->name) as $record) {
+                if (isset($prints[$record->id]) && SampleRecords::isUnchanged($record, $prints[$record->id], $fields)) {
                     ++$counts[$now->name];
                 }
             }

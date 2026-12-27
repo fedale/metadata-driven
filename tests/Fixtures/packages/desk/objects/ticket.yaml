@@ -1,0 +1,15 @@
+format: metadata-driven/v2
+kind: Object
+id: acme.ticket
+spec:
+  name: ticket
+  label: Ticket
+  plural: Tickets
+  label_field: acme.ticket.title
+  fields:
+    - { id: acme.ticket.title, name: title, type: text, label: Title, required: true }
+    - { id: acme.ticket.customer, name: customer, type: relation, label: Customer, settings: { target: acme.customer, onDelete: cascade, inverseName: tickets, inverseLabel: Tickets } }
+    - { id: acme.ticket.parent, name: parent, type: relation, label: Follows, settings: { target: acme.ticket, onDelete: set_null, inverseName: followed_by, inverseLabel: Followed by } }
+    - { id: acme.ticket.topics, name: topics, type: many_to_many, label: Topics, settings: { target: acme.topic } }
+    - { id: acme.ticket.due, name: due, type: date, label: Due }
+    - { id: acme.ticket.called_at, name: called_at, type: date, label: Called at, settings: { includeTime: true } }

@@ -1,0 +1,8 @@
+format: metadata-driven/v2
+kind: Seed
+id: acme.seed.topic_sample
+spec:
+  object: acme.topic
+  mode: sample
+  records:
+    - { _key: returns, name: Returns }

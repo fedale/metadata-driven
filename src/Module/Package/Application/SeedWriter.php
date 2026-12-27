@@ -9,6 +9,7 @@ use App\Module\FieldType\Contract\IsoCodesInterface;
 use App\Module\Metadata\Contract\StableMetadataInterface;
 use App\Module\Package\Application\Upgrade\CurrentNames;
 use App\Module\Package\Domain\Exception\InstallRefused;
+use App\Module\Preference\Contract\FormatsInterface;
 use App\Module\Record\Contract\Dto\RecordInput;
 use App\Module\Record\Contract\Exception\RecordValidationFailed;
 use App\Module\Record\Contract\RecordEventScopeInterface;
@@ -17,7 +18,9 @@ use App\Shared\Message\Message;
 use Fedale\PackageFormat\Document;
 use Fedale\PackageFormat\DocumentKind;
 use Fedale\PackageFormat\Package;
+use Fedale\PackageFormat\RelativeDate;
 use Fedale\PackageFormat\SeedRecords;
+use Symfony\Component\Clock\ClockInterface;
 
 /**
  * Writes the records of a package's seeds, through the record pipeline: every record is
@@ -39,6 +42,8 @@ final class SeedWriter
         private readonly IsoCodesInterface $isoCodes,
         private readonly StableMetadataInterface $metadata,
         private readonly OperationMonitor $monitor,
+        private readonly FormatsInterface $formats,
+        private readonly ClockInterface $clock,
     ) {
     }
 
@@ -53,10 +58,35 @@ final class SeedWriter
      *                                                          this instance, which may have renamed
      *                                                          them (an upgrade); null for the package's
      *
-     * @return int the records written
+     * The samples are left out: writeSamples()
      */
-    public function write(Package $package, PackageNames $names, ?array $only = null, array $keys = [], ?CurrentNames $here = null): int
+    public function write(Package $package, PackageNames $names, ?array $only = null, array $keys = [], ?CurrentNames $here = null): WrittenSeeds
     {
+        return $this->writeSeeds(SampleRecords::neededSeeds($package), $package, $names, $only, $keys, $here);
+    }
+
+    /**
+     * Every sample record of the package, once the records it needs are there: their dates may be
+     * told from today, in the workspace's time zone.
+     *
+     * @param array<string, array<string, string>> $keys object id => key => record id, for the records
+     *                                                   the samples may point at
+     * @param CurrentNames|null                    $here as write()
+     */
+    public function writeSamples(Package $package, PackageNames $names, array $keys, ?CurrentNames $here = null): WrittenSeeds
+    {
+        return $this->writeSeeds(SampleRecords::seeds($package), $package, $names, null, $keys, $here);
+    }
+
+    /**
+     * @param list<Document>                              $seeds
+     * @param array<string, array<int, string|null>>|null $only
+     * @param array<string, array<string, string>>        $keys
+     */
+    private function writeSeeds(array $seeds, Package $package, PackageNames $names, ?array $only, array $keys, ?CurrentNames $here): WrittenSeeds
+    {
+        // The same day for all of them, should midnight pass meanwhile.
+        $today = $this->clock->now()->setTimezone($this->formats->forAccount([], 'en')->zone());
         $fields = [];
         foreach ($package->documentsOf(DocumentKind::Object) as $object) {
             foreach (\is_array($object->spec['fields'] ?? null) ? $object->spec['fields'] : [] as $field) {
@@ -67,9 +97,10 @@ final class SeedWriter
         }
 
         $count = 0;
-        foreach ($this->inOrder($package->documentsOf(DocumentKind::Seed), $fields) as $seed) {
+        $ids = [];
+        foreach ($this->inOrder($seeds, $fields) as $seed) {
             $object = self::string($seed->spec['object'] ?? null);
-            $key = self::string($seed->spec['key'] ?? null);
+            $key = SeedRecords::keyOf($seed);
             $objectName = null === $here ? $names->object($object) : $here->object($object);
             $deferred = [];
             $records = $this->seedRecords->of($package, $seed);
@@ -80,9 +111,10 @@ final class SeedWriter
                 }
                 $this->monitor->record($objectName, $total);
                 $existing = null === $only ? null : $only[$seed->path][$i];
-                [$values, $later] = $this->values($seed, $i, $package, $object, $record, $fields[$object] ?? [], $keys, null !== $existing);
+                [$values, $later] = $this->values($seed, $i, $package, $object, $record, $fields[$object] ?? [], $keys, null !== $existing, $today);
                 $id = $this->save($seed, $i, $objectName, $existing, self::named($values, $fields[$object] ?? [], $here));
-                $keys[$object][trim(self::string(self::scalar($record[$key] ?? null)))] = $id;
+                $value = trim(self::string(self::scalar($record[$key] ?? null)));
+                $keys[$object][$value] = $ids[$object][$value] = $id;
                 if ([] !== $later) {
                     $deferred[] = [$i, $id, $later];
                 }
@@ -92,14 +124,14 @@ final class SeedWriter
             foreach ($deferred as [$i, $id, $later]) {
                 $values = [];
                 foreach ($later as $name => [$type, $references]) {
-                    $ids = array_map(static fn (string $reference): string => $keys[$object][$reference], $references);
-                    $values[$name] = 'many_to_many' === $type ? $ids : ($ids[0] ?? null);
+                    $targets = array_map(static fn (string $reference): string => $keys[$object][$reference] ?? throw self::keyMissing($seed, $i, $name, $object, $reference), $references);
+                    $values[$name] = 'many_to_many' === $type ? $targets : ($targets[0] ?? null);
                 }
                 $this->save($seed, $i, $objectName, $id, self::named($values, $fields[$object] ?? [], $here));
             }
         }
 
-        return $count;
+        return new WrittenSeeds($count, $ids);
     }
 
     /**
@@ -111,14 +143,20 @@ final class SeedWriter
      * @param array<string, array<mixed>>          $fields the object's fields, by name
      * @param array<string, array<string, string>> $keys   object id => key => record id
      * @param bool                                 $update the record exists: an empty value clears its field
+     * @param \DateTimeImmutable                   $today  what a sample's relative dates count from
      *
      * @return array{array<string, mixed>, array<string, array{string, list<string>}>}
      */
-    private function values(Document $seed, int $i, Package $package, string $object, array $record, array $fields, array $keys, bool $update): array
+    private function values(Document $seed, int $i, Package $package, string $object, array $record, array $fields, array $keys, bool $update, \DateTimeImmutable $today): array
     {
         $values = [];
         $later = [];
+        $sample = SeedRecords::isSample($seed);
         foreach ($record as $name => $value) {
+            // What names a sample in the package is no value of the record.
+            if ($sample && SeedRecords::SAMPLE_KEY === $name) {
+                continue;
+            }
             if (null === $value || '' === $value) {
                 if ($update) {
                     $values[$name] = null;
@@ -139,7 +177,7 @@ final class SeedWriter
                 foreach ($references as $reference) {
                     // At install the checker has made sure of it; at an upgrade, the user may have
                     // deleted the record since.
-                    $ids[] = $keys[$target][$reference] ?? throw InstallRefused::at($seed->path, self::at($seed, $i).'.'.$name, new Message('package.install.seed_key_missing', 'No record of "%object%" has the key "%key%".', ['object' => $target, 'key' => $reference]));
+                    $ids[] = $keys[$target][$reference] ?? throw self::keyMissing($seed, $i, $name, $target, $reference);
                 }
                 $values[$name] = 'many_to_many' === $type ? $ids : $ids[0];
                 continue;
@@ -152,6 +190,13 @@ final class SeedWriter
             if ('file' === $type) {
                 $uploads = array_map(fn (string $path): FileUpload => new FileUpload($package->file($path) ?? throw new \LogicException(\sprintf('No file "%s" in the package.', $path)), basename($path)), SeedRecords::list($value));
                 $values[$name] = true === ($settings['multiple'] ?? false) ? $uploads : $uploads[0];
+                continue;
+            }
+            if ($sample && 'date' === $type && \is_string($value) && null !== ($relative = RelativeDate::parse($value))) {
+                // A day as it is; a moment, in UTC, as the packages write them.
+                $values[$name] = true === ($settings['includeTime'] ?? false)
+                    ? $relative->from($today)->setTimezone(new \DateTimeZone('UTC'))->format('Y-m-d H:i:s')
+                    : $relative->from($today)->format('Y-m-d');
                 continue;
             }
             // A country, a language, a currency: its code, or its name (the export writes codes).
@@ -240,6 +285,11 @@ final class SeedWriter
             // The validators' messages come translated already: they stay as they are.
             throw InstallRefused::at($seed->path, self::at($seed, $i), implode(' ', array_map(static fn (string $field, array $messages): string => \sprintf('%s: %s', '' === $field ? 'record' : $field, implode(' ', $messages)), array_keys($e->errors), $e->errors)));
         }
+    }
+
+    private static function keyMissing(Document $seed, int $i, string $field, string $object, string $key): InstallRefused
+    {
+        return InstallRefused::at($seed->path, self::at($seed, $i).'.'.$field, new Message('package.install.seed_key_missing', 'No record of "%object%" has the key "%key%".', ['object' => $object, 'key' => $key]));
     }
 
     /**

@@ -24,6 +24,9 @@ final class ExamplePackage
 
     public const string PEOPLE = __DIR__.'/../Fixtures/packages/people';
 
+    /** acme/desk 1.0.0: customers and tickets, with sample records of both. */
+    public const string DESK = __DIR__.'/../Fixtures/packages/desk';
+
     public static function package(): Package
     {
         return self::read(self::DIRECTORY);
@@ -37,6 +40,11 @@ final class ExamplePackage
     public static function people(): Package
     {
         return self::read(self::PEOPLE);
+    }
+
+    public static function desk(): Package
+    {
+        return self::read(self::DESK);
     }
 
     private static function read(string $directory): Package

@@ -75,6 +75,7 @@ final readonly class McpDrafts
             'forms' => $report->forms,
             'translations' => $report->translations,
             'records' => $report->records,
+            'samples' => ['records' => $report->samples, 'loaded' => $report->samplesLoaded, 'problems' => array_map(strval(...), $report->samplesRefused)],
             'workflows' => $report->workflows,
             'roles' => $report->roles,
             'sections' => $report->sections,

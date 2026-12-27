@@ -35,14 +35,17 @@ final readonly class InstallDraftTool implements McpTool
 
     public function description(): string
     {
-        return 'Installs a draft in this workspace as a package, all or nothing: its objects get their tables, its seeds their records, its roles are made (assigned to no one), its workflows saved as drafts an admin activates. Call it only after preview_draft, once the person has agreed. Installed, the package is listed on the workspace\'s packages page; the draft stays.';
+        return 'Installs a draft in this workspace as a package, all or nothing: its objects get their tables, its seeds their records (the sample records only with samples: true), its roles are made (assigned to no one), its workflows saved as drafts an admin activates. Call it only after preview_draft, once the person has agreed. Installed, the package is listed on the workspace\'s packages page; the draft stays.';
     }
 
     public function inputSchema(): array
     {
         return [
             'type' => 'object',
-            'properties' => ['draft' => ['type' => 'string', 'description' => 'The draft\'s name, vendor/name.', 'maxLength' => 100]],
+            'properties' => [
+                'draft' => ['type' => 'string', 'description' => 'The draft\'s name, vendor/name.', 'maxLength' => 100],
+                'samples' => ['type' => 'boolean', 'description' => 'Whether to load its sample records too (seeds of mode sample): ask the person first. False by default.'],
+            ],
             'required' => ['draft'],
             'additionalProperties' => false,
         ];
@@ -63,7 +66,7 @@ final readonly class InstallDraftTool implements McpTool
     {
         $draft = $this->mcp->draft($this->mcp->owner(true), $arguments['draft'] ?? null);
         try {
-            return ['installed' => McpDrafts::report($this->drafts->install($draft))];
+            return ['installed' => McpDrafts::report($this->drafts->install($draft, true === ($arguments['samples'] ?? false)))];
         } catch (InvalidPackage $e) {
             throw new McpToolFailed('The draft is not valid: '.implode(' ', array_map(strval(...), $e->problems)), 0, $e);
         } catch (InstallRefused $e) {

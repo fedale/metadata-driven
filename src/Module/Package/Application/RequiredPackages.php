@@ -289,7 +289,7 @@ final class RequiredPackages
 
         $keys = [];
         foreach ($required as $requirement) {
-            foreach ($requirement->documentsOf(DocumentKind::Seed) as $seed) {
+            foreach (SampleRecords::neededSeeds($requirement) as $seed) {
                 $object = $seed->spec['object'] ?? null;
                 $key = $seed->spec['key'] ?? null;
                 // An object of the requirement archived here since has no records to point at.
@@ -320,7 +320,7 @@ final class RequiredPackages
     {
         $keys = array_fill_keys(array_keys($items->objectIds()), []);
         foreach ($required as $requirement) {
-            foreach ($requirement->documentsOf(DocumentKind::Seed) as $seed) {
+            foreach (SampleRecords::neededSeeds($requirement) as $seed) {
                 $object = $seed->spec['object'] ?? null;
                 $key = $seed->spec['key'] ?? null;
                 $name = \is_string($object) ? $items->object($object) : null;
@@ -354,7 +354,7 @@ final class RequiredPackages
     public function keyOf(string $objectId, array $required, RequiredItems $items): ?string
     {
         foreach ($required as $requirement) {
-            foreach ($requirement->documentsOf(DocumentKind::Seed) as $seed) {
+            foreach (SampleRecords::neededSeeds($requirement) as $seed) {
                 if ($objectId === ($seed->spec['object'] ?? null) && \is_string($seed->spec['key'] ?? null)) {
                     return self::keyField($requirement, $objectId, $seed->spec['key'], $items);
                 }

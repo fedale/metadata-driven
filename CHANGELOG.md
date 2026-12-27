@@ -5,8 +5,12 @@ numbered and released: [docs/releasing.md](docs/releasing.md).
 
 ## Unreleased
 
-No migration.
+One migration: `doctrine:migrations:migrate`.
 
+- A package can carry **sample records**, examples to try it with, apart from those it needs. Installing it asks whether to
+  load them: a checkbox in the admin, `--with-samples` on the console. No upgrade touches them, their dates may count
+  from the day they are loaded, and `metadata:package:export --sample` writes them
+  ([docs/packages.md](docs/packages.md#sample-records)). A package with samples needs this version.
 - Installing a package from the admin names its two steps: **Try and preview…** runs the trial, which changes nothing, and
   **Confirm and install** installs it. Both links used to read "Install"
   ([docs/admin.md](docs/admin.md#packages--adminpackages)).

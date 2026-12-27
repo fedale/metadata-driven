@@ -231,8 +231,11 @@ final class PackageAdminController extends AbstractController
             ]);
         }
         [$package, $repo] = $this->named($request, 'install');
-        $confirm = $this->confirmForm('install', ['package' => $package, 'repo' => $repo ?? ''])->handleRequest($request);
+        $confirm = $this->confirmForm('install', ['package' => $package, 'repo' => $repo ?? ''])
+            ->add('samples', CheckboxType::class, ['required' => false])
+            ->handleRequest($request);
         $real = $confirm->isSubmitted() && $confirm->isValid();
+        $samples = $real && true === $confirm->get('samples')->getData();
 
         $reports = [];
         $reasons = [];
@@ -242,7 +245,7 @@ final class PackageAdminController extends AbstractController
             // It comes with the packages it requires that are missing: the preview lists them all.
             $chain = $this->locator->openWithRequirements($package, $repo);
             try {
-                $reports = LongRequest::run($request, fn (): array => $this->installer->installAll($chain, dryRun: !$real));
+                $reports = LongRequest::run($request, fn (): array => $this->installer->installAll($chain, dryRun: !$real, samples: $samples));
             } finally {
                 foreach ($chain as $opened) {
                     $this->locator->close($opened);

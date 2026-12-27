@@ -34,6 +34,7 @@ final class ExportPackageConsoleCommand
      * @param list<string> $role
      * @param list<string> $section
      * @param list<string> $dashboard
+     * @param list<string> $sample
      */
     public function __invoke(
         SymfonyStyle $io,
@@ -50,6 +51,7 @@ final class ExportPackageConsoleCommand
         #[Option('A role to export, by name: every right it gives must be on an exported item or one of another installed package (repeatable)')] array $role = [],
         #[Option('A navigation section to export, by name: everything it lists must be exported or of another installed package (repeatable)')] array $section = [],
         #[Option('A dashboard to export, by name: every object and role it names must be exported or of another installed package (repeatable)')] array $dashboard = [],
+        #[Option('Export the records of an object as samples, loaded only if whoever installs asks for them; its files are left out (repeatable)')] array $sample = [],
     ): int {
         $seeds = [];
         foreach ($seed as $option) {
@@ -57,7 +59,7 @@ final class ExportPackageConsoleCommand
             $seeds[$objectName] = '' === $key ? null : $key;
         }
         try {
-            $package = $this->exporter->export(new ExportPackageCommand($name, $release, $object, $form, $label, $description, $license, $seeds, $workflow, $role, $section, $dashboard));
+            $package = $this->exporter->export(new ExportPackageCommand($name, $release, $object, $form, $label, $description, $license, $seeds, $workflow, $role, $section, $dashboard, $sample));
             $this->directories->write($package, $directory);
         } catch (PackageException|MetadataException|\RuntimeException $e) {
             $io->error($e->getMessage());
