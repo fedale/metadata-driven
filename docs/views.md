@@ -260,6 +260,8 @@ board:
   in. An amount without a currency is a total of its own, `50.00 (Currency: –)`.
 - The filters, the search, the sort and the reader's rights are the grid's. A lane shows 20 cards, then
   **Load more**; its count and its totals are of all its records.
+- The page takes the whole window, and the lanes share it: six fit in a window 1440 pixels wide. Those
+  that don't are reached by scrolling the board sideways.
 - A record with no value in the field, or with one no longer among its options, is in no lane: a notice
   above the board counts them.
 - A reader who may not read the `group_by` field sees the table only. One who may not read the number,

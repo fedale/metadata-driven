@@ -5,6 +5,11 @@ numbered and released: [docs/releasing.md](docs/releasing.md).
 
 ## Unreleased
 
+No migration.
+
+- A page showing a board takes the whole window, so that more lanes are in view without scrolling, and the words of
+  **Move to…** stay on one line in a narrow card ([docs/views.md](docs/views.md#the-board)).
+
 ## 1.14.0
 
 No migration.

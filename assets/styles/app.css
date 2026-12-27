@@ -390,6 +390,15 @@ a:hover { color: var(--gv-color-link-hover); }
     min-height: 100dvh;
     --md-layout-inset: max(var(--md-layout-gutter), (100% - var(--md-layout-max-width)) / 2 + var(--md-layout-gutter));
 }
+/* A page showing a board takes the whole window, header and footer with it, so that as many lanes as
+   fit are in view. !important: the width a workspace chose is on <body> itself (base.html.twig). */
+.md-layout:has(.gv-board) {
+    --md-layout-max-width: 100% !important;
+}
+/* The least width of a lane; the lanes share what is left. On a phone, the bundle's own (18rem). */
+@media (min-width: 48rem) {
+    :root [data-gridview] { --gv-lane-width: 13.5rem; }
+}
 .md-layout__body {
     flex: 1 0 auto;
     display: flex;
