@@ -330,6 +330,11 @@ final class InvalidMetadataDefinition extends MetadataException
         return new self(new Message('metadata.unknown_view_field', 'View "%view%": object "%object%" has no field "%field%".', ['view' => $viewName, 'object' => $objectName, 'field' => $fieldName]));
     }
 
+    public static function viewWithoutToken(string $viewName): self
+    {
+        return new self(new Message('metadata.view_without_token', 'View "%view%": the layout places no field. A form view is HTML with a {field} token where each field goes; the columns of a grid are a view of the grid type.', ['view' => $viewName]));
+    }
+
     public static function duplicateViewToken(string $viewName, string $fieldName): self
     {
         return new self(new Message('metadata.duplicate_view_token', 'View "%view%": the field "%field%" is placed more than once.', ['view' => $viewName, 'field' => $fieldName]));

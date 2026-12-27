@@ -225,6 +225,12 @@ metadata:
     grid_view:
         badge_tone_invalid: 'il tono di "%value%" deve essere uno tra %tones%.'
         badge_tones_invalid: '"tones" deve essere una mappa valore => tono.'
+        board_group_by_invalid: '"board": "group_by" deve essere un campo selezione o stato di "%object%".'
+        board_invalid: '"board" deve essere una mappa con almeno "group_by".'
+        board_title_invalid: '"board": "title" deve essere una colonna della griglia.'
+        board_too_many_lanes: '"board": "%field%" ha %count% valori, e una bacheca al massimo %max% colonne.'
+        board_total_by_invalid: '"board": il "by" di "total" deve essere un campo valuta o selezione di "%object%".'
+        board_total_invalid: '"board": "total" deve essere una mappa il cui "field" è un numero di "%object%".'
         column_at: 'Colonna #%position%'
         column_invalid: 'La colonna #%position% deve essere un nome di campo o una mappa.'
         column_named: 'Colonna "%column%"'
@@ -388,6 +394,7 @@ metadata:
         form_without_field: '"%form%", %path%'
         unique_together: 'è univoco insieme a %fields%'
     view_named: 'Vista "%view%"'
+    view_without_token: 'Vista "%view%": il layout non posiziona nessun campo. Una vista modulo è HTML con un token {campo} dove va ciascun campo; le colonne di una griglia sono una vista di tipo griglia.'
     view_token_inside_tag: 'Vista "%view%": i token {field} vanno nel testo, non dentro un tag o un attributo.'
     write_only_field:
         label: 'Il campo "%field%" è di sola scrittura (il suo valore non viene mai riletto): non può essere l''etichetta dei record.'
@@ -690,6 +697,8 @@ record:
     state:
         changed_meanwhile: 'Lo stato è cambiato nel frattempo: riprova.'
         transitions_only: 'Cambia solo con le sue transizioni.'
+    move:
+        no_transition: 'Non puoi spostarlo da "%from%" a "%to%".'
     value:
         computed: 'Questo campo è calcolato: non si può scrivere.'
         restricted: 'Non puoi modificare questo campo.'

@@ -4,7 +4,7 @@ Internal notes for whoever (human or agent) picks the work up, on any machine. R
 starting a task; update it in the same branch whenever a decision is taken, a feature lands or the
 work queue changes. The user-facing documentation is in [../README.md](../README.md).
 
-Last updated: 2026-12-26.
+Last updated: 2026-12-27.
 
 ## Setting up on a new machine
 
@@ -484,8 +484,8 @@ Things that are not obvious from a single file, and that are easy to break.
   `@codemirror/*`, `@lezer/highlight` and `yaml` through the importmap) over the textarea it keeps
   filled in: line numbers, the YAML coloured, `{tokens}` and HTML tags marked; a status bar (YAML
   valid or its first error, lines, cursor), a star while unsaved, **Format** (the `yaml`
-  library's printing), full screen (Esc leaves). The **Preview** tab is the saved form, in a frame
-  of `/f/<form>/new`. Below: where labels are translated (now pointing at **Custom text**), the
+  library's printing), full screen (Esc leaves). The **Preview** tab is the form as written, in a frame
+  posted to `/admin/form-preview` (until 2026-12-27 the saved one). Below: where labels are translated (now pointing at **Custom text**), the
   structure of the saved definition (a node a row: object, via, many, min/max, fields, service
   fields), the objects (those of the form first, each with its parent's object and the fields it
   shows; the others, five then **Show all**; searched by name or field, `tile-filter`), and
@@ -598,6 +598,21 @@ Things that are not obvious from a single file, and that are easy to break.
 
 ### In progress
 
+- **Views** (asked 2026-12-27; merged on 2026-12-27, branch `record_views`; no migration): the view of a form
+  (`FormController::show()`, `FormViewFactory`; a field missing from `RecordOutput::$values` is one not to show),
+  the Views page of Records (`HomePage`), the type of a view chosen first (`admin_view_type`). Views defined on their
+  own, with a form's structure but not its writing rules, wait for the user to try the forms' views. The visual editor
+  of the grid views is planned in [view-editor-plan.md](view-editor-plan.md), approved on 2026-12-27; phase 1 (the grid views,
+  and the refusal of a form view without tokens) is merged (2026-12-27, branch `grid_view_editor`); phase 2 (the form
+  views) is merged too (2026-12-27, branch `form_view_editor`); phase 3 (the forms, with
+  a Views page in Manage and forms started from a view) was asked on 2026-12-27: planned in
+  [form-editor-plan.md](form-editor-plan.md), approved the same day; phase 3a (the Views page,
+  `AdminViewController`; forms started from an object or a view, `FormProposal`) is merged
+  (2026-12-27, branch `views_page_forms_from_view`); 3b, the visual editor of the
+  structure (`form_structure_editor_controller.js`, `assets/form/model.js`, `FormEditor`), is merged
+  (2026-12-27, branch `form_editor_structure`); 3c, layouts in groups (`assets/editor/groups.js`) and the preview of
+  what is written (`FormPreviewController`, `readForm()`), is merged (2026-12-27, branch
+  `form_editor_layouts`). It was the last phase.
 - **Passkeys** (asked 2026-12-25): phase 1, the members' passkeys on the base host, its subdomains and
   the console, merged into `main` on 2026-12-25; the passkeys removed by a
   password reset, and an email for each added, merged the same day. Left for a phase 2, if asked: the workspaces' own domains (a relying party per domain, or
@@ -824,8 +839,12 @@ Things that are not obvious from a single file, and that are easy to break.
   (branch `release_1_9_0`), with the tag `v1.9.0` on that merge.
   1.10.0 (the available packages filtered by category and tag): merged on 2026-12-26 (branch `release_1_10_0`),
   with the tag `v1.10.0` on that merge.
-  1.11.0 (the category and tags in a package's details): prepared on 2026-12-26 (branch `release_1_11_0`), the
-  tag `v1.11.0` to put on its merge.
+  1.11.0 (the category and tags in a package's details): merged on 2026-12-26 (branch `release_1_11_0`), with
+  the tag `v1.11.0` on that merge.
+  1.12.0 (a record read through a form, the Views page, the visual editors of the views): merged on 2026-12-27
+  (branch `release_1_12_0`), with the tag `v1.12.0` on that merge.
+  1.13.0 (the Views page of Manage, forms started from an object or a view, the visual editor and the preview of the
+  forms): merged on 2026-12-27 (branch `release_1_13_0`), with the tag `v1.13.0` on that merge.
 - **Categories and tags of the packages** (asked 2026-12-26; branch `package_category_filters`, merged into
   `main` the same day, no migration): Available filters on them (`?category=`, `?tag=`). They are read from the `search.json` beside an index's
   `index.json` (`PackageSources::categories()`, `PackageCategories`): unsigned, for browsing only, and left out
@@ -1405,9 +1424,13 @@ Smaller ones, left as they are by the user's choice (2026-11-12; they may pick t
     fields before the `unique_together` the field asks for (`PackageInstaller::apply()`);
   - a formula reading a date with a time is refused by PostgreSQL ("generation expression is not
     immutable"), though docs/field-types.md says it reads as its date in UTC;
-  - a chart's table of values always has a total, which adds amounts of different currencies;
-  - a kanban view: the user hasn't decided whether it's a plugin or a renderer of gridview-bundle.
-
+  - a chart's table of values always has a total, which adds amounts of different currencies.
+- **Kanban** (asked 2026-12-26): a `board` renderer in gridview-bundle (1.15.0, released 2026-12-27),
+  declared in a grid view. Planned in [kanban-plan.md](kanban-plan.md), approved on 2026-12-27 with
+  every recommended choice. Phases 1 and 3 (the renderer, the move) are the bundle's; phases 2 and 4
+  (the `board` key, the totals, the visual editor; `RecordMoveController`, `RecordMover`,
+  `RecordMoveForm`) are the application's, merged into `main` on 2026-12-27, no migration. Phase 5, the
+  `pipeline` view of `fedale/crm`, is on branch `crm` of the catalog.
 - **Vocabulary** (see [../glossary.md](../glossary.md)): on 2026-11-14 the user asked for one
   word per concept; on 2026-11-15, after comparing the app with Drupal, Directus and Twenty CRM
   (the closest), object, field, record and view stay. Renamed: composite form → form, landlord /

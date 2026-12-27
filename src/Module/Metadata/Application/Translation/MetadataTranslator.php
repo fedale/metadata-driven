@@ -147,6 +147,7 @@ final class MetadataTranslator
             ), $grid->columns),
             $grid->sort,
             $grid->pageSize,
+            $grid->board,
         );
     }
 

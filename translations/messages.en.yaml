@@ -448,6 +448,7 @@ login:
 home:
     title: Objects
     forms: Forms
+    views: Views
     add_object: Add object
     add_form: Add form
     record_count: '{0} No records|{1} One record|]1,Inf[ %count% records'
@@ -455,6 +456,7 @@ home:
     search:
         objects: Search the objects
         forms: Search the forms
+        views: Search the views
         none: 'Nothing matches.'
         reset: Clear the search
     other: Other
@@ -462,6 +464,8 @@ home:
     empty_admin: 'No objects yet. <a href="%url%">Create the first one</a>.'
     forms_empty: 'There is no form you can fill in yet.'
     forms_empty_admin: 'No forms yet. <a href="%url%">Create the first one</a>.'
+    views_empty: 'There is no view you can open yet.'
+    views_empty_admin: 'No grid view yet. Open an <a href="%url%">object</a>, then <strong>Views</strong>, to add one.'
     hint:
         object: Browse the records
         view: A saved grid view
@@ -589,6 +593,10 @@ record:
     edit_title: 'Edit %object%'
     actions: Run
     grid_views: Grid views
+    move:
+        needs: 'To move there, the record also needs:'
+        transition: How
+        submit: Move
     showing: 'Showing %shown% of %total%.'
     delete: Delete
     delete_confirm: 'Delete this %object%?'
@@ -673,6 +681,11 @@ form:
     repeat: 'Repeat %label%'
     required_note: Required field
     machine_names: Machine names
+    view:
+        open: View
+        back: Back
+        edit: Edit
+        empty: Empty
     index:
         label: Parts of the form
         required: '%done%/%total% required'
@@ -787,6 +800,7 @@ admin:
     add:
         object: Add object
         form: Add form
+        view: Add view
         dashboard: Add dashboard
         section: Add section
         object_group: Add group
@@ -1255,7 +1269,6 @@ admin:
         archived_fields_help: 'Out of the forms and grids; their columns and values are kept. <code>metadata:purge %object% --field=&lt;name&gt;</code> deletes one for good.'
         add_view: Add a view
         no_views: 'No views yet. The record form shows the fields one after another; the grid has a column per field.'
-        used_for: Used for
         default: Default
         is_default: 'yes'
         pointed_at_by: Pointed at by
@@ -1384,22 +1397,140 @@ admin:
         archived: 'Field "%name%" is archived: out of the forms and grids, its column and values kept.'
         restored: 'Field "%name%" is back, with its values.'
     view:
+        form_editor:
+            add: 'Add a group'
+            new_group: 'New group'
+            broken: 'This layout has something the visual editor does not write, such as another tag or a text: change it in its HTML tab.'
+            empty: 'No group yet: add one, then drag the fields into it.'
+            left: 'After the layout'
+            left_help: 'The fields in no group: the form shows them at the end, in this order.'
+            left_none: 'Every field is placed.'
+            untitled: 'Group without a title'
+            bare: 'Fields without a frame'
+            drop: 'Drag the fields here.'
+            required: 'Required'
+            group_removed: 'Group removed: its fields follow the layout.'
+            placed: '"%tile%" is in "%group%".'
+            unplaced: '"%tile%" follows the layout.'
+            hint: 'Choose a group to change it.'
+            title: 'Title'
+            title_help: 'A {t:name} token shows a text of Manage > Translations in the user''s language.'
+            framed: 'With a frame and a title'
+            beside: 'Beside the group before it'
+            columns: 'Fields side by side, as many as fit'
+            fields: 'Fields'
+            add_field: 'Add a field…'
+        editor:
+            html_tab: 'HTML layout'
+            saved_help: 'The saved view on a new record: save to see your changes here.'
+            add: 'Add a column…'
+            add_virtual: 'Add a virtual column'
+            grid: 'Grid settings'
+            undo: 'Undo'
+            broken: 'The YAML has an error, or not the shape of a grid view: fix it in its tab to go on here.'
+            preview_note: 'the first records, as you may see them'
+            loading: 'Loading…'
+            columns: 'Columns, in the order of the grid'
+            empty: 'No column yet: add one.'
+            virtual: 'virtual'
+            new_virtual: 'New column'
+            column: 'Column'
+            hidden_note: 'hidden at first'
+            added: 'Column "%tile%" added.'
+            drag: 'Drag to move'
+            earlier: 'Move "%tile%" up'
+            later: 'Move "%tile%" down'
+            remove: 'Remove "%tile%"'
+            removed: 'Removed.'
+            moved: 'Moved to place %place%.'
+            done: 'Done'
+            label: 'Heading'
+            name: 'Name'
+            name_help: 'Lowercase letters, digits and single underscores; not the name of a field.'
+            template: 'Template'
+            template_help: 'A text with a {field} token for each field it joins.'
+            insert: 'Insert a field'
+            visible: 'Visible at first'
+            visible_help: 'Off, the column is still there: whoever wants it turns it on from the "Columns" menu.'
+            sortable: 'Can be sorted'
+            filter: 'Can be filtered'
+            renderer: 'Shown as'
+            renderer_none: 'As its field type shows it'
+            value: 'Value'
+            add_value: 'Add'
+            sort: 'Initial order'
+            sort_add: 'Add a column to the order'
+            direction: 'Direction'
+            ascending: 'Ascending'
+            descending: 'Descending'
+            page_size: 'Rows per page'
+            board: 'Board'
+            board_help: 'The records as cards, in a lane per value of a field. The preview above stays a table.'
+            board_group_by: 'A lane per value of'
+            board_none: 'No board'
+            board_title: 'Title of a card'
+            board_title_first: 'The first column'
+            board_total: 'Total of each lane'
+            board_total_none: 'No total'
+            board_total_by: 'One total for each'
+            board_total_by_none: 'One total for all'
+            board_default: 'Opens as a board'
+            choose: 'Choose…'
+            failed: 'The preview could not be loaded.'
+            failed_change: 'This can''t be changed here: change it in the YAML.'
+            not_readable: 'No preview: your roles do not let you read these records.'
+            no_column: 'No visible column.'
+            no_record: 'No record yet.'
+            written: 'How it is written'
+            renderers:
+                badge: 'Badge'
+                date: 'Date in a format of its own'
+                truncate: 'Shortened text'
+            options:
+                tones: 'Colour of each value'
+                format: 'Format'
+                length: 'Characters shown'
+            choices:
+                neutral: 'Grey'
+                info: 'Blue'
+                success: 'Green'
+                warning: 'Amber'
+                danger: 'Red'
+            sort_columns:
+                created_at: 'Created on'
+                updated_at: 'Updated on'
         new: New view
+        intro: 'The views of every object: a grid view chooses the columns of the records, a form view lays out the form of one record.'
+        empty: No views yet.
+        search: Search by name or object
+        every_type: Every type
+        choose_object: Choose an object
+        continue: Continue
+        start:
+            grid: 'Grid: the list of the records, its columns and their order'
+            form: 'Form: the layout of a record''s form'
+        create_form: Create a form
+        save_and_create_form: Save and create a form
         title: 'View %name%'
         kind:
-            form: form
-            grid: grid
-        used_for_form: The record form
-        used_for_grid: The record grid
+            form: Form
+            grid: Grid
+        type: Type
+        choose_type: choose its type
+        change_type: Change the type
+        new_kind:
+            form: New form view
+            grid: New grid view
+        describe:
+            grid: 'The list of the records: which columns, in which order, visible or hidden. Written in YAML.'
+            form: 'The layout of a record''s form: where each field goes, not which ones; the fields left out follow it. Written in HTML.'
         preview: Preview
         preview_grid: '%objects% with this view'
         preview_form: 'New %object% with this view'
         layout: Layout (HTML)
         grid_definition: Grid definition (YAML)
-        layout_or_grid: Layout (HTML) or grid definition (YAML)
         form_help: 'Put a {field} token where each field goes; the fields left out follow the layout. A {t:name} token shows a text of Manage > Translations in the user''s language. Scripts, styles and event attributes are removed; class attributes are kept.'
-        grid_help: 'The columns in order: a field name, or a map with field, label, renderer (truncate, badge, date), options, hidden, sortable, filter; a virtual column takes a name and a template of {field} tokens. A label may hold {t:name} tokens (Manage > Translations). Optional: sort and page_size.'
-        both_help: 'Form: %form% Grid: %grid%'
+        grid_help: 'The columns in order: a field name, or a map with field, label, renderer (truncate, badge, date), options, hidden, sortable, filter; a virtual column takes a name and a template of {field} tokens. A label may hold {t:name} tokens (Manage > Translations). Optional: sort, page_size and board (group_by, title, total, default), the records in lanes.'
         fields_help: '%help% Fields: %tokens%.'
         default_view: Default view
         default_help: 'Used when the page names no view. The first view of a kind is the default; to change it, mark another view.'
@@ -1410,6 +1541,70 @@ admin:
     form:
         intro: 'A form writes a record and the records related to it at once: a profile, its phones, the qualifications of an account...'
         new: New form
+        editor:
+            broken: 'The YAML has an error, or not the shape of a form: fix it in its tab to go on here.'
+            section: 'Section'
+            via: 'via %field%'
+            many_note: 'rows'
+            layout_note: 'with a layout'
+            service: 'service field'
+            required: 'Required'
+            object_unknown: 'This form is about "%object%", an object the workspace does not have. Choose another one to start over, or change the YAML.'
+            object_none: 'Choose the object the form is about: the record it writes.'
+            start: 'Start with the object'
+            add_section: 'Add a section to "%node%"'
+            add_card: 'Add a section…'
+            add_inside: 'Add a section inside…'
+            no_section: 'No section to add: no object has a relation pointing at this one.'
+            section_added: 'Section "%tile%" added.'
+            object: 'Object'
+            label: 'Title'
+            name: 'Name'
+            name_help: 'Lowercase letters, digits and single underscores.'
+            name_invalid: 'Not a valid name: the one before stays.'
+            name_taken: 'Taken by a field or a section here: the one before stays.'
+            description: 'Description'
+            relation: 'Relation pointing at %object%'
+            mode: 'How many records'
+            one: 'One'
+            many: 'Rows, added and removed'
+            min: 'At least'
+            max: 'At most'
+            no_limit: 'No limit'
+            arrangement: 'Fields laid out'
+            one_column: 'One below the other'
+            columns: 'On %count% columns'
+            inline: 'On one line'
+            groups: 'In groups'
+            html: 'By an HTML layout'
+            layout_lost: 'The layout of these fields goes away. Continue?'
+            groups_help: 'Choose a group in its card to change it, or drag the fields from one to another.'
+            left_help: 'What is in no group: the form shows it at the end, in this order.'
+            layout_help: 'The layout has something the visual editor does not write: change it in the YAML tab. A field taken away here leaves it.'
+            fields: 'Fields'
+            all_fields: 'Every field, also those added to the object later'
+            required_help: 'Tick a field to make this form require it.'
+            required_by_object: 'Required by the object %object%'
+            require: '"%tile%" is required'
+            add_field: 'Add a field…'
+            system: 'System fields'
+            service_fields: 'Service fields'
+            service_help: 'Checked, never stored: "I accept the terms". Their settings, such as the options of a choice, are written in the YAML.'
+            type: 'Type'
+            must: 'Required (a yes/no must be ticked)'
+            ask: 'Asked'
+            ask_always: 'At every save'
+            ask_create: 'On a new record only'
+            new_service: 'I confirm'
+            add_service: 'Add a service field'
+        start:
+            from: 'Start from'
+            example: 'The commented example'
+            views: 'Form views'
+            button: 'Start'
+            object_help: 'A form on this object with every field it has. Nothing is saved until you do.'
+            view_help: 'The view''s layout, copied: changing the view later does not change the form. Add sections for the related records. Nothing is saved until you do.'
+            replace: 'This replaces what you have written. Go on?'
         empty: No forms yet.
         open_form: Open the form
         name_help: 'Lowercase letters, digits and single underscores, starting with a letter. The form opens at /f/<name>/new.'
@@ -1427,7 +1622,8 @@ admin:
         yaml_valid: YAML valid
         lines: '%count% lines'
         cursor: 'Ln %line%, Col %column%'
-        preview_help: 'The saved form: save to see your changes here.'
+        preview_help: 'The form as it is written, saved or not. Nothing can be filled in; a section of rows shows at least one.'
+        preview_problems: 'No preview until these errors are fixed:'
         structure: Form structure
         from_saved: From the saved definition
         structure_after_save: 'The structure shows once the form is saved.'

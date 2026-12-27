@@ -20,6 +20,7 @@ use App\Module\Metadata\Application\Command\RestrictFieldCommand;
 use App\Module\Metadata\Application\Command\SaveFormCommand;
 use App\Module\Metadata\Application\Command\SaveViewCommand;
 use App\Module\Metadata\Application\Command\TranslateCommand;
+use App\Module\Metadata\Application\Form\FormDefinitionCompiler;
 use App\Module\Metadata\Application\Handler\ArchiveHandler;
 use App\Module\Metadata\Application\Handler\ChangeFieldRulesHandler;
 use App\Module\Metadata\Application\Handler\ConfigureFieldConditionHandler;
@@ -38,13 +39,18 @@ use App\Module\Metadata\Application\Handler\RestrictFieldHandler;
 use App\Module\Metadata\Application\Handler\SaveFormHandler;
 use App\Module\Metadata\Application\Handler\SaveViewHandler;
 use App\Module\Metadata\Application\Handler\TranslateHandler;
+use App\Module\Metadata\Application\View\GridViewCompiler;
 use App\Module\Metadata\Contract\Dto\FieldRestriction;
+use App\Module\Metadata\Contract\Dto\FormDefinitionDto;
+use App\Module\Metadata\Contract\Dto\FormNodeDto;
+use App\Module\Metadata\Contract\Dto\GridViewDto;
 use App\Module\Metadata\Contract\Dto\KeyType;
 use App\Module\Metadata\Contract\Dto\ViewKind;
 use App\Module\Metadata\Contract\Event\MetadataChanged;
 use App\Module\Metadata\Contract\Exception\MetadataInputInvalid;
 use App\Module\Metadata\Contract\Exception\ObjectDefinitionNotFound;
 use App\Module\Metadata\Contract\MetadataManagerInterface;
+use App\Module\Metadata\Contract\MetadataRegistryInterface;
 use App\Module\Metadata\Domain\Model\ObjectDefinition;
 use App\Module\Metadata\Domain\Repository\ObjectDefinitionRepository;
 use App\Shared\Transaction\TransactionRunner;
@@ -72,7 +78,10 @@ final class MetadataManager implements MetadataManagerInterface
         private readonly ConfigureFieldSettingsHandler $configureSettings,
         private readonly SaveViewHandler $saveView,
         private readonly DeleteViewHandler $deleteView,
+        private readonly GridViewCompiler $grids,
+        private readonly MetadataRegistryInterface $registry,
         private readonly SaveFormHandler $saveForm,
+        private readonly FormDefinitionCompiler $formCompiler,
         private readonly DeleteFormHandler $deleteForm,
         private readonly TranslateHandler $translate,
         private readonly RenameObjectHandler $renameObject,
@@ -202,6 +211,15 @@ final class MetadataManager implements MetadataManagerInterface
         return ($this->saveView)($this->valid(new SaveViewCommand($objectName, $name, $source, $kind, $isDefault)));
     }
 
+    public function readGridView(string $objectName, string $source): GridViewDto
+    {
+        if (!$this->registry->hasObject($objectName)) {
+            throw ObjectDefinitionNotFound::named($objectName);
+        }
+
+        return GridViewDto::fromCompiled($this->grids->compile($this->registry->getObject($objectName), $source));
+    }
+
     public function deleteView(string $objectName, ViewKind $kind, string $name): void
     {
         ($this->deleteView)($this->valid(new DeleteViewCommand($objectName, $name, $kind)));
@@ -210,6 +228,13 @@ final class MetadataManager implements MetadataManagerInterface
     public function saveForm(string $name, string $definition): string
     {
         return ($this->saveForm)($this->valid(new SaveFormCommand($name, $definition)));
+    }
+
+    public function readForm(string $definition): FormDefinitionDto
+    {
+        $compiled = $this->formCompiler->compile($definition);
+
+        return new FormDefinitionDto('', '', $compiled['label'], FormNodeDto::fromCompiled($compiled['root']), $definition);
     }
 
     public function deleteForm(string $name): void

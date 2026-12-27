@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 namespace App\Tests\Integration\Module\Metadata;
 
+use App\Module\Metadata\Contract\Dto\GridBoardDto;
 use App\Module\Metadata\Contract\Dto\ViewKind;
 use App\Module\Metadata\Contract\Exception\MetadataException;
 use App\Module\Metadata\Contract\Exception\MetadataInputInvalid;
@@ -14,6 +15,7 @@ use App\Module\Record\Contract\Dto\FormNodeInput;
 use App\Module\Record\Contract\FormRecordManagerInterface;
 use App\Module\Record\Contract\RecordFinderInterface;
 use App\Module\Schema\Contract\SchemaSynchronizerInterface;
+use App\Tests\Support\CreatesPetObject;
 use App\Tests\Support\CreatesPlaces;
 use App\Tests\Support\CreatesRegistrationForm;
 use Doctrine\DBAL\Connection;
@@ -29,6 +31,7 @@ use Symfony\Bundle\FrameworkBundle\Test\KernelTestCase;
  */
 final class RenameTest extends KernelTestCase
 {
+    use CreatesPetObject;
     use CreatesPlaces;
     use CreatesRegistrationForm;
 
@@ -124,6 +127,27 @@ final class RenameTest extends KernelTestCase
         $form = $this->metadata->getForm('registration');
         self::assertContains('login', $form->root->fields ?? []);
         self::assertSame('Utente', self::getContainer()->get(TranslationRepository::class)->textsOf('it')['field.account.login'] ?? null);
+    }
+
+    public function testTheBoardFollowsTheFieldsItReads(): void
+    {
+        self::createPetObject(self::getContainer());
+        $this->manager->createField('pet', 'paid_in', 'currency', 'Paid in');
+        $this->manager->saveView('pet', ViewKind::Grid, 'main', "columns: [name]\nboard: { group_by: species, title: name, total: { field: weight, by: paid_in } }");
+
+        // None but the name is a column: it is the board that holds them.
+        foreach (['species', 'weight', 'paid_in'] as $field) {
+            try {
+                $this->manager->archiveField('pet', $field);
+                self::fail(\sprintf('"%s" is in use.', $field));
+            } catch (MetadataException $e) {
+                self::assertStringContainsString('grid view "main"', $e->getMessage());
+            }
+        }
+        foreach (['species' => 'kind', 'name' => 'called', 'weight' => 'mass', 'paid_in' => 'coin'] as $old => $new) {
+            $this->manager->renameField('pet', $old, $new);
+        }
+        self::assertEquals(new GridBoardDto('kind', 'called', 'mass', 'coin'), $this->metadata->getObject('pet')->view(ViewKind::Grid)?->grid?->board);
     }
 
     public function testRenamingAFieldFollowsTheConditionsAndTheCascades(): void

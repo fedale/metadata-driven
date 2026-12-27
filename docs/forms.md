@@ -255,12 +255,28 @@ Unknown keys are refused too, so a typo does not go unnoticed.
 | Page | Needs, on every object of the form |
 |---|---|
 | Open a new form, save it | `create` |
-| Open an existing one | `read` |
+| Open an existing one, or its [view](#the-view-of-a-form) | `read` |
 | Save an existing one | `create`, `update` and `delete` (rows are added and removed) |
 
 Without the save permissions an existing form opens read-only. The **Forms** page of Records
 (`/forms`, see [the home page](getting-started.md#the-home-page)) lists the forms the user may
 fill in.
+
+## The view of a form
+
+`/f/<name>/<root id>` shows an existing record through the form, to read: the same cards, sections,
+columns and [layouts](#layouts), with each value in place of its input, written as the grid writes
+it (an option by its label, a date in the user's format, a file as a link). There is nothing to
+define: every form has its view.
+
+- **View** leads there from the grid of the root object, from the record's page and from the form. With several forms
+  on one object, each is listed by its label.
+- It takes `read` on every object of the form. **Edit**, for whoever may save it, opens the form.
+- Left out: the service fields, which belong to no record; the passwords; the fields the user may
+  not read; those whose [condition](field-types.md#conditions) the record does not meet. A token of one of them in a layout places nothing.
+- An empty value is a dash, an empty section says "No entries".
+- A `many_to_many` field going through a junction object shows the names of the linked records, not
+  the junction's own fields.
 
 ## A portal's sign-up
 
@@ -273,12 +289,62 @@ until it's fixed.
 
 ## Admin UI and console
 
-From the admin: **Manage → Forms** lists the forms; **New form** offers an example to start from.
-A form's page shows the definition as it was written, comments included, in a YAML editor: line
+From the admin: **Manage → Forms** lists the forms, **Add form** opens the page of a new one.
+
+### Starting a form
+
+The page of a new form opens on a commented example. **Start from**, above the editor, replaces it with a definition ready to be
+saved or changed:
+
+- **an object**: its singular as the label, and every field it has;
+- **a form view**: its object, and the [layout](#layouts) of the view. `fields` is left out, so the form shows every field, as the view
+  does; when the view places a system field (`{active}`), the fields are listed with it, since a form shows those only when named.
+
+A view is **copied**: changing it later does not change the form, nor the other way round. The sections, for the records of
+other objects, are yours to add. Nothing is saved until **Save**, and what you have already written is replaced only once you
+confirm. **Create a form**, next to a form view in **Manage → Views**, and **Save and create a form** on its page, open
+the same page. Its address names the start: `/admin/forms/new?from=object:<name>` or `?from=view:<object>.<name>`.
+
+### The editor
+
+A form's page, and that of a new one, has the definition in two tabs, **Visual** and **YAML definition**, on the same text, and a **Preview** of it.
+
+#### The visual editor
+
+- A card for the root and one per section, nested as in the form, each with its fields and service fields laid out on its columns.
+  Choose a card to change it, on the right; drag a field to move it within its card.
+- **Add a section** offers only what is possible there: the objects with a relation pointing at the object of the card, each with
+  its `via`. Rows are proposed, or one record when the relation is unique. A card already four levels deep has no more.
+- The settings of a card: title, description and, for a section, its name, one record or rows with their least and most, and the relation when
+  there are several. The fields are on one to four columns, in groups or, in a section, on one line.
+- **Fields**: which ones, their order, and those this form requires. A field the object requires can't be taken away. **Every field**
+  leaves `fields` out, so a field added to the object later is shown too; any other choice lists them.
+- **Service fields**: title, name, type, required, when they are asked. Changing the type drops the `settings`, which are written in the YAML.
+- **In groups** lays the fields out by a [layout](#layouts) made of groups, as in the
+  [editor of the form views](views.md#the-visual-editor-of-a-layout): a first one with everything, then **Add a group** and drag into it fields,
+  service fields and, in a section, the sections inside it. What is in no group is under **After the layout**. Choose a group to change its title, its
+  frame, its place. The root does not place its sections, which are cards of their own.
+- Columns, one line and a layout exclude each other: choosing one takes the others away, and asks first when a layout would be lost.
+- A layout with other HTML, such as a heading or a text, is changed in the YAML tab. Either way it follows what is changed: a field, a service field
+  or a section taken away leaves it, a renamed one is renamed in it, and the HTML around it is not touched.
+- Each change is written in its place in the YAML, comments kept, and can be undone. A setting at its default is not written. A YAML with an
+  error is corrected in its own tab first. A definition about an object the workspace does not have asks for one, to start over.
+
+#### The YAML
+
+The YAML tab shows the definition as it was written, comments included: line
 numbers, colours, the `{tokens}` and HTML tags of a layout marked, whether the YAML parses and
 where the cursor is, **Format** (with the YAML tab only), full screen (Esc leaves it), Ctrl/Cmd+S to save; a star on the
-tab while there are unsaved changes. **Preview** shows the saved form, as **Open the form** does
-(save to see a change there). Below the editor:
+tab while there are unsaved changes.
+
+#### The preview
+
+**Preview** shows the page of the form **as it is written**, saved or not, drawn when the tab is opened. Nothing is saved, no record is
+read and nothing can be filled in; a section of rows shows at least one, with its own fields. The labels are those written in the definition, not their
+translations; a `{t:name}` token shows its text. A definition that would be refused shows its errors instead. **Open the form** opens the
+saved one.
+
+#### Below the editor
 
 - **Form structure**: the nodes of the saved definition, each with its object, its `via`, *many*
   and its `min`/`max`, and how many fields it shows (and service fields);
@@ -312,7 +378,10 @@ a form, or a field the form names, cannot be archived until the form no longer u
 | Read side | `MetadataRegistryInterface::getForm()`, `FormDefinitionDto` / `FormNodeDto`, cached with the metadata |
 | Writes | `FormRecordManagerInterface` (Record): plans and checks the whole tree with `RecordManagerInterface::check()`, then writes it with the record pipeline; a service field is checked when `ServiceFieldDto::isAskedFor()` the record |
 | Page | `FormController` at `/f/{form}`, `FormNodeType` (a node: `values`, `service`, `sections`, a row's `id`; drops the service fields an existing record is not asked), `templates/form/page.html.twig` (the sheet and its cards), `form/_node.html.twig` (a node, a section, a row), `record/_sheet_header` / `record/_sheet_footer` (shared with the record form) |
+| Starts | `FormProposal` (Admin): the YAML proposed from an object or a form view |
 | Editor | `AdminFormController` at `/admin/forms/{form}` (the structure and the objects from the saved definition), `templates/admin/form_edit.html.twig`, the `form-editor` Stimulus controller (`assets/controllers/form_editor_controller.js`: CodeMirror 6 and the `yaml` library, from the importmap) |
+| Visual editor | `form_structure_editor_controller.js`, with `assets/form/model.js`, which writes each change in the YAML; the groups are those of the form views (`assets/form_view/model.js`, `assets/editor/groups.js`); what it offers comes from `FormEditor` (Admin) |
+| Preview | `FormPreviewController` (Record) at `/admin/form-preview`, posted the definition: `MetadataManagerInterface::readForm()` checks it without saving, `FormLocalizerInterface` puts the texts in its layouts, `templates/form/preview.html.twig` draws the page of the form without its actions |
 | Index | The `form-index` Stimulus controller (`assets/controllers/form_index_controller.js`): counts the inputs and rows of each card, marks the one in view |
 | Layouts | Checked and sanitized by `FormDefinitionCompiler` (the `view_layout` sanitizer), `FormNodeDto::$layout`; rendered by the Twig function `form_node_layout()` (`RecordFormLayout`) |
 | Rows | The `gridview-collection` Stimulus controller and the `gv-collection` classes of fedale/gridview-bundle: adds a row from the section's prototype under a fresh key, removes one, keeps `min`/`max` |

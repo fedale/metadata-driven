@@ -23,6 +23,7 @@ final class EmptyStatesTest extends WebTestCase
         yield 'objects' => ['/admin/objects/list', 'No objects yet.'];
         yield 'groups' => ['/admin/objects/groups', 'No group yet.'];
         yield 'forms' => ['/admin/forms', 'No forms yet.'];
+        yield 'views' => ['/admin/views', 'No views yet.'];
         yield 'dashboards' => ['/admin/dashboards', 'No dashboards yet.'];
         yield 'translations' => ['/admin/translations/it', 'Nothing to translate yet.'];
         yield 'texts' => ['/admin/texts', 'No texts yet.'];

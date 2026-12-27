@@ -132,6 +132,11 @@ final class MetadataFieldTypeCatalog implements FieldTypeCatalogInterface
         return $this->registry->has($type) && $this->registry->get($type)->isSearchable();
     }
 
+    public function isNumeric(string $type, array $settings): bool
+    {
+        return $this->registry->has($type) && \in_array($this->registry->get($type)->widget($settings)->kind, [WidgetKind::Integer, WidgetKind::Number], true);
+    }
+
     public function resolveSettings(string $type, array $settings): array
     {
         $fieldType = $this->registry->get($type);

@@ -4,10 +4,13 @@ declare(strict_types=1);
 
 namespace App\Module\Record\UI\Grid;
 
+use App\Module\Access\Contract\AccessCheckerInterface;
+use App\Module\Access\Contract\RecordAction;
 use App\Module\FieldType\Contract\Dto\Widget;
 use App\Module\FieldType\Contract\Dto\WidgetKind;
 use App\Module\FieldType\Contract\FieldTypeRegistryInterface;
 use App\Module\Metadata\Contract\Dto\FieldDefinitionDto;
+use App\Module\Metadata\Contract\Dto\GridBoardDto;
 use App\Module\Metadata\Contract\Dto\GridColumnDto;
 use App\Module\Metadata\Contract\Dto\GridViewDto;
 use App\Module\Metadata\Contract\Dto\ObjectDefinitionDto;
@@ -15,11 +18,13 @@ use App\Module\Metadata\Contract\Dto\ViewDefinitionDto;
 use App\Module\Preference\Contract\Dto\Formats;
 use App\Module\Preference\Contract\FormatsInterface;
 use App\Module\Record\Application\FieldAccess;
+use App\Module\Record\Application\FormPages;
 use App\Module\Record\Application\Grid\RecordGridSourceInterface;
 use App\Module\Record\Application\RecordLabels;
 use App\Module\Record\Application\RecordValueText;
 use App\Module\Record\Contract\Dto\RecordActionLink;
 use App\Module\Record\Contract\RecordColumnsInterface;
+use App\Module\Record\UI\Controller\RecordMoveController;
 use App\Module\Search\Contract\SearchConfigurationInterface;
 use Fedale\GridviewBundle\Column\ActionButton;
 use Fedale\GridviewBundle\Column\Config\AbstractColumnConfig;
@@ -50,17 +55,18 @@ use Symfony\Component\Intl\Countries;
 use Symfony\Component\Intl\Currencies;
 use Symfony\Component\Intl\Languages;
 use Symfony\Component\Routing\Generator\UrlGeneratorInterface;
+use Symfony\Component\Security\Csrf\CsrfTokenManagerInterface;
+use Symfony\Contracts\Translation\TranslatorInterface;
 use Twig\Markup;
 
 /**
  * Builds the grid of an object at runtime, fed by the record grid source: one column per field
  * (write-only ones, such as passwords, left out), with the filter and the rendering of its
  * field type; or the columns of a grid view, with their labels, cell renderers, virtual
- * columns, initial sort and page size.
+ * columns, initial sort, page size and board.
  */
 final class RecordGridFactory
 {
-    public const int DEFAULT_PAGE_SIZE = 25;
     /** The most labels in use the filter of a tags field lists; past them it takes a text. */
     public const int MAX_FILTER_LABELS = 200;
 
@@ -76,6 +82,10 @@ final class RecordGridFactory
         private readonly FileCell $fileCell,
         private readonly FormatsInterface $formats,
         private readonly FieldAccess $fieldAccess,
+        private readonly FormPages $formPages,
+        private readonly TranslatorInterface $translator,
+        private readonly AccessCheckerInterface $access,
+        private readonly CsrfTokenManagerInterface $csrf,
         /** @var iterable<RecordColumnsInterface> */
         #[AutowireIterator('app.record_columns')]
         private readonly iterable $extraColumns = [],
@@ -105,7 +115,7 @@ final class RecordGridFactory
             'dataSource' => $this->source,
             'model' => ['object' => $object->name],
             'identifier' => 'id',
-            'pagination' => ['defaultPageSize' => $grid->pageSize ?? self::DEFAULT_PAGE_SIZE],
+            'pagination' => ['defaultPageSize' => $grid->pageSize ?? GridViewDto::DEFAULT_PAGE_SIZE],
         ];
         if (null === $grid) {
             $columns = [];
@@ -132,6 +142,9 @@ final class RecordGridFactory
                 array_filter($grid->columns, static fn (GridColumnDto $column): bool => $column->isVirtual()),
             ), 1, 0);
             $dataProvider['sort'] = ['map' => $this->sortMap($grid), 'default' => $grid->sort];
+            if (null !== $grid->board?->totalField) {
+                $dataProvider['model'][RecordGridSourceInterface::LANE_TOTAL] = ['field' => $grid->board->totalField, 'by' => $grid->board->totalBy];
+            }
             // The system fields the view does not list come after its columns, hidden: the
             // "Columns" menu turns them on.
             $listed = [];
@@ -145,7 +158,7 @@ final class RecordGridFactory
                 if (!$field->isSystem || isset($listed[$field->name]) || isset($hidden[$field->name])) {
                     continue;
                 }
-                $columns[] = $this->column($object, $field, $this->fieldTypes->get($field->type)->widget($field->settings))->label($field->label)->visible(false);
+                $columns[] = $this->column($object, $field, $this->fieldTypes->get($field->type)->widget($field->settings))->label($field->label)->visible(false)->filterBar(false);
                 $dataProvider['sort']['map'][$field->name] = $field->name;
             }
         }
@@ -168,7 +181,7 @@ final class RecordGridFactory
             ->setSearchModel($this->searchModel)
             ->setDataProvider($dataProvider)
             ->setColumns($columns)
-            ->setOptions($this->options($object, $view, $selectionActions))
+            ->setOptions($this->options($object, $view, $selectionActions, moves: true))
             ->renderGridview();
     }
 
@@ -177,10 +190,12 @@ final class RecordGridFactory
      * RecordGridDescriptors: one source, so its copy cannot drift from the real grid.
      *
      * @param list<RecordActionLink> $selectionActions see create()
+     * @param bool                   $moves            the cards of the board may move: not told to the
+     *                                                 settings, which have no use for its token
      *
      * @return array<string, mixed>
      */
-    public function options(ObjectDefinitionDto $object, ?ViewDefinitionDto $view = null, array $selectionActions = []): array
+    public function options(ObjectDefinitionDto $object, ?ViewDefinitionDto $view = null, array $selectionActions = [], bool $moves = false): array
     {
         // A view other than the default one has a page (and an export) of its own.
         $named = null !== $view && !$view->isDefault;
@@ -200,6 +215,7 @@ final class RecordGridFactory
             'display' => [
                 'title' => $object->labelPlural,
                 'layout' => $layout,
+                ...$this->board($object, $view, $moves),
             ],
             // The fields of the search box: configured in the metadata, or every text-like field.
             'behavior' => ['globalSearch' => $this->search->fieldsFor($object)],
@@ -256,7 +272,8 @@ final class RecordGridFactory
         }
         $config->sortable($column->sortable);
         if ($column->hidden) {
-            $config->visible(false);
+            // Nor among the filters above a board: they are of what its cards show.
+            $config->visible(false)->filterBar(false);
         }
 
         if (null !== $column->renderer) {
@@ -288,7 +305,79 @@ final class RecordGridFactory
         $removed = array_diff(array_map(static fn (GridColumnDto $column): string => $column->key, $grid->columns), array_map(static fn (GridColumnDto $column): string => $column->key, $columns));
         $sort = array_diff_key($grid->sort, $hidden, array_flip($removed));
 
-        return new GridViewDto($columns, $sort, $grid->pageSize);
+        return new GridViewDto($columns, $sort, $grid->pageSize, self::readableBoard($grid->board, $hidden));
+    }
+
+    /**
+     * No board without its lanes; no totals without the number, nor without what tells the amounts
+     * apart: they would be added up across the currencies.
+     *
+     * @param array<string, true> $hidden the fields the user may not read
+     */
+    private static function readableBoard(?GridBoardDto $board, array $hidden): ?GridBoardDto
+    {
+        if (null === $board || isset($hidden[$board->groupBy])) {
+            return null;
+        }
+        $total = null !== $board->totalField && !isset($hidden[$board->totalField]) && (null === $board->totalBy || !isset($hidden[$board->totalBy]));
+
+        return new GridBoardDto($board->groupBy, $board->title, $total ? $board->totalField : null, $total ? $board->totalBy : null, $board->isDefault);
+    }
+
+    /**
+     * The board of a grid view next to its table, for the user to switch: a lane per value of the
+     * field, in their order, with the tones the view gives them as badges.
+     *
+     * @return array<string, mixed> the "renderer" option of the grid; none without a board
+     */
+    private function board(ObjectDefinitionDto $object, ?ViewDefinitionDto $view, bool $moves): array
+    {
+        $grid = null === $view?->grid ? null : self::readable($view->grid, $this->fieldAccess->unreadable($object));
+        if (null === $grid?->board) {
+            return [];
+        }
+        $field = $object->field($grid->board->groupBy);
+        $column = $grid->column($field->name);
+        $tones = 'badge' === $column?->renderer && \is_array($column->options['tones'] ?? null) ? $column->options['tones'] : [];
+        $lanes = [];
+        foreach ($this->fieldTypes->get($field->type)->widget($field->settings)->choices() as $value => $label) {
+            $lanes[] = ['value' => (string) $value, 'label' => $label, 'tone' => $tones[$value] ?? 'neutral'];
+        }
+        if ([] === $lanes) {
+            return [];
+        }
+        // The title of the view, unless its column is one the user may not read.
+        $titles = array_map(
+            static fn (GridColumnDto $one): string => $one->key,
+            array_filter($grid->columns, static fn (GridColumnDto $one): bool => !$one->hidden && $one->key !== $field->name),
+        );
+        $title = null !== $grid->board->title && null !== $grid->column($grid->board->title) ? $grid->board->title : (array_values($titles)[0] ?? null);
+
+        return ['renderer' => [
+            'default' => $grid->board->isDefault ? 'board' : 'table',
+            'map' => [
+                'table' => [],
+                'board' => ['laneField' => $field->name, 'lanes' => $lanes] + (null === $title ? [] : ['titleField' => $title]) + ($moves ? $this->moves($object, $field) : []),
+            ],
+        ]];
+    }
+
+    /**
+     * Lets the cards change lane, for a user who may change its field on some record of the
+     * object: on which ones is told when a card is moved (RecordMoveController).
+     *
+     * @return array<string, mixed>
+     */
+    private function moves(ObjectDefinitionDto $object, FieldDefinitionDto $field): array
+    {
+        if (!$this->access->canRecords($object->name, RecordAction::Update) || !$this->fieldAccess->canWrite($object, $field, false)) {
+            return [];
+        }
+
+        return ['move' => [
+            'url' => $this->urls->generate('record_move', ['object' => $object->name, 'field' => $field->name]),
+            'token' => $this->csrf->getToken(RecordMoveController::CSRF)->getValue(),
+        ]];
     }
 
     /**
@@ -335,20 +424,6 @@ final class RecordGridFactory
         $labels = $row[$name.RecordGridSourceInterface::LABEL_SUFFIX] ?? null;
 
         return \is_string($labels) ? $labels : '';
-    }
-
-    /**
-     * The labels of a tags field as badges. Between them a text separator, hidden on screen: a
-     * screen reader and the export read "Urgent, client x".
-     */
-    private static function tagBadges(mixed $value): Markup
-    {
-        $badges = array_map(
-            static fn (string $label): string => '<span class="gv-badge">'.htmlspecialchars($label, \ENT_QUOTES).'</span>',
-            \is_array($value) ? array_values(array_filter($value, \is_string(...))) : [],
-        );
-
-        return new Markup([] === $badges ? '' : '<span class="md-tags-cell">'.implode('<span class="md-tags-cell__separator">, </span>', $badges).'</span>', 'UTF-8');
     }
 
     /**
@@ -419,7 +494,7 @@ final class RecordGridFactory
                 ->value(fn (array $row): Markup => new Markup($this->fileCell->render($name, $row), 'UTF-8'))
                 ->filter(FilterType::Boolean),
             // A badge per label; filters on the labels held (any of those picked), no sort (a set).
-            WidgetKind::Tags => $this->tagsFilter($object, $field, $widget, TextColumn::new($name)->value(static fn (array $row): Markup => self::tagBadges($row[$name] ?? null))),
+            WidgetKind::Tags => $this->tagsFilter($object, $field, $widget, TextColumn::new($name)->value(static fn (array $row): Markup => TagBadges::render($row[$name] ?? null))),
         };
     }
 
@@ -440,8 +515,26 @@ final class RecordGridFactory
         );
     }
 
+    /**
+     * Edit, after a link to the view of each form about the object: "View" for the only one, else
+     * the name of each.
+     */
     private function actions(ObjectDefinitionDto $object): ActionColumn
     {
+        $forms = $this->formPages->of($object->name);
+        $views = [];
+        foreach ($forms as $form) {
+            $label = 1 === \count($forms) ? $this->translator->trans('form.view.open') : $form->label;
+            $views['view_'.$form->name] = new ActionButton(function (array $row) use ($form, $label): string {
+                $id = $row['id'] ?? null;
+
+                return \is_string($id) ? \sprintf(
+                    '<a href="%s" data-turbo-frame="_top">%s</a>',
+                    htmlspecialchars($this->urls->generate('form_show', ['form' => $form->name, 'id' => $id]), \ENT_QUOTES),
+                    htmlspecialchars($label, \ENT_QUOTES),
+                ) : '';
+            });
+        }
         $edit = new ActionButton(function (array $row) use ($object): string {
             $id = $row['id'] ?? null;
             if (!\is_string($id)) {
@@ -449,9 +542,9 @@ final class RecordGridFactory
             }
             $url = $this->urls->generate('record_edit', ['object' => $object->name, 'id' => $id]);
 
-            return \sprintf('<a href="%s" data-turbo-frame="_top">Edit</a>', htmlspecialchars($url, \ENT_QUOTES));
+            return \sprintf('<a href="%s" data-turbo-frame="_top">%s</a>', htmlspecialchars($url, \ENT_QUOTES), htmlspecialchars($this->translator->trans('form.view.edit'), \ENT_QUOTES));
         });
 
-        return ActionColumn::new()->label(false)->layout('{edit}')->buttons(['edit' => $edit]);
+        return ActionColumn::new()->label(false)->layout(implode(' ', array_map(static fn (string $name): string => '{'.$name.'}', [...array_keys($views), 'edit'])))->buttons([...$views, 'edit' => $edit]);
     }
 }

@@ -52,25 +52,41 @@ final class FormDefinitionFormFactory
     }
 
     /**
+     * The form of a definition being written: nothing to fill in nor to submit, and a row in every
+     * one-to-many section, which would show nothing without one.
+     *
+     * @return FormInterface<array<string, mixed>>
+     */
+    public function preview(FormDefinitionDto $form): FormInterface
+    {
+        return $this->formFactory->createNamed('form', FormNodeType::class, $this->data($form->root, null, 1), [
+            'node' => $form->root,
+            'label' => false,
+            'disabled' => true,
+            'csrf_protection' => false,
+        ]);
+    }
+
+    /**
      * The data of a node: the record's values, or the default values for a new one; a new
-     * one-to-many section starts with its minimum number of rows.
+     * one-to-many section starts with its minimum number of rows, or with $rows when that is more.
      *
      * @return array<string, mixed>
      */
-    public function data(FormNodeDto $node, ?FormRecord $record): array
+    public function data(FormNodeDto $node, ?FormRecord $record, int $rows = 0): array
     {
         $sections = [];
         foreach ($node->sections as $section) {
             $current = $record?->sections[$section->name] ?? null;
             if (FormNodeMode::One === $section->mode) {
-                $sections[$section->name] = $this->data($section, $current instanceof FormRecord ? $current : null);
+                $sections[$section->name] = $this->data($section, $current instanceof FormRecord ? $current : null, $rows);
                 continue;
             }
-            $rows = array_map(fn (FormRecord $row): array => $this->data($section, $row), \is_array($current) ? $current : []);
-            while (\count($rows) < $section->min) {
-                $rows[] = $this->data($section, null);
+            $list = array_map(fn (FormRecord $row): array => $this->data($section, $row, $rows), \is_array($current) ? $current : []);
+            while (\count($list) < max($section->min, $rows)) {
+                $list[] = $this->data($section, null, $rows);
             }
-            $sections[$section->name] = $rows;
+            $sections[$section->name] = $list;
         }
 
         // Only the fields the node shows: the "via" field is the form's business.

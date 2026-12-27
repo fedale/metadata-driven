@@ -5,6 +5,8 @@ declare(strict_types=1);
 namespace App\Module\Metadata\Contract;
 
 use App\Module\Metadata\Contract\Dto\FieldRestriction;
+use App\Module\Metadata\Contract\Dto\FormDefinitionDto;
+use App\Module\Metadata\Contract\Dto\GridViewDto;
 use App\Module\Metadata\Contract\Dto\KeyType;
 use App\Module\Metadata\Contract\Dto\ViewKind;
 use App\Module\Metadata\Contract\Exception\InvalidFieldSettings;
@@ -165,6 +167,14 @@ interface MetadataManagerInterface
      */
     public function saveView(string $objectName, ViewKind $kind, string $name, string $source, bool $isDefault = false): string;
 
+    /**
+     * The grid view a YAML definition describes, checked as saveView() does and not saved: what an
+     * editor previews.
+     *
+     * @throws MetadataInputInvalid every error of the definition
+     */
+    public function readGridView(string $objectName, string $source): GridViewDto;
+
     public function deleteView(string $objectName, ViewKind $kind, string $name): void;
 
     /**
@@ -180,6 +190,14 @@ interface MetadataManagerInterface
     /**
      * Deletes the form only: the records it wrote stay.
      */
+    /**
+     * The form a YAML definition describes, checked as saveForm() does and not saved: what an
+     * editor previews. It has no name nor id.
+     *
+     * @throws MetadataInputInvalid every error of the definition
+     */
+    public function readForm(string $definition): FormDefinitionDto;
+
     public function deleteForm(string $name): void;
 
     /**

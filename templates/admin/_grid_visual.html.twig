@@ -1,0 +1,29 @@
+{#
+  The visual editor of a grid view, filled by grid_view_editor_controller.js from the YAML: the first
+  records as the grid shows them, the columns in their order, and the settings of the one chosen or
+  of the grid.
+#}
+<div class="md-visual" data-action="keydown.enter->grid-view-editor#keep">
+    <div class="md-visual__bar">
+        <select class="gv-form-control md-visual__add" aria-label="{{ 'admin.view.editor.add'|trans }}" data-grid-view-editor-target="add" data-action="grid-view-editor#add"></select>
+        <button type="button" class="gv-btn" data-grid-view-editor-target="virtual" data-action="grid-view-editor#addVirtual">{{ 'admin.view.editor.add_virtual'|trans }}</button>
+        <button type="button" class="gv-btn" data-action="grid-view-editor#chooseGrid">{{ 'admin.view.editor.grid'|trans }}</button>
+        <button type="button" class="gv-btn" data-grid-view-editor-target="undo" data-action="grid-view-editor#undo" disabled>{{ 'admin.view.editor.undo'|trans }}</button>
+        <span class="md-visually-hidden" role="status" data-grid-view-editor-target="status"></span>
+    </div>
+    <p class="md-visual__broken" data-grid-view-editor-target="broken" hidden>{{ 'admin.view.editor.broken'|trans }}</p>
+    <div data-grid-view-editor-target="area">
+        <section class="md-visual__preview" aria-labelledby="grid-preview">
+            <h2 id="grid-preview">{{ 'admin.view.preview'|trans }} <small class="gv-muted">{{ 'admin.view.editor.preview_note'|trans }}</small></h2>
+            {# What it shows can't be used: it is a picture of the grid. #}
+            <div class="md-visual__content md-visual__table" inert data-grid-view-editor-target="preview"><p class="gv-muted">{{ 'admin.view.editor.loading'|trans }}</p></div>
+        </section>
+        <div class="md-visual__area">
+            <div>
+                <ol class="md-visual__columns" aria-label="{{ 'admin.view.editor.columns'|trans }}" data-grid-view-editor-target="list" data-action="dragover->grid-view-editor#dragOver drop->grid-view-editor#drop"></ol>
+                <p class="gv-muted" data-grid-view-editor-target="empty" hidden>{{ 'admin.view.editor.empty'|trans }}</p>
+            </div>
+            <div class="md-visual__panel" data-grid-view-editor-target="panel"></div>
+        </div>
+    </div>
+</div>

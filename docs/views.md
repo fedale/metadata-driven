@@ -4,7 +4,8 @@ A view is a layout for an object's page, stored with the metadata. There are two
 
 - a **form view** lays out the record form: HTML with a `{field}` token where each field goes;
 - a **grid view** configures the record grid: which columns, in which order, how they are drawn,
-  virtual columns joining several fields, the initial sort and the page size. See
+  virtual columns joining several fields, the initial sort, the page size and the
+  [board](#the-board). See
   [Grid views](#grid-views).
 
 A form view decides where each field goes, in groups and columns, instead of one field after
@@ -30,10 +31,12 @@ deploy is needed.
 
 Take a `book` object with the fields `title`, `isbn`, `summary`, `price` and `published_on`.
 
-**From the admin UI:** open `/admin/objects/book`, then **Views → Add a view**. Give it a machine
-name (`main`), keep *Used for: the record form*, paste the layout and save. The help under the
-layout lists the tokens of the object. After saving, **Edit** on the view has a preview link: a
-new book form that uses this view.
+**From the admin UI:** open `/admin/objects/book`, then **Views → Add a view** (or **Manage → Views → Add view**, which asks
+for the object too). Choose
+**Form** and give it a machine name (`main`). A new view starts with every field in one group: split it in
+the **Visual** tab, or paste the layout in the **HTML layout** one, and save. **How it is written** lists
+the tokens of the object. After saving, **Edit** on the view has a **Preview** tab: a new book form that
+uses this view.
 
 **From the console:** save the layout in a file, then:
 
@@ -42,6 +45,21 @@ symfony console metadata:view:save book main layouts/book.html
 ```
 
 Open `/o/book/new`: the form follows the layout.
+
+## The visual editor of a layout
+
+The page of a form view has two tabs on one layout: **Visual**, and the HTML as it is saved.
+
+- The groups are laid out as in the form: **Add a group**, then drag the fields into it. A field is dragged
+  within its group, to another one, or to **After the layout**, the fields the layout does not place.
+- Choose a group to change it: its title, its frame, whether it is beside the group before it, whether its
+  fields are side by side, its order. **Add a field** and the arrows do what dragging does, with the
+  keyboard or on a phone.
+- The editor writes, and reads, only these elements: `<fieldset>`, `<legend>` with a text, `<div class="md-columns">` around
+  groups or around fields, and the tokens. A layout holding anything else, such as a heading, a text or
+  a class of its own, is not touched: the tab says so, and it is changed as HTML.
+- The first change writes the whole layout again, one token a line.
+- **Save and create a form** saves the view, then opens a new [form](forms.md#starting-a-form) with a copy of its layout.
 
 ## Writing a layout
 
@@ -55,7 +73,7 @@ Open `/o/book/new`: the form follows the layout.
 - Each field may appear **once**.
 - To read the machine names off a form, open it as an administrator and press **Machine
   names** in its header: each label shows its name next to it.
-- The fields the layout does not place are shown **after** it, in their usual order. A layout
+- A layout says where the fields go, not which ones are shown: the fields it does not place are shown **after** it, in their usual order. A layout
   can name only the fields that matter, and the rest still shows up.
 - A token goes in the text of the HTML, never inside a tag: `<div class="{title}">` is refused.
 - A `{t:name}` token is not a field: it shows the text `text.<name>` in the user's language
@@ -130,11 +148,29 @@ columns:
   - { name: author, label: Author, template: '{first_name} {last_name}' }   # a virtual column
 sort: { published_on: desc }                               # optional: the initial order
 page_size: 50                                              # optional (default 25)
+board: { group_by: status }                                # optional: the records in lanes too
 ```
 
-**From the admin UI:** **Views → Add a view**, *Used for: the record grid*, paste the definition.
+**From the admin UI:** **Views → Add a view → Grid**: a new view starts with every field of the object,
+and is changed in the **Visual** tab or in the YAML itself (see [The visual editor](#the-visual-editor)).
 **From the console:** `metadata:view:save book main grid.yaml --kind=grid`. The admin shows the
 definition as it was written, comments included.
+
+### The visual editor
+
+The page of a grid view has two tabs on one definition: **Visual**, and the YAML as it is saved.
+
+- On top, the first five records as the grid shows them, a moment after each change. They are read
+  with your rights: a record or a field you may not read is not there. An error of the definition is
+  told in their place. Nothing is saved until **Save**.
+- The columns, in order: drag one by its grip, or choose it and use the arrows. **Add a column** offers
+  the fields not listed yet, without the passwords, which cannot be shown; **Add a virtual column**
+  makes one that joins several fields.
+- Next to them the settings of the column chosen: heading, **Visible at first** (`hidden`), sorting,
+  filter, renderer with its options. **Grid settings** has the initial order, the rows per page and the
+  [board](#the-board); the records on top stay a table.
+- A change is written in the YAML and leaves the rest of it as it is, comments included. A setting at its
+  default is not written. A YAML with an error is corrected in its own tab first.
 
 ### Columns
 
@@ -186,17 +222,75 @@ so a view never carries code.
 | `date` | `format` (PHP date format, default `d/m/Y`) | A date, or a date and time, formatted: the view's format over the user's [date format](settings.md); a date and time in the user's time zone |
 
 A developer adds a renderer with a class implementing
-`App\Module\Record\UI\Grid\Renderer\CellRendererInterface` (`name()`, `optionErrors()`,
+`App\Module\Record\UI\Grid\Renderer\CellRendererInterface` (`name()`, `options()`, `optionErrors()`,
 `render()`): it is registered by itself, and accepted by the views from then on. `render()`
-returns HTML, so it escapes what it prints. `optionErrors()` returns texts or messages
+returns HTML, so it escapes what it prints. `options()` describes the options for the visual editor;
+the texts it shows are `admin.view.editor.renderers.<name>` and `admin.view.editor.options.<option>` in
+`translations/messages.<locale>.yaml`, the names themselves until they are there. `optionErrors()` returns texts or messages
 (`App\Shared\Message\Message`, translated in `translations/errors.<locale>.yaml`): a message
 is shown in the user's language, a text as it is written.
+
+### The board
+
+A `board` shows the records of a grid view as cards, in a **lane** per value of a field: the deals by
+stage, the requests by state. The table stays one click away, on the switch above the grid.
+
+```yaml
+columns:
+  - name
+  - { field: stage, renderer: badge, options: { tones: { won: success, lost: danger } } }
+  - amount
+  - owner
+sort: { close_date: asc }
+board:
+  group_by: stage                          # a select or status field: a lane per value
+  title: name                              # optional: the column heading a card
+  total: { field: amount, by: currency }   # optional: a total per lane, one for each currency
+  default: true                            # optional: opens as a board, not as a table
+```
+
+| Key | Description |
+|---|---|
+| `group_by` | Required. A [`select`](field-types.md#select) or [`status`](field-types.md#status) field with 20 values at most. Its values are the lanes, in their order and with their labels; their colours are the `tones` of its column, when the view draws it as a badge. It needs no column of its own |
+| `title` | The key of a column. Default: the first one shown, the lanes' own aside |
+| `total` | `field` is a number (a computed one too), added up in each lane. `by` is a `currency` or `select` field: a lane has a total for each of its values, and none of them all |
+| `default` | `true`: the grid opens as a board. Default `false`. An administrator can also choose it in the grid's settings, and `?view=board` or `?view=table` opens either |
+
+- **Amounts in several currencies need `by`**: without it they are added together, whatever they are
+  in. An amount without a currency is a total of its own, `50.00 (Currency: –)`.
+- The filters, the search, the sort and the reader's rights are the grid's. A lane shows 20 cards, then
+  **Load more**; its count and its totals are of all its records.
+- A record with no value in the field, or with one no longer among its options, is in no lane: a notice
+  above the board counts them.
+- A reader who may not read the `group_by` field sees the table only. One who may not read the number,
+  or what tells its amounts apart, sees no totals.
+- The export is the grid's: every record of the filters.
+- A card changes lane by dragging it, or from its **Move to…** menu: see below.
+
+#### Moving a card
+
+Moving a card writes the `group_by` field of its record, as saving its form would: the same
+[permissions](access.md), [workflows](workflows.md) before and after, and history. Whoever may not
+update the object's records, or not write that field, sees a board to read only.
+
+- **A `select`** takes the value of the lane.
+- **A `status`** takes the [transition](field-types.md#status) that leads there. With more than one, the
+  board asks which; with none the user may take, the card goes back and says so.
+- **Required fields of the new lane** are asked first, in a dialog: with `reason` required and its
+  [condition](field-types.md#conditions) on `stage: lost`, moving a deal to **Lost** asks for the reason alone, and
+  cancelling leaves the deal where it was. As in the form, a field whose condition is no longer met
+  is emptied: a deal taken out of **Lost** loses its reason.
+- **A refusal** (a workflow's `refuse`, a role that may not change that record) puts the card back and
+  shows its message.
+- **When someone else moved it first**, the card goes back and the board is read again.
+- The order inside a lane is the view's sort: a card cannot be placed between two others.
 
 ### One grid per view
 
 - `/o/<object>` shows the **default** grid view; `/o/<object>/grid/<name>` any one. The grid's
   sort, page and filter links stay on that page. (`?view=` is not used for grids: the grid
-  itself uses it to switch between table and cards.)
+  itself uses it to switch between the table and the [board](#the-board).)
+- The **Views** page of Records (`/views`) lists the grid views of every object the user may read.
 - When an object has several grid views, the page shows them side by side above the grid, the
   default one first.
 - Each view other than the default has its own saved searches and column preferences: they
@@ -221,7 +315,8 @@ Also refused: a field listed twice, a write-only field, a package without tokens
 relation, a `many_to_many` or a `file` field, a `many_to_many` or `file` column marked
 `sortable: true`, unknown keys
 and renderer options, a sort direction other than `asc`/`desc`, a
-`page_size` outside 1–500.
+`page_size` outside 1–500, a `board` on a field that makes no lanes or has more than 20 values, its `title`
+no column of the grid, its `total` no number.
 
 ## Rules checked on save (form views)
 
@@ -231,6 +326,7 @@ and renderer options, a sort direction other than `asc`/`desc`, a
 | The layout is not empty, at most 20,000 characters | `This value should not be blank.` |
 | Every token names a field of the object | `View "main": object "book" has no field "nickname".` |
 | Every `{t:name}` token names a defined text | `View "main": {t:sale} is no text: define "text.sale" in en first (Manage > Translations > Custom text).` |
+| At least one field is placed: a layout without tokens is most often the YAML of a grid | `View "main": the layout places no field. A form view is HTML with a {field} token...` |
 | A field is placed once | `View "main": the field "title" is placed more than once.` |
 | Tokens are in the text, not inside a tag | `View "main": {field} tokens go in the text, not inside a tag or an attribute.` |
 
@@ -270,6 +366,8 @@ no longer places it. See [Renaming and archiving](lifecycle.md).
 | Model | `ViewDefinition`, part of the `ObjectDefinition` aggregate like the fields; `ObjectDefinition::saveView()` checks the tokens and keeps one default per kind |
 | Sanitizing | `SaveViewHandler`, with the `view_layout` sanitizer of `config/packages/html_sanitizer.yaml` |
 | Grid definitions | `GridViewCompiler` (Metadata) checks and compiles them; renderer names and options are checked through `GridRendererCatalogInterface`, implemented by `GridRenderers` (Record) |
+| Visual editor of a layout | `form_view_editor_controller.js`, with `assets/form_view/model.js`, which reads the HTML into groups or says it cannot, and `assets/editor/groups.js`, which draws them; both are the forms' editor's too; what it offers comes from `FormViewEditor` (Admin) |
+| Visual editor of a grid | `grid_view_editor_controller.js`, which reads and writes the YAML through `assets/grid_view/model.js`; what it offers comes from `GridViewEditor` (Admin), the preview from `GridViewPreviewController` (Record), which compiles the definition with `MetadataManagerInterface::readGridView()`. The controls are shared with the dashboards' editor (`assets/editor/visual_editor.js`) |
 | Read side | `ObjectDefinitionDto::$views` and `view(ViewKind $kind, ?string $name)`, served from the cached metadata snapshot; a change drops the cache like any metadata change. A grid view carries `ViewDefinitionDto::$grid` (`GridViewDto`, `GridColumnDto`) |
 | Rendering | Form: the Twig function `record_form_layout(form, layout)` (`RecordFormLayout` in the Record module), called before `form_rest()` in `templates/record/form.html.twig`. Grid: `RecordGridFactory::create($object, $view)` builds the columns; `DbalRecordGridSource` filters a virtual column on its fields (passed in the grid's model, checked against the object) |
 | API | `MetadataManagerInterface::saveView()` / `deleteView()`, the same calls the admin UI uses |
@@ -286,7 +384,8 @@ A form is laid out the same way, with a `layout` in its definition: see
 
 ## Not yet
 
-- Views of other pages: the record detail, cards. `ViewKind` is the place where such kinds
+- Views of other pages: a record's detail of its own, cards (a form's records are read on its
+  [view](forms.md#the-view-of-a-form)). `ViewKind` is the place where such kinds
   will be added.
 - Grid views: virtual columns over relations or many-to-many fields. (Counts and sums of related
   records are [rollup](field-types.md#rollup) fields, columns as any.)

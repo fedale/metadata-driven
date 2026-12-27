@@ -73,7 +73,7 @@ final class DefinitionRewriter
 
     /**
      * A grid view naming a renamed field: a column ("name" or "field: name"), the {tokens}
-     * of a virtual column, a sort key.
+     * of a virtual column, a sort key, the lanes, the title and the totals of the board.
      */
     public function gridField(string $source, string $old, string $new): string
     {
@@ -102,6 +102,16 @@ final class DefinitionRewriter
                     $sort[$key === $old ? $new : $key] = $direction;
                 }
                 $definition['sort'] = $sort;
+            }
+            if (\is_array($definition['board'] ?? null)) {
+                foreach (['group_by', 'title'] as $key) {
+                    if (($definition['board'][$key] ?? null) === $old) {
+                        $definition['board'][$key] = $new;
+                    }
+                }
+                if (\is_array($definition['board']['total'] ?? null)) {
+                    $definition['board']['total'] = array_map(static fn (mixed $name): mixed => $name === $old ? $new : $name, $definition['board']['total']);
+                }
             }
 
             return $definition;

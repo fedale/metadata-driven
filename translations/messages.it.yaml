@@ -447,6 +447,7 @@ login:
 home:
     title: Oggetti
     forms: Moduli
+    views: Viste
     add_object: Aggiungi oggetto
     add_form: Aggiungi modulo
     record_count: '{0} Nessun record|{1} Un record|]1,Inf[ %count% record'
@@ -454,6 +455,7 @@ home:
     search:
         objects: Cerca tra gli oggetti
         forms: Cerca tra i moduli
+        views: Cerca tra le viste
         none: 'Nessun risultato.'
         reset: Cancella la ricerca
     other: Altro
@@ -461,6 +463,8 @@ home:
     empty_admin: 'Ancora nessun oggetto. <a href="%url%">Crea il primo</a>.'
     forms_empty: 'Non c''è ancora nessun modulo che tu possa compilare.'
     forms_empty_admin: 'Ancora nessun modulo. <a href="%url%">Crea il primo</a>.'
+    views_empty: 'Non c''è ancora nessuna vista che tu possa aprire.'
+    views_empty_admin: 'Ancora nessuna vista della griglia. Apri un <a href="%url%">oggetto</a>, poi <strong>Viste</strong>, per aggiungerne una.'
     hint:
         object: Sfoglia i record
         view: Una vista salvata della griglia
@@ -588,6 +592,10 @@ record:
     edit_title: 'Modifica: %object%'
     actions: Esegui
     grid_views: Viste della griglia
+    move:
+        needs: 'Per spostarlo lì, al record serve anche:'
+        transition: Come
+        submit: Sposta
     showing: 'Mostrati %shown% di %total%.'
     delete: Elimina
     delete_confirm: 'Eliminare questo elemento (%object%)?'
@@ -672,6 +680,11 @@ form:
     repeat: 'Ripeti %label%'
     required_note: Campo obbligatorio
     machine_names: Nomi tecnici
+    view:
+        open: Visualizza
+        back: Indietro
+        edit: Modifica
+        empty: Vuoto
     index:
         label: Parti del modulo
         required: '%done%/%total% obbligatori'
@@ -783,6 +796,7 @@ admin:
     add:
         object: Aggiungi oggetto
         form: Aggiungi modulo
+        view: Aggiungi vista
         dashboard: Aggiungi dashboard
         section: Aggiungi sezione
         object_group: Aggiungi gruppo
@@ -1251,7 +1265,6 @@ admin:
         archived_fields_help: 'Fuori da moduli e griglie; colonne e valori restano. <code>metadata:purge %object% --field=&lt;nome&gt;</code> ne elimina uno per sempre.'
         add_view: Aggiungi una vista
         no_views: 'Ancora nessuna vista. Il modulo del record mostra i campi uno dopo l''altro; la griglia ha una colonna per campo.'
-        used_for: Usata per
         default: Predefinita
         is_default: 'sì'
         pointed_at_by: Puntato da
@@ -1380,22 +1393,140 @@ admin:
         archived: 'Campo "%name%" archiviato: fuori da moduli e griglie, colonna e valori restano.'
         restored: 'Il campo "%name%" è tornato, con i suoi valori.'
     view:
+        form_editor:
+            add: 'Aggiungi un gruppo'
+            new_group: 'Nuovo gruppo'
+            broken: 'Questo layout contiene qualcosa che l''editor visuale non scrive, come un altro tag o un testo: cambialo nella scheda HTML.'
+            empty: 'Ancora nessun gruppo: aggiungine uno, poi trascinaci i campi.'
+            left: 'Dopo il layout'
+            left_help: 'I campi in nessun gruppo: il modulo li mostra alla fine, in questo ordine.'
+            left_none: 'Tutti i campi sono posizionati.'
+            untitled: 'Gruppo senza titolo'
+            bare: 'Campi senza cornice'
+            drop: 'Trascina qui i campi.'
+            required: 'Obbligatorio'
+            group_removed: 'Gruppo tolto: i suoi campi seguono il layout.'
+            placed: '"%tile%" è in "%group%".'
+            unplaced: '"%tile%" segue il layout.'
+            hint: 'Scegli un gruppo per cambiarlo.'
+            title: 'Titolo'
+            title_help: 'Un token {t:nome} mostra un testo di Gestione > Traduzioni nella lingua dell''utente.'
+            framed: 'Con cornice e titolo'
+            beside: 'Accanto al gruppo che lo precede'
+            columns: 'Campi affiancati, quanti ce ne stanno'
+            fields: 'Campi'
+            add_field: 'Aggiungi un campo…'
+        editor:
+            html_tab: 'Layout HTML'
+            saved_help: 'La vista salvata su un nuovo record: salva per vedere qui le modifiche.'
+            add: 'Aggiungi una colonna…'
+            add_virtual: 'Aggiungi una colonna virtuale'
+            grid: 'Impostazioni della griglia'
+            undo: 'Annulla'
+            broken: 'Lo YAML ha un errore, o non ha la forma di una vista griglia: correggilo nella sua scheda per continuare qui.'
+            preview_note: 'i primi record, come li puoi vedere tu'
+            loading: 'Caricamento…'
+            columns: 'Colonne, nell''ordine della griglia'
+            empty: 'Ancora nessuna colonna: aggiungine una.'
+            virtual: 'virtuale'
+            new_virtual: 'Nuova colonna'
+            column: 'Colonna'
+            hidden_note: 'nascosta all''inizio'
+            added: 'Colonna "%tile%" aggiunta.'
+            drag: 'Trascina per spostare'
+            earlier: 'Sposta "%tile%" su'
+            later: 'Sposta "%tile%" giù'
+            remove: 'Togli "%tile%"'
+            removed: 'Tolta.'
+            moved: 'Spostata al posto %place%.'
+            done: 'Fatto'
+            label: 'Intestazione'
+            name: 'Nome'
+            name_help: 'Lettere minuscole, cifre e trattini bassi singoli; non il nome di un campo.'
+            template: 'Modello'
+            template_help: 'Un testo con un token {campo} per ciascun campo che unisce.'
+            insert: 'Inserisci un campo'
+            visible: 'Visibile all''inizio'
+            visible_help: 'Se è spenta la colonna c''è comunque: chi la vuole la accende dal menu "Colonne".'
+            sortable: 'Si può ordinare'
+            filter: 'Si può filtrare'
+            renderer: 'Mostrata come'
+            renderer_none: 'Come la mostra il tipo del campo'
+            value: 'Valore'
+            add_value: 'Aggiungi'
+            sort: 'Ordine iniziale'
+            sort_add: 'Aggiungi una colonna all''ordine'
+            direction: 'Direzione'
+            ascending: 'Crescente'
+            descending: 'Decrescente'
+            page_size: 'Righe per pagina'
+            board: 'Bacheca'
+            board_help: 'I record come schede, in una colonna per ogni valore di un campo. L''anteprima qui sopra resta una tabella.'
+            board_group_by: 'Una colonna per ogni valore di'
+            board_none: 'Nessuna bacheca'
+            board_title: 'Titolo di una scheda'
+            board_title_first: 'La prima colonna'
+            board_total: 'Totale di ogni colonna'
+            board_total_none: 'Nessun totale'
+            board_total_by: 'Un totale per ogni'
+            board_total_by_none: 'Un totale unico'
+            board_default: 'Si apre come bacheca'
+            choose: 'Scegli…'
+            failed: 'L''anteprima non si è caricata.'
+            failed_change: 'Questo non si può cambiare qui: cambialo nello YAML.'
+            not_readable: 'Nessuna anteprima: i tuoi ruoli non ti permettono di leggere questi record.'
+            no_column: 'Nessuna colonna visibile.'
+            no_record: 'Ancora nessun record.'
+            written: 'Come si scrive'
+            renderers:
+                badge: 'Etichetta colorata'
+                date: 'Data in un formato a scelta'
+                truncate: 'Testo accorciato'
+            options:
+                tones: 'Colore di ciascun valore'
+                format: 'Formato'
+                length: 'Caratteri mostrati'
+            choices:
+                neutral: 'Grigio'
+                info: 'Blu'
+                success: 'Verde'
+                warning: 'Ambra'
+                danger: 'Rosso'
+            sort_columns:
+                created_at: 'Creato il'
+                updated_at: 'Aggiornato il'
         new: Nuova vista
+        intro: 'Le viste di tutti gli oggetti: una vista griglia sceglie le colonne dei record, una vista modulo dispone il modulo di un record.'
+        empty: Ancora nessuna vista.
+        search: Cerca per nome o oggetto
+        every_type: Ogni tipo
+        choose_object: Scegli un oggetto
+        continue: Continua
+        start:
+            grid: 'Griglia: l''elenco dei record, le sue colonne e il loro ordine'
+            form: 'Modulo: la disposizione del modulo di un record'
+        create_form: Crea un modulo
+        save_and_create_form: Salva e crea un modulo
         title: 'Vista %name%'
         kind:
-            form: modulo
-            grid: griglia
-        used_for_form: Il modulo del record
-        used_for_grid: La griglia dei record
+            form: Modulo
+            grid: Griglia
+        type: Tipo
+        choose_type: scegli il tipo
+        change_type: Cambia tipo
+        new_kind:
+            form: Nuova vista modulo
+            grid: Nuova vista griglia
+        describe:
+            grid: 'L''elenco dei record: quali colonne, in quale ordine, visibili o nascoste. Si scrive in YAML.'
+            form: 'Il layout del modulo di un record: dove va ciascun campo, non quali; i campi non indicati seguono il layout. Si scrive in HTML.'
         preview: Anteprima
         preview_grid: '%objects% con questa vista'
         preview_form: 'Nuovo: %object%, con questa vista'
         layout: Layout (HTML)
         grid_definition: Definizione della griglia (YAML)
-        layout_or_grid: Layout (HTML) o definizione della griglia (YAML)
         form_help: 'Metti un token {campo} dove va ciascun campo; i campi non indicati seguono il layout. Un token {t:nome} mostra un testo di Gestione > Traduzioni nella lingua dell''utente. Script, stili e attributi di evento vengono rimossi; gli attributi class restano.'
-        grid_help: 'Le colonne in ordine: il nome di un campo, o una mappa con field, label, renderer (truncate, badge, date), options, hidden, sortable, filter; una colonna virtuale ha un name e un template di token {campo}. Una label può contenere token {t:nome} (Gestione > Traduzioni). Facoltativi: sort e page_size.'
-        both_help: 'Modulo: %form% Griglia: %grid%'
+        grid_help: 'Le colonne in ordine: il nome di un campo, o una mappa con field, label, renderer (truncate, badge, date), options, hidden, sortable, filter; una colonna virtuale ha un name e un template di token {campo}. Una label può contenere token {t:nome} (Gestione > Traduzioni). Facoltativi: sort, page_size e board (group_by, title, total, default), i record in colonne.'
         fields_help: '%help% Campi: %tokens%.'
         default_view: Vista predefinita
         default_help: 'Usata quando la pagina non indica una vista. La prima vista di un tipo è la predefinita; per cambiarla, segna un''altra vista.'
@@ -1406,6 +1537,70 @@ admin:
     form:
         intro: 'Un modulo scrive in una volta un record e i record collegati: un profilo, i suoi telefoni, i titoli di studio di un account...'
         new: Nuovo modulo
+        editor:
+            broken: 'Lo YAML ha un errore, o non ha la forma di un modulo: correggilo nella sua scheda per continuare qui.'
+            section: 'Sezione'
+            via: 'tramite %field%'
+            many_note: 'righe'
+            layout_note: 'con un layout'
+            service: 'campo di servizio'
+            required: 'Obbligatorio'
+            object_unknown: 'Questo modulo riguarda "%object%", un oggetto che il workspace non ha. Scegline un altro per ricominciare, o cambia lo YAML.'
+            object_none: 'Scegli l''oggetto del modulo: il record che scrive.'
+            start: 'Comincia con l''oggetto'
+            add_section: 'Aggiungi una sezione a "%node%"'
+            add_card: 'Aggiungi una sezione…'
+            add_inside: 'Aggiungi una sezione interna…'
+            no_section: 'Nessuna sezione da aggiungere: nessun oggetto ha una relazione che punta a questo.'
+            section_added: 'Sezione "%tile%" aggiunta.'
+            object: 'Oggetto'
+            label: 'Titolo'
+            name: 'Nome'
+            name_help: 'Lettere minuscole, cifre e trattini bassi singoli.'
+            name_invalid: 'Nome non valido: resta quello di prima.'
+            name_taken: 'Usato da un campo o da una sezione qui: resta quello di prima.'
+            description: 'Descrizione'
+            relation: 'Relazione che punta a %object%'
+            mode: 'Quanti record'
+            one: 'Uno'
+            many: 'Righe, da aggiungere e togliere'
+            min: 'Almeno'
+            max: 'Al massimo'
+            no_limit: 'Nessun limite'
+            arrangement: 'Disposizione dei campi'
+            one_column: 'Uno sotto l''altro'
+            columns: 'Su %count% colonne'
+            inline: 'Su una riga'
+            groups: 'In gruppi'
+            html: 'Con un layout HTML'
+            layout_lost: 'Il layout di questi campi viene tolto. Continuare?'
+            groups_help: 'Scegli un gruppo nella sua scheda per cambiarlo, o trascina i campi da uno all''altro.'
+            left_help: 'Quello che non sta in nessun gruppo: il modulo lo mostra alla fine, in quest''ordine.'
+            layout_help: 'Il layout contiene qualcosa che l''editor visuale non scrive: cambialo nella scheda YAML. Un campo tolto qui esce anche dal layout.'
+            fields: 'Campi'
+            all_fields: 'Tutti i campi, anche quelli aggiunti in seguito all''oggetto'
+            required_help: 'Spunta un campo per renderlo obbligatorio in questo modulo.'
+            required_by_object: 'Obbligatorio per l''oggetto %object%'
+            require: '"%tile%" è obbligatorio'
+            add_field: 'Aggiungi un campo…'
+            system: 'Campi di sistema'
+            service_fields: 'Campi di servizio'
+            service_help: 'Controllati, mai salvati: "Accetto le condizioni". Le loro impostazioni, come le opzioni di una scelta, si scrivono nello YAML.'
+            type: 'Tipo'
+            must: 'Obbligatorio (un sì/no va spuntato)'
+            ask: 'Chiesto'
+            ask_always: 'A ogni salvataggio'
+            ask_create: 'Solo su un nuovo record'
+            new_service: 'Confermo'
+            add_service: 'Aggiungi un campo di servizio'
+        start:
+            from: 'Parti da'
+            example: 'L''esempio commentato'
+            views: 'Viste modulo'
+            button: 'Parti'
+            object_help: 'Un modulo su questo oggetto, con tutti i suoi campi. Niente è salvato finché non salvi.'
+            view_help: 'Il layout della vista, copiato: cambiare poi la vista non cambia il modulo. Aggiungi le sezioni per i record collegati. Niente è salvato finché non salvi.'
+            replace: 'Questo sostituisce ciò che hai scritto. Continuare?'
         empty: Ancora nessun modulo.
         open_form: Apri il modulo
         name_help: 'Lettere minuscole, cifre e trattini bassi singoli, a partire da una lettera. Il modulo si apre su /f/<nome>/new.'
@@ -1423,7 +1618,8 @@ admin:
         yaml_valid: YAML valido
         lines: '%count% righe'
         cursor: 'Riga %line%, Col %column%'
-        preview_help: 'Il modulo salvato: salva per vedere qui le modifiche.'
+        preview_help: 'Il modulo com''è scritto, salvato o no. Non si può compilare; una sezione a righe ne mostra almeno una.'
+        preview_problems: 'Nessuna anteprima finché questi errori non sono corretti:'
         structure: Struttura del modulo
         from_saved: Dalla definizione salvata
         structure_after_save: 'La struttura compare una volta salvato il modulo.'

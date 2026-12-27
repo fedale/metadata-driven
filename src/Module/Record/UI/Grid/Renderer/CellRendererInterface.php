@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 namespace App\Module\Record\UI\Grid\Renderer;
 
+use App\Module\Metadata\Contract\Dto\GridRendererOption;
 use App\Shared\Message\Message;
 use Symfony\Component\DependencyInjection\Attribute\AutoconfigureTag;
 
@@ -22,6 +23,13 @@ interface CellRendererInterface
      * The name a grid view uses: lowercase letters, digits and underscores.
      */
     public function name(): string;
+
+    /**
+     * The options it takes, for the visual editor of the grid views to offer.
+     *
+     * @return list<GridRendererOption>
+     */
+    public function options(): array;
 
     /**
      * @param array<string, mixed> $options

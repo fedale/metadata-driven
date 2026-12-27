@@ -12,6 +12,12 @@ namespace App\Module\Metadata\Contract\Dto;
  */
 final readonly class FormNodeDto
 {
+    public const int MAX_LABEL_LENGTH = 100;
+    public const int MAX_DESCRIPTION_LENGTH = 300;
+    public const int MAX_COLUMNS = 4;
+    /** Sections inside sections, the root's own being the first level. */
+    public const int MAX_SECTION_LEVELS = 4;
+
     /**
      * @param string|null           $via           relation field of $object pointing at the parent node's object; null for the root
      * @param list<string>|null     $fields        the fields shown, in order; null for every field (but "via")
@@ -40,6 +46,39 @@ final readonly class FormNodeDto
         public ?string $description = null,
         public int $columns = 1,
     ) {
+    }
+
+    /**
+     * @param array<mixed> $node as compiled by FormDefinitionCompiler
+     */
+    public static function fromCompiled(array $node): self
+    {
+        $service = [];
+        foreach (\is_array($node['service'] ?? null) ? $node['service'] : [] as $field) {
+            if (\is_array($field)) {
+                /** @var array<string, mixed> $settings compiled: a map */
+                $settings = \is_array($field['settings'] ?? null) ? $field['settings'] : [];
+                $service[] = new ServiceFieldDto(self::string($field, 'name'), self::string($field, 'type'), self::string($field, 'label'), true === ($field['required'] ?? false), $settings, ServiceFieldAsk::tryFrom(self::string($field, 'ask')) ?? ServiceFieldAsk::Always);
+            }
+        }
+
+        return new self(
+            self::string($node, 'name'),
+            self::string($node, 'label'),
+            self::string($node, 'object'),
+            \is_string($node['via'] ?? null) ? $node['via'] : null,
+            FormNodeMode::tryFrom(self::string($node, 'mode')) ?? FormNodeMode::One,
+            \is_int($node['min'] ?? null) ? $node['min'] : 0,
+            \is_int($node['max'] ?? null) ? $node['max'] : null,
+            \is_array($node['fields'] ?? null) ? array_values(array_filter($node['fields'], is_string(...))) : null,
+            $service,
+            array_map(static fn (mixed $section): self => self::fromCompiled(\is_array($section) ? $section : []), \is_array($node['sections'] ?? null) ? array_values($node['sections']) : []),
+            true === ($node['inline'] ?? false),
+            \is_array($node['required'] ?? null) ? array_values(array_filter($node['required'], is_string(...))) : [],
+            \is_string($node['layout'] ?? null) ? $node['layout'] : null,
+            \is_string($node['description'] ?? null) ? $node['description'] : null,
+            \is_int($node['columns'] ?? null) ? $node['columns'] : 1,
+        );
     }
 
     /**
@@ -79,5 +118,13 @@ final readonly class FormNodeDto
         }
 
         return array_values(array_unique($objects));
+    }
+
+    /**
+     * @param array<mixed> $map
+     */
+    private static function string(array $map, string $key): string
+    {
+        return \is_string($map[$key] ?? null) ? $map[$key] : '';
     }
 }

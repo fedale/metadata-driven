@@ -1,0 +1,50 @@
+{#
+  The form of a view: the text editor (admin/_yaml_editor.html.twig) with a visual editor of the same
+  text in its first tab, and how it is written.
+  - form, example;
+  - editor: the controller of the visual editor; visual: its content; catalogue: what it offers; texts;
+    preview_url: where it asks for a preview, if it does;
+  - language: yaml or html, what the view is written in;
+  - preview: the page of the Preview tab, null for none.
+#}
+<div class="md-form-editor" data-controller="form-editor {{ editor }}"
+     data-action="{{ editor }}:write->form-editor#write"
+     data-{{ editor }}-catalogue-value="{{ catalogue|json_encode }}"
+     data-{{ editor }}-texts-value="{{ texts|json_encode }}"
+     {% if preview_url|default(null) %}data-{{ editor }}-preview-value="{{ preview_url }}"{% endif %}
+     data-form-editor-language-value="{{ language }}"
+     data-form-editor-valid-value="{{ 'admin.form.yaml_valid'|trans }}"
+     data-form-editor-lines-value="{{ 'admin.form.lines'|trans }}"
+     data-form-editor-cursor-value="{{ 'admin.form.cursor'|trans }}">
+    {{ form_start(form, {attr: {class: 'md-form-editor__form', novalidate: 'novalidate', 'data-form-editor-target': 'form'}}) }}
+        {{ form_errors(form) }}
+        {% if form.name is defined %}
+            <div class="md-form-editor__name">{{ form_row(form.name) }}</div>
+        {% endif %}
+        {{ include('admin/_yaml_editor.html.twig', {
+            field: form.source,
+            visual: visual,
+            visual_controller: editor,
+            language: language,
+            preview: preview|default(null),
+            preview_help: 'admin.view.editor.saved_help'|trans,
+        }, with_context: false) }}
+        <div class="md-form">{{ form_row(form.isDefault) }}</div>
+        <div class="md-page__actions">
+            <button type="submit" class="gv-btn gv-btn-primary">
+                {{ 'admin.save'|trans }}
+                <kbd class="md-kbd" data-form-editor-target="shortcut" hidden>Ctrl S</kbd>
+            </button>
+            {% if 'html' == language %}
+                {# A form of its own from this layout (docs/forms.md): saved first, as it is copied from there. #}
+                <button type="submit" name="create_form" value="1" class="gv-btn">{{ 'admin.view.save_and_create_form'|trans }}</button>
+            {% endif %}
+        </div>
+    {{ form_end(form) }}
+
+    <details class="md-card">
+        <summary>{{ 'admin.view.editor.written'|trans }}</summary>
+        {{ form_help(form.source) }}
+        <pre class="md-code">{{ example }}</pre>
+    </details>
+</div>

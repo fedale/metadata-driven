@@ -14,11 +14,14 @@ import { parseDocument } from 'yaml';
  * - The status bar says whether the YAML parses (or its first error), the lines, the cursor.
  * - Format rewrites the YAML as the yaml library prints it; not when it does not parse. It is there
  *   with the YAML tab only: on the others nothing would be seen to change.
+ * - The layout of a view is HTML ("language"): no check, which the server does, and no Format.
  * - A star on the tab while the text differs from the saved one.
  * - Full screen, left with Esc; Ctrl/Cmd+S saves, from anywhere on the page.
- * - The Preview tab loads the saved form (the "Open the form" page) in a frame, on first show.
+ * - The Preview tab loads the saved view in a frame, on first show; or what is written (a form's),
+ *   again whenever it is shown after a change.
  * - With a Visual tab (a dashboard's), it is shown first; its controller writes the text through
  *   write(), as if it was typed: it can be undone here too.
+ * - A new form starts from what is chosen above it, which replaces the text: start().
  * - The other objects show their first five, then all on "Show all" or once one searches.
  */
 export default class extends Controller {
@@ -26,7 +29,7 @@ export default class extends Controller {
         'dirty', 'yamlTab', 'previewTab', 'visualTab', 'visualPanel', 'yamlPanel', 'previewPanel', 'frame', 'format', 'fullscreen', 'shortcut',
         'others', 'showAll'];
 
-    static values = { valid: String, lines: String, cursor: String };
+    static values = { language: { type: String, default: 'yaml' }, valid: String, lines: String, cursor: String };
 
     connect() {
         this.onKeydown = this.keydown.bind(this);
@@ -42,7 +45,7 @@ export default class extends Controller {
             extensions: [
                 basicSetup,
                 keymap.of([indentWithTab]),
-                yaml(),
+                ...('yaml' === this.languageValue ? [yaml()] : []),
                 syntaxHighlighting(highlightStyle),
                 tokens,
                 EditorView.contentAttributes.of({ 'aria-label': this.textareaTarget.labels?.[0]?.textContent.trim() ?? '' }),
@@ -60,6 +63,7 @@ export default class extends Controller {
         this.cardTarget.classList.add('md-editor--ready');
         this.barTarget.hidden = false;
         this.statusBarTarget.hidden = false;
+        this.validityTarget.hidden = 'yaml' !== this.languageValue;
         if (this.hasShortcutTarget) {
             this.shortcutTarget.textContent = /Mac|iP(hone|ad)/.test(navigator.platform) ? '⌘S' : 'Ctrl S';
             this.shortcutTarget.hidden = false;
@@ -88,9 +92,11 @@ export default class extends Controller {
 
     check() {
         const text = this.view.state.doc.toString();
-        const error = parseDocument(text).errors[0];
-        this.validityTarget.classList.toggle('md-editor__validity--invalid', undefined !== error);
-        this.validityTarget.textContent = error ? `YAML: ${error.message.split('\n')[0]}` : this.validValue;
+        if ('yaml' === this.languageValue) {
+            const error = parseDocument(text).errors[0];
+            this.validityTarget.classList.toggle('md-editor__validity--invalid', undefined !== error);
+            this.validityTarget.textContent = error ? `YAML: ${error.message.split('\n')[0]}` : this.validValue;
+        }
         this.dirtyTarget.hidden = text === this.saved;
         this.linesTarget.textContent = this.linesValue.replace('%count%', this.view.state.doc.lines);
     }
@@ -124,6 +130,15 @@ export default class extends Controller {
         this.view?.requestMeasure();
     }
 
+    /** Another start is asked for: once something is written, or was refused, Turbo asks first. */
+    start({ target }) {
+        if (this.hasTextareaTarget && ('written' in target.dataset || this.textareaTarget.value !== this.textareaTarget.defaultValue)) {
+            target.dataset.turboConfirm = target.dataset.confirm;
+        } else {
+            delete target.dataset.turboConfirm;
+        }
+    }
+
     write({ detail: { text } }) {
         const length = this.view?.state.doc.length;
         this.view?.dispatch({ changes: { from: 0, to: length, insert: text } });
@@ -139,10 +154,38 @@ export default class extends Controller {
     }
 
     showPreview() {
-        if (!this.frameTarget.getAttribute('src')) {
+        if ('draft' in this.frameTarget.dataset) {
+            this.drawDraft();
+        } else if (!this.frameTarget.getAttribute('src')) {
             this.frameTarget.setAttribute('src', this.frameTarget.dataset.src);
         }
         this.select('preview');
+    }
+
+    /** Posts what is written to the page that draws it, inside the frame. */
+    drawDraft() {
+        const text = this.textareaTarget.value;
+        if (text === this.drawn) {
+            return;
+        }
+        this.drawn = text;
+        // A new frame each time: another page in the same one would be a step for the Back button.
+        const frame = this.frameTarget.cloneNode();
+        frame.name = `preview-${Date.now()}`;
+        this.frameTarget.replaceWith(frame);
+        const form = document.createElement('form');
+        form.method = 'post';
+        form.action = frame.dataset.draft;
+        form.target = frame.name;
+        form.hidden = true;
+        const input = document.createElement('input');
+        input.type = 'hidden';
+        input.name = 'definition';
+        input.value = text;
+        form.append(input);
+        document.body.append(form);
+        form.submit();
+        form.remove();
     }
 
     select(shown) {
@@ -157,7 +200,7 @@ export default class extends Controller {
             });
         }
         this.statusBarTarget.hidden = 'yaml' !== shown;
-        this.formatTarget.hidden = 'yaml' !== shown;
+        this.formatTarget.hidden = 'yaml' !== shown || 'yaml' !== this.languageValue;
     }
 
     collapseOthers() {

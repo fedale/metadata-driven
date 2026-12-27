@@ -11,6 +11,7 @@ use App\Module\Metadata\Contract\Dto\ManyToManyReference;
 use App\Module\Metadata\Contract\Dto\ObjectDefinitionDto;
 use App\Module\Metadata\Contract\Dto\RelationReference;
 use App\Module\Metadata\Contract\Event\MetadataChanged;
+use App\Module\Metadata\Contract\FormLocalizerInterface;
 use App\Module\Metadata\Contract\MetadataRegistryInterface;
 use App\Shared\Workspace\WorkspaceSwitched;
 use Symfony\Component\DependencyInjection\Attribute\AsAlias;
@@ -31,10 +32,11 @@ use Symfony\Contracts\Translation\LocaleAwareInterface;
  * browser's. The translated copies are kept for the request.
  */
 #[AsAlias(MetadataRegistryInterface::class.' $localizedMetadata')]
+#[AsAlias(FormLocalizerInterface::class)]
 #[AsEventListener(event: MetadataChanged::class, method: 'reset')]
 // Kept in memory for one workspace: forgotten when the request switches to another.
 #[AsEventListener(event: WorkspaceSwitched::class, method: 'reset')]
-final class LocalizedMetadataRegistry implements MetadataRegistryInterface, LocaleAwareInterface, ResetInterface
+final class LocalizedMetadataRegistry implements MetadataRegistryInterface, FormLocalizerInterface, LocaleAwareInterface, ResetInterface
 {
     private string $locale;
     private ?TranslationLookup $lookup = null;
@@ -113,6 +115,11 @@ final class LocalizedMetadataRegistry implements MetadataRegistryInterface, Loca
     public function allForms(): array
     {
         return $this->forms();
+    }
+
+    public function localize(FormDefinitionDto $form): FormDefinitionDto
+    {
+        return $this->translator->form($form, $this->lookup());
     }
 
     public function setLocale(string $locale): void

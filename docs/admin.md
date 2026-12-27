@@ -6,12 +6,12 @@ console. It needs the `admin.metadata` permission (or `ROLE_SUPER_ADMIN`), see
 [Users and permissions](access.md).
 
 The admin's pages share a sidebar, each entry shown to whoever holds its permission: **Objects**
-(**List**, `/admin/objects/list`, the first page `/admin` leads to, and **Groups**, `/admin/objects/groups`), **Forms**, **Dashboards**, **Translations**, **Navigation**, **Packages**
+(**List**, `/admin/objects/list`, the first page `/admin` leads to, and **Groups**, `/admin/objects/groups`), **Forms**, **Views**, **Dashboards**, **Translations**, **Navigation**, **Packages**
 (`admin.metadata`), **Members** (`admin.members`), **Roles** (`admin.roles`), **Workflows**
 (`admin.workflows`), **History** (`admin.history`), **API** (`admin.api`), **Settings**
 (`admin.settings`); the page open is marked.
 Next to each page's title, its **Add …** button where it makes something: **Add object**, **Add
-form**, **Add dashboard**, **Add package** and **Add workflow** open their page, **Add group**, **Add section**, **Add member**, **Add
+form**, **Add view**, **Add dashboard**, **Add package** and **Add workflow** open their page, **Add group**, **Add section**, **Add member**, **Add
 role** and **Add key** lead to the form at the bottom of the page. **Settings** is also linked in
 the top bar.
 
@@ -73,21 +73,29 @@ Errors appear next to the input they concern: an invalid or taken name, a missin
 setting the field type refuses (duplicated option, decimals out of range, unknown related object).
 They're in the administrator's language (see [Languages](i18n.md#error-messages)).
 
-## Views
+## Views — `/admin/views`
 
-**Add a view** asks for a machine name, what the view is used for (the record form or the record
-grid), the definition, and whether it is the default view. A form view is an HTML layout with a
-`{field}` token per field; a grid view is a YAML list of columns, with an example in the empty
-input. The help lists the fields of the object. **Edit** changes the definition and the default
+The views of every object in one table, with their object, type and whether each is the default. A search box filters them
+by name or object, a menu by type. A name opens the view's page, **Open** shows the records with a grid view, and
+**Create a form** starts a [form from a form view](forms.md#starting-a-form). **Add view** asks for the object and the
+type, then opens the page of the new view. What is opened from here comes back here once saved or deleted.
+
+An object's own views are also on its **Views** page (`/admin/objects/<object>/views`). There **Add a view** takes two steps: first the type, **Grid** (the columns of the record grid) or **Form**
+(the layout of the record form); then a machine name, the definition, and whether it is the default
+view. A form view is an HTML layout with a `{field}` token per field, with a
+[visual editor](views.md#the-visual-editor-of-a-layout) of its groups; a grid view is a YAML list of
+columns, with a [visual editor](views.md#the-visual-editor) too and a preview of the first records, and may show them in lanes ([board](views.md#the-board)); a new one starts with every field. **Change the type** goes back to
+the first step; the type of a saved view does not change. **How it is written** lists the fields of the object. **Edit** changes the definition and the default
 flag, links to a preview (a new record with the form view, the grid with the grid view) and has
-the **Delete** button; a grid view's errors are all shown at once under its definition. See
+the **Delete** button; on a form view, **Save and create a form** goes on to a form with the same layout. A grid view's errors are all shown at once under its definition. See
 [Views](views.md) for how to write a view and which view a page uses.
 
 ## Forms — `/admin/forms`
 
-The forms: one form writing a record and the records related to it. **New form** starts
-from an example definition (YAML). A form's page is its editor: the YAML with line numbers,
-colours, Format, full screen and a preview of the saved form; under it the structure of the saved
+The forms: one form writing a record and the records related to it. A new form starts
+from an object, from a form view, or from a commented example (see [Starting a form](forms.md#starting-a-form)). A form's page is its editor, in these tabs:
+**Visual**, with a card per section to add, fill with fields, lay out in groups and set up (see [The visual editor](forms.md#the-visual-editor)), and the YAML with line numbers,
+colours, Format and full screen; a third tab is a [preview](forms.md#the-preview) of the form as written, before it is saved. Under it the structure of the saved
 definition, the objects with their fields and relation fields (the form's own first, searchable),
 and **Delete form**. Saving reports every error of the definition at once, those of the `layout`s
 included. See [Forms](forms.md#admin-ui-and-console) and its [Layouts](forms.md#layouts).

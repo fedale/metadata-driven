@@ -14,9 +14,11 @@ use App\Module\Metadata\Contract\Dto\ObjectDefinitionDto;
 use App\Module\Metadata\Contract\Exception\FormDefinitionNotFound;
 use App\Module\Metadata\Contract\MetadataRegistryInterface;
 use App\Module\Record\Application\CascadeTargets;
+use App\Module\Record\Contract\Dto\FormRecord;
 use App\Module\Record\Contract\Exception\FormValidationFailed;
 use App\Module\Record\Contract\FormRecordManagerInterface;
 use App\Module\Record\UI\Form\FormDefinitionFormFactory;
+use App\Module\Record\UI\View\FormViewFactory;
 use Symfony\Bundle\FrameworkBundle\Controller\AbstractController;
 use Symfony\Component\DependencyInjection\Attribute\Target;
 use Symfony\Component\Form\FormInterface;
@@ -26,9 +28,10 @@ use Symfony\Component\Routing\Attribute\Route;
 use Symfony\Contracts\Translation\TranslatorInterface;
 
 /**
- * The pages of the forms: one form writing a record and the records related to it.
+ * The pages of the forms: one form writing a record and the records related to it, and its view,
+ * showing them with nothing to fill in.
  *
- * Opening a form needs the read permission on every object it touches; saving it, the
+ * Opening a form or its view needs the read permission on every object it touches; saving it, the
  * create permission (a new form) or the create, update and delete permissions (an existing
  * one) on every object, since sections add, change and remove records. Removing a row may
  * cascade to the records of other objects: saving an existing form also needs the delete
@@ -43,6 +46,7 @@ final class FormController extends AbstractController
         private readonly MetadataRegistryInterface $metadata,
         private readonly FormRecordManagerInterface $records,
         private readonly FormDefinitionFormFactory $forms,
+        private readonly FormViewFactory $views,
         private readonly AccessCheckerInterface $access,
         private readonly CascadeTargets $cascadeTargets,
         private readonly TranslatorInterface $translator,
@@ -70,16 +74,32 @@ final class FormController extends AbstractController
         return $this->render('form/page.html.twig', [...$this->page($definition), 'form' => $sheet, 'id' => null, 'can_save' => true]);
     }
 
+    #[Route('/{id}', name: 'show', requirements: ['id' => KeyType::ROUTE_REQUIREMENT], methods: ['GET'])]
+    public function show(string $form, string $id): Response
+    {
+        $definition = $this->formOr404($form);
+        $this->denyUnless($definition, [RecordAction::Read]);
+        $record = $this->recordOr404($definition, $id);
+
+        return $this->render('form/view.html.twig', [
+            'definition' => $definition,
+            'object' => $this->metadata->getObject($definition->root->object),
+            'view' => $this->views->create($definition->root, $record),
+            'id' => $record->record->id,
+            'can_save' => $this->canSave($definition),
+        ]);
+    }
+
     #[Route('/{id}/edit', name: 'edit', requirements: ['id' => KeyType::ROUTE_REQUIREMENT], methods: ['GET', 'POST'])]
     public function edit(string $form, string $id, Request $request): Response
     {
         $definition = $this->formOr404($form);
-        $canSave = $this->can($definition, [RecordAction::Create, RecordAction::Update, RecordAction::Delete]) && $this->canDeleteCascades($definition);
+        $canSave = $this->canSave($definition);
         $this->denyUnless($definition, $request->isMethod('POST') ? [RecordAction::Create, RecordAction::Update, RecordAction::Delete] : [RecordAction::Read]);
         if ($request->isMethod('POST') && !$this->canDeleteCascades($definition)) {
             throw $this->createAccessDeniedException(\sprintf('Saving form "%s" may delete records you may not delete.', $definition->name));
         }
-        $record = $this->records->read($definition->name, $id) ?? throw $this->createNotFoundException(\sprintf('Record "%s" of object "%s" does not exist.', $id, $definition->root->object));
+        $record = $this->recordOr404($definition, $id);
         $sheet = $this->forms->create($definition, $record, readOnly: !$canSave)->handleRequest($request);
 
         if ($sheet->isSubmitted() && $sheet->isValid() && null !== $this->save($definition, $id, $sheet)) {
@@ -129,6 +149,19 @@ final class FormController extends AbstractController
         } catch (FormDefinitionNotFound $e) {
             throw $this->createNotFoundException($e->getMessage(), $e);
         }
+    }
+
+    private function recordOr404(FormDefinitionDto $definition, string $id): FormRecord
+    {
+        return $this->records->read($definition->name, $id) ?? throw $this->createNotFoundException(\sprintf('Record "%s" of object "%s" does not exist.', $id, $definition->root->object));
+    }
+
+    /**
+     * Whether the user may save an existing record with the form.
+     */
+    private function canSave(FormDefinitionDto $definition): bool
+    {
+        return $this->can($definition, [RecordAction::Create, RecordAction::Update, RecordAction::Delete]) && $this->canDeleteCascades($definition);
     }
 
     /**

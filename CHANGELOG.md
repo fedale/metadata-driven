@@ -5,6 +5,51 @@ numbered and released: [docs/releasing.md](docs/releasing.md).
 
 ## Unreleased
 
+No migration.
+
+- A grid view can show its records on a board, a lane per value of a select or status field, next to the table: each lane
+  with its count, its cards and, on request, a total per currency. It is a `board` key of the view, in the visual editor too
+  ([docs/views.md](docs/views.md#the-board)).
+- A card changes lane by dragging it or from its **Move to…** menu: an update as any other, with its permissions, workflows
+  and history. A status takes its transition, and a lane that needs more, such as the reason of a loss, asks for it first
+  ([docs/views.md](docs/views.md#moving-a-card)).
+
+## 1.13.0
+
+No migration.
+
+- **Manage > Views** lists the views of every object, with a search and a filter by type. **Add view** asks for the object
+  and the type, and what is opened from there comes back there ([docs/admin.md](docs/admin.md#views--adminviews)).
+- A new form starts from an object, with all its fields, or from a form view, whose layout is copied; the commented example is
+  still there. **Create a form** on a form view does it in one step
+  ([docs/forms.md](docs/forms.md#starting-a-form)).
+- A form has a visual editor next to its YAML: sections to add from the relations there are, fields to choose, order and
+  require, service fields, columns, rows, and groups with a title to drag the fields into. The YAML keeps its comments; a layout
+  with other HTML is still written there ([docs/forms.md](docs/forms.md#the-visual-editor)).
+- The **Preview** of a form shows it as it is written, before saving, a new one too, or the errors that would refuse it
+  ([docs/forms.md](docs/forms.md#the-preview)).
+
+## 1.12.0
+
+No migration.
+
+- A record can be read through a form: `/f/<form>/<id>` shows it with its related records, laid out as the form does,
+  with the values in place of the inputs. **View** leads there from the grid, the record and the form
+  ([docs/forms.md](docs/forms.md#the-view-of-a-form)).
+- **Records** has a **Views** page with every grid view one may open. The views of the workspace's sections move there
+  from **Objects**, where an object listed only through a view is now under **Other**
+  ([docs/getting-started.md](docs/getting-started.md#the-home-page)).
+- **Add a view** asks for the type first, grid or form, then for its definition, with the help and the example of that
+  type only. "Used for" is now "Type" ([docs/admin.md](docs/admin.md#views--adminviews)).
+- A grid view has a visual editor next to its YAML: columns to drag, hide and rename, virtual columns, renderers, the
+  initial order, with a preview of the first records. A new one starts with every field of the object
+  ([docs/views.md](docs/views.md#the-visual-editor)).
+- A form view has a visual editor next to its HTML: groups with a title, side by side or one below the other, and the
+  fields to drag into them. A layout with anything else in it is still edited as HTML, untouched. A new one starts with
+  every field in one group ([docs/views.md](docs/views.md#the-visual-editor-of-a-layout)).
+- A form view whose layout places no field is refused, with a message saying what a layout is. It applies to
+  `metadata:view:save` and to the packages too; a view already saved stays until it is saved again.
+
 ## 1.11.0
 
 No migration.

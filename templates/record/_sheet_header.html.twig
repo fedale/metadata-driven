@@ -36,6 +36,19 @@
                 </ul>
             </details>
         {% endif %}
+        {# The record on the view of a form about its object; a menu when there are several. #}
+        {% if views|default([])|length == 1 %}
+            <a class="gv-btn" href="{{ path('form_show', {form: views[0].form, id: views[0].id}) }}">{{ 'form.view.open'|trans }}</a>
+        {% elseif views|default([]) is not empty %}
+            <details class="md-menu">
+                <summary class="gv-btn">{{ 'form.view.open'|trans }}</summary>
+                <ul class="md-menu__items">
+                    {% for view in views %}
+                        <li><a href="{{ path('form_show', {form: view.form, id: view.id}) }}">{{ view.label }}</a></li>
+                    {% endfor %}
+                </ul>
+            </details>
+        {% endif %}
         <a class="gv-btn" href="{{ back }}">{{ 'form.cancel'|trans }}</a>
         {% if can_save %}
             <button type="submit" class="gv-btn gv-btn-primary">{{ 'form.save'|trans }}</button>

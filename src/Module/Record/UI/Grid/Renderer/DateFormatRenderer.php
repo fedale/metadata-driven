@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 namespace App\Module\Record\UI\Grid\Renderer;
 
+use App\Module\Metadata\Contract\Dto\GridRendererOption;
 use App\Module\Preference\Contract\FormatsInterface;
 use App\Shared\Message\Message;
 
@@ -23,6 +24,11 @@ final class DateFormatRenderer implements CellRendererInterface
     public function name(): string
     {
         return 'date';
+    }
+
+    public function options(): array
+    {
+        return [new GridRendererOption('format', 'text', self::DEFAULT_FORMAT)];
     }
 
     public function optionErrors(array $options): array

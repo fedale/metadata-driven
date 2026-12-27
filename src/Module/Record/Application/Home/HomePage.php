@@ -18,11 +18,10 @@ use Symfony\Component\DependencyInjection\Attribute\Target;
 /**
  * The Records pages: the workspace's sections in their order, then what is in none, each link
  * shown only to whom may open it (an object's records to read, a form's objects to create).
- * Split in two, as the sidebar of the pages is: the objects (with their grid views) and the
- * forms, each a section's links of that kind (its dashboards are on their own page, the Dashboard
- * module's). A section with nothing of a kind to show the user
- * is left out of that page; so is an archived object, a hidden one, and an object a section
- * already lists (by itself or by a grid view of it).
+ * Split in three, as the sidebar of the pages is: the objects, the forms and the grid views, each
+ * a section's links of that kind (its dashboards are on their own page, the Dashboard module's).
+ * A section with nothing of a kind to show the user is left out of that page; what no section
+ * lists comes last, but a hidden object and its views. An archived object is nowhere.
  */
 final readonly class HomePage
 {
@@ -37,9 +36,9 @@ final readonly class HomePage
     }
 
     /**
-     * @return array{objects: list<HomeSection>, forms: list<HomeSection>} each page's sections,
-     *                                                                     the last one unlabelled
-     *                                                                     with what is in none
+     * @return array{objects: list<HomeSection>, forms: list<HomeSection>, views: list<HomeSection>} each page's sections,
+     *                                                                                               the last one unlabelled
+     *                                                                                               with what is in none
      */
     public function build(): array
     {
@@ -50,7 +49,7 @@ final readonly class HomePage
      * How many links each page holds, for the sidebar of the pages that don't show them: without
      * counting the records of every object.
      *
-     * @return array{objects: int, forms: int}
+     * @return array{objects: int, forms: int, views: int}
      */
     public function linkCounts(): array
     {
@@ -66,7 +65,7 @@ final readonly class HomePage
     }
 
     /**
-     * @return array{objects: list<HomeSection>, forms: list<HomeSection>}
+     * @return array{objects: list<HomeSection>, forms: list<HomeSection>, views: list<HomeSection>}
      */
     private function pages(bool $countRecords): array
     {
@@ -92,8 +91,10 @@ final readonly class HomePage
 
         $placed = [];
         $placedForms = [];
+        $placedViews = [];
         $objectSections = [];
         $formSections = [];
+        $viewSections = [];
         foreach ($this->navigation->sections() as $section) {
             $links = [];
             foreach ($section->items as $item) {
@@ -103,36 +104,45 @@ final readonly class HomePage
                 $link = match ($item->kind) {
                     NavigationItemKind::Object => isset($objects[$item->targetId]) ? $this->objectLink($objects[$item->targetId], $countRecords) : null,
                     NavigationItemKind::Form => isset($forms[$item->targetId]) ? self::formLink($forms[$item->targetId]) : null,
-                    NavigationItemKind::View => isset($views[$item->targetId]) ? new HomeLink(NavigationItemKind::View, \sprintf('%s · %s', $views[$item->targetId][0]->labelPlural, ucfirst(str_replace('_', ' ', $views[$item->targetId][1]))), 'record_grid', ['object' => $views[$item->targetId][0]->name, 'grid' => $views[$item->targetId][1]]) : null,
+                    NavigationItemKind::View => isset($views[$item->targetId]) ? self::viewLink(...$views[$item->targetId]) : null,
                 };
                 if (NavigationItemKind::Form === $item->kind) {
                     $placedForms[$item->targetId] = true;
                 } elseif (NavigationItemKind::Object === $item->kind) {
                     $placed[$item->targetId] = true;
-                } elseif (isset($views[$item->targetId])) {
-                    $placed[$views[$item->targetId][0]->id] = true;
+                } else {
+                    $placedViews[$item->targetId] = true;
                 }
                 if (null !== $link) {
                     $links[] = $link;
                 }
             }
-            $formLinks = array_values(array_filter($links, static fn (HomeLink $link): bool => NavigationItemKind::Form === $link->kind));
-            $objectLinks = array_values(array_filter($links, static fn (HomeLink $link): bool => NavigationItemKind::Form !== $link->kind));
-            if ([] !== $objectLinks) {
+            $ofKind = static fn (NavigationItemKind $kind): array => array_values(array_filter($links, static fn (HomeLink $link): bool => $kind === $link->kind));
+            if ([] !== $objectLinks = $ofKind(NavigationItemKind::Object)) {
                 $objectSections[] = new HomeSection($section->label, $objectLinks);
             }
-            if ([] !== $formLinks) {
+            if ([] !== $formLinks = $ofKind(NavigationItemKind::Form)) {
                 $formSections[] = new HomeSection($section->label, $formLinks);
+            }
+            if ([] !== $viewLinks = $ofKind(NavigationItemKind::View)) {
+                $viewSections[] = new HomeSection($section->label, $viewLinks);
             }
         }
 
         $hidden = array_flip($this->navigation->hiddenObjects());
         $otherObjects = array_values(array_map(fn (ObjectDefinitionDto $object): HomeLink => $this->objectLink($object, $countRecords), array_filter($objects, static fn (ObjectDefinitionDto $object): bool => !isset($placed[$object->id]) && !isset($hidden[$object->id]))));
         $otherForms = array_values(array_map(self::formLink(...), array_filter($forms, static fn (FormDefinitionDto $form): bool => !isset($placedForms[$form->id]))));
+        $otherViews = [];
+        foreach ($views as $id => [$object, $view]) {
+            if (!isset($placedViews[$id]) && !isset($hidden[$object->id])) {
+                $otherViews[] = self::viewLink($object, $view);
+            }
+        }
 
         return [
             'objects' => self::withOthers($objectSections, $otherObjects),
             'forms' => self::withOthers($formSections, $otherForms),
+            'views' => self::withOthers($viewSections, $otherViews),
         ];
     }
 
@@ -172,6 +182,14 @@ final readonly class HomePage
     private function objectLink(ObjectDefinitionDto $object, bool $countRecords): HomeLink
     {
         return new HomeLink(NavigationItemKind::Object, $object->labelPlural, 'record_index', ['object' => $object->name], $countRecords ? $this->records->count($object->name) : null);
+    }
+
+    /**
+     * Named after its object: "Products · Low stock".
+     */
+    private static function viewLink(ObjectDefinitionDto $object, string $view): HomeLink
+    {
+        return new HomeLink(NavigationItemKind::View, \sprintf('%s · %s', $object->labelPlural, ucfirst(str_replace('_', ' ', $view))), 'record_grid', ['object' => $object->name, 'grid' => $view]);
     }
 
     private static function formLink(FormDefinitionDto $form): HomeLink
