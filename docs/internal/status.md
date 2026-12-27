@@ -852,6 +852,8 @@ Things that are not obvious from a single file, and that are easy to break.
   (branch `release_1_14_0`), with the tag `v1.14.0` on that merge.
   1.14.1 (a page with a board as wide as the window, gridview-bundle 1.15.1): merged on 2026-12-27
   (branch `release_1_14_1`), with the tag `v1.14.1` on that merge.
+  1.15.0 (the sample records of a package, loaded if asked for, later too, and removed; one migration): merged on
+  2026-12-27 (branch `release_1_15_0`), with the tag `v1.15.0` on that merge.
 - **Categories and tags of the packages** (asked 2026-12-26; branch `package_category_filters`, merged into
   `main` the same day, no migration): Available filters on them (`?category=`, `?tag=`). They are read from the `search.json` beside an index's
   `index.json` (`PackageSources::categories()`, `PackageCategories`): unsigned, for browsing only, and left out
