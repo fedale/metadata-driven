@@ -25,6 +25,7 @@ test('reads the columns, the sort and the page size', () => {
         columns: [{ field: 'title' }, { field: 'price', label: 'Price' }, { name: 'author', template: '{first} {last}' }],
         sort: [{ key: 'author', direction: 'desc' }, { key: 'created_at', direction: 'asc' }],
         pageSize: 50,
+        board: null,
     });
 });
 
@@ -77,15 +78,39 @@ test('changes the order and the page size', () => {
     assert.doesNotMatch(changed(SOURCE, (model) => model.setPageSize(undefined)), /page_size/);
 });
 
+test('sets the board, and takes it away with its lanes', () => {
+    const grouped = changed('columns: [name]\n', (model) => model.setBoard(['group_by'], 'stage'));
+    assert.equal(grouped, 'columns: [ name ]\nboard:\n  group_by: stage\n');
+    const full = changed(grouped, (model) => {
+        model.setBoard(['title'], 'name');
+        model.setBoard(['total', 'field'], 'amount');
+        model.setBoard(['total', 'by'], 'currency');
+        model.setBoard(['default'], true);
+    });
+    assert.equal(full, 'columns: [ name ]\nboard:\n  group_by: stage\n  title: name\n  total: { field: amount, by: currency }\n  default: true\n');
+    assert.deepEqual(new GridViewModel(full).data.board, { group_by: 'stage', title: 'name', total: { field: 'amount', by: 'currency' }, default: true });
+    assert.equal(changed(full, (model) => model.setBoard(['total', 'by'], undefined)), full.replace(', by: currency', ''));
+    assert.equal(changed(full, (model) => model.setBoard(['total', 'field'], undefined)), full.replace('  total: { field: amount, by: currency }\n', ''));
+    assert.equal(changed(full, (model) => model.setBoard(['group_by'], undefined)), 'columns: [ name ]\n');
+    assert.equal(changed('columns: [name]\n', (model) => model.setBoard(['title'], undefined)), changed('columns: [name]\n', () => {}));
+});
+
+test('the title of the board follows its column', () => {
+    const source = `${SOURCE}board: { group_by: stage, title: author } # the pipeline\n`;
+    assert.equal(changed(source, (model) => model.renameColumn(2, 'writer')).match(/^board.*$/m)[0], 'board: { group_by: stage, title: writer } # the pipeline');
+    assert.equal(changed(source, (model) => model.removeColumn(2)).match(/^board.*$/m)[0], 'board: { group_by: stage } # the pipeline');
+    assert.equal(changed(source, (model) => model.removeColumn(0)).match(/^board.*$/m)[0], 'board: { group_by: stage, title: author } # the pipeline');
+});
+
 test('quotes a text the server would read as something else', () => {
     assert.equal(changed('columns:\n  - a\n', (model) => model.setColumn(0, ['label'], '2026-01-01')), "columns:\n  - { field: a, label: '2026-01-01' }\n");
 });
 
 test('tells what it cannot edit', () => {
-    for (const source of ['columns: [a', 'columns: a', 'columns: [[a]]', '- a', 'columns: [1]', 'sort: name', 'columns: [&x a, *x]']) {
+    for (const source of ['columns: [a', 'columns: a', 'columns: [[a]]', '- a', 'columns: [1]', 'sort: name', 'board: stage', 'board: { group_by: a, total: b }', 'columns: [&x a, *x]']) {
         assert.equal(new GridViewModel(source).valid, false, source);
     }
-    for (const source of ['', '# nothing\n', 'columns:\n', 'columns: [a]\nother: 1\n']) {
+    for (const source of ['', '# nothing\n', 'columns:\n', 'columns: [a]\nother: 1\n', 'columns: [a]\nboard:\n']) {
         assert.equal(new GridViewModel(source).valid, true, source);
     }
 });

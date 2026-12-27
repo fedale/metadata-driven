@@ -1456,6 +1456,17 @@ admin:
             ascending: 'Crescente'
             descending: 'Decrescente'
             page_size: 'Righe per pagina'
+            board: 'Bacheca'
+            board_help: 'I record come schede, in una colonna per ogni valore di un campo. L''anteprima qui sopra resta una tabella.'
+            board_group_by: 'Una colonna per ogni valore di'
+            board_none: 'Nessuna bacheca'
+            board_title: 'Titolo di una scheda'
+            board_title_first: 'La prima colonna'
+            board_total: 'Totale di ogni colonna'
+            board_total_none: 'Nessun totale'
+            board_total_by: 'Un totale per ogni'
+            board_total_by_none: 'Un totale unico'
+            board_default: 'Si apre come bacheca'
             choose: 'Scegli…'
             failed: 'L''anteprima non si è caricata.'
             failed_change: 'Questo non si può cambiare qui: cambialo nello YAML.'
@@ -1511,7 +1522,7 @@ admin:
         layout: Layout (HTML)
         grid_definition: Definizione della griglia (YAML)
         form_help: 'Metti un token {campo} dove va ciascun campo; i campi non indicati seguono il layout. Un token {t:nome} mostra un testo di Gestione > Traduzioni nella lingua dell''utente. Script, stili e attributi di evento vengono rimossi; gli attributi class restano.'
-        grid_help: 'Le colonne in ordine: il nome di un campo, o una mappa con field, label, renderer (truncate, badge, date), options, hidden, sortable, filter; una colonna virtuale ha un name e un template di token {campo}. Una label può contenere token {t:nome} (Gestione > Traduzioni). Facoltativi: sort e page_size.'
+        grid_help: 'Le colonne in ordine: il nome di un campo, o una mappa con field, label, renderer (truncate, badge, date), options, hidden, sortable, filter; una colonna virtuale ha un name e un template di token {campo}. Una label può contenere token {t:nome} (Gestione > Traduzioni). Facoltativi: sort, page_size e board (group_by, title, total, default), i record in colonne.'
         fields_help: '%help% Campi: %tokens%.'
         default_view: Vista predefinita
         default_help: 'Usata quando la pagina non indica una vista. La prima vista di un tipo è la predefinita; per cambiarla, segna un''altra vista.'

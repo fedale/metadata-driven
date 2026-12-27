@@ -1460,6 +1460,17 @@ admin:
             ascending: 'Ascending'
             descending: 'Descending'
             page_size: 'Rows per page'
+            board: 'Board'
+            board_help: 'The records as cards, in a lane per value of a field. The preview above stays a table.'
+            board_group_by: 'A lane per value of'
+            board_none: 'No board'
+            board_title: 'Title of a card'
+            board_title_first: 'The first column'
+            board_total: 'Total of each lane'
+            board_total_none: 'No total'
+            board_total_by: 'One total for each'
+            board_total_by_none: 'One total for all'
+            board_default: 'Opens as a board'
             choose: 'Choose…'
             failed: 'The preview could not be loaded.'
             failed_change: 'This can''t be changed here: change it in the YAML.'
@@ -1515,7 +1526,7 @@ admin:
         layout: Layout (HTML)
         grid_definition: Grid definition (YAML)
         form_help: 'Put a {field} token where each field goes; the fields left out follow the layout. A {t:name} token shows a text of Manage > Translations in the user''s language. Scripts, styles and event attributes are removed; class attributes are kept.'
-        grid_help: 'The columns in order: a field name, or a map with field, label, renderer (truncate, badge, date), options, hidden, sortable, filter; a virtual column takes a name and a template of {field} tokens. A label may hold {t:name} tokens (Manage > Translations). Optional: sort and page_size.'
+        grid_help: 'The columns in order: a field name, or a map with field, label, renderer (truncate, badge, date), options, hidden, sortable, filter; a virtual column takes a name and a template of {field} tokens. A label may hold {t:name} tokens (Manage > Translations). Optional: sort, page_size and board (group_by, title, total, default), the records in lanes.'
         fields_help: '%help% Fields: %tokens%.'
         default_view: Default view
         default_help: 'Used when the page names no view. The first view of a kind is the default; to change it, mark another view.'

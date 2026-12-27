@@ -1417,6 +1417,13 @@ Smaller ones, left as they are by the user's choice (2026-11-12; they may pick t
 
 ### Other open items
 
+- **Kanban** (asked 2026-12-26): a `board` renderer in gridview-bundle, declared in a grid view.
+  Planned in [kanban-plan.md](kanban-plan.md), approved on 2026-12-27 with every recommended
+  choice. Phase 1 (the `board` renderer, read-only) is committed in gridview-bundle, branch
+  `board_renderer`, not released. Phase 2 (the `board` key of a grid view, the totals, the visual
+  editor) is committed on branch `board_views`; it needs the linked bundle, so it is merged
+  only after the release of phase 3 (1.15.0) and the raise of `composer.json`. Phase 3 (the move, in the bundle) is
+  written on its branch `board_move`, awaiting review; phase 4 (the app answers the moves) is next.
 - **Vocabulary** (see [../glossary.md](../glossary.md)): on 2026-11-14 the user asked for one
   word per concept; on 2026-11-15, after comparing the app with Drupal, Directus and Twenty CRM
   (the closest), object, field, record and view stay. Renamed: composite form → form, landlord /

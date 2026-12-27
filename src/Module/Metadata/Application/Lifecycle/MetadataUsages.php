@@ -225,7 +225,7 @@ final class MetadataUsages
             }
         }
 
-        return isset($view->grid?->sort[$fieldName]);
+        return isset($view->grid?->sort[$fieldName]) || true === $view->grid?->board?->uses($fieldName);
     }
 
     /**

@@ -5,6 +5,12 @@ numbered and released: [docs/releasing.md](docs/releasing.md).
 
 ## Unreleased
 
+No migration.
+
+- A grid view can show its records on a board, a lane per value of a select or status field, next to the table: each lane
+  with its count, its cards and, on request, a total per currency. It is a `board` key of the view, in the visual editor too.
+  Cards are read there, not moved yet ([docs/views.md](docs/views.md#the-board)).
+
 ## 1.13.0
 
 No migration.

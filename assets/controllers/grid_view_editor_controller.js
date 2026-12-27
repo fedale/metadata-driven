@@ -366,8 +366,35 @@ export default class extends VisualEditor {
                     others(null).length > 0
                         ? this.select('sort-add', this.t('sort_add'), others(null), '', (chosen) => this.change((model) => model.addSort(chosen)), this.t('sort_add'), true)
                         : null),
-                this.entry('page-size', this.t('page_size'), pageSize, (text) => this.change((model) => model.setPageSize('' === text ? undefined : Number(text)), { key: 'page-size', panel: false }), { type: 'number', min: 1, max: maxPageSize, step: 1, placeholder: this.catalogueValue.pageSize })),
+                this.entry('page-size', this.t('page_size'), pageSize, (text) => this.change((model) => model.setPageSize('' === text ? undefined : Number(text)), { key: 'page-size', panel: false }), { type: 'number', min: 1, max: maxPageSize, step: 1, placeholder: this.catalogueValue.pageSize }),
+                this.boardGroup()),
         ];
+    }
+
+    /** The records in lanes: what makes them, then the rest once something does. */
+    boardGroup() {
+        const { board } = this.content;
+        const having = (trait) => Object.entries(this.catalogueValue.fields).filter(([, field]) => field[trait]).map(([value, { label }]) => ({ value, label }));
+        const lanes = having('lanes');
+        if (!board && 0 === lanes.length) {
+            return null;
+        }
+        const numbers = having('numeric');
+        const set = (...path) => (value) => this.change((model) => model.setBoard(path, value || undefined));
+        const { total } = board ?? {};
+
+        return h('fieldset', { class: 'md-visual__group' },
+            h('legend', { class: 'gv-form-label' }, this.t('board')),
+            h('p', { class: 'gv-muted' }, this.t('board_help')),
+            this.select('board-group', this.t('board_group_by'), lanes, board?.group_by, set('group_by'), this.t('board_none')),
+            ...(!board ? [] : [
+                this.select('board-title', this.t('board_title'), this.columns.map((column) => ({ value: String(column.field ?? column.name), label: this.name(column) })), board.title, set('title'), this.t('board_title_first')),
+                numbers.length > 0 || total ? this.select('board-total', this.t('board_total'), numbers, total?.field, set('total', 'field'), this.t('board_total_none')) : null,
+                // Without it, amounts of several currencies would be one total.
+                total ? this.select('board-total-by', this.t('board_total_by'), having('unit'), total.by, set('total', 'by'), this.t('board_total_by_none')) : null,
+                h('label', { class: 'md-visual__check' },
+                    h('input', { type: 'checkbox', 'data-key': 'board-default', checked: true === board.default, onchange: ({ target }) => set('default')(target.checked) }), ` ${this.t('board_default')}`),
+            ]));
     }
 
     /** The fields the template of a virtual column may place. */

@@ -4,7 +4,8 @@ A view is a layout for an object's page, stored with the metadata. There are two
 
 - a **form view** lays out the record form: HTML with a `{field}` token where each field goes;
 - a **grid view** configures the record grid: which columns, in which order, how they are drawn,
-  virtual columns joining several fields, the initial sort and the page size. See
+  virtual columns joining several fields, the initial sort, the page size and the
+  [board](#the-board). See
   [Grid views](#grid-views).
 
 A form view decides where each field goes, in groups and columns, instead of one field after
@@ -147,6 +148,7 @@ columns:
   - { name: author, label: Author, template: '{first_name} {last_name}' }   # a virtual column
 sort: { published_on: desc }                               # optional: the initial order
 page_size: 50                                              # optional (default 25)
+board: { group_by: status }                                # optional: the records in lanes too
 ```
 
 **From the admin UI:** **Views → Add a view → Grid**: a new view starts with every field of the object,
@@ -165,7 +167,8 @@ The page of a grid view has two tabs on one definition: **Visual**, and the YAML
   the fields not listed yet, without the passwords, which cannot be shown; **Add a virtual column**
   makes one that joins several fields.
 - Next to them the settings of the column chosen: heading, **Visible at first** (`hidden`), sorting,
-  filter, renderer with its options. **Grid settings** has the initial order and the rows per page.
+  filter, renderer with its options. **Grid settings** has the initial order, the rows per page and the
+  [board](#the-board); the records on top stay a table.
 - A change is written in the YAML and leaves the rest of it as it is, comments included. A setting at its
   default is not written. A YAML with an error is corrected in its own tab first.
 
@@ -227,11 +230,48 @@ the texts it shows are `admin.view.editor.renderers.<name>` and `admin.view.edit
 (`App\Shared\Message\Message`, translated in `translations/errors.<locale>.yaml`): a message
 is shown in the user's language, a text as it is written.
 
+### The board
+
+A `board` shows the records of a grid view as cards, in a **lane** per value of a field: the deals by
+stage, the requests by state. The table stays one click away, on the switch above the grid.
+
+```yaml
+columns:
+  - name
+  - { field: stage, renderer: badge, options: { tones: { won: success, lost: danger } } }
+  - amount
+  - owner
+sort: { close_date: asc }
+board:
+  group_by: stage                          # a select or status field: a lane per value
+  title: name                              # optional: the column heading a card
+  total: { field: amount, by: currency }   # optional: a total per lane, one for each currency
+  default: true                            # optional: opens as a board, not as a table
+```
+
+| Key | Description |
+|---|---|
+| `group_by` | Required. A [`select`](field-types.md#select) or [`status`](field-types.md#status) field with 20 values at most. Its values are the lanes, in their order and with their labels; their colours are the `tones` of its column, when the view draws it as a badge. It needs no column of its own |
+| `title` | The key of a column. Default: the first one shown, the lanes' own aside |
+| `total` | `field` is a number (a computed one too), added up in each lane. `by` is a `currency` or `select` field: a lane has a total for each of its values, and none of them all |
+| `default` | `true`: the grid opens as a board. Default `false`. An administrator can also choose it in the grid's settings, and `?view=board` or `?view=table` opens either |
+
+- **Amounts in several currencies need `by`**: without it they are added together, whatever they are
+  in. An amount without a currency is a total of its own, `50.00 (Currency: –)`.
+- The filters, the search, the sort and the reader's rights are the grid's. A lane shows 20 cards, then
+  **Load more**; its count and its totals are of all its records.
+- A record with no value in the field, or with one no longer among its options, is in no lane: a notice
+  above the board counts them.
+- A reader who may not read the `group_by` field sees the table only. One who may not read the number,
+  or what tells its amounts apart, sees no totals.
+- The export is the grid's: every record of the filters.
+- The cards are read, not moved: a record changes lane when it is edited.
+
 ### One grid per view
 
 - `/o/<object>` shows the **default** grid view; `/o/<object>/grid/<name>` any one. The grid's
   sort, page and filter links stay on that page. (`?view=` is not used for grids: the grid
-  itself uses it to switch between table and cards.)
+  itself uses it to switch between the table and the [board](#the-board).)
 - The **Views** page of Records (`/views`) lists the grid views of every object the user may read.
 - When an object has several grid views, the page shows them side by side above the grid, the
   default one first.
@@ -257,7 +297,8 @@ Also refused: a field listed twice, a write-only field, a package without tokens
 relation, a `many_to_many` or a `file` field, a `many_to_many` or `file` column marked
 `sortable: true`, unknown keys
 and renderer options, a sort direction other than `asc`/`desc`, a
-`page_size` outside 1–500.
+`page_size` outside 1–500, a `board` on a field that makes no lanes or has more than 20 values, its `title`
+no column of the grid, its `total` no number.
 
 ## Rules checked on save (form views)
 

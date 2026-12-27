@@ -6,6 +6,7 @@ namespace App\Module\Record\Application\Grid;
 
 use App\Module\Metadata\Contract\Dto\ObjectDefinitionDto;
 use Fedale\GridviewBundle\Contract\GridDataSourceInterface;
+use Fedale\GridviewBundle\Contract\LaneSummaryInterface;
 
 /**
  * Rows of an object table for the record grids.
@@ -21,9 +22,15 @@ use Fedale\GridviewBundle\Contract\GridDataSourceInterface;
  * A file field is filtered on whether it holds a file: an Eq criterion with true or false. A
  * tags field is filtered on its labels, ignoring case: Eq one, In any of them, Contains,
  * StartsWith, EndsWith and NotContains a text; Eq with true or false on whether it holds one.
+ *
+ * The lanes of a board are counted in one query, and totalled when GridQuery::$source has under
+ * LANE_TOTAL `['field' => '<number>', 'by' => '<currency or select>' or null]`: a total for each
+ * value of "by", never one of them all.
  */
-interface RecordGridSourceInterface extends GridDataSourceInterface
+interface RecordGridSourceInterface extends GridDataSourceInterface, LaneSummaryInterface
 {
+    /** The key of GridQuery::$source with what a board totals in each lane. */
+    public const string LANE_TOTAL = 'lane_total';
     public const string LABEL_SUFFIX = '__label';
     public const string FILE_SUFFIX = '__file';
 

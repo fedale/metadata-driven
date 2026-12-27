@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 namespace App\Tests\Integration\Module\Metadata;
 
+use App\Module\Metadata\Contract\Dto\GridBoardDto;
 use App\Module\Metadata\Contract\Dto\ViewKind;
 use App\Module\Metadata\Contract\Exception\MetadataInputInvalid;
 use App\Module\Metadata\Contract\MetadataManagerInterface;
@@ -83,7 +84,7 @@ final class GridViewTest extends KernelTestCase
             YAML);
 
         self::assertSame([
-            '(grid): unknown key "colour" (allowed: columns, sort, page_size).',
+            '(grid): unknown key "colour" (allowed: columns, sort, page_size, board).',
             'Column #1: object "account" has no field "nickname".',
             'Column #2: "password" is write-only: it cannot be shown.',
             'Column #3: "renderer" must be one of badge, date, truncate.',
@@ -108,6 +109,47 @@ final class GridViewTest extends KernelTestCase
         self::assertSame(['Column "line": {profile} is a relation: show it in a column of its own.'], $this->errorsOf('phone', "columns:\n  - { name: line, template: '{number} {profile}' }"));
         self::assertSame(['"columns" must be a non-empty list.'], $this->errorsOf('pet', 'columns: []'));
         self::assertStringStartsWith('Invalid YAML: ', $this->errorsOf('pet', 'columns: [name')[0]);
+    }
+
+    public function testCompilesTheBoard(): void
+    {
+        $this->manager()->createField('pet', 'cost_in', 'currency', 'Cost in');
+        $view = $this->boardOf("columns: [name]\nboard: { group_by: species, title: name, total: { field: weight, by: cost_in }, default: true }");
+        self::assertEquals(new GridBoardDto('species', 'name', 'weight', 'cost_in', true), $view);
+        // The lanes are enough, and need no column of their own.
+        self::assertEquals(new GridBoardDto('species'), $this->boardOf("columns: [name]\nboard: { group_by: species }"));
+        self::assertNull($this->boardOf('columns: [name]'));
+        // A number may be computed.
+        $this->manager()->createField('pet', 'double', 'formula', 'Double', settings: ['expression' => '{weight} * 2', 'returns' => 'number']);
+        self::assertSame('double', $this->boardOf("columns: [name]\nboard: { group_by: species, total: { field: double } }")?->totalField);
+    }
+
+    public function testChecksTheBoard(): void
+    {
+        $this->manager()->createField('pet', 'caption', 'formula', 'Caption', settings: ['expression' => '{name}', 'returns' => 'text']);
+        $this->manager()->createField('pet', 'breed', 'select', 'Breed', settings: ['options' => array_map(static fn (int $i): array => ['value' => 'b'.$i, 'label' => 'Breed '.$i], range(1, 21))]);
+
+        self::assertSame([
+            '"board": unknown key "lanes" (allowed: group_by, title, total, default).',
+            '"board": "group_by" must be a select or status field of "pet".',
+            '"board": "title" must be a column of the grid.',
+            '"board": "total" must be a map whose "field" is a number of "pet".',
+            '"board": "default" must be true or false.',
+        ], $this->errorsOf('pet', "columns: [name]\nboard: { group_by: vaccinated, title: species, total: { field: caption }, default: 1, lanes: 3 }"));
+        self::assertSame([
+            '"board": "breed" has 21 values, and a board at most 20 lanes.',
+            '"board.total": unknown key "per" (allowed: field, by).',
+            '"board": the "by" of "total" must be a currency or select field of "pet".',
+        ], $this->errorsOf('pet', "columns: [name]\nboard: { group_by: breed, total: { field: age, by: name, per: 1 } }"));
+        self::assertSame(['"board" must be a map with at least "group_by".'], $this->errorsOf('pet', "columns: [name]\nboard: species"));
+        self::assertSame(['"board": "group_by" must be a select or status field of "pet".'], $this->errorsOf('pet', "columns: [name]\nboard: { default: true }"));
+    }
+
+    private function boardOf(string $source): ?GridBoardDto
+    {
+        $this->manager()->saveView('pet', ViewKind::Grid, 'main', $source);
+
+        return self::getContainer()->get(MetadataRegistryInterface::class)->getObject('pet')->view(ViewKind::Grid)?->grid?->board;
     }
 
     public function testTheOptionsOfARendererAreCheckedInTheLanguageOfThePage(): void

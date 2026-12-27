@@ -5,7 +5,7 @@ import { YamlModel, isNull, takeComments } from '../editor/yaml_model.js';
  * A grid view's YAML (docs/views.md) as the visual editor changes it.
  * - A column of nothing but its field is its name, "- title"; with a setting it becomes a map,
  *   "- { field: title, hidden: true }", and a name again once the setting is taken away.
- * - The sort follows its column: renamed with it, taken away with it.
+ * - The sort and the title of the board follow their column: renamed with it, taken away with it.
  */
 export class GridViewModel extends YamlModel {
     /** Whether it can be edited by its parts: it parses, and has the shape of a grid view. */
@@ -16,19 +16,22 @@ export class GridViewModel extends YamlModel {
         }
         const columns = this.node('columns');
         const sort = this.node('sort');
+        const board = this.node('board');
 
         return (isNull(columns) || (isSeq(columns) && columns.items.every((column) => isMap(column) || (isScalar(column) && 'string' === typeof column.value))))
-            && (isNull(sort) || isMap(sort));
+            && (isNull(sort) || isMap(sort))
+            && (isNull(board) || (isMap(board) && (isNull(board.get('total', true) ?? null) || isMap(board.get('total', true)))));
     }
 
     /** All of it as plain data, a column always as a map and the sort as a list. */
     get data() {
-        const { columns, sort, page_size: pageSize } = this.document.toJS() ?? {};
+        const { columns, sort, page_size: pageSize, board } = this.document.toJS() ?? {};
 
         return {
             columns: (columns ?? []).map((column) => ('string' === typeof column ? { field: column } : column)),
             sort: Object.entries(sort ?? {}).map(([key, direction]) => ({ key, direction })),
             pageSize,
+            board: board ?? null,
         };
     }
 
@@ -51,6 +54,9 @@ export class GridViewModel extends YamlModel {
     removeColumn(index) {
         const [column] = this.node('columns').items.splice(index, 1);
         this.unsort(keyOf(column));
+        if (this.boardTitle === keyOf(column)) {
+            this.setBoard(['title'], undefined);
+        }
     }
 
     moveColumn(from, to) {
@@ -62,9 +68,13 @@ export class GridViewModel extends YamlModel {
     renameColumn(index, name) {
         const column = this.node('columns').items[index];
         const pair = this.pair(this.node('sort'), keyOf(column));
+        const titled = this.boardTitle === keyOf(column);
         column.set('name', this.scalar(name));
         if (pair) {
             pair.key = this.scalar(name);
+        }
+        if (titled) {
+            this.setBoard(['title'], name);
         }
     }
 
@@ -147,6 +157,44 @@ export class GridViewModel extends YamlModel {
             this.document.delete('page_size');
         } else {
             this.document.set('page_size', size);
+        }
+    }
+
+    get boardTitle() {
+        const board = this.node('board');
+
+        return isMap(board) ? board.get('title') : undefined;
+    }
+
+    /**
+     * Sets a key of the board, or one of its total: ['total', 'by']. Undefined takes it away: with the
+     * number, the whole total; with the lanes, the whole board.
+     */
+    setBoard(path, value) {
+        this.map();
+        const [key, inner] = path;
+        let board = this.node('board');
+        if (undefined === value && ('group_by' === key || !isMap(board))) {
+            if ('group_by' === key) {
+                this.document.delete('board');
+            }
+
+            return;
+        }
+        if (!isMap(board)) {
+            board = this.document.createNode({});
+            this.document.set('board', board);
+        }
+        if (undefined === inner) {
+            this.put(board, key, undefined === value ? undefined : this.scalar(value));
+
+            return;
+        }
+        const total = board.get('total', true);
+        if (isMap(total) && !('field' === inner && undefined === value)) {
+            this.put(total, inner, undefined === value ? undefined : this.scalar(value));
+        } else {
+            this.put(board, 'total', undefined === value ? undefined : this.flow({ [inner]: value }));
         }
     }
 

@@ -60,7 +60,7 @@ final class GridViewEditorTest extends WebTestCase
         self::assertSame('/admin/objects/pet/grid-preview', $editor->attr('data-grid-view-editor-preview-value'));
         self::assertSelectorExists('button[data-action="form-editor#showVisual grid-view-editor#open"]');
 
-        /** @var array{fields: array<string, array{label: string, sortable: bool, joinable: bool, choices: list<array{value: string, label: string}>}>, renderers: array<string, array{label: string, options: list<array<string, mixed>>}>, sortColumns: list<string>} $catalogue */
+        /** @var array{fields: array<string, array{label: string, sortable: bool, joinable: bool, lanes: bool, numeric: bool, unit: bool, choices: list<array{value: string, label: string}>}>, renderers: array<string, array{label: string, options: list<array<string, mixed>>}>, sortColumns: list<string>} $catalogue */
         $catalogue = json_decode((string) $editor->attr('data-grid-view-editor-catalogue-value'), true, flags: \JSON_THROW_ON_ERROR);
         self::assertArrayNotHasKey('secret', $catalogue['fields']);
         self::assertSame('Name', $catalogue['fields']['name']['label']);
@@ -68,6 +68,9 @@ final class GridViewEditorTest extends WebTestCase
         self::assertFalse($catalogue['fields']['labels']['sortable']);
         self::assertFalse($catalogue['fields']['labels']['joinable']);
         self::assertContains(['value' => 'dog', 'label' => 'Dog'], $catalogue['fields']['species']['choices']);
+        self::assertSame(['species'], array_keys(array_filter($catalogue['fields'], static fn (array $field): bool => $field['lanes'])));
+        self::assertSame(['weight', 'age'], array_keys(array_filter($catalogue['fields'], static fn (array $field): bool => $field['numeric'])));
+        self::assertSame(['species'], array_keys(array_filter($catalogue['fields'], static fn (array $field): bool => $field['unit'])));
         self::assertSame(['badge', 'date', 'truncate'], array_keys($catalogue['renderers']));
         self::assertSame('Badge', $catalogue['renderers']['badge']['label']);
         self::assertSame('by_value', $catalogue['renderers']['badge']['options'][0]['kind']);
@@ -91,6 +94,7 @@ final class GridViewEditorTest extends WebTestCase
               - { field: weight, hidden: true }
             sort: { both: desc }
             page_size: 50
+            board: { group_by: species, default: true }
             YAML);
         self::assertResponseIsSuccessful();
         $crawler = $this->client->getCrawler();

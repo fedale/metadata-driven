@@ -8,6 +8,7 @@ use App\Module\FieldType\Contract\Dto\Widget;
 use App\Module\FieldType\Contract\Dto\WidgetKind;
 use App\Module\FieldType\Contract\FieldTypeRegistryInterface;
 use App\Module\Metadata\Contract\Dto\FieldDefinitionDto;
+use App\Module\Metadata\Contract\Dto\GridBoardDto;
 use App\Module\Metadata\Contract\Dto\GridColumnDto;
 use App\Module\Metadata\Contract\Dto\GridViewDto;
 use App\Module\Metadata\Contract\Dto\ObjectDefinitionDto;
@@ -58,7 +59,7 @@ use Twig\Markup;
  * Builds the grid of an object at runtime, fed by the record grid source: one column per field
  * (write-only ones, such as passwords, left out), with the filter and the rendering of its
  * field type; or the columns of a grid view, with their labels, cell renderers, virtual
- * columns, initial sort and page size.
+ * columns, initial sort, page size and board.
  */
 final class RecordGridFactory
 {
@@ -135,6 +136,9 @@ final class RecordGridFactory
                 array_filter($grid->columns, static fn (GridColumnDto $column): bool => $column->isVirtual()),
             ), 1, 0);
             $dataProvider['sort'] = ['map' => $this->sortMap($grid), 'default' => $grid->sort];
+            if (null !== $grid->board?->totalField) {
+                $dataProvider['model'][RecordGridSourceInterface::LANE_TOTAL] = ['field' => $grid->board->totalField, 'by' => $grid->board->totalBy];
+            }
             // The system fields the view does not list come after its columns, hidden: the
             // "Columns" menu turns them on.
             $listed = [];
@@ -148,7 +152,7 @@ final class RecordGridFactory
                 if (!$field->isSystem || isset($listed[$field->name]) || isset($hidden[$field->name])) {
                     continue;
                 }
-                $columns[] = $this->column($object, $field, $this->fieldTypes->get($field->type)->widget($field->settings))->label($field->label)->visible(false);
+                $columns[] = $this->column($object, $field, $this->fieldTypes->get($field->type)->widget($field->settings))->label($field->label)->visible(false)->filterBar(false);
                 $dataProvider['sort']['map'][$field->name] = $field->name;
             }
         }
@@ -203,6 +207,7 @@ final class RecordGridFactory
             'display' => [
                 'title' => $object->labelPlural,
                 'layout' => $layout,
+                ...$this->board($object, $view),
             ],
             // The fields of the search box: configured in the metadata, or every text-like field.
             'behavior' => ['globalSearch' => $this->search->fieldsFor($object)],
@@ -259,7 +264,8 @@ final class RecordGridFactory
         }
         $config->sortable($column->sortable);
         if ($column->hidden) {
-            $config->visible(false);
+            // Nor among the filters above a board: they are of what its cards show.
+            $config->visible(false)->filterBar(false);
         }
 
         if (null !== $column->renderer) {
@@ -291,7 +297,61 @@ final class RecordGridFactory
         $removed = array_diff(array_map(static fn (GridColumnDto $column): string => $column->key, $grid->columns), array_map(static fn (GridColumnDto $column): string => $column->key, $columns));
         $sort = array_diff_key($grid->sort, $hidden, array_flip($removed));
 
-        return new GridViewDto($columns, $sort, $grid->pageSize);
+        return new GridViewDto($columns, $sort, $grid->pageSize, self::readableBoard($grid->board, $hidden));
+    }
+
+    /**
+     * No board without its lanes; no totals without the number, nor without what tells the amounts
+     * apart: they would be added up across the currencies.
+     *
+     * @param array<string, true> $hidden the fields the user may not read
+     */
+    private static function readableBoard(?GridBoardDto $board, array $hidden): ?GridBoardDto
+    {
+        if (null === $board || isset($hidden[$board->groupBy])) {
+            return null;
+        }
+        $total = null !== $board->totalField && !isset($hidden[$board->totalField]) && (null === $board->totalBy || !isset($hidden[$board->totalBy]));
+
+        return new GridBoardDto($board->groupBy, $board->title, $total ? $board->totalField : null, $total ? $board->totalBy : null, $board->isDefault);
+    }
+
+    /**
+     * The board of a grid view next to its table, for the user to switch: a lane per value of the
+     * field, in their order, with the tones the view gives them as badges.
+     *
+     * @return array<string, mixed> the "renderer" option of the grid; none without a board
+     */
+    private function board(ObjectDefinitionDto $object, ?ViewDefinitionDto $view): array
+    {
+        $grid = null === $view?->grid ? null : self::readable($view->grid, $this->fieldAccess->unreadable($object));
+        if (null === $grid?->board) {
+            return [];
+        }
+        $field = $object->field($grid->board->groupBy);
+        $column = $grid->column($field->name);
+        $tones = 'badge' === $column?->renderer && \is_array($column->options['tones'] ?? null) ? $column->options['tones'] : [];
+        $lanes = [];
+        foreach ($this->fieldTypes->get($field->type)->widget($field->settings)->choices() as $value => $label) {
+            $lanes[] = ['value' => (string) $value, 'label' => $label, 'tone' => $tones[$value] ?? 'neutral'];
+        }
+        if ([] === $lanes) {
+            return [];
+        }
+        // The title of the view, unless its column is one the user may not read.
+        $titles = array_map(
+            static fn (GridColumnDto $one): string => $one->key,
+            array_filter($grid->columns, static fn (GridColumnDto $one): bool => !$one->hidden && $one->key !== $field->name),
+        );
+        $title = null !== $grid->board->title && null !== $grid->column($grid->board->title) ? $grid->board->title : (array_values($titles)[0] ?? null);
+
+        return ['renderer' => [
+            'default' => $grid->board->isDefault ? 'board' : 'table',
+            'map' => [
+                'table' => [],
+                'board' => ['laneField' => $field->name, 'lanes' => $lanes] + (null === $title ? [] : ['titleField' => $title]),
+            ],
+        ]];
     }
 
     /**
