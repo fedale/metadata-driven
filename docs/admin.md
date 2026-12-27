@@ -186,6 +186,10 @@ A model packaged to be installed in one go, and upgraded later (see [Packages](p
 - **Installed** (`/admin/packages`, the first page): each package, its version, when it was
   installed and upgraded, the index it came from, and its [sample records](packages.md#sample-records), to load or remove. **Export a package…** and **Add package**
   (to Install) are over the list.
+  **Upgrade to …**, beside the version, opens the same page as **Upgrade from …** on Available. It appears a moment
+  after the page, once the indexes are read, when the index the package came from has a newer version. A package
+  from elsewhere (an archive, a directory, an index removed since) is looked for in every index, and has the link when only one offers
+  it. A line under the list says when an index could not be read.
 - **Available** (`/admin/packages/available`): the newest version of every package the indexes
   offer, with its title, what it is for, how many objects, records and sample records it holds, and the packages it
   requires; then **Details**, and **Try and preview…**, or **Upgrade from …** when an older version is

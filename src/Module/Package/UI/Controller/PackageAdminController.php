@@ -85,13 +85,31 @@ final class PackageAdminController extends AbstractController
     {
         $this->denyUnlessAdministrator();
 
-        $installed = $this->installed();
+        return $this->render('admin/packages.html.twig', $this->installedTable());
+    }
 
-        return $this->render('admin/packages.html.twig', [
-            'installed' => $installed,
-            // Those with sample records, to load or to remove: a later version may have dropped those loaded.
-            'samples' => array_filter(array_map(static fn (PackageInstallation $installation): bool => null !== $installation->getSamples() || Snapshot::samples($installation->getSnapshot()) > 0, $installed)),
-            'may_uninstall' => $this->access->holds(Permissions::SUPER_ADMIN_ROLE),
+    /**
+     * The table of the page above, with the upgrades the indexes offer, for the frame that asks for it.
+     */
+    #[Route('/updates', name: 'updates', methods: ['GET'])]
+    public function updates(Request $request): Response
+    {
+        $this->denyUnlessAdministrator();
+        LongRequest::releaseSession($request);
+        $table = $this->installedTable();
+        $upgrades = [];
+        $unreachable = null;
+        try {
+            [$upgrades, $failure] = $this->sources->upgrades($table['installed']);
+            $unreachable = $failure?->text();
+        } catch (PackageSourceFailed $e) {
+            $unreachable = $e->text();
+        }
+
+        return $this->render('admin/_packages_installed.html.twig', $table + [
+            'upgrades' => $upgrades,
+            'unreachable' => null === $unreachable ? null : $this->messageTranslator->trans($unreachable),
+            'loading' => false,
         ]);
     }
 
@@ -381,6 +399,21 @@ final class PackageAdminController extends AbstractController
         }
 
         return $this->json(['rows' => $rows]);
+    }
+
+    /**
+     * @return array{installed: array<string, PackageInstallation>, samples: array<string, bool>, may_uninstall: bool}
+     */
+    private function installedTable(): array
+    {
+        $installed = $this->installed();
+
+        return [
+            'installed' => $installed,
+            // Those with sample records, to load or to remove: a later version may have dropped those loaded.
+            'samples' => array_filter(array_map(static fn (PackageInstallation $installation): bool => null !== $installation->getSamples() || Snapshot::samples($installation->getSnapshot()) > 0, $installed)),
+            'may_uninstall' => $this->access->holds(Permissions::SUPER_ADMIN_ROLE),
+        ];
     }
 
     /**

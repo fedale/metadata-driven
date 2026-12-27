@@ -2125,6 +2125,8 @@ admin:
         index: Index
         install_link: Try and preview…
         upgrade_link: 'Upgrade from %version%…'
+        upgrade_to_link: 'Upgrade to %version%…'
+        upgrades_unknown: 'Newer versions may be missing from this list: %reason%'
         indexes: Indexes
         address: Address
         signed: Signed

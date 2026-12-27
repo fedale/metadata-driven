@@ -2121,6 +2121,8 @@ admin:
         index: Indice
         install_link: Prova e anteprima…
         upgrade_link: 'Aggiorna dalla %version%…'
+        upgrade_to_link: 'Aggiorna alla %version%…'
+        upgrades_unknown: 'In questo elenco potrebbero mancare versioni più recenti: %reason%'
         indexes: Indici
         address: Indirizzo
         signed: Firmato
