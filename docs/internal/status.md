@@ -1425,6 +1425,9 @@ Smaller ones, left as they are by the user's choice (2026-11-12; they may pick t
   - a formula reading a date with a time is refused by PostgreSQL ("generation expression is not
     immutable"), though docs/field-types.md says it reads as its date in UTC;
   - a chart's table of values always has a total, which adds amounts of different currencies.
+
+  Its `pipeline` view (phase 5 of [kanban-plan.md](kanban-plan.md)) needs the boards: publish the
+  package only once a version of the application with them is released (1.14.0).
 - **Kanban** (asked 2026-12-26): a `board` renderer in gridview-bundle (1.15.0, released 2026-12-27),
   declared in a grid view. Planned in [kanban-plan.md](kanban-plan.md), approved on 2026-12-27 with
   every recommended choice. Phases 1 and 3 (the renderer, the move) are the bundle's; phases 2 and 4

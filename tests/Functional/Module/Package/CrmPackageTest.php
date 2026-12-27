@@ -319,6 +319,67 @@ final class CrmPackageTest extends WebTestCase
         self::assertDoesNotMatchRegularExpression('/3\D?333/', $pipeline);
     }
 
+    public function testThePipelineIsABoardWithTotalsPerCurrency(): void
+    {
+        $sam = $this->all('member')[0]->id;
+        $this->create('opportunity', ['name' => 'In euros', 'stage' => 'meeting', 'amount' => 1111, 'currency' => 'EUR', 'owner' => $sam]);
+        $this->create('opportunity', ['name' => 'In dollars', 'stage' => 'meeting', 'amount' => 2222, 'currency' => 'USD']);
+        $this->browse('seller@example.com');
+
+        $crawler = $this->client->request('GET', '/o/opportunity/grid/pipeline');
+        self::assertResponseIsSuccessful();
+        self::assertSame(['new', 'screening', 'meeting', 'proposal', 'won', 'lost'], $crawler->filter('[data-gv-lane]')->extract(['data-gv-lane']));
+        self::assertSame(['EUR 1,111.00', 'USD 2,222.00'], $this->texts('[data-gv-lane="meeting"] .gv-lane__totals li'));
+        self::assertSame('2', $crawler->filter('[data-gv-lane="meeting"] .gv-lane__count')->text());
+
+        // Those of one owner, counted and totalled alone.
+        $this->client->request('GET', '/o/opportunity/grid/pipeline', ['fedaleForm' => ['owner' => $sam]]);
+        self::assertSame(['In euros'], $this->texts('.gv-card__title'));
+        self::assertSame(['EUR 1,111.00'], $this->texts('.gv-lane__totals li'));
+
+        // Its link, on the page of the views.
+        $this->client->request('GET', '/views');
+        self::assertSelectorExists('a[href="/o/opportunity/grid/pipeline"]');
+    }
+
+    public function testACardMovedFollowsTheRulesOfTheStage(): void
+    {
+        $deal = $this->create('opportunity', ['name' => 'Deal', 'stage' => 'proposal']);
+        $this->browse('seller@example.com');
+        $crawler = $this->client->request('GET', '/o/opportunity/grid/pipeline');
+        $board = $crawler->filter('[data-gridview-board-move-url-value]');
+        $move = function (string $from, string $to, array $answers = []) use ($board, $deal): void {
+            $this->client->request('POST', (string) $board->attr('data-gridview-board-move-url-value'), $answers + [
+                'id' => $deal->id, 'from' => $from, 'to' => $to, '_token' => (string) $board->attr('data-gridview-board-token-value'),
+            ]);
+        };
+
+        $move('proposal', 'won');
+        self::assertResponseStatusCodeSame(204);
+        $won = $this->find('opportunity', $deal->id);
+        self::assertEquals(100, $won->get('probability'));
+        self::assertNotNull($won->get('closed_at'));
+        self::assertSame([[null, 'proposal'], ['proposal', 'won']], $this->history($deal->id));
+
+        // Lost: the reason first, and nothing written until it comes.
+        $move('won', 'lost');
+        self::assertResponseStatusCodeSame(200);
+        self::assertSame(['lost_reason'], $this->client->getCrawler()->filter('form [data-gv-field]')->extract(['data-gv-field']));
+        self::assertSame('won', $this->find('opportunity', $deal->id)->get('stage'));
+        $move('won', 'lost', ['move' => ['asked' => 'lost_reason', 'values' => ['lost_reason' => 'price']]]);
+        self::assertResponseStatusCodeSame(204);
+        $lost = $this->find('opportunity', $deal->id);
+        self::assertSame(['lost', 'price'], [$lost->get('stage'), $lost->get('lost_reason')]);
+        self::assertEquals(0, $lost->get('probability'));
+
+        // Reopened: neither the reason nor the date is left.
+        $move('lost', 'meeting');
+        self::assertResponseStatusCodeSame(204);
+        $open = $this->find('opportunity', $deal->id);
+        self::assertSame([null, null], [$open->get('lost_reason'), $open->get('closed_at')]);
+        self::assertCount(4, $this->history($deal->id));
+    }
+
     public function testEveryLabelIsInItalian(): void
     {
         $missing = [];
@@ -330,6 +391,18 @@ final class CrmPackageTest extends WebTestCase
         }
 
         self::assertSame([], $missing);
+    }
+
+    private function browse(string $email): void
+    {
+        $this->client->setServerParameter('HTTP_ORIGIN', 'http://localhost');
+        $this->client->loginUser(self::getContainer()->get(UserProvider::class)->loadUserByIdentifier($email));
+    }
+
+    /** @return list<string> */
+    private function texts(string $selector): array
+    {
+        return $this->client->getCrawler()->filter($selector)->each(static fn ($node): string => trim($node->text()));
     }
 
     /** The dashboard's page, then each of its tiles as the page loads them. */
