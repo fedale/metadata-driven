@@ -5,6 +5,7 @@ declare(strict_types=1);
 namespace App\Module\Admin\UI\Controller;
 
 use App\Module\Access\Contract\AccessCheckerInterface;
+use App\Module\Admin\UI\FormEditor;
 use App\Module\Admin\UI\FormProposal;
 use App\Module\Metadata\Contract\Dto\FormDefinitionDto;
 use App\Module\Metadata\Contract\Dto\FormNodeDto;
@@ -59,6 +60,7 @@ final class AdminFormController extends AbstractController
         private readonly MetadataManagerInterface $manager,
         private readonly FormFactoryInterface $forms,
         private readonly FormProposal $proposal,
+        private readonly FormEditor $editor,
         private readonly AccessCheckerInterface $access,
         private readonly TranslatorInterface $translator,
         private readonly MessageTranslator $messageTranslator,
@@ -94,7 +96,7 @@ final class AdminFormController extends AbstractController
             }
         }
 
-        return $this->render('admin/form_edit.html.twig', ['definition' => null, 'form' => $form, 'structure' => [], 'objects' => $this->objects(null), 'from' => $from, 'starts' => $this->proposal->starts()]);
+        return $this->render('admin/form_edit.html.twig', ['definition' => null, 'form' => $form, 'structure' => [], 'objects' => $this->objects(null), 'catalogue' => $this->editor->catalogue(), 'from' => $from, 'starts' => $this->proposal->starts()]);
     }
 
     #[Route('/{form}', name: 'edit', requirements: ['form' => '[a-z][a-z0-9_]*'], methods: ['GET', 'POST'])]
@@ -115,6 +117,7 @@ final class AdminFormController extends AbstractController
             'form' => $editor,
             'structure' => $this->structure($definition->root),
             'objects' => $this->objects($definition->root),
+            'catalogue' => $this->editor->catalogue(),
             'delete_form' => $this->deleteForm($definition)->createView(),
         ]);
     }

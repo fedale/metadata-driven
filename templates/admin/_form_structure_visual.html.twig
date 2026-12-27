@@ -1,0 +1,16 @@
+{#
+  The visual editor of a form, filled by form_structure_editor_controller.js from the YAML: a card for the
+  root and one for each section, nested as in the form, and the settings of the one chosen.
+#}
+<div class="md-visual" data-action="keydown.enter->form-structure-editor#keep">
+    <div class="md-visual__bar">
+        <button type="button" class="gv-btn" data-form-structure-editor-target="undo" data-action="form-structure-editor#undo" disabled>{{ 'admin.view.editor.undo'|trans }}</button>
+        <span class="md-visually-hidden" role="status" data-form-structure-editor-target="status"></span>
+    </div>
+    <p class="md-visual__broken" data-form-structure-editor-target="broken" hidden>{{ 'admin.form.editor.broken'|trans }}</p>
+    <div class="md-visual__start" data-form-structure-editor-target="start" hidden></div>
+    <div class="md-visual__area" data-form-structure-editor-target="area" data-action="dragover->form-structure-editor#dragOver dragleave->form-structure-editor#dragLeave drop->form-structure-editor#drop">
+        <div class="md-visual__boxes" data-form-structure-editor-target="canvas"></div>
+        <div class="md-visual__panel" data-form-structure-editor-target="panel"></div>
+    </div>
+</div>

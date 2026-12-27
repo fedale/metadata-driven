@@ -370,12 +370,6 @@ export default class extends VisualEditor {
         ];
     }
 
-    entry(key, label, value, write, attributes = {}, help = null) {
-        const input = h('input', { type: 'text', class: 'gv-form-control', 'data-key': key, autocomplete: 'off', value: value ?? '', ...attributes, oninput: () => write(input.value) });
-
-        return this.row(key, label, input, help);
-    }
-
     /** The fields the template of a virtual column may place. */
     joinable() {
         return Object.entries(this.catalogueValue.fields).filter(([, field]) => field.joinable).map(([name]) => name);

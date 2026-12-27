@@ -243,11 +243,6 @@ export default class extends VisualEditor {
     groupPanel(group, index) {
         const name = this.name(group);
         const set = (key, value, options) => this.change((model) => model.setGroup(index, key, value), options);
-        const tool = (key, action, tile, icon, run, disabled = false) => {
-            const label = this.t(action, { tile });
-
-            return h('button', { type: 'button', class: 'gv-btn md-icon-btn', title: label, 'aria-label': label, disabled, 'data-key': key, html: ICONS[icon], onclick: run });
-        };
         const flag = (key, label) => h('label', { class: 'md-visual__check' },
             h('input', { type: 'checkbox', 'data-key': key, checked: group[key], onchange: ({ target }) => set(key, target.checked) }), ` ${label}`);
         const title = h('input', { type: 'text', class: 'gv-form-control', 'data-key': 'title', autocomplete: 'off', value: group.title, oninput: () => set('title', title.value, { key: `title-${index}`, panel: false }) });
@@ -257,9 +252,9 @@ export default class extends VisualEditor {
         return [
             h('div', { class: 'md-visual__panel-head' }, h('h2', {}, name)),
             h('div', { class: 'md-visual__panel-tools' },
-                tool('earlier', 'earlier', name, 'up', () => this.moveGroup(index, index - 1), 0 === index),
-                tool('later', 'later', name, 'down', () => this.moveGroup(index, index + 1), index === this.groups.length - 1),
-                tool('remove', 'remove', name, 'remove', () => this.removeGroup(index)),
+                this.tool('earlier', 'earlier', name, 'up', () => this.moveGroup(index, index - 1), 0 === index),
+                this.tool('later', 'later', name, 'down', () => this.moveGroup(index, index + 1), index === this.groups.length - 1),
+                this.tool('remove', 'remove', name, 'remove', () => this.removeGroup(index)),
                 h('button', { type: 'button', class: 'md-text-btn', 'data-key': 'done', onclick: () => {
                     this.choose(null);
                     this.focusGroup(index);
@@ -275,8 +270,8 @@ export default class extends VisualEditor {
                     ...group.fields.map((field, i) => h('div', { class: 'md-visual__item md-visual__item--labelled' },
                         h('span', {}, this.label(field)),
                         // Its key follows the field, and so does the focus.
-                        tool(`up-${field}`, 'earlier', this.label(field), 'up', () => this.place(field, index, i - 1), 0 === i),
-                        tool(`down-${field}`, 'later', this.label(field), 'down', () => this.place(field, index, i + 2), i === group.fields.length - 1),
+                        this.tool(`up-${field}`, 'earlier', this.label(field), 'up', () => this.place(field, index, i - 1), 0 === i),
+                        this.tool(`down-${field}`, 'later', this.label(field), 'down', () => this.place(field, index, i + 2), i === group.fields.length - 1),
                         this.removeButton(`out-${field}`, this.label(field), () => this.unplace(field)))),
                     options.length > 0 ? this.select('add-field', this.t('add_field'), options, '', (field) => this.place(field, index), this.t('add_field'), true) : null)),
         ];

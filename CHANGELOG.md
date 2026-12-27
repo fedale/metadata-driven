@@ -10,6 +10,9 @@ numbered and released: [docs/releasing.md](docs/releasing.md).
 - A new form starts from an object, with all its fields, or from a form view, whose layout is copied; the commented example is
   still there. **Create a form** on a form view does it in one step
   ([docs/forms.md](docs/forms.md#starting-a-form)).
+- A form has a visual editor next to its YAML: sections to add from the relations there are, fields to choose, order and
+  require, service fields, columns, rows. The YAML keeps its comments; layouts are still written there
+  ([docs/forms.md](docs/forms.md#the-visual-editor)).
 
 ## 1.12.0
 

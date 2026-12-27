@@ -12,6 +12,12 @@ namespace App\Module\Metadata\Contract\Dto;
  */
 final readonly class FormNodeDto
 {
+    public const int MAX_LABEL_LENGTH = 100;
+    public const int MAX_DESCRIPTION_LENGTH = 300;
+    public const int MAX_COLUMNS = 4;
+    /** Sections inside sections, the root's own being the first level. */
+    public const int MAX_SECTION_LEVELS = 4;
+
     /**
      * @param string|null           $via           relation field of $object pointing at the parent node's object; null for the root
      * @param list<string>|null     $fields        the fields shown, in order; null for every field (but "via")

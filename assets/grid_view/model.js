@@ -1,17 +1,13 @@
-import { Scalar, isMap, isScalar, isSeq, parseDocument } from 'yaml';
+import { isMap, isScalar, isSeq } from 'yaml';
+import { YamlModel, isNull, takeComments } from '../editor/yaml_model.js';
 
 /*
- * A grid view's YAML (docs/views.md) as the visual editor changes it: value by value, so that the
- * comments, the order of the keys and what the editor knows nothing about stay as written.
+ * A grid view's YAML (docs/views.md) as the visual editor changes it.
  * - A column of nothing but its field is its name, "- title"; with a setting it becomes a map,
  *   "- { field: title, hidden: true }", and a name again once the setting is taken away.
  * - The sort follows its column: renamed with it, taken away with it.
  */
-export class GridViewModel {
-    constructor(text) {
-        this.document = parseDocument(text);
-    }
-
+export class GridViewModel extends YamlModel {
     /** Whether it can be edited by its parts: it parses, and has the shape of a grid view. */
     get valid() {
         const { contents, errors } = this.document;
@@ -154,72 +150,12 @@ export class GridViewModel {
         }
     }
 
-    toString() {
-        return this.document.toString({ lineWidth: 0 });
-    }
-
     node(key) {
         return isMap(this.document.contents) ? this.document.contents.get(key, true) ?? null : null;
-    }
-
-    /** An empty text has no map to write in. */
-    map() {
-        if (!isMap(this.document.contents)) {
-            this.document.contents = this.document.createNode({});
-        }
-    }
-
-    flow(value) {
-        const node = this.document.createNode({}, { flow: true });
-        Object.entries(value).forEach(([key, one]) => this.put(node, key, this.scalar(one)));
-
-        return node;
-    }
-
-    /**
-     * The server reads the YAML with another library, for which a text such as 2026-01-01 or 1_000 is
-     * no text: one starting as a number does is quoted.
-     */
-    scalar(value) {
-        const scalar = new Scalar(value);
-        if ('string' === typeof value && /^[-+.\d]/.test(value)) {
-            scalar.type = Scalar.QUOTE_SINGLE;
-        }
-
-        return scalar;
-    }
-
-    /** The pair of a key written as a text or not: 1 and "1" are the same value of a field. */
-    pair(map, key) {
-        return isMap(map) ? map.items.find((pair) => String(pair.key?.value ?? pair.key) === String(key)) : undefined;
-    }
-
-    put(map, key, node) {
-        const pair = this.pair(map, key);
-        if (undefined === node) {
-            map.items = map.items.filter((one) => one !== pair);
-        } else if (!pair) {
-            map.items.push(this.document.createPair(this.scalar(key), node));
-        } else {
-            takeComments(pair.value, node);
-            pair.value = node;
-        }
     }
 }
 
 /** What the sort calls a column: its field, or the name of a virtual one. */
 function keyOf(column) {
     return isScalar(column) ? column.value : column.get('field') ?? column.get('name');
-}
-
-function isNull(node) {
-    return null === node || (isScalar(node) && null === node.value);
-}
-
-function takeComments(from, to) {
-    for (const key of ['commentBefore', 'comment', 'spaceBefore']) {
-        if (from?.[key]) {
-            to[key] = from[key];
-        }
-    }
 }
