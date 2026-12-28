@@ -5,6 +5,11 @@ numbered and released: [docs/releasing.md](docs/releasing.md).
 
 ## Unreleased
 
+- In a message, `@` names a member, who is told at once, or an object, a view, a record, a dashboard or a workflow, by a name
+  that shows only to whoever may see it ([docs/messages.md](docs/messages.md)).
+
+## 1.18.0
+
 Three migrations: `doctrine:migrations:migrate`. Then `workspace:run --all -- access:sync`, for the new permission.
 
 - **Blocks of your own**: a menu, whose items open objects, views, forms, dashboards, pages or outside addresses, or a text in
@@ -12,8 +17,7 @@ Three migrations: `doctrine:migrations:migrate`. Then `workspace:run --all -- ac
   `visible_to` hides a block or an item from whoever has none of the roles or permissions listed. Their texts are translated
   with the others ([docs/admin.md](docs/admin.md#your-own-blocks)).
 - **Messages** between the members, at `/messages`: conversations of two and groups, replies, edits, reactions, an emoji list, what is unread, told by the
-  bell after five minutes. `@` names a member, who is told at once, or an object, a view, a record, a dashboard or a workflow, by a name
-  that shows only to whoever may see it. For the roles given `messages.use`; a conversation is read by its participants only, no admin
+  bell after five minutes. For the roles given `messages.use`; a conversation is read by its participants only, no admin
   included ([docs/messages.md](docs/messages.md)).
 - On a phone there is **one menu**: the button of the top bar opens the sidebar's blocks too, which had a **Menu** button of
   their own, and no link shows twice ([docs/architecture.md](docs/architecture.md#page-layout)).
