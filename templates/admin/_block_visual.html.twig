@@ -1,0 +1,40 @@
+{#
+  The visual editor of a block, filled by block_editor_controller.js from the YAML: the block as it is
+  shown, to oneself or to a role; the items of a menu in their order, and the settings of the one
+  chosen or of the block.
+  - roles: those the block may be shown as.
+#}
+<div class="md-visual" data-action="keydown.enter->block-editor#keep">
+    <div class="md-visual__bar">
+        <select class="gv-form-control md-visual__add" aria-label="{{ 'admin.blocks.editor.add'|trans }}" data-block-editor-target="add menu" data-action="block-editor#add"></select>
+        <button type="button" class="gv-btn" data-block-editor-target="address menu" data-action="block-editor#addAddress">{{ 'admin.blocks.editor.add_address'|trans }}</button>
+        <button type="button" class="gv-btn" data-block-editor-target="menu" data-action="block-editor#chooseBlock">{{ 'admin.blocks.editor.settings'|trans }}</button>
+        <button type="button" class="gv-btn" data-block-editor-target="undo" data-action="block-editor#undo" disabled>{{ 'admin.view.editor.undo'|trans }}</button>
+        <span class="md-visually-hidden" role="status" data-block-editor-target="status"></span>
+    </div>
+    <p class="md-visual__broken" data-block-editor-target="broken" hidden>{{ 'admin.blocks.editor.broken'|trans }}</p>
+    <div data-block-editor-target="area">
+        <section class="md-visual__preview" aria-labelledby="block-preview">
+            <div class="md-visual__preview-head">
+                <h2 id="block-preview">{{ 'admin.view.preview'|trans }}</h2>
+                <div class="md-visual__as">
+                    <label for="block-preview-role">{{ 'admin.blocks.editor.shown_to'|trans }}</label>
+                    {# No name: it is not posted with the block. #}
+                    <select id="block-preview-role" class="gv-form-control" data-block-editor-target="role" data-action="block-editor#showAs">
+                        <option value="">{{ 'admin.blocks.editor.shown_to_you'|trans }}</option>
+                        {% for role in roles %}<option value="{{ role }}">{{ role }}</option>{% endfor %}
+                    </select>
+                </div>
+            </div>
+            {# What it shows can't be used: it is a picture of the block. #}
+            <div class="md-visual__content md-visual__block" inert data-block-editor-target="preview"><p class="gv-muted">{{ 'admin.view.editor.loading'|trans }}</p></div>
+        </section>
+        <div class="md-visual__area">
+            <div data-block-editor-target="menu">
+                <ol class="md-visual__columns" aria-label="{{ 'admin.blocks.editor.items'|trans }}" data-block-editor-target="list" data-action="dragover->block-editor#dragOver drop->block-editor#drop"></ol>
+                <p class="gv-muted" data-block-editor-target="empty" hidden>{{ 'admin.blocks.editor.empty'|trans }}</p>
+            </div>
+            <div class="md-visual__panel" data-block-editor-target="panel"></div>
+        </div>
+    </div>
+</div>

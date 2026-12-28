@@ -17,7 +17,7 @@ use Symfony\Component\Uid\Uuid;
 final readonly class BlockAdministration
 {
     /** The pages at /admin/blocks/<name>. */
-    private const array RESERVED_NAMES = ['new', 'layout'];
+    private const array RESERVED_NAMES = ['new', 'layout', 'preview'];
 
     public function __construct(
         private BlockRepository $repository,

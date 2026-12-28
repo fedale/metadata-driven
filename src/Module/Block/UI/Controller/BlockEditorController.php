@@ -5,10 +5,14 @@ declare(strict_types=1);
 namespace App\Module\Block\UI\Controller;
 
 use App\Module\Access\Contract\AccessCheckerInterface;
+use App\Module\Access\Contract\ActingRoleInterface;
 use App\Module\Access\Contract\WorkspaceRolesInterface;
 use App\Module\Block\Application\BlockAdministration;
+use App\Module\Block\Application\BlockCheck;
 use App\Module\Block\Application\BlockTargets;
+use App\Module\Block\Application\BlockYaml;
 use App\Module\Block\Application\Layouts;
+use App\Module\Block\Application\WorkspaceBlocks;
 use App\Module\Block\Contract\TargetKind;
 use App\Module\Block\Domain\Exception\InvalidBlock;
 use App\Module\Block\Domain\Model\Block;
@@ -76,6 +80,9 @@ final class BlockEditorController extends AbstractController
     public function __construct(
         private readonly BlockAdministration $administration,
         private readonly BlockTargets $targets,
+        private readonly BlockCheck $check,
+        private readonly WorkspaceBlocks $blocks,
+        private readonly ActingRoleInterface $actingRole,
         private readonly Layouts $layouts,
         private readonly WorkspaceRolesInterface $roles,
         private readonly AccessCheckerInterface $access,
@@ -103,6 +110,32 @@ final class BlockEditorController extends AbstractController
         }
 
         return $this->render('admin/block_edit.html.twig', ['block' => null, 'form' => $form, 'type' => $type] + $this->offered());
+    }
+
+    /**
+     * The block being written, for its visual editor: checked as on save and not saved, as its reader
+     * meets it or, with "role", as a member of that role alone would.
+     */
+    #[Route('/preview', name: 'preview', methods: ['POST'])]
+    public function preview(Request $request): Response
+    {
+        $this->denyUnlessAdministrator();
+        $role = $request->request->getString('role');
+        if ('' !== $role && !\array_key_exists($role, $this->roles->roles())) {
+            throw $this->createNotFoundException(\sprintf('There is no role "%s".', $role));
+        }
+        try {
+            $definition = $this->check->verified($request->request->getString('definition'));
+        } catch (InvalidBlock $e) {
+            return $this->render('admin/_block_preview.html.twig', ['problems' => $this->messages->transAll($e->problems)], new Response(status: Response::HTTP_UNPROCESSABLE_ENTITY));
+        }
+        $show = fn () => $this->blocks->preview($definition);
+
+        return $this->render('admin/_block_preview.html.twig', [
+            'problems' => [],
+            'block' => '' === $role ? $show() : $this->actingRole->actAs($role, $show),
+            'items' => \count($definition->items),
+        ]);
     }
 
     // After the pages of BlockAdminController, whose names no block may have.
@@ -143,7 +176,7 @@ final class BlockEditorController extends AbstractController
     /**
      * What a block may name, for whoever writes it.
      *
-     * @return array{targets: array<string, array<string, string>>, holdable: array<string, string|null>, example: string}
+     * @return array{targets: array<string, array<string, string>>, holdable: array<string, string|null>, roles: list<string>, catalogue: array<string, mixed>, example: string}
      */
     private function offered(): array
     {
@@ -154,7 +187,25 @@ final class BlockEditorController extends AbstractController
             }
         }
 
-        return ['targets' => $targets, 'holdable' => $this->roles->roles() + $this->roles->permissions(), 'example' => self::EXAMPLE];
+        $roles = $this->roles->roles();
+        $permissions = $this->roles->permissions();
+
+        return [
+            'targets' => $targets,
+            'holdable' => $roles + $permissions,
+            'roles' => array_keys($roles),
+            'catalogue' => [
+                // Maps even when empty: a list would be read as an array by the editor.
+                'targets' => (object) $targets,
+                'roles' => (object) $roles,
+                'permissions' => (object) $permissions,
+                'maxItems' => BlockYaml::MAX_ITEMS,
+                'maxLabel' => BlockYaml::MAX_LABEL_LENGTH,
+                'maxText' => BlockYaml::MAX_TEXT_LENGTH,
+                'maxAddress' => BlockYaml::MAX_ADDRESS_LENGTH,
+            ],
+            'example' => self::EXAMPLE,
+        ];
     }
 
     /**

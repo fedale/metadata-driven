@@ -462,6 +462,12 @@ read by `BlockYaml`, checked by `BlockCheck`, shown by `WorkspaceBlocks`, a menu
 - `NamesInBlocks` follows the renames, refuses the archiving of an object in use, and lists the texts to
   translate (`block.<name>.…`, an item's under what it opens).
 - A block that can't be read is left out and logged: no page fails because of it.
+- **The visual editor** (`block_editor_controller.js`, on the YAML through `assets/block/model.js`) shares its list and
+  its preview with that of the grid views (`assets/editor/list_editor.js`). The preview, `POST /admin/blocks/preview`,
+  checks what is written as saving does and saves nothing.
+- **Shown as a role**: `ActingRoleInterface` (Access) puts a token of that role in place for the work given to it, so
+  each target answers with the checks of the real pages, not a copy of them. For reading only, and for whoever may
+  administer: check that before calling it.
 
 ### Styles
 

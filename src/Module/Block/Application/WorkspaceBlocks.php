@@ -49,10 +49,27 @@ final readonly class WorkspaceBlocks
     {
         $block = $this->repository->all()[$id] ?? null;
         $definition = null === $block ? null : $this->localized($block);
-        if (null === $block || null === $definition || !$this->mayBeShown($definition->visibleTo)) {
+
+        return null === $block || null === $definition ? null : $this->shown($block->name, $definition, $page);
+    }
+
+    /**
+     * One being written, as whoever is signed in would meet it: its texts as they are written, open
+     * even when it folds. Null when there is nothing in it for them.
+     */
+    public function preview(BlockDefinition $definition): MenuBlock|TextBlock|null
+    {
+        $block = $this->shown('preview', $definition, new PageContext(''));
+
+        return $block instanceof MenuBlock ? new MenuBlock($block->info, $block->items, true) : $block;
+    }
+
+    private function shown(string $name, BlockDefinition $definition, PageContext $page): MenuBlock|TextBlock|null
+    {
+        if (!$this->mayBeShown($definition->visibleTo)) {
             return null;
         }
-        $info = new BlockInfo($block->name, $definition->label, $definition->folds, titled: true);
+        $info = new BlockInfo($name, $definition->label, $definition->folds, titled: true);
         if (BlockType::Text === $definition->type) {
             return new TextBlock($info, $this->markdown->toHtml($definition->text));
         }
