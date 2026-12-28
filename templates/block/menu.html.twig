@@ -15,6 +15,7 @@
             </div>
         </details>
     {% else %}
+        {% if block.info.titled %}<p class="md-side-nav__title">{{ block.info.label }}</p>{% endif %}
         {% for item in block.items %}{{ include('block/_menu_item.html.twig', {item: item}, with_context: false) }}{% endfor %}
     {% endif %}
 </nav>

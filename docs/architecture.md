@@ -161,7 +161,7 @@ package catalog uses it too (see [Packages](packages.md)). It depends on `symfon
 | Search | Search handlers and the search configuration of objects | Metadata, FieldType |
 | Record | Record storage, the write pipeline, delete rules, lookups, the grid source, record forms (with their view layout), forms and their pages, the download of the files of the records (`/files/{id}`), CSV imports (`record:import`, the wizard, the background imports in `core.record_import`); the read scopes of the record policies on every read path (`RecordScopeSql`); the REST API's model, records read and written, files and OpenAPI document (`/api/v1/objects…`, `/api/v1/files/{id}`, `/api/v1/openapi.json`) | Metadata, FieldType, Validation, Search, Access, File, User, Notification, Preference, Block |
 | Dashboard | The dashboards (see [Dashboards](dashboards.md)): their YAML (`core.dashboard`), checked against the objects and the roles; their pages (`/dashboards`, `/d/<name>`, a Turbo Frame for each tile) and `/admin/dashboards`; the members' own (`core.personal_dashboard`, `/dashboards/mine`), shared with members and roles (`core.personal_dashboard_share`), whose editor is the same services on `ReadableMetadata`, the model as far as one may read it (`config/services.yaml`); the tiles read through `RecordFinderInterface` with the reader's rights and written by `RecordTextsInterface`; archiving refused and renames followed (`MetadataDependentInterface`, `RoleRenamed`); the dashboards a section of the navigation may list and the texts one translates, given to Metadata (`NavigationTargetsInterface`, `TranslatableTextsInterface`); read and written by the other modules through `WorkspaceDashboardsInterface`; the dashboard tools of the MCP server (`UI/Mcp`) | Metadata, Record, Access, User, Notification, Preference, Rule, Block |
-| Block | The blocks around the pages (see [Blocks](#blocks)): the menus the other modules hand over (`BlockProviderInterface`, `MenuExtensionInterface`), the layouts, chosen by the workspace (`core.block_layout`, `/admin/blocks`, `blocks:reset`), what each reader sees of them (`Regions`) | Access |
+| Block | The blocks around the pages (see [Blocks](#blocks)): the menus the other modules hand over (`BlockProviderInterface`, `MenuExtensionInterface`), the layouts, chosen by the workspace (`core.block_layout`, `/admin/blocks`, `blocks:reset`), what each reader sees of them (`Regions`), the blocks a workspace makes for itself (`core.block`, `WorkspaceBlocks`), whose items open what the modules offer (`BlockTargetsInterface`) | Metadata, Access |
 | Admin | The no-code builder at `/admin`, on `MetadataManagerInterface` | Metadata, FieldType, Schema, Dashboard, Block |
 | User | Users and their profiles (with their language and theme, resolved through Preference), sign-in (Symfony Security), `user:create`; `ActingUserInterface`, work done as a user where no one is signed in (the worker) | Preference |
 | Access | The permissions of objects and admin, checked through `fedale/rbac-bundle`; `access:sync`; the record policies (conditions a role puts on an action, `auth_record_policy` in the data schema), stored and edited; the record scopes of whoever acts (`RecordScopeInterface`), applied by the Record module on reads (`FieldAccess::scope()`) and writes (`RecordWritePolicies`) | Metadata, Rule |
@@ -399,7 +399,7 @@ take the place of the defaults, and of a stylesheet's overrides too.
 
 ### Blocks
 
-What is around a page's content is made of **blocks**: menus, for now. A block belongs to no place: the
+What is around a page's content is made of **blocks**: menus and texts. A block belongs to no place: the
 **layout** says in which **regions** each goes (`Region`: the header, the sidebar, over and under the
 content, the footer), for every page or for an **area** (`Area`: Records, dashboards, Manage, My
 account). The admin arranges it ([Blocks](admin.md#blocks--adminblocks)). A module hands over its own
@@ -424,7 +424,7 @@ final readonly class StockBlock implements BlockProviderInterface
 ```
 
 - **Placing it**: the admin does, from `/admin/blocks/layout`; what a workspace that chose nothing
-  has is `Layouts::STANDARD`. A layout is a list of names (`core.block_layout`); in the sidebar's, `page`
+  has is `Layouts::STANDARD`. A layout is a list of names (`core.block_layout`; ids, for the workspace's own); in the sidebar's, `page`
   is the place of what the page itself adds: moved, never left out.
 - **How it looks** depends on the region: a column in the sidebar (`block/menu.html.twig`), a row
   elsewhere (`block/bar.html.twig`: the links alone, a group being a link to its first page).
@@ -439,7 +439,21 @@ final readonly class StockBlock implements BlockProviderInterface
 
 The blocks are read on every page: keep `items()` cheap. The built-in ones: `records` (`RecordsBlock`,
 Record), extended by Dashboard (`DashboardsInRecordsMenu`), `manage` (`ManageBlock`, Admin) and `shortcuts` (`ShortcutsBlock`, Admin), the
-links of the top bar. The blocks a workspace makes for itself are planned in [the plan](internal/blocks-plan.md).
+links of the top bar.
+
+A workspace makes **blocks of its own** ([Your own blocks](admin.md#your-own-blocks)): a YAML in `core.block`,
+read by `BlockYaml`, checked by `BlockCheck`, shown by `WorkspaceBlocks`, a menu as any other or a `TextBlock`
+(`block/text.html.twig`, its Markdown through `BlockMarkdown`, which escapes its HTML).
+
+- **What an item may open** comes from the modules, through `BlockTargetsInterface`: `RecordTargets` (objects,
+  grid views, forms), `DashboardTargets`, `AdminTargets`. `names()` is everything, for the editor; `links()`
+  only what whoever is signed in may open: **a target left out there is the only thing that hides it**. A
+  module adds pages of its own there, by names that aren't its routes'.
+- A layout has the **id** of a workspace's block, where a built-in one has its name: a block a later version
+  adds never takes another's place.
+- `NamesInBlocks` follows the renames, refuses the archiving of an object in use, and lists the texts to
+  translate (`block.<name>.…`, an item's under what it opens).
+- A block that can't be read is left out and logged: no page fails because of it.
 
 ### Styles
 

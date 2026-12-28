@@ -82,7 +82,7 @@
             {% endif %}
             {% if app.user %}
                 {# The blocks of the header: the application's shortcuts, unless the workspace chose others. #}
-                {% for block in region_blocks('header') %}{{ include('block/bar.html.twig', {block: block, class: 'md-topbar__nav'}, with_context: false) }}{% endfor %}
+                {% for block in region_blocks('header') %}{{ include(block.html is defined ? 'block/text.html.twig' : 'block/bar.html.twig', {block: block, class: 'md-topbar__nav'}, with_context: false) }}{% endfor %}
                 <div class="md-topbar__user">
                     {% set workspaces = workspace_links(app.user.id) %}
                     {% if workspaces is not empty %}

@@ -1,5 +1,5 @@
 {#
-  An item of a menu (MenuItem): a link, its children listed under it; or, without a route, a group
+  An item of a menu (MenuItem): a link, its children listed under it; or, without an address, a group
   its children are folded into, open on their pages. An icon is written as it is: it comes from the
   code only.
 #}
@@ -22,8 +22,8 @@
     <span class="md-side-nav__label">{{ item.label }}</span>
     {% if item.count is not null %}<span class="md-side-nav__count">{{ item.count }}</span>{% endif %}
 {% endset %}
-{% if item.route %}
-    <a href="{{ path(item.route, item.routeParameters) }}" class="md-side-nav__item{{ current ? ' md-side-nav__item--current' }}"
+{% if item.isLink %}
+    <a href="{{ item.url ?? path(item.route, item.routeParameters) }}"{% if item.url %} rel="noopener"{% endif %} class="md-side-nav__item{{ current ? ' md-side-nav__item--current' }}"
        {%- if current %} aria-current="{{ item.current.name == 'Page' ? 'page' : 'true' }}"{% endif %}>{{ inside }}</a>
     {{ children }}
 {% else %}

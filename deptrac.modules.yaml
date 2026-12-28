@@ -287,6 +287,6 @@ deptrac:
     DashboardContract: [Shared]
 
     # The blocks around the pages (docs/architecture.md, "Blocks"): the modules hand theirs over
-    # through its Contract; it knows none of them.
-    Block: [BlockContract, AccessContract, Shared]
+    # through its Contract; it knows none of them but Metadata, whose names and languages it follows.
+    Block: [BlockContract, MetadataContract, AccessContract, Shared]
     BlockContract: [Shared]

@@ -9,6 +9,7 @@ use App\Module\Access\Contract\RecordAction;
 use App\Module\Metadata\Contract\Dto\FormDefinitionDto;
 use App\Module\Metadata\Contract\Dto\Navigation\NavigationItemKind;
 use App\Module\Metadata\Contract\Dto\ObjectDefinitionDto;
+use App\Module\Metadata\Contract\Dto\ViewDefinitionDto;
 use App\Module\Metadata\Contract\Dto\ViewKind;
 use App\Module\Metadata\Contract\MetadataRegistryInterface;
 use App\Module\Metadata\Contract\WorkspaceNavigationInterface;
@@ -43,6 +44,27 @@ final readonly class HomePage
     public function build(): array
     {
         return $this->pages(countRecords: true);
+    }
+
+    /**
+     * The link to one of them by its name ("<object>.<view>" for a view), in a section or not, hidden
+     * or not; null when there is none, or none for the user.
+     */
+    public function link(NavigationItemKind $kind, string $name): ?HomeLink
+    {
+        if (NavigationItemKind::Form === $kind) {
+            return $this->metadata->hasForm($name) && $this->mayFill($form = $this->metadata->getForm($name)) ? self::formLink($form) : null;
+        }
+        [$objectName, $view] = NavigationItemKind::View === $kind ? [...explode('.', $name, 2), ''] : [$name, ''];
+        if (NavigationItemKind::Dashboard === $kind || !$this->metadata->hasObject($objectName) || !$this->access->canRecords($objectName, RecordAction::Read)) {
+            return null;
+        }
+        $object = $this->metadata->getObject($objectName);
+        if (NavigationItemKind::Object === $kind) {
+            return $this->objectLink($object, false);
+        }
+
+        return array_any($object->views, static fn (ViewDefinitionDto $candidate): bool => ViewKind::Grid === $candidate->kind && $view === $candidate->name) ? self::viewLink($object, $view) : null;
     }
 
     /**
@@ -187,7 +209,7 @@ final readonly class HomePage
     /**
      * Named after its object: "Products · Low stock".
      */
-    private static function viewLink(ObjectDefinitionDto $object, string $view): HomeLink
+    public static function viewLink(ObjectDefinitionDto $object, string $view): HomeLink
     {
         return new HomeLink(NavigationItemKind::View, \sprintf('%s · %s', $object->labelPlural, ucfirst(str_replace('_', ' ', $view))), 'record_grid', ['object' => $object->name, 'grid' => $view]);
     }

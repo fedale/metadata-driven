@@ -5,8 +5,8 @@
 <nav class="{{ class|default('md-bar') }}" data-block="{{ block.info.name }}" aria-label="{{ block.info.label }}">
     {% set links %}
         {% for item in block.items %}
-            {% set target = item.route ? item : item.children|first %}
-            <a href="{{ path(target.route, target.routeParameters) }}"{% if item.current.name != 'No' %} aria-current="{{ item.current.name == 'Page' ? 'page' : 'true' }}"{% endif %}>{{ item.label }}</a>
+            {% set target = item.isLink ? item : item.children|first %}
+            <a href="{{ target.url ?? path(target.route, target.routeParameters) }}"{% if target.url %} rel="noopener"{% endif %}{% if item.current.name != 'No' %} aria-current="{{ item.current.name == 'Page' ? 'page' : 'true' }}"{% endif %}>{{ item.label }}</a>
         {% endfor %}
     {% endset %}
     {% if block.info.folds %}

@@ -5,10 +5,15 @@ declare(strict_types=1);
 namespace App\Tests\Unit\Module\Block;
 
 use App\Module\Access\Contract\AccessCheckerInterface;
+use App\Module\Block\Application\BlockMarkdown;
 use App\Module\Block\Application\Blocks;
+use App\Module\Block\Application\BlockTargets;
+use App\Module\Block\Application\BlockTexts;
 use App\Module\Block\Application\Layouts;
 use App\Module\Block\Application\MenuBlock;
 use App\Module\Block\Application\Regions;
+use App\Module\Block\Application\TextBlock;
+use App\Module\Block\Application\WorkspaceBlocks;
 use App\Module\Block\Contract\BlockProviderInterface;
 use App\Module\Block\Contract\Dto\BlockInfo;
 use App\Module\Block\Contract\Dto\Current;
@@ -17,7 +22,10 @@ use App\Module\Block\Contract\Dto\PageContext;
 use App\Module\Block\Contract\MenuExtensionInterface;
 use App\Module\Block\Domain\Model\Area;
 use App\Module\Block\Domain\Model\Region;
+use App\Module\Block\Domain\Repository\BlockRepository;
+use App\Module\Metadata\Contract\LocalizedTextsInterface;
 use PHPUnit\Framework\TestCase;
+use Psr\Log\NullLogger;
 
 final class RegionsTest extends TestCase
 {
@@ -25,7 +33,7 @@ final class RegionsTest extends TestCase
     {
         $regions = $this->regions(['b', 'page', 'a', 'unknown'], [self::block('a', [new MenuItem('A', 'a')]), self::block('b', [new MenuItem('B', 'b')])]);
 
-        self::assertSame(['b', null, 'a'], array_map(static fn (?MenuBlock $block): ?string => $block?->info->name, $regions->blocks(Region::Sidebar, new PageContext('home'))));
+        self::assertSame(['b', null, 'a'], array_map(static fn (MenuBlock|TextBlock|null $block): ?string => $block?->info->name, $regions->blocks(Region::Sidebar, new PageContext('home'))));
     }
 
     public function testAnItemShowsToWhoeverHoldsOneOfItsRolesOrPermissions(): void
@@ -39,7 +47,7 @@ final class RegionsTest extends TestCase
         ])], holding: ['admin.members']);
 
         $block = $regions->blocks(Region::Sidebar, new PageContext('home'))[1];
-        self::assertNotNull($block);
+        self::assertInstanceOf(MenuBlock::class, $block);
         self::assertSame(['Everyone', 'One of them', 'Group'], self::labels($block->items));
         self::assertSame(['Shown'], self::labels($block->items[2]->children));
     }
@@ -67,8 +75,8 @@ final class RegionsTest extends TestCase
         $regions = $this->regions(['page', 'a', 'b'], [self::block('a', [new MenuItem('A', 'a')]), self::block('b', [new MenuItem('B', 'b')])], [$extension]);
 
         [, $a, $b] = $regions->blocks(Region::Sidebar, new PageContext('added'));
-        self::assertNotNull($a);
-        self::assertNotNull($b);
+        self::assertInstanceOf(MenuBlock::class, $a);
+        self::assertInstanceOf(MenuBlock::class, $b);
         self::assertSame(['A', 'Added'], self::labels($a->items));
         self::assertTrue($a->current);
         self::assertSame(['B'], self::labels($b->items));
@@ -81,10 +89,10 @@ final class RegionsTest extends TestCase
         foreach (Region::cases() as $region) {
             $chosen->save($region, Area::Every, ['a']);
         }
-        $regions = new Regions(new Blocks([self::block('a', [new MenuItem('A', 'a')])]), $layouts, [], $this->createStub(AccessCheckerInterface::class));
+        $regions = new Regions(new Blocks([self::block('a', [new MenuItem('A', 'a')])]), $layouts, $this->noneOfItsOwn($access = $this->createStub(AccessCheckerInterface::class)), [], $access);
 
         foreach (Region::cases() as $region) {
-            $names = array_map(static fn (?MenuBlock $block): ?string => $block?->info->name, $regions->blocks($region, new PageContext('home')));
+            $names = array_map(static fn (MenuBlock|TextBlock|null $block): ?string => $block?->info->name, $regions->blocks($region, new PageContext('home')));
             self::assertSame(Region::Sidebar === $region ? [null, 'a'] : ['a'], $names, $region->value);
         }
     }
@@ -103,7 +111,12 @@ final class RegionsTest extends TestCase
         $chosen = new ChosenLayouts();
         $chosen->save(Region::Sidebar, Area::Every, $layout);
 
-        return new Regions(new Blocks($providers), new Layouts($chosen), $extensions, $access);
+        return new Regions(new Blocks($providers), new Layouts($chosen), $this->noneOfItsOwn($access), $extensions, $access);
+    }
+
+    private function noneOfItsOwn(AccessCheckerInterface $access): WorkspaceBlocks
+    {
+        return new WorkspaceBlocks($this->createStub(BlockRepository::class), new BlockTargets([]), new BlockTexts($this->createStub(LocalizedTextsInterface::class)), new BlockMarkdown(), $access, new NullLogger());
     }
 
     /**

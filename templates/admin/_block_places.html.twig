@@ -1,0 +1,6 @@
+{# Where a block is (Layouts::placesOf()), each a link to that region of the Layout page. #}
+{% for place in places %}
+    <a href="{{ path('admin_block_layout', place.area == 'every' ? {} : {area: place.area}) }}#region-{{ place.region }}">{{ ('admin.blocks.region.' ~ place.region)|trans }}{% if place.area != 'every' %} ({{ ('admin.blocks.area.' ~ place.area)|trans }}){% endif %}</a>{{ loop.last ? '' : ', ' }}
+{% else %}
+    <span class="gv-muted">{{ 'admin.blocks.nowhere'|trans }}</span>
+{% endfor %}

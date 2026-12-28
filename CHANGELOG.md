@@ -5,7 +5,7 @@ numbered and released: [docs/releasing.md](docs/releasing.md).
 
 ## Unreleased
 
-One migration: `doctrine:migrations:migrate`.
+Two migrations: `doctrine:migrations:migrate`.
 
 - Every page of a workspace has the **same sidebar**: Objects, Forms, Views and Dashboards, then **Manage**, the admin's
   sections, folded outside the admin. The grids, the records, the forms and the imports, which had none, have it too; what a
@@ -14,6 +14,10 @@ One migration: `doctrine:migrations:migrate`.
   above or below the content, the footer; on every page, or on those of Records, the dashboards, Manage or My account. A layout
   gives no access to anyone. `blocks:reset` brings the standard one back
   ([docs/admin.md](docs/admin.md#blocks--adminblocks)).
+- **Blocks of your own**: a menu, whose items open objects, views, forms, dashboards, pages or outside addresses, or a text in
+  Markdown, written in YAML in Manage → Blocks and placed like the others. An item shows only to whoever may open it, and
+  `visible_to` hides a block or an item from whoever has none of the roles or permissions listed. Their texts are translated
+  with the others ([docs/admin.md](docs/admin.md#your-own-blocks)).
 - A wide table no longer makes the whole page scroll sideways on a phone.
 - A package's **Details** has **Install now**, which installs it without the trial, in half the time; **Try and preview…** is
   still there for whoever wants to see first what it brings ([docs/admin.md](docs/admin.md#packages--adminpackages)).

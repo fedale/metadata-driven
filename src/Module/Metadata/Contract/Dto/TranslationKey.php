@@ -117,6 +117,15 @@ final class TranslationKey
         return implode('.', ['dashboard', $dashboard, ...array_values($text)]);
     }
 
+    /**
+     * A text of a block of the workspace: its label ("label"), its text ("text"), an item's label
+     * ("item", what it opens).
+     */
+    public static function block(string $block, string ...$text): string
+    {
+        return implode('.', ['block', $block, ...array_values($text)]);
+    }
+
     public static function text(string $name): string
     {
         return self::TEXT.$name;

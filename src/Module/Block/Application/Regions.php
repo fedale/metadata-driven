@@ -25,6 +25,7 @@ final readonly class Regions
     public function __construct(
         private Blocks $blocks,
         private Layouts $layouts,
+        private WorkspaceBlocks $own,
         #[AutowireIterator('app.menu_extension')]
         private iterable $extensions,
         private AccessCheckerInterface $access,
@@ -32,7 +33,7 @@ final readonly class Regions
     }
 
     /**
-     * @return list<MenuBlock|null> null in the place of what the page adds, in the sidebar only
+     * @return list<MenuBlock|TextBlock|null> null in the place of what the page adds, in the sidebar only
      */
     public function blocks(Region $region, PageContext $page): array
     {
@@ -41,7 +42,7 @@ final readonly class Regions
         foreach ($this->layouts->of($region, Area::of($page)) as $name) {
             if (Layouts::PAGE === $name) {
                 $blocks[] = null;
-            } elseif (isset($providers[$name]) && null !== $block = $this->block($providers[$name], $page)) {
+            } elseif (null !== $block = isset($providers[$name]) ? $this->block($providers[$name], $page) : $this->own->show($name, $page)) {
                 $blocks[] = $block;
             }
         }
@@ -77,7 +78,7 @@ final readonly class Regions
             }
             $children = $this->visible($item->children);
             // A group with nothing left in it leads nowhere.
-            if (null !== $item->route || [] !== $children) {
+            if ($item->isLink() || [] !== $children) {
                 $visible[] = $item->withChildren($children);
             }
         }

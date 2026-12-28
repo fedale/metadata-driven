@@ -6,6 +6,7 @@ namespace App\Module\Block\UI\Twig;
 
 use App\Module\Block\Application\MenuBlock;
 use App\Module\Block\Application\Regions;
+use App\Module\Block\Application\TextBlock;
 use App\Module\Block\Contract\Dto\PageContext;
 use App\Module\Block\Domain\Model\Region;
 use Symfony\Component\HttpFoundation\RequestStack;
@@ -23,7 +24,7 @@ final readonly class BlockRegions
     }
 
     /**
-     * @return list<MenuBlock|null> null in the place of what the page adds, in the sidebar only
+     * @return list<MenuBlock|TextBlock|null> null in the place of what the page adds, in the sidebar only
      */
     #[AsTwigFunction('region_blocks')]
     public function blocks(string $region): array

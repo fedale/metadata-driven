@@ -30,7 +30,7 @@ final class BlockAdminControllerTest extends WebTestCase
 
         self::assertResponseIsSuccessful();
         self::assertSame(
-            [['Manage', 'manage', 'Sidebar'], ['Records', 'records', 'Sidebar'], ['Shortcuts', 'shortcuts', 'Header']],
+            [['Manage Built-in', 'manage', 'Sidebar'], ['Records Built-in', 'records', 'Sidebar'], ['Shortcuts Built-in', 'shortcuts', 'Header']],
             $crawler->filter('main tbody tr')->each(static fn (Crawler $row): array => $row->filter('td')->each(static fn (Crawler $cell): string => trim($cell->text()))),
         );
         self::assertSelectorTextSame('nav[data-block="manage"] .md-side-nav__item--current', 'Blocks');

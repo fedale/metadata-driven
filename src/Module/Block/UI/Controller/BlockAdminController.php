@@ -5,8 +5,10 @@ declare(strict_types=1);
 namespace App\Module\Block\UI\Controller;
 
 use App\Module\Access\Contract\AccessCheckerInterface;
+use App\Module\Block\Application\BlockAdministration;
 use App\Module\Block\Application\Blocks;
 use App\Module\Block\Application\Layouts;
+use App\Module\Block\Application\WorkspaceBlocks;
 use App\Module\Block\Domain\Model\Area;
 use App\Module\Block\Domain\Model\Region;
 use Symfony\Bundle\FrameworkBundle\Controller\AbstractController;
@@ -29,6 +31,8 @@ final class BlockAdminController extends AbstractController
 
     public function __construct(
         private readonly Blocks $blocks,
+        private readonly BlockAdministration $administration,
+        private readonly WorkspaceBlocks $own,
         private readonly Layouts $layouts,
         private readonly AccessCheckerInterface $access,
         private readonly TranslatorInterface $translator,
@@ -39,18 +43,15 @@ final class BlockAdminController extends AbstractController
     public function index(): Response
     {
         $this->denyUnlessAdministrator();
+        $own = $this->administration->all();
         $blocks = [];
-        foreach ($this->labels() as $name => $label) {
-            $places = [];
-            foreach (Area::cases() as $area) {
-                foreach (Region::cases() as $region) {
-                    // An area that has none of its own shows every page's: said once.
-                    if ((Area::Every === $area || $this->layouts->isChosen($region, $area)) && \in_array($name, $this->layouts->of($region, $area), true)) {
-                        $places[] = ['area' => $area->value, 'region' => $region->value];
-                    }
-                }
-            }
-            $blocks[$name] = ['label' => $label, 'places' => $places];
+        foreach ($this->labels() as $key => $label) {
+            $blocks[] = [
+                'label' => $label,
+                'name' => isset($own[$key]) ? $own[$key]->name : $key,
+                'own' => isset($own[$key]),
+                'places' => $this->layouts->placesOf($key),
+            ];
         }
 
         return $this->render('admin/blocks.html.twig', ['blocks' => $blocks]);
@@ -107,7 +108,7 @@ final class BlockAdminController extends AbstractController
         $region = Region::tryFrom($input->getString('region')) ?? throw $this->createNotFoundException('Unknown region.');
         $block = $input->getString('block');
         match ($input->getString('action')) {
-            'place' => $this->layouts->place($region, $area, isset($this->blocks->all()[$block]) ? $block : throw $this->createNotFoundException('Unknown block.')),
+            'place' => $this->layouts->place($region, $area, isset($this->labels()[$block]) ? $block : throw $this->createNotFoundException('Unknown block.')),
             'remove' => $this->layouts->remove($region, $area, $block),
             'up' => $this->layouts->move($region, $area, $block, -1),
             'down' => $this->layouts->move($region, $area, $block, 1),
@@ -120,11 +121,11 @@ final class BlockAdminController extends AbstractController
     }
 
     /**
-     * @return array<string, string> by name, in the order of the labels
+     * @return array<string, string> by name, the workspace's own by id, in the order of the labels
      */
     private function labels(): array
     {
-        $labels = [];
+        $labels = $this->own->labels();
         foreach ($this->blocks->all() as $name => $provider) {
             $labels[$name] = $provider->info()->label;
         }

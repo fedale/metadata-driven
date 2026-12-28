@@ -798,7 +798,7 @@ td > .md-empty { margin: 0; border: 0; }
     .md-sidebar__toggle:has(:focus-visible) { outline: 2px solid var(--gv-accent-color); outline-offset: 2px; }
     .md-sidebar__toggle-box { position: absolute; opacity: 0; pointer-events: none; }
     .md-side-nav--block { flex-flow: column; }
-    .md-sidebar:not(:has(.md-sidebar__toggle-box:checked)) > .md-side-nav--block { display: none; }
+    .md-sidebar:not(:has(.md-sidebar__toggle-box:checked)) > :is(.md-side-nav--block, .md-block-text) { display: none; }
     .md-side-nav__title { flex-basis: 100%; }
     .md-sidebar > nav + nav { border-top: 0; padding-top: 0; }
 }
@@ -810,6 +810,13 @@ td > .md-empty { margin: 0; border: 0; }
 .md-page > .md-bar:has(+ .md-bar) { margin-block-end: 0; }
 .md-page > .md-bar + .md-bar { margin-block-start: 0; border-block-start: 0; }
 .md-bar a { text-decoration: none; }
+/* A text of the workspace (block/text.html.twig), in any region. */
+.md-block-text { overflow-wrap: anywhere; }
+.md-block-text > :first-child { margin-block-start: 0; }
+.md-block-text > :last-child { margin-block-end: 0; }
+.md-sidebar > .md-block-text { margin-top: calc(.67 * 2rem); padding: 0 .75rem; font-size: .875rem; }
+.md-page > .md-block-text { margin-block: 1rem; }
+.md-topbar .md-block-text, .md-footer .md-block-text { font-size: .875rem; }
 .md-bar a[aria-current] { font-weight: 600; }
 .md-bar__fold > summary { cursor: pointer; }
 .md-topbar .md-bar__fold { position: relative; }
