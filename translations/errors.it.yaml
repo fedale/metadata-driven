@@ -455,6 +455,7 @@ package:
         archived_object_taken: 'Questa istanza ha già un oggetto "%name%" (archiviato).'
         field_cycle: 'Le sue impostazioni e quelle di altri campi si richiamano a vicenda in un ciclo.'
         foreign_translation: 'Non indica nessun oggetto o modulo del pacchetto.'
+        block_taken: 'Questa istanza ha già un blocco "%name%".'
         dashboard_taken: 'Questa istanza ha già una dashboard "%name%".'
         form_taken: 'Questa istanza ha già un modulo "%name%".'
         invalid: 'Il pacchetto non è valido: %problems%'
@@ -538,11 +539,14 @@ package:
             refused: '%manifest%: spec.migrations.%version%: copy_values da %from% a %to%: %problem%'
         field_cycle: 'Le sue impostazioni e quelle di altri campi nuovi si richiamano a vicenda in un ciclo.'
         field_taken: 'l''oggetto "%object%" ha già un campo "%name%" di questa istanza: rinominalo prima.'
+        block_renamed: 'il suo nome è cambiato: il nome di un blocco non cambia più, una volta creato.'
+        block_taken: 'questa istanza ha già un blocco "%name%".'
         dashboard_taken: 'questa istanza ha già una dashboard "%name%".'
         form_taken: 'questa istanza ha già un modulo "%name%".'
         in_seed: '%path%: %change%'
         item: '%kind% %id%'
         kind:
+            block: blocco
             dashboard: dashboard
             field: campo
             form: modulo
@@ -623,6 +627,8 @@ package_format:
     manifest_twice: 'Un package ha un solo manifest, %manifest%.'
     name_twice: 'Uguale a quello in %document%.'
     navigation_item_twice: 'È già nella navigazione, in %at%.'
+    block_item_opens: 'Una voce apre una cosa sola, con una delle chiavi: %kinds%.'
+    block_view_not_grid: '"%view%" è una vista form: una voce apre un elenco di record, con una vista griglia.'
     navigation_view_not_grid: '"%view%" è una vista form: una sezione elenca record, con una vista griglia.'
     needed_points_at_sample: '"%key%" è un record di esempio di "%object%", che potrebbe non esserci: solo gli esempi vi puntano.'
     no_dashboard: 'Nessuna dashboard del package ha l''id "%id%".'

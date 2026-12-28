@@ -6,6 +6,8 @@ namespace App\Module\Package\UI\Controller;
 
 use App\Module\Access\Contract\AccessCheckerInterface;
 use App\Module\Access\Contract\WorkspaceRolesInterface;
+use App\Module\Block\Contract\Dto\BlockSource;
+use App\Module\Block\Contract\PackagedBlocksInterface;
 use App\Module\Dashboard\Contract\Dto\DashboardSource;
 use App\Module\Dashboard\Contract\WorkspaceDashboardsInterface;
 use App\Module\Metadata\Contract\Dto\Navigation\NavigationSectionDto;
@@ -68,6 +70,7 @@ final class PackageFileController extends AbstractController
         private readonly WorkspaceRolesInterface $roles,
         private readonly WorkspaceNavigationInterface $navigation,
         private readonly WorkspaceDashboardsInterface $dashboards,
+        private readonly PackagedBlocksInterface $blocks,
         private readonly FormFactoryInterface $forms,
         private readonly AccessCheckerInterface $access,
         private readonly TranslatorInterface $translator,
@@ -102,6 +105,7 @@ final class PackageFileController extends AbstractController
                     self::names($form, 'roles'),
                     self::names($form, 'sections'),
                     self::names($form, 'dashboards'),
+                    blocks: self::names($form, 'blocks'),
                 ));
                 $this->directories->write($package, $directory);
                 $archive = $directory.'.tar.gz';
@@ -185,6 +189,9 @@ final class PackageFileController extends AbstractController
         if ($real && [] !== $reports) {
             $this->uploads->discard($token);
             $this->addFlash('success', $this->translator->trans('admin.package_admin.installed_one', ['%packages%' => $reports[0]->name.' '.$reports[0]->version]));
+            if ([] !== $reports[0]->blocks) {
+                $this->addFlash('package_blocks', implode(', ', $reports[0]->blocks));
+            }
 
             return $this->redirectToRoute('admin_package_index', [], Response::HTTP_SEE_OTHER);
         }
@@ -230,6 +237,7 @@ final class PackageFileController extends AbstractController
             ->add('forms', ChoiceType::class, ['label' => 'admin.forms', 'choices' => $choices($forms), 'multiple' => true, 'expanded' => true, 'required' => false, 'choice_translation_domain' => false])
             ->add('workflows', ChoiceType::class, ['label' => 'admin.workflows', 'help' => 'admin.package_admin.export_workflows_help', 'choices' => $choices($workflows), 'multiple' => true, 'expanded' => true, 'required' => false, 'choice_translation_domain' => false])
             ->add('dashboards', ChoiceType::class, ['label' => 'dashboard.title', 'help' => 'admin.package_admin.export_dashboards_help', 'choices' => $choices(array_map(static fn (DashboardSource $dashboard): string => $dashboard->name, $this->dashboards->all())), 'multiple' => true, 'expanded' => true, 'required' => false, 'choice_translation_domain' => false])
+            ->add('blocks', ChoiceType::class, ['label' => 'admin.blocks.title', 'help' => 'admin.package_admin.export_blocks_help', 'choices' => $choices(array_map(static fn (BlockSource $block): string => $block->name, $this->blocks->all())), 'multiple' => true, 'expanded' => true, 'required' => false, 'choice_translation_domain' => false])
             ->add('sections', ChoiceType::class, ['label' => 'admin.navigation.title', 'help' => 'admin.package_admin.export_sections_help', 'choices' => $choices(array_map(static fn (NavigationSectionDto $section): string => $section->name, $this->navigation->sections())), 'multiple' => true, 'expanded' => true, 'required' => false, 'choice_translation_domain' => false])
             ->add('roles', ChoiceType::class, ['label' => 'admin.roles.title', 'help' => 'admin.package_admin.export_roles_help', 'choices' => $choices(array_keys($this->roles->roles())), 'multiple' => true, 'expanded' => true, 'required' => false, 'choice_translation_domain' => false])
             ->getForm();

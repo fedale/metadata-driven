@@ -20,7 +20,7 @@ final class InvalidExport extends PackageException
 
     public static function nothingToExport(): self
     {
-        return new self('Nothing to export: name at least one object, form, workflow, role, section or dashboard.');
+        return new self('Nothing to export: name at least one object, form, workflow, role, section, dashboard or block.');
     }
 
     public static function noSection(string $section): self
@@ -56,6 +56,26 @@ final class InvalidExport extends PackageException
     public static function dashboardOutsideTheExport(string $dashboard, string $what): self
     {
         return new self(\sprintf('Dashboard "%s" names %s, which is not exported: add it to the export, or take it out of the dashboard first.', $dashboard, $what));
+    }
+
+    public static function noBlock(string $block): self
+    {
+        return new self(\sprintf('There is no block "%s".', $block));
+    }
+
+    public static function blockOwnedByAnother(string $block, string $package): self
+    {
+        return new self(\sprintf('Block "%s" belongs to the installed package %s: export it with that one.', $block, $package));
+    }
+
+    public static function blockOutsideTheExport(string $block, string $what): self
+    {
+        return new self(\sprintf('Block "%s" names %s, which is not exported: add it to the export, or take it out of the block first.', $block, $what));
+    }
+
+    public static function blockNotExported(string $where, string $block): self
+    {
+        return new self(\sprintf('%s places block "%s", which is not exported: add it to the export, or remove its token first.', $where, $block));
     }
 
     public static function noRole(string $role): self

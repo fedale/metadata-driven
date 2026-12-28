@@ -8,6 +8,9 @@ numbered and released: [docs/releasing.md](docs/releasing.md).
 - **Blocks inside the content**: a tile of a dashboard as a block, in any region but the header, for whoever may see it;
   and `{block:name}`, which places a block in a text or in the layout of a form or of a form view
   ([docs/admin.md](docs/admin.md#blocks-inside-the-content)).
+- **Blocks in the packages**: exported (`--block`, or ticked on the page), installed, upgraded and uninstalled as the rest. A
+  package never changes the layout: after an install, a link takes you to place the blocks it brought. An export with a form that
+  places a block asks for that block too ([docs/packages.md](docs/packages.md#blocks)).
 - The production stack keeps an **access log**, in the `logs` volume: a line per request, for 7 days, without what follows the
   `?`, cookies or the secrets of the links. It holds IP addresses: `ACCESS_LOG=` turns it off, `ACCESS_LOG_KEEP` changes how long
   ([docs/deployment.md](docs/deployment.md#the-access-log)).

@@ -7,6 +7,7 @@ namespace App\Module\Block\Infrastructure\Dbal;
 use App\Module\Block\Domain\Model\Block;
 use App\Module\Block\Domain\Repository\BlockRepository;
 use App\Shared\Database\WorkspaceScope;
+use App\Shared\Transaction\TransactionRunner;
 use App\Shared\Workspace\WorkspaceSwitched;
 use Doctrine\DBAL\Connection;
 use Symfony\Component\DependencyInjection\Attribute\AsAlias;
@@ -23,8 +24,12 @@ final class DbalBlockRepository implements BlockRepository, ResetInterface
     /** @var array<string, Block>|null */
     private ?array $blocks = null;
 
+    /** Written in a transaction still open: what is read now may be rolled back, so it isn't kept. */
+    private bool $unsettled = false;
+
     public function __construct(
         private readonly Connection $connection,
+        private readonly TransactionRunner $transactions,
     ) {
     }
 
@@ -40,7 +45,11 @@ final class DbalBlockRepository implements BlockRepository, ResetInterface
             }
         }
 
-        return $this->blocks = $blocks;
+        if (!$this->unsettled) {
+            $this->blocks = $blocks;
+        }
+
+        return $blocks;
     }
 
     public function save(Block $block): void
@@ -52,18 +61,32 @@ final class DbalBlockRepository implements BlockRepository, ResetInterface
         if (0 === $updated) {
             $this->connection->insert('core.block', ['id' => $block->id, 'name' => $block->name, 'source' => $block->source]);
         }
-        $this->reset();
+        $this->written();
     }
 
     public function delete(string $id): void
     {
         $this->connection->executeStatement(\sprintf('DELETE FROM core.block WHERE workspace_id = %s AND id = ?', WorkspaceScope::CURRENT), [$id]);
-        $this->reset();
+        $this->written();
     }
 
     #[AsEventListener(event: WorkspaceSwitched::class)]
+    public function forget(): void
+    {
+        $this->blocks = null;
+    }
+
     public function reset(): void
     {
         $this->blocks = null;
+        $this->unsettled = false;
+    }
+
+    private function written(): void
+    {
+        $this->forget();
+        $this->unsettled = true;
+        // At once when no transaction is open.
+        $this->transactions->whenDone($this->reset(...));
     }
 }

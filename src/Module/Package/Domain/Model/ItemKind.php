@@ -22,4 +22,6 @@ enum ItemKind: string
     case Section = 'section';
     /** A dashboard: its local id is the dashboard's. */
     case Dashboard = 'dashboard';
+    /** A block of the pages: its local id is the block's. */
+    case Block = 'block';
 }

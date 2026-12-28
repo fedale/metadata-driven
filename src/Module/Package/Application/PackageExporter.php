@@ -5,6 +5,8 @@ declare(strict_types=1);
 namespace App\Module\Package\Application;
 
 use App\Module\Access\Contract\Permissions;
+use App\Module\Block\Contract\Dto\BlockSource;
+use App\Module\Block\Contract\PackagedBlocksInterface;
 use App\Module\Dashboard\Contract\Dto\DashboardSource;
 use App\Module\Dashboard\Contract\WorkspaceDashboardsInterface;
 use App\Module\Metadata\Contract\Dto\FieldDefinitionDto;
@@ -13,6 +15,7 @@ use App\Module\Metadata\Contract\Dto\KeyType;
 use App\Module\Metadata\Contract\Dto\ObjectDefinitionDto;
 use App\Module\Metadata\Contract\Dto\TranslationKey;
 use App\Module\Metadata\Contract\Dto\ViewDefinitionDto;
+use App\Module\Metadata\Contract\Dto\ViewKind;
 use App\Module\Metadata\Contract\Exception\MetadataException;
 use App\Module\Metadata\Contract\MetadataRegistryInterface;
 use App\Module\Metadata\Contract\MetadataTranslationsInterface;
@@ -37,7 +40,7 @@ use Symfony\Component\Yaml\Yaml;
 
 /**
  * Writes objects, their fields and views, forms and their translations, workflows, roles,
- * dashboards and sections of the navigation, as a package.
+ * dashboards, blocks and sections of the navigation, as a package.
  *
  * Inside the app items point at each other by name; in a package, by id. The ids recorded by a
  * previous export of the same package are kept, so that an object or a field renamed since keeps
@@ -62,6 +65,8 @@ final class PackageExporter
         private readonly PackageNavigation $navigation,
         private readonly WorkspaceNavigationInterface $sections,
         private readonly WorkspaceDashboardsInterface $dashboards,
+        private readonly PackagedBlocksInterface $blocks,
+        private readonly PackageBlocks $blockNames,
         private readonly PackageInstallationRepository $installations,
     ) {
     }
@@ -78,7 +83,7 @@ final class PackageExporter
         if (1 !== preg_match(Format::VERSION_PATTERN, $command->version)) {
             throw InvalidExport::invalidVersion($command->version);
         }
-        if ([] === $command->objects && [] === $command->forms && [] === $command->workflows && [] === $command->roles && [] === $command->sections && [] === $command->dashboards) {
+        if ([] === $command->objects && [] === $command->forms && [] === $command->workflows && [] === $command->roles && [] === $command->sections && [] === $command->dashboards && [] === $command->blocks) {
             throw InvalidExport::nothingToExport();
         }
 
@@ -115,6 +120,7 @@ final class PackageExporter
         [$workflows, $calledElsewhere] = $this->exportedWorkflows($command, $objects, $requirement, $requires);
         $roles = $this->exportedRoles($command, $objects, $workflows, $requirement, $requires);
         $dashboards = $this->exportedDashboards($command, $objects, $roles, $requirement, $requires);
+        $blocks = $this->exportedBlocks($command, $objects, $forms, $dashboards, $roles, $requires);
         $sections = $this->exportedSections($command, $objects, $forms, $dashboards, $requires);
         $requires = array_keys($requires);
         sort($requires);
@@ -176,6 +182,17 @@ final class PackageExporter
             $dashboardIds[$id] = $ids->of(ItemKind::Dashboard, $id, $prefix.'.dashboard.'.$dashboard->name);
             $documents[] = self::dashboardDocument($dashboard, $dashboardIds[$id], $refs, $roleIds + $requiredItems->roleIds());
         }
+        $blockNames = $this->blockNames->names($requires)->with([
+            'object' => array_flip($objectIds),
+            'field' => self::fieldNames($fieldIds),
+            'view' => self::gridNames($objects, static fn (ViewDefinitionDto $view, string $object): string => $ids->of(ItemKind::View, $view->id, \sprintf('%s.%s.%s', $objectIds[$object], $view->kind->value, $view->name))),
+            'form' => array_column(array_map(static fn (FormDefinitionDto $form): array => [$ids->of(ItemKind::Form, $form->id, $prefix.'.'.$form->name), $form->name], $forms), 1, 0),
+            'dashboard' => array_column(array_map(static fn (string $id): array => [$dashboardIds[$id], $dashboards[$id]->name], array_keys($dashboards)), 1, 0),
+            'role' => array_flip($roleIds),
+        ]);
+        foreach ($blocks as $id => $block) {
+            $documents[] = PackageBlocks::document($block, $ids->of(ItemKind::Block, $id, $prefix.'.block.'.$block->name), $blockNames);
+        }
         $sectionNames = [];
         if ([] !== $sections) {
             // What the items may open: the exported objects, views and forms by their new ids,
@@ -203,7 +220,7 @@ final class PackageExporter
                 $documents[] = $navigation;
             }
         }
-        $documents = [...$documents, ...$this->translationDocuments($prefix, $objects, $forms, $sectionNames, self::dashboardNames($dashboards))];
+        $documents = [...$documents, ...$this->translationDocuments($prefix, $objects, $forms, $sectionNames, self::dashboardNames($dashboards), $blocks, $blockNames)];
         [$seeds, $files] = $this->seedExporter->export($prefix, $objects, $command->seeds, $refs, [] === $command->seeds && [] === $command->samples ? [] : $this->required->seededKeys($required, $requiredItems), $command->samples, $this->loadedSamples());
         $documents = [...$documents, ...$seeds];
 
@@ -234,7 +251,7 @@ final class PackageExporter
 
     /**
      * What this instance holds of an installed package, written as the package would be: the
-     * objects, fields, views, forms, workflows, roles and dashboards it owns, under the ids recorded when it
+     * objects, fields, views, forms, workflows, roles, dashboards and blocks it owns, under the ids recorded when it
      * was installed, and their translations. Nothing is recorded. A field the user added to one of
      * its objects is left out, and so is a right an admin gave one of its roles that no id names
      * (PackageRoles); a reference the user pointed at an item it does not own is "local:<name>", which
@@ -292,6 +309,12 @@ final class PackageExporter
         foreach ($dashboards as $id => $dashboard) {
             $documents[] = self::dashboardDocument($dashboard, $ownedDashboards[$id], $refs, ($owned[ItemKind::Role->value] ?? []) + $required->roleIds());
         }
+        $ownedBlocks = $owned[ItemKind::Block->value] ?? [];
+        $blocks = $this->blockNames->owned($ownedBlocks);
+        $blockNames = [] === $blocks ? new BlockNames([]) : $this->blockNames->names([...($requires ?? $this->required->requiredBy($package)), $package]);
+        foreach ($blocks as $id => $block) {
+            $documents[] = PackageBlocks::document($block, $ownedBlocks[$id], $blockNames);
+        }
         // Its sections, in the workspace's order; the items naming what it and its requirements own.
         $requiredNames = $requires ?? $this->required->requiredBy($package);
         $navigation = $this->navigation->document(
@@ -301,7 +324,7 @@ final class PackageExporter
             array_values($objectIds),
         );
         $sectionNames = null === $navigation ? [] : array_map(static fn (mixed $section): mixed => \is_array($section) ? $section['name'] ?? null : null, \is_array($navigation->spec['sections'] ?? null) ? $navigation->spec['sections'] : []);
-        $documents = [...$documents, ...$this->translationDocuments(Format::idPrefix($package), $objects, $forms, array_values(array_filter($sectionNames, is_string(...))), self::dashboardNames($dashboards))];
+        $documents = [...$documents, ...$this->translationDocuments(Format::idPrefix($package), $objects, $forms, array_values(array_filter($sectionNames, is_string(...))), self::dashboardNames($dashboards), $blocks, $blockNames)];
         if (null !== $navigation) {
             $documents[] = $navigation;
         }
@@ -512,6 +535,136 @@ final class PackageExporter
         }
 
         return $dashboards;
+    }
+
+    /**
+     * The blocks named, by name: each one of the workspace, none another installed package's; what
+     * they open, the roles and rights that say who sees them, and the blocks they place, exported or another
+     * package's, which the export then requires. So are the blocks the exported layouts place.
+     *
+     * @param array<string, ObjectDefinitionDto> $objects    the exported objects
+     * @param array<string, FormDefinitionDto>   $forms      the exported forms
+     * @param array<string, DashboardSource>     $dashboards the exported dashboards, by id
+     * @param list<string>                       $roles      the exported roles
+     * @param array<string, true>                $requires   the packages required, added to
+     *
+     * @return array<string, BlockSource> by id here
+     *
+     * @throws InvalidExport
+     */
+    private function exportedBlocks(ExportPackageCommand $command, array $objects, array $forms, array $dashboards, array $roles, array &$requires): array
+    {
+        $byName = array_column(array_map(static fn (BlockSource $block): array => [$block->name, $block], $this->blocks->all()), 1, 0);
+        $owners = $this->required->localOwners(ItemKind::Block);
+        $another = static fn (?string $owner): ?string => $owner === $command->name ? null : $owner;
+        $blocks = [];
+        foreach (array_unique($command->blocks) as $name) {
+            $block = $byName[$name] ?? throw InvalidExport::noBlock($name);
+            if (null !== $owner = $another($owners[$block->id] ?? null)) {
+                throw InvalidExport::blockOwnedByAnother($name, $owner);
+            }
+            $blocks[$block->id] = $block;
+        }
+
+        $place = function (string $where, string $text) use ($blocks, $byName, $owners, $another, &$requires): void {
+            foreach (ViewDefinitionDto::blockTokens($text) as $name) {
+                $block = $byName[$name] ?? null;
+                if ($this->blocks->isBuiltIn($name) || (null !== $block && isset($blocks[$block->id]))) {
+                    continue;
+                }
+                $requires[(null === $block ? null : $another($owners[$block->id] ?? null)) ?? throw InvalidExport::blockNotExported($where, $name)] = true;
+            }
+        };
+        foreach ($objects as $object) {
+            foreach ($object->views as $view) {
+                if (ViewKind::Form === $view->kind) {
+                    $place(\sprintf('Form view "%s/%s"', $object->name, $view->name), $view->source);
+                }
+            }
+        }
+        foreach ($forms as $form) {
+            $place(\sprintf('Form "%s"', $form->name), $form->root->layout ?? '');
+        }
+        if ([] === $blocks) {
+            return [];
+        }
+
+        $exported = [
+            'object' => array_fill_keys(array_keys($objects), true),
+            'form' => array_fill_keys(array_keys($forms), true),
+            'dashboard' => array_fill_keys(self::dashboardNames($dashboards), true),
+            'role' => array_fill_keys($roles, true),
+        ];
+        $elsewhere = $this->ownersByName();
+        foreach ($blocks as $block) {
+            // With no id known, each name is asked for.
+            (new BlockNames([]))->toIds($block->definition, static function (string $kind, string $name) use ($block, $exported, $elsewhere, $another, &$requires): string {
+                // A view or a field comes with its object.
+                $owned = \in_array($kind, ['view', 'field'], true) ? isset($exported['object'][explode('.', $name, 2)[0]]) : isset($exported[$kind][$name]);
+                if (!$owned) {
+                    $requires[$another($elsewhere[$kind][$name] ?? null) ?? throw InvalidExport::blockOutsideTheExport($block->name, 'workflow' === $kind ? 'the right to run a workflow' : \sprintf('%s "%s"', $kind, $name))] = true;
+                }
+
+                return $name;
+            });
+            $place(\sprintf('Block "%s"', $block->name), \is_string($block->definition['text'] ?? null) ? $block->definition['text'] : '');
+        }
+
+        return $blocks;
+    }
+
+    /**
+     * The installed package owning each item a block may name, by the item's name.
+     *
+     * @return array<string, array<string, string>> kind => name => package name
+     */
+    private function ownersByName(): array
+    {
+        $owners = [];
+        foreach ($this->installations->all() as $installation) {
+            foreach ($this->blockNames->names([$installation->getName()])->all() as $kind => $names) {
+                $owners[$kind] = ($owners[$kind] ?? []) + array_fill_keys($names, $installation->getName());
+            }
+        }
+
+        return $owners;
+    }
+
+    /**
+     * @param array<string, array<string, string>> $fieldIds object name => field name => id
+     *
+     * @return array<string, string> id => "object.field"
+     */
+    private static function fieldNames(array $fieldIds): array
+    {
+        $names = [];
+        foreach ($fieldIds as $object => $fields) {
+            foreach ($fields as $field => $id) {
+                $names[$id] = $object.'.'.$field;
+            }
+        }
+
+        return $names;
+    }
+
+    /**
+     * @param array<string, ObjectDefinitionDto>          $objects
+     * @param \Closure(ViewDefinitionDto, string): string $id
+     *
+     * @return array<string, string> id => "object.view", of the grid views
+     */
+    private static function gridNames(array $objects, \Closure $id): array
+    {
+        $names = [];
+        foreach ($objects as $object) {
+            foreach ($object->views as $view) {
+                if (ViewKind::Grid === $view->kind) {
+                    $names[$id($view, $object->name)] = $object->name.'.'.$view->name;
+                }
+            }
+        }
+
+        return $names;
     }
 
     /**
@@ -811,10 +964,12 @@ final class PackageExporter
      * @param array<string, FormDefinitionDto>   $forms
      * @param list<string>                       $sections   the names of the navigation's sections
      * @param list<string>                       $dashboards the dashboards' names
+     * @param array<string, BlockSource>         $blocks
+     * @param BlockNames                         $names      of what the blocks open, which the keys of their items name
      *
      * @return list<Document>
      */
-    private function translationDocuments(string $prefix, array $objects, array $forms, array $sections = [], array $dashboards = []): array
+    private function translationDocuments(string $prefix, array $objects, array $forms, array $sections, array $dashboards, array $blocks, BlockNames $names): array
     {
         $used = [];
         foreach ($objects as $object) {
@@ -827,6 +982,7 @@ final class PackageExporter
         }
         $used = array_flip($used);
 
+        $blockNames = array_values(array_map(static fn (BlockSource $block): string => $block->name, $blocks));
         $entries = [];
         foreach ($this->translations->texts() as $text) {
             if (isset($used[$text->name])) {
@@ -841,8 +997,8 @@ final class PackageExporter
                 continue;
             }
             foreach ($this->translations->entries($locale) as $entry) {
-                if (null !== $entry->translation && !$entry->isText() && self::belongsTo($entry->key, $objects, $forms, $sections, $dashboards)) {
-                    $entries[$locale][$entry->key] = $entry->translation;
+                if (null !== $entry->translation && !$entry->isText() && self::belongsTo($entry->key, $objects, $forms, $sections, $dashboards, $blockNames)) {
+                    $entries[$locale][$names->keyToId($entry->key)] = $entry->translation;
                 }
             }
         }
@@ -867,12 +1023,14 @@ final class PackageExporter
      * @param array<string, FormDefinitionDto>   $forms
      * @param list<string>                       $sections
      * @param list<string>                       $dashboards
+     * @param list<string>                       $blocks
      */
-    private static function belongsTo(string $key, array $objects, array $forms, array $sections = [], array $dashboards = []): bool
+    private static function belongsTo(string $key, array $objects, array $forms, array $sections, array $dashboards, array $blocks): bool
     {
         $prefixes = [
             ...array_map(TranslationKey::navigation(...), $sections),
             ...array_map(static fn (string $dashboard): string => TranslationKey::dashboard($dashboard), $dashboards),
+            ...array_map(static fn (string $block): string => TranslationKey::block($block), $blocks),
         ];
         foreach (array_keys($objects) as $object) {
             $prefixes = [...$prefixes, ...TranslationKey::objectPrefixes($object)];

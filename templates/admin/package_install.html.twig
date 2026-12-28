@@ -30,6 +30,7 @@
                 <dt>{{ 'admin.package_admin.roles_unassigned'|trans }}</dt><dd>{{ report.roles is empty ? '—' : report.roles|join(', ') }}</dd>
                 <dt>{{ 'admin.navigation.title'|trans }}</dt><dd>{{ report.sections is empty ? '—' : report.sections|join(', ') }}</dd>
                 <dt>{{ 'dashboard.title'|trans }}</dt><dd>{{ report.dashboards is empty ? '—' : report.dashboards|join(', ') }}</dd>
+                <dt>{{ 'admin.package_admin.blocks_unplaced'|trans }}</dt><dd>{{ report.blocks is empty ? '—' : report.blocks|join(', ') }}</dd>
             </dl>
             {% if report.skippedLocales is not empty %}
                 <p class="gv-muted">{{ 'admin.package_admin.skipped_locales'|trans({'%locales%': report.skippedLocales|join(', ')}) }}</p>

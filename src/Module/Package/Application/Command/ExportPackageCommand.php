@@ -21,6 +21,8 @@ final readonly class ExportPackageCommand
      *                                               role they name must be exported or of a package required
      * @param list<string>               $samples    the objects whose records are exported as samples,
      *                                               loaded only if asked for; none of them in $seeds
+     * @param list<string>               $blocks     the blocks exported, by name: what they open, place and are
+     *                                               seen by must be exported or of a package required
      */
     public function __construct(
         public string $name,
@@ -36,6 +38,7 @@ final readonly class ExportPackageCommand
         public array $sections = [],
         public array $dashboards = [],
         public array $samples = [],
+        public array $blocks = [],
     ) {
     }
 }

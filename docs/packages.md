@@ -1,7 +1,7 @@
 # Packages
 
 A package packages a model: objects with their fields, their form and grid views, forms,
-their translations, records to start with (seeds), workflows, roles, [dashboards](dashboards.md) and sections of the navigation. You write one from the objects you built, keep it in version
+their translations, records to start with (seeds), workflows, roles, [dashboards](dashboards.md), [blocks](admin.md#your-own-blocks) and sections of the navigation. You write one from the objects you built, keep it in version
 control, share it, validate it without a database, and install it on another instance.
 
 **Today** a package can be exported, validated, packed, published in a signed index, and
@@ -52,6 +52,7 @@ packages/shop/
 | `--role` | A role to export, by name (see [Roles](#roles)). Repeat it for each role |
 | `--section` | A section of the home page to export, by name (see [Navigation](#navigation)). Repeat it for each section |
 | `--dashboard` | A dashboard to export, by name (see [Dashboards](#dashboards)). Repeat it for each dashboard |
+| `--block` | A block of the workspace to export, by name (see [Blocks](#blocks)). Repeat it for each block |
 
 With `--seed`, the records of the object go into `seeds/<object>.csv`, each relation written as
 the key of its record and each file copied into `files/<object>/<file id>/<name>`. Every object
@@ -79,7 +80,7 @@ Every file is a YAML document with the same four keys:
 
 ```yaml
 format: metadata-driven/v2        # the version of the format
-kind: Object                      # Package, Object, Form, View, Translations, Seed, Workflow, Role, Dashboard or Navigation
+kind: Object                      # Package, Object, Form, View, Translations, Seed, Workflow, Role, Dashboard, Block or Navigation
 id: acme.product                  # the item's identity in the package
 spec:                             # the item, as its kind describes it
   name: product
@@ -436,6 +437,58 @@ spec:
   version, removing one a major.
 - **An application before this one** refuses a package with a dashboard, or with a section listing one.
 
+## Blocks
+
+```bash
+symfony console metadata:package:export acme/shop 1.4.0 packages/shop --object=category --object=product \
+  --role=ROLE_SHOP_VIEWER --dashboard=overview --block=shop_menu
+```
+
+A [block of the workspace](admin.md#your-own-blocks), a menu, a text or a tile of a dashboard, goes into
+`blocks/<name>.yaml` (format 2.15): its name, and its definition as the editor writes it, with what it opens
+and who sees it named by id:
+
+```yaml
+format: metadata-driven/v2
+kind: Block
+id: acme.block.shop_menu
+spec:
+  name: shop_menu                             # {block:shop_menu} places it
+  definition:
+    type: menu
+    label: Shop
+    visible_to:                               # everyone when omitted
+      - acme.role.shop_viewer                 # a role
+      - { object: acme.product, action: read }
+      - { permission: admin.members }         # a permission of the application
+    items:
+      - { object: acme.product }
+      - { view: acme.product.grid.main }
+      - { form: acme.catalogue }
+      - { dashboard: acme.dashboard.overview }
+      - { page: members }                     # a page of the application, by name
+      - { url: 'https://example.com/help', label: Help }
+```
+
+A tile names its dashboard by id and the tile by its title. The translations of a block go under
+`block.<name>`, an item's under the id of what it opens (`block.shop_menu.item.object.acme.product`).
+
+- **The layouts of the workspace are not in a package.** A block installed is placed in no region: the admin's
+  page says which blocks came and links to [**Blocks → Layout**](admin.md#blocks--adminblocks), where you put
+  them. What a package does place is a `{block:name}` token, in its own forms, form views and texts.
+- **Exported** when everything it opens, everyone who sees it and every block it places is exported too, or of
+  another installed package, which the export then requires. So is a form or a form view that places a block:
+  export the block with it. The built-in blocks (`records`, `manage`, `shortcuts`) are in every workspace, and
+  need nothing. A block of another installed package is exported with that one.
+- **Installed** and checked as when it is saved by hand (`blocks/shop_menu.yaml: spec.definition: …`). A block
+  of the same name in this instance refuses the install: delete yours, or make it again under another name.
+- **Upgraded three-way**, as one item: its whole definition. Where you placed it doesn't change. A name is for
+  good: a version that renames a block is refused; the package drops it and adds another, in a major version.
+- **A block the new version drops is deleted**, and taken out of the regions. It is refused while a text, a form
+  or a form view of yours places it: take the token out first.
+- **Version numbers**: a change of a block goes in a patch; a new one needs a minor version, removing one a major.
+- **An application before this one** refuses a package with a block.
+
 ## Navigation
 
 ```bash
@@ -541,7 +594,7 @@ It is refused, before anything is written, when:
 - the package does not follow the format (the same checks as `metadata:package:validate`);
 - it is already installed (`acme/shop is already installed, in version 1.0.0.`): upgrading
   comes later;
-- this instance already has an object, a form, a workflow, a role, a dashboard or a section with one of its names,
+- this instance already has an object, a form, a workflow, a role, a dashboard, a block or a section with one of its names,
   archived objects included: an install never touches items it did not create;
 - a translation names something the package does not bring: the label of a local object
   (`Names no object or form of the package.`), or a `{t:name}` text this instance already has
@@ -714,7 +767,7 @@ instance holds now.
 | did not | changed it | keeps this instance's |
 | changed it | changed it too, differently | stops: a **conflict** |
 | added an item | — | creates it |
-| removed an item | did not change it | removes it: a view, form, dashboard or section is deleted, a field or object archived (its data kept), a workflow deactivated, a role left to this instance |
+| removed an item | did not change it | removes it: a view, form, dashboard, block or section is deleted, a field or object archived (its data kept), a workflow deactivated, a role left to this instance |
 
 - **Renames keep the data.** Items are matched by their id, not their name: a field renamed in
   the new version is renamed here, its column, values and every reference following.
@@ -803,7 +856,7 @@ The new version's number must fit what it changed since the version installed:
 |---|---|
 | Major (`2.0.0` after `1.4.2`) | change anything: remove, rename, carry migration steps |
 | Minor (`1.5.0`) | add items, change settings, conditions, a field's restriction (added, lifted or changed), search, unique sets, a workflow's definition, a role's rights |
-| Patch (`1.4.3`) | change labels, layouts, forms, dashboards, the navigation, translations, a workflow's description and a role's label and description only |
+| Patch (`1.4.3`) | change labels, layouts, forms, dashboards, blocks, the navigation, translations, a workflow's description and a role's label and description only |
 
 `objects/tag.yaml: field acme.tag.colour: an addition needs a new minor version, 1.0.1 is not
 one.` Who installs a minor version expects to lose nothing.
@@ -826,6 +879,7 @@ backup of the database, so you are first shown what goes and asked to type the p
 | Its objects: their tables, **every record, those you added or changed included**, the fields you added to them, their views, translations, permissions, history and portal identities | The packages it required, named when no other package requires them |
 | Its forms, and the `{t:name}` texts nothing else places | Texts one of your forms or views places |
 | Its workflows, with their versions and their runs | Your workflows, and the runs of theirs |
+| Its blocks, taken out of the regions you had put them in | Your blocks, without the items that opened something gone |
 | Its dashboards and navigation sections | What you had put in one of its sections: an object is listed under "Other" again |
 | Its roles, taken from whoever holds them | Its roles you changed: they are your workspace's now, without the rights on what is gone |
 
@@ -835,7 +889,8 @@ It is refused, every reason listed at once, while:
 
 - another installed package requires it: uninstall that one first;
 - something that stays uses one of its objects: a relation, a many-to-many or a rollup of another object
-  (an archived one too: its foreign key needs the table), a form, an active workflow, a dashboard;
+  (an archived one too: its foreign key needs the table), a form, an active workflow, a dashboard, a block;
+- a text, a form or a form view of yours places one of its blocks (`{block:name}`);
 - an active workflow of yours calls one of its workflows;
 - one of its workflows has a run [waiting](workflows.md#waits) to be resumed;
 - something else is using its tables and does not let go within 5 seconds: try again.

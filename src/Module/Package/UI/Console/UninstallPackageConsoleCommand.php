@@ -80,6 +80,7 @@ final class UninstallPackageConsoleCommand
             ['Forms' => self::names($report->forms)],
             ['Workflows' => self::names($report->workflows)],
             ['Dashboards' => self::names($report->dashboards)],
+            ['Blocks' => self::names($report->blocks)],
             ['Navigation sections' => self::names($report->sections)],
             ['Roles' => self::names(array_map(
                 static fn (string $role, array $assignees): string => [] === $assignees ? $role : \sprintf('%s (held by %d)', $role, \count($assignees)),

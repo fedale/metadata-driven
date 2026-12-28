@@ -21,6 +21,7 @@ final readonly class InstallReport
      * @param list<string>         $dashboards     the dashboards created
      * @param list<string|Message> $samplesRefused why the samples cannot be loaded, found by a trial: the
      *                                             package itself can be installed
+     * @param list<string>         $blocks         the blocks created, placed nowhere
      */
     public function __construct(
         public string $name,
@@ -44,6 +45,7 @@ final readonly class InstallReport
         /** Whether they were loaded, being asked for. */
         public bool $samplesLoaded = false,
         public array $samplesRefused = [],
+        public array $blocks = [],
     ) {
     }
 }

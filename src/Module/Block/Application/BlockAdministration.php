@@ -43,6 +43,12 @@ final readonly class BlockAdministration
         return array_find($this->repository->all(), static fn (Block $block): bool => $name === $block->name);
     }
 
+    /** Whether a block, or a page here, has the name. */
+    public function isTaken(string $name): bool
+    {
+        return \in_array($name, self::RESERVED_NAMES, true) || Layouts::PAGE === $name || isset($this->builtIn->all()[$name]) || null !== $this->find($name);
+    }
+
     /**
      * Placed nowhere yet: the layout does.
      *
@@ -53,7 +59,7 @@ final readonly class BlockAdministration
         if (1 !== preg_match('/^'.Block::NAME.'$/D', $name) || \strlen($name) > Block::MAX_NAME_LENGTH) {
             throw new InvalidBlock([new Message('block.name', 'A name has lowercase letters, digits and underscores, starts with a letter and is at most %max% characters long.', ['max' => Block::MAX_NAME_LENGTH])], ofName: true);
         }
-        if (\in_array($name, self::RESERVED_NAMES, true) || Layouts::PAGE === $name || isset($this->builtIn->all()[$name]) || null !== $this->find($name)) {
+        if ($this->isTaken($name)) {
             throw new InvalidBlock([new Message('block.name_taken', 'There is already a block, or a page, named "%name%".', ['name' => $name])], ofName: true);
         }
         $this->check->verified($source);
@@ -77,13 +83,33 @@ final readonly class BlockAdministration
      * Out of every region it is in, too. Not while a text or a form's layout places it: its token would
      * say nothing.
      *
+     * @param list<string> $goingObjects objects about to be deleted with their views, which don't count
+     *
      * @throws InvalidBlock
      */
-    public function delete(Block $block): void
+    public function delete(Block $block, array $goingObjects = []): void
     {
-        if ([] !== $uses = $this->uses->of($block->name)) {
-            throw new InvalidBlock([new Message('block.still_placed', '{block:%name%} is still placed by %uses%: remove the tokens first.', ['name' => $block->name, 'uses' => new MessageList($uses)])]);
+        if (null !== $problem = $this->stillPlaced($block, $goingObjects)) {
+            throw new InvalidBlock([$problem]);
         }
+        $this->remove($block);
+    }
+
+    /**
+     * Why the block can't be deleted, null when it can.
+     *
+     * @param list<string> $goingObjects objects about to be deleted, by name
+     */
+    public function stillPlaced(Block $block, array $goingObjects = []): ?Message
+    {
+        $uses = $this->uses->of($block->name, $goingObjects);
+
+        return [] === $uses ? null : new Message('block.still_placed', '{block:%name%} is still placed by %uses%: remove the tokens first.', ['name' => $block->name, 'uses' => new MessageList($uses)]);
+    }
+
+    /** Deletes the block whatever places it: for a caller that asked stillPlaced(). */
+    public function remove(Block $block): void
+    {
         $this->translations->during($block, null, function () use ($block): void {
             $this->layouts->removeEverywhere($block->id);
             $this->repository->delete($block->id);

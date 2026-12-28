@@ -30,6 +30,9 @@
         {% if form.dashboards.vars.choices is not empty %}
             <fieldset><legend>{{ 'dashboard.title'|trans }}</legend>{{ form_help(form.dashboards) }}{{ form_widget(form.dashboards) }}</fieldset>
         {% else %}{% do form.dashboards.setRendered %}{% endif %}
+        {% if form.blocks.vars.choices is not empty %}
+            <fieldset><legend>{{ 'admin.blocks.title'|trans }}</legend>{{ form_help(form.blocks) }}{{ form_widget(form.blocks) }}</fieldset>
+        {% else %}{% do form.blocks.setRendered %}{% endif %}
         {% if form.sections.vars.choices is not empty %}
             <fieldset><legend>{{ 'admin.navigation.title'|trans }}</legend>{{ form_help(form.sections) }}{{ form_widget(form.sections) }}</fieldset>
         {% else %}{% do form.sections.setRendered %}{% endif %}
