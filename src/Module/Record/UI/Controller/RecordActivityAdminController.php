@@ -75,6 +75,8 @@ final class RecordActivityAdminController extends AbstractController
 
         return $this->builders->createGridviewBuilder()
             ->setId(self::GRID_ID)
+            // The grids' settings are for the records.
+            ->setUiSettingsScope(null)
             // Must precede setColumns(): column filters are registered on the search model.
             ->setSearchModel($this->searchModel)
             ->setDataProvider([

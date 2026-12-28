@@ -592,6 +592,8 @@ record:
     edit_title: 'Modifica: %object%'
     actions: Esegui
     grid_views: Viste della griglia
+    grid_settings:
+        set_by_view: 'Alcune viste hanno il loro valore e ignorano questo: %views%.'
     move:
         needs: 'Per spostarlo lì, al record serve anche:'
         transition: Come
@@ -1470,7 +1472,11 @@ admin:
             board_total_none: 'Nessun totale'
             board_total_by: 'Un totale per ogni'
             board_total_by_none: 'Un totale unico'
-            board_default: 'Si apre come bacheca'
+            board_default: 'Si apre come'
+            board_default_settings: 'Come dicono le impostazioni delle griglie'
+            board_default_board: 'Bacheca'
+            board_default_table: 'Tabella'
+            page_size_settings: 'Come dicono le impostazioni delle griglie'
             choose: 'Scegli…'
             failed: 'L''anteprima non si è caricata.'
             failed_change: 'Questo non si può cambiare qui: cambialo nello YAML.'

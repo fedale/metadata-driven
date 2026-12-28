@@ -196,6 +196,49 @@ symfony console branding:set search_threshold 10 --workspace=acme
 symfony console branding:clear layout_width --workspace=acme
 ```
 
+## The grids
+
+How the record grids look and behave is set at three levels, the specific one winning over the general
+one, option by option:
+
+| Level | Set | Applies to |
+|---|---|---|
+| **Object** | **Settings** above a grid of the object | every grid view of the object |
+| **Workspace** | the same window, **Apply to: All grids** | every object of the workspace |
+| **App** | [the stored settings](#every-stored-setting) of the system, scope `global` | every workspace |
+
+A **view** that gives a value of its own (`page_size`, the `default` of its
+[board](views.md#the-board)) wins over all of them. The window names such views under the field, since a
+value saved there does nothing on them. What a user picks on the grid (the rows per page, the board
+or the table) comes before everything.
+
+| Setting | Key | Values |
+|---|---|---|
+| Rows per page | `page_size` | 1 to 500; 25 when no level says |
+| Page sizes to choose from | `page_sizes` | up to 10 numbers: `10, 25, 50` |
+| Pagination | `pagination_mode` | `numeric`, `infinite` (on the table only) |
+| Jump to a page from a list, from how many pages | `page_select`, `page_select_from` | yes or no; 2 to 1000 |
+| Default view | `renderer` | `table`, or `board` where a view has one |
+| Show the column headers | `show_thead` | yes or no |
+| Drag columns to reorder them | `reorder_columns` | yes or no |
+| Filters in the column headers | `filters_in_header` | yes or no |
+| Filter bar | `filter_auto_bar` | `auto`, `on`, `off` |
+| Clear button inside each filter | `filter_inline_clear` | yes or no |
+| How to remove a filter | `filter_clear` | `header`, `input`, `chip`, `none` |
+| Search inside a filter from how many choices | `filter_choices_from` | 0 to 1000 |
+| Show the title, the search box, the saved searches, the columns menu, the export menu, the number of results, the rows per page menu | `show_title`, `show_search`, `show_saved_searches`, `show_columns_menu`, `show_export`, `show_summary`, `show_page_size` | yes or no |
+| Update the grid without reloading the page | `use_turbo` | yes or no |
+| Longest filter, in characters | `max_query_length` | 1000 to 8000 |
+
+- An empty field inherits, and names what it gets: **Inherit (50)**.
+- "No" is an answer, not an empty field: an object set to "no" stays so when the workspace says "yes".
+- Hiding a control is not a permission: a grid without its export menu still answers at the
+  export's address.
+- They need `admin.metadata`, and do not touch the grids that are not of records: the history, the
+  console's log.
+- A page for the workspace's level, and one for the app's, are planned
+  ([grid-options-plan.md](internal/grid-options-plan.md)).
+
 ## Every stored setting
 
 The system admins see and change every value `fedale/setting-bundle` keeps, of the system and of

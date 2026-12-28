@@ -1,7 +1,7 @@
 # Plan: the grids' options, for the app, a workspace and an object
 
-Status: **approved** on 2026-12-28, with the recommended choices. Phase 0 is written
-in gridview-bundle (branch `ui_settings_types`), waiting for the user's review.
+Status: **approved** on 2026-12-28, with the recommended choices. Phase 0 is done
+(gridview-bundle 1.16.0); phase 1 is done on branch `grid_options_object`, not merged yet.
 
 The aim: the options of gridview-bundle set from the pages, at three levels, the specific one
 winning over the general one. Decided by the user (2026-12-28):
@@ -135,7 +135,7 @@ Notes:
 - `GridDescriptor` takes `hints`, a sentence under a field: for phase 1, which view pins an option.
 - `UiSettingsFormBuilder`, the modal's form as a service, for the pages of phase 2.
 - `filter_clear: chip` adds the chips' token to the layout, which the default one does not have.
-- `use_turbo` off: the modal reloads the page after a save. **Not tried in a browser yet.**
+- `use_turbo` off: the modal reloads the page after a save (tried in a browser with phase 1, both ways).
 - The rows-per-page menu lists the size in use even when it is not one of the options.
 
 setting-bundle needs no change if the lists and the texts per language are kept as strings, checked by
@@ -157,6 +157,17 @@ the setting's own `constraints()`. Confirmed for the lists.
 settings. That choice now loses to a view with `default: true` or `false`. A value stored for a view
 that is not the default (`grid:record_pet__board`) is no longer read: it stays visible, and can be deleted,
 in `/console/settings/stored`. Look for such values on the test server before the release.
+
+### As delivered
+
+- `RecordGridFactory::settingsScope()` and `pinnedSettings()`. The modal offers the renderers of any view of
+  the object: one without a board skips the value.
+- A view's compiled board keeps `opensAs` (`board`, `table`, null) in place of `default`. No migration: a
+  `false` compiled before is read as nothing said, until the view is saved again.
+- The visual editor asks **Opens as**: the settings, a board, a table.
+- With the title hidden the page keeps an `h1` for screen readers.
+- The cap of 100 rows on a view asking for more was real, and is gone.
+- Before the merge: `composer.json` must require gridview-bundle 1.16.0.
 
 ## Phase 2: the workspace and the app
 

@@ -360,6 +360,7 @@ final class RecordController extends AbstractController
         return $this->grids->create($object, $view, $selectionActions)->renderGrid('record/index.html.twig', [
             'object' => $object,
             'grid_view' => $view,
+            'settings_scope' => RecordGridFactory::settingsScope($object),
             'can_create' => $this->access->canRecords($object->name, RecordAction::Create),
             // No record at all, whatever the filters: a message in place of the grid.
             'empty' => 0 === $this->counter->count($object->name),

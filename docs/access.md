@@ -470,7 +470,8 @@ Where objects meet:
 - A deletion that cascades (a relation with `onDelete: cascade`) needs the `delete` permission of
   every object it can reach; otherwise it is refused, and nothing is deleted. Clearing references
   (`set_null`) is part of the deletion and needs no extra permission.
-- The grid UI settings modal changes the grids of every user: it needs `admin.metadata`.
+- The [settings of the grids](settings.md#the-grids), opened from a grid, change them for every user:
+  they need `admin.metadata`.
 
 ### Restricting a field
 

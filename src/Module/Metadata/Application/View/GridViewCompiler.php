@@ -34,7 +34,7 @@ use Symfony\Component\Yaml\Yaml;
  *       group_by: stage                          # a select or status field: a lane per value
  *       title: lastname                          # optional: the column heading a card
  *       total: { field: amount, by: currency }   # optional: a total per lane (and currency)
- *       default: true                            # optional: opens as a board
+ *       default: true                            # optional: opens as a board (false: as a table)
  *
  * Every error is collected and reported at once under the "source" input, as a Message to show
  * in the user's language.
@@ -59,7 +59,7 @@ final class GridViewCompiler
     }
 
     /**
-     * @return array{columns: list<array<string, mixed>>, sort: array<string, string>, pageSize: int|null, board?: array{groupBy: string, title: string|null, totalField: string|null, totalBy: string|null, default: bool}}
+     * @return array{columns: list<array<string, mixed>>, sort: array<string, string>, pageSize: int|null, board?: array{groupBy: string, title: string|null, totalField: string|null, totalBy: string|null, opensAs: 'board'|'table'|null}}
      *
      * @throws MetadataInputInvalid
      */
@@ -297,7 +297,7 @@ final class GridViewCompiler
     /**
      * @param array<string, array<string, mixed>> $columns
      *
-     * @return array{groupBy: string, title: string|null, totalField: string|null, totalBy: string|null, default: bool}|null null when invalid
+     * @return array{groupBy: string, title: string|null, totalField: string|null, totalBy: string|null, opensAs: 'board'|'table'|null}|null null when invalid
      */
     private function board(ObjectDefinitionDto $object, mixed $board, array $columns): ?array
     {
@@ -324,9 +324,10 @@ final class GridViewCompiler
             $title = null;
         }
         [$totalField, $totalBy] = isset($board['total']) ? $this->boardTotal($object, $board['total']) : [null, null];
-        $default = $this->flag(self::BOARD, $board, 'default', false);
+        // Not said is not "no": the settings of the object's grids decide then.
+        $opensAs = isset($board['default']) ? ($this->flag(self::BOARD, $board, 'default', false) ? 'board' : 'table') : null;
 
-        return null === $groupBy ? null : ['groupBy' => $groupBy, 'title' => $title, 'totalField' => $totalField, 'totalBy' => $totalBy, 'default' => $default];
+        return null === $groupBy ? null : ['groupBy' => $groupBy, 'title' => $title, 'totalField' => $totalField, 'totalBy' => $totalBy, 'opensAs' => $opensAs];
     }
 
     /**

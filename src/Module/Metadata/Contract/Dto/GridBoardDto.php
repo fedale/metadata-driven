@@ -21,14 +21,15 @@ final readonly class GridBoardDto
      * @param string|null $title      the key of the column that heads a card; null: the first one
      * @param string|null $totalField the number totalled in each lane; null: no totals
      * @param string|null $totalBy    the field a lane has a total for each value of (a currency)
-     * @param bool        $isDefault  whether the grid opens as a board
+     * @param bool|null   $isDefault  whether the grid opens as a board, not as a table; null: the view
+     *                                does not say, the settings of the object's grids do
      */
     public function __construct(
         public string $groupBy,
         public ?string $title = null,
         public ?string $totalField = null,
         public ?string $totalBy = null,
-        public bool $isDefault = false,
+        public ?bool $isDefault = null,
     ) {
     }
 
@@ -42,7 +43,12 @@ final readonly class GridBoardDto
         }
         $text = static fn (string $key): ?string => \is_string($definition[$key] ?? null) ? $definition[$key] : null;
 
-        return new self($definition['groupBy'], $text('title'), $text('totalField'), $text('totalBy'), true === ($definition['default'] ?? false));
+        return new self($definition['groupBy'], $text('title'), $text('totalField'), $text('totalBy'), match ($definition['opensAs'] ?? null) {
+            'board' => true,
+            'table' => false,
+            // Compiled before "opensAs": a view that said nothing was kept as false.
+            default => true === ($definition['default'] ?? null) ? true : null,
+        });
     }
 
     /**
