@@ -5,6 +5,9 @@ numbered and released: [docs/releasing.md](docs/releasing.md).
 
 ## Unreleased
 
+- **Blocks for the assistants**: `list_blocks`, `get_block`, `preview_block` (as a role, too), `save_block` and `delete_block`, over MCP and
+  in the assistant of the application. Placing a block stays with you ([docs/mcp.md](docs/mcp.md#changing-the-model-in-place)).
+
 ## 1.20.0
 
 One migration: `doctrine:migrations:migrate`.

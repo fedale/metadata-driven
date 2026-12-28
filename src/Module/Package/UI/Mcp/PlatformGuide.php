@@ -5,6 +5,8 @@ declare(strict_types=1);
 namespace App\Module\Package\UI\Mcp;
 
 use App\Module\Access\Contract\AccessCheckerInterface;
+use App\Module\Block\Contract\Dto\BlockSource;
+use App\Module\Block\Contract\PackagedBlocksInterface;
 use App\Module\Dashboard\Contract\Dto\DashboardSource;
 use App\Module\Dashboard\Contract\WorkspaceDashboardsInterface;
 use App\Module\Metadata\Contract\Dto\ObjectDefinitionDto;
@@ -16,7 +18,7 @@ use Fedale\PackageFormat\FieldTypes\FieldTypeCatalog;
 /**
  * What an assistant needs to know to build an application on the platform (describe_platform,
  * the resource metadata-driven://platform): how a model is written, as a package of the format;
- * how views, forms, dashboards and workflows are written, which their schemas leave open;
+ * how views, forms, dashboards, blocks and workflows are written, which their schemas leave open;
  * the field types and their settings and the JSON Schema of each kind, read from the format
  * library itself so that they never drift; an example package, which McpModelTest installs;
  * and, for whoever administers the model, what the workspace already holds, which a package may
@@ -52,7 +54,7 @@ final readonly class PlatformGuide
     public const string FORMAT = <<<'TEXT'
         A model is written as a package: YAML documents, each with four keys, format: metadata-driven/v2, kind, id and spec. Draft them with write_draft, check them with validate_draft, try them with preview_draft, install them with install_draft once the person agrees.
 
-        - package.yaml, kind Package, id the package's name (vendor/name, as acme/crm): spec.version (1.0.0), label, description, license (proprietary, or an SPDX id), requires ({format: metadata-driven/v2}) and resources, the directories read ("objects/*.yaml", "seeds/*.yaml", "roles/*.yaml", "navigation/*.yaml", "forms/*.yaml", "views/*.yaml", "dashboards/*.yaml", "workflows/*.yaml", "translations/*.yaml").
+        - package.yaml, kind Package, id the package's name (vendor/name, as acme/crm): spec.version (1.0.0), label, description, license (proprietary, or an SPDX id), requires ({format: metadata-driven/v2}) and resources, the directories read ("objects/*.yaml", "seeds/*.yaml", "roles/*.yaml", "navigation/*.yaml", "forms/*.yaml", "views/*.yaml", "dashboards/*.yaml", "blocks/*.yaml", "workflows/*.yaml", "translations/*.yaml").
         - objects/<name>.yaml, kind Object, id <vendor>.<object> (acme.deal): spec.name, label, plural, label_field (the id of the field naming a record), fields. Each field: id <vendor>.<object>.<field>, name (lowercase, underscores), type, label, required and unique when true, settings that differ from their default. Items point at each other by id, not by name: a relation's settings.target is the object's id, a form's object and via are ids. Five places name fields by name: a formula's expression, a rollup's source, field and where, a view's source, a form's lists of fields and layout, a dashboard's definition.
         - Every object gets its table, its form and its list (grid) at once: views are optional, write them only to lay a form out (views/<object>.form.<name>.yaml, spec.source an HTML layout with {field} tokens) or to choose a list's columns (see views).
         - seeds/<object>.yaml, kind Seed: records written at install, spec.object (its id), spec.key (a unique field naming each record), spec.records, a list of maps of field name to value. A relation holds the key of a record of the target's seed. Examples to try the model with go in a seed of their own, spec.mode: sample, one per object (seeds/<object>_sample.yaml): written only if the person asks for them. Its records have no spec.key but a _key each, which names the record for the relations of other samples and is no field; a date may be told from the day they are loaded (today, +12 days, -3 weeks, with a time: +2 days 14:30); no files. Only samples point at samples.
@@ -60,9 +62,10 @@ final readonly class PlatformGuide
         - navigation/<vendor>.yaml, kind Navigation: spec.sections [{id, name, label, items: [{object: id}, {view: id}, {form: id}, {dashboard: id}]}] on the home page, and hidden, the objects opened only through others.
         - forms/<name>.yaml, kind Form: a page writing a record and those related to it together (see forms).
         - dashboards/<name>.yaml, kind Dashboard: a page of numbers, charts and lists on the records (see dashboards).
+        - blocks/<name>.yaml, kind Block: a menu, a text or a tile of a dashboard, around the pages or inside a form (see blocks). An install places none in the layout of the workspace: an admin does, on /admin/blocks/layout; say so to the person.
         - workflows/<name>.yaml, kind Workflow: automations, installed as drafts an admin activates (see workflows).
-        - An install is all or nothing, refused when the workspace already has an object, a form, a role, a dashboard or a section of the same name, or the package already installed: choose new names (see workspace).
-        - The next version of a package installed from a draft: export_draft writes it back as a draft, as the workspace holds it now; change it, raise spec.version (a patch for labels, layouts and dashboards changed, a minor for additions and settings, a major for a removal or a rename), see what it would change with preview_upgrade, and apply it with upgrade_draft once the person agrees, with their choice for each conflict. Keep the ids: a new name under the same id is a rename, the data kept; a new id is another item.
+        - An install is all or nothing, refused when the workspace already has an object, a form, a role, a dashboard, a block or a section of the same name, or the package already installed: choose new names (see workspace).
+        - The next version of a package installed from a draft: export_draft writes it back as a draft, as the workspace holds it now; change it, raise spec.version (a patch for labels, layouts, dashboards and blocks changed, a minor for additions and settings, a major for a removal or a rename), see what it would change with preview_upgrade, and apply it with upgrade_draft once the person agrees, with their choice for each conflict. Keep the ids: a new name under the same id is a rename, the data kept; a new id is another item.
         TEXT;
 
     /** How a view's source is written: docs/views.md in short. */
@@ -112,6 +115,20 @@ final readonly class PlatformGuide
         The filters of the page are chosen by the reader: name (snake_case), type, label, fields (for each object the field it is on: {deal: close_date}), default?. type: period (on dates; a default is today, this_week, last_week, this_month, last_month, this_quarter, last_quarter, this_year, last_year, last_7_days, last_30_days, last_12_months, next_7_days or next_30_days), choice (on a select, a status or a boolean), record (on relations with object, required for it; no default). A tile on an object the filter does not name is not filtered.
 
         Start with what the person decides on: two to four numbers in a row, one line along time, one or two breakdowns, a short list. get_dashboard proposes a first one for an object or a form.
+        TEXT;
+
+    /** How a block's definition is written: docs/admin.md, "Your own blocks", in short; PlatformGuideTest holds it to the module's own lists. */
+    public const string BLOCKS = <<<'TEXT'
+        A block is a piece shown around the pages (the header, the sidebar, above and below the content, the footer) or inside a form or a text. A document of kind Block has spec.name (snake_case, set once) and spec.definition; save_block takes the same definition as YAML. It belongs to no place: an admin puts it in the regions, on /admin/blocks/layout, and a {block:name} token places it in the layout of a form or of a form view, or in a text block, on a line of its own with an empty line before and after.
+
+        The definition: type, label (100 characters at most) and visible_to? (a list of roles and permissions, one of which is enough; everyone without it, never an empty list). By type:
+        - menu: items (1 to 50), folds? (true: folded under its label). An item opens one thing, once, under one of the keys object (its records), view (a grid view, deal.won), form, dashboard, page (a page of the application: records, forms, views, dashboards, manage, translations, packages, members, roles, workflows, history, api, settings) or url (https only); label? (what it opens has one, but for a url, which needs it), visible_to?.
+        - text: text, in Markdown, 5000 characters at most; HTML in it is shown as text. Its label is not shown.
+        - tile: dashboard, tile (the title of the tile, as the dashboard has it). In every region but the header.
+
+        An item shows only to whoever may open it, and a tile to whoever may open its dashboard and read its records: never repeat that in visible_to, which only hides and protects nothing. A menu with nothing left for a reader isn't there for them.
+
+        In save_block and preview_block everything is by name (deal, deal.won, ROLE_SALES, admin.members). In a package, object, view, form, dashboard and the roles are ids (acme.deal, acme.deal.grid.won, acme.role.sales); page, url and the name in a token stay as they are, and a permission of visible_to is a map: {permission: admin.members}, {object: acme.deal, action: read} or {field: acme.deal.amount, action: read}.
         TEXT;
 
     /** How a workflow's definition is written: docs/workflows.md in short; PlatformGuideTest holds it to the engine's own lists. */
@@ -372,6 +389,7 @@ final readonly class PlatformGuide
         private PackageInstallationRepository $installations,
         private AccessCheckerInterface $access,
         private WorkspaceDashboardsInterface $dashboards,
+        private PackagedBlocksInterface $blocks,
     ) {
     }
 
@@ -391,6 +409,7 @@ final readonly class PlatformGuide
             'views' => self::VIEWS,
             'forms' => self::FORMS,
             'dashboards' => self::DASHBOARDS,
+            'blocks' => self::BLOCKS,
             'workflows' => self::WORKFLOWS,
             'schemas' => self::schemas(),
             'example' => self::EXAMPLE,
@@ -404,6 +423,7 @@ final readonly class PlatformGuide
                 'objects' => array_values(array_map(static fn (ObjectDefinitionDto $object): string => $object->name, $this->metadata->allObjects())),
                 'forms' => array_values(array_map(static fn ($form): string => $form->name, $this->metadata->allForms())),
                 'dashboards' => array_values(array_map(static fn (DashboardSource $dashboard): string => $dashboard->name, $this->dashboards->all())),
+                'blocks' => array_values(array_map(static fn (BlockSource $block): string => $block->name, $this->blocks->all())),
                 'packages' => array_map(static fn (PackageInstallation $installed): string => $installed->getName().' '.$installed->getVersion(), $this->installations->all()),
             ],
         ];

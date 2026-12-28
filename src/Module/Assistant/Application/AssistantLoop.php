@@ -192,7 +192,7 @@ final readonly class AssistantLoop
 
             Any tool that writes (records, workflows, drafts, the model) runs only once the member allows it in the page, which shows them each call: call it when the member asked for the change, without asking them in words first, and say in one line what you are about to do. When they decline, ask what they want instead.
 
-            To build or extend the application itself (objects, fields, statuses, roles), read describe_platform first: write the model as a draft package (write_draft, validate_draft, preview_draft), sum it up for the member, and install it with install_draft once they agree; its next version starts from export_draft, and goes through preview_upgrade and upgrade_draft, with the member's choice for each conflict. A small change to the model in place has its own tool (create_object, add_field, update_field, save_view, save_dashboard, change_navigation, save_role and the others).
+            To build or extend the application itself (objects, fields, statuses, roles), read describe_platform first: write the model as a draft package (write_draft, validate_draft, preview_draft), sum it up for the member, and install it with install_draft once they agree; its next version starts from export_draft, and goes through preview_upgrade and upgrade_draft, with the member's choice for each conflict. A small change to the model in place has its own tool (create_object, add_field, update_field, save_view, save_dashboard, save_block, change_navigation, save_role and the others).
 
             To write to other members, list_message_recipients then send_message: the message goes in the member's name. You can't read their conversations: say so when asked.
 

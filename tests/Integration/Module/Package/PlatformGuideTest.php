@@ -6,6 +6,10 @@ namespace App\Tests\Integration\Module\Package;
 
 use App\Module\Access\Application\PermissionSynchronizer;
 use App\Module\Access\Contract\Permissions;
+use App\Module\Block\Application\BlockTargets;
+use App\Module\Block\Application\BlockYaml;
+use App\Module\Block\Contract\TargetKind;
+use App\Module\Block\Domain\Model\BlockType;
 use App\Module\Dashboard\Application\DashboardYaml;
 use App\Module\Dashboard\Domain\Model\FilterType;
 use App\Module\Dashboard\Domain\Model\PeriodPreset;
@@ -126,6 +130,21 @@ final class PlatformGuideTest extends KernelTestCase
         }
         self::assertStringContainsString('(1 to '.DashboardYaml::MAX_TILES.',', $guide);
         self::assertStringContainsString('(up to '.DashboardYaml::MAX_FILTERS.',', $guide);
+    }
+
+    public function testTheBlockGuideNamesWhatABlockTakes(): void
+    {
+        $guide = PlatformGuide::BLOCKS;
+        foreach (BlockType::cases() as $type) {
+            self::assertMatchesRegularExpression('/^- '.$type->value.': /m', $guide);
+        }
+        $menu = 1 === preg_match('/^- menu: (.*)$/m', $guide, $match) ? $match[1] : '';
+        foreach ([...array_column(TargetKind::cases(), 'value'), ...array_keys(self::getContainer()->get(BlockTargets::class)->names(TargetKind::Page))] as $word) {
+            self::assertMatchesRegularExpression('/\b'.$word.'\b/', $menu);
+        }
+        self::assertStringContainsString('(1 to '.BlockYaml::MAX_ITEMS.')', $guide);
+        self::assertStringContainsString('('.BlockYaml::MAX_LABEL_LENGTH.' characters at most)', $guide);
+        self::assertStringContainsString(BlockYaml::MAX_TEXT_LENGTH.' characters at most', $guide);
     }
 
     public function testTheViewGuideNamesEachRenderer(): void

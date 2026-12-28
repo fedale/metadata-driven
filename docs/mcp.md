@@ -15,7 +15,7 @@ It can also **build the application itself** with the person: objects, fields, r
 statuses, seeds, roles and navigation, written as a draft [package](packages.md), checked, tried
 and installed once the person agrees (see [Building the model](#building-the-model)). It can
 make small changes to an installed model in place, as the admin pages do: an object or a field
-added, a form, a view or a dashboard changed, the navigation arranged, a role's record permissions set (see
+added, a form, a view, a dashboard or a block changed, the navigation arranged, a role's record permissions set (see
 [Changing the model in place](#changing-the-model-in-place)).
 
 ## Turning it on — `/admin/api-apps`
@@ -236,12 +236,12 @@ checks it, shows what the install would make, and installs it once the person sa
 
 | Tool | Arguments | Does |
 |---|---|---|
-| `describe_platform` | none | How to build: the [package format](packages.md#the-format) in short, every field type and its settings, how [views](views.md), [forms](forms.md), [dashboards](dashboards.md) and [workflows](workflows.md) are written, the JSON Schema of each kind of document, a complete example package (a small CRM, with a view of each kind, a form, a dashboard and two workflows), and, for whoever holds `admin.metadata`, the names the workspace already uses (objects, forms, dashboards, packages installed). Reads only |
+| `describe_platform` | none | How to build: the [package format](packages.md#the-format) in short, every field type and its settings, how [views](views.md), [forms](forms.md), [dashboards](dashboards.md), [blocks](admin.md#your-own-blocks) and [workflows](workflows.md) are written, the JSON Schema of each kind of document, a complete example package (a small CRM, with a view of each kind, a form, a dashboard and two workflows), and, for whoever holds `admin.metadata`, the names the workspace already uses (objects, forms, dashboards, packages installed). Reads only |
 | `list_drafts` | none | The caller's drafts: their name, files, size, last change. Reads only |
 | `get_draft` | `draft`, then optionally `paths` | A draft's files with their content. Reads only |
 | `write_draft` | `draft` (the package's name, `acme/crm`), `files` (path → content, or `null` to remove) | Writes files of the draft, made if new. The workspace is not touched |
 | `validate_draft` | `draft` | `valid` and the `problems`, each naming its file and where in it, as [`metadata:package:validate`](packages.md#validating-a-package). Reads only |
-| `preview_draft` | `draft` | The whole install, rolled back, as `metadata:package:install --dry-run`: `installable`, what it `would_make` (objects, fields, views, forms, records, roles, dashboards, sections) or the `problems` the workspace finds (a name it already has). Reads only |
+| `preview_draft` | `draft` | The whole install, rolled back, as `metadata:package:install --dry-run`: `installable`, what it `would_make` (objects, fields, views, forms, records, roles, dashboards, blocks, sections) or the `problems` the workspace finds (a name it already has). Reads only |
 | `install_draft` | `draft`, `samples` (false by default: its [sample records](packages.md#sample-records) too) | Installs it, all or nothing, as any package: listed on the packages page, its roles assigned to no one, its workflows as drafts an admin activates |
 | `export_draft` | `package`, then optionally `replace` | A package installed from a draft, written back as a draft of the caller's, to write its next version: its items as the workspace holds them now, its seeds as installed. Gives what was `changed_here` since the install, and the fields and views added by hand to its objects, `left_out`: they are the workspace's, and stay. The workspace is not touched. `replace: true` replaces the draft of that name. Marked destructive |
 | `preview_upgrade` | `draft` | What the draft would change in the package installed ([Upgrading a package](packages.md#upgrading-a-package)): `upgradable`, the `changes`, the `conflicts` (each with the workspace's version, `here`, and the draft's, `new`) and the `problems` that refuse it. With neither conflicts nor problems, the whole upgrade is tried and rolled back. Reads only |
@@ -311,6 +311,11 @@ is still the way: the person sees it before anything changes.
 | `preview_dashboard` | `definition` | What it would show the caller, tile by tile, or everything wrong with it by its place. Saves nothing. Reads only |
 | `save_dashboard` | `dashboard`, `definition` | Makes the dashboard, or replaces its definition; gives its address. Marked destructive |
 | `delete_dashboard` | `dashboard` | Deletes the dashboard, its translations and its place in the navigation. Marked destructive |
+| `list_blocks` | none | The [blocks](admin.md#blocks--adminblocks) of the pages, the workspace's (`own`) and the application's: `label`, `type`, `places` (area and region), `used_by` (the forms and texts that place it); then the `pages` a menu may open. Reads only |
+| `get_block` | `block` | The YAML definition of a block of the workspace, and its `places`. Reads only |
+| `preview_block` | `definition`, optional `role`, `block` (the one it would replace) | What it would show the caller, or a member of that role alone: a menu's links, a text's parts, a tile's title; or everything wrong with it by its place. Saves nothing. Reads only |
+| `save_block` | `block`, `definition` | Makes the block, or replaces its definition; gives its `places` and the address of the layout page. Marked destructive |
+| `delete_block` | `block` | Deletes the block and its translations, and takes it out of every region; refused while a `{block:name}` places it. Marked destructive |
 | `get_navigation` | none | The home page's sections in order, each with what its items open, the hidden objects, and those in no section. Reads only |
 | `change_navigation` | `action`, then `section`, `name`, `label`, `target`, `position` as the action needs | One change of the [navigation](admin.md#navigation--adminnavigation): `add_section`, `relabel_section`, `move_section`, `delete_section`, `add_item`, `move_item`, `remove_item`, `hide_object`, `show_object`. Gives the navigation back. Marked destructive |
 | `list_roles` | none | Each role: its record permissions by object, those with conditions, its other permissions, the roles it includes, whether the caller may change it. Reads only |
@@ -320,7 +325,7 @@ is still the way: the person sees it before anything changes.
   roles, whoever manages them, holding `admin.roles`. Changing anything also needs a connection
   allowed to change the model, as for the drafts: a key, a personal token of the write scope, or
   an application allowed `model:write`. A read-only connection reads (`get_form`, `list_views`,
-  `get_dashboard`, `preview_dashboard`, `get_navigation`, `list_roles`).
+  `get_dashboard`, `preview_dashboard`, `list_blocks`, `get_block`, `preview_block`, `get_navigation`, `list_roles`).
 - **Names, not ids**: an object, a field, a form, a section by its name; what an item of the
   navigation opens as `object:<object>`, `form:<form>`, `view:<object>/<grid view>` or
   `dashboard:<dashboard>`. Positions count from 0.
@@ -330,9 +335,11 @@ is still the way: the person sees it before anything changes.
   includes and its conditions stay: those, and assigning roles to people, are done on the admin
   pages.
 - **Forms name by name**: `save_form` takes the definition as `get_form` gives it, its objects and
-  relations by name (`object: deal`), where a package's form has their ids (`acme.deal`). So do the dashboards, their roles included.
+  relations by name (`object: deal`), where a package's form has their ids (`acme.deal`). So do the dashboards and the blocks, their roles included.
 - **A dashboard** can't be on a field the caller may not read, as on its admin page.
-- **Not here**: renaming an object or a field, the translations, the search settings, the fields
+- **A block made here is in no region**: a person places it on [**Blocks → Layout**](admin.md#blocks--adminblocks), whose address
+  `save_block` gives. One already in a region changes at once, for everyone.
+- **Not here**: the layout of the blocks, renaming an object or a field, the translations, the search settings, the fields
   unique together, the conditions of a field, which need a look at the page: the admin pages make
   them. Purging an archived object or field, which cannot be undone, is done from the console only
   ([`metadata:purge`](console.md#metadatapurge)).
