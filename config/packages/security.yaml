@@ -153,8 +153,6 @@ security:
         - { path: ^/branding/, roles: PUBLIC_ACCESS }
         # The system console, on its own host (HostWorkspaceListener): its system admins.
         - { path: ^/console, roles: ROLE_SYSTEM_ADMIN }
-        # The grid UI settings (fedale/gridview-bundle) apply to every user: administrators only.
-        - { path: ^/gridview/_settings, allow_if: "is_granted('ROLE_SUPER_ADMIN') or is_granted('admin.metadata')" }
         # The REST API: a key's requests only (ApiKeyUser), never a signed-in user's.
         - { path: ^/api/, roles: ROLE_API }
         # The MCP server: the same callers as the REST API.

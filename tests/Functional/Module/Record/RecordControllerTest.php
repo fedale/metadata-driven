@@ -252,11 +252,12 @@ final class RecordControllerTest extends WebTestCase
         $crawler = $this->client->request('GET', '/o/pet');
         self::assertSame('record_pet', $crawler->filter('[data-controller="gridview-ui-settings"]')->attr('data-gridview-ui-settings-grid-value'));
 
-        $crawler = $this->client->request('GET', '/gridview/_settings/', ['scope' => 'record_pet']);
+        $this->client->request('GET', '/o/pet/grid-settings');
 
         self::assertResponseIsSuccessful();
-        self::assertSame('record_pet', $crawler->filter('select option[selected]')->attr('value'));
-        self::assertSelectorTextContains('select option[selected]', 'Pets');
+        self::assertSelectorTextContains('turbo-frame#gv-ui-settings', 'Pets: for every view');
+        $this->client->request('GET', '/o/nothing/grid-settings');
+        self::assertResponseStatusCodeSame(404);
     }
 
     /**

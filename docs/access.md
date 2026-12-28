@@ -437,7 +437,7 @@ The application checks these RBAC items:
 | `admin.metadata` | permission | The admin UI (objects, fields, search, tables) — not the records; building and changing the model through the [MCP server](mcp.md#building-the-model) |
 | `admin.members` | permission | The members page, `/admin/members`: who may sign in to the workspace, with which roles |
 | `admin.roles` | permission | The roles page, `/admin/roles`: which permissions each role gives; a role's record permissions through the [MCP server](mcp.md#changing-the-model-in-place) |
-| `admin.settings` | permission | The settings page, `/admin/settings`: the theme, the language, the formats and the branding of the workspace (see [Settings](settings.md)); turning the [assistant in the application](assistant.md) on, `/admin/settings/assistant` |
+| `admin.settings` | permission | The settings page, `/admin/settings`: the theme, the language, the formats, the branding and the grids' settings of the workspace (see [Settings](settings.md)); turning the [assistant in the application](assistant.md) on, `/admin/settings/assistant` |
 | `admin.workflows` | permission | The workflows page, `/admin/workflows`: the workflows of the workspace, their versions and their runs (see [Workflows](workflows.md#permissions)) |
 | `admin.history` | permission | The history page, `/admin/history`: every write of the workspace's records, as far as the other permissions let read them (see [A record's history](history.md#the-workspaces-history)); not needed for a record's own History panel |
 | `admin.portal` | permission | The [portal](portal.md): an object's Portal page, `/admin/objects/<object>/portal` (whether its records sign in to the portal, its email field), and the Portal access card and column of its records (giving, deactivating, removing their access) |
@@ -470,8 +470,8 @@ Where objects meet:
 - A deletion that cascades (a relation with `onDelete: cascade`) needs the `delete` permission of
   every object it can reach; otherwise it is refused, and nothing is deleted. Clearing references
   (`set_null`) is part of the deletion and needs no extra permission.
-- The [settings of the grids](settings.md#the-grids), opened from a grid, change them for every user:
-  they need `admin.metadata`.
+- The [settings of the grids](settings.md#the-grids) change them for every user: an object's, opened from
+  its grid, need `admin.metadata`; the workspace's need `admin.settings`.
 
 ### Restricting a field
 

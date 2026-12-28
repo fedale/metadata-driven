@@ -10,11 +10,14 @@ use App\Module\Access\Contract\RecordAction;
 use App\Module\Api\Application\Mcp\McpSwitch;
 use App\Module\Metadata\Contract\Dto\FieldRestriction;
 use App\Module\Metadata\Contract\MetadataManagerInterface;
+use App\Module\Metadata\Contract\MetadataRegistryInterface;
 use App\Module\Record\Contract\Dto\RecordInput;
 use App\Module\Record\Contract\RecordManagerInterface;
+use App\Module\Record\UI\Grid\ObjectGridSettings;
+use App\Module\Record\UI\Grid\RecordGridDescriptors;
 use App\Tests\Support\CreatesWorkspaces;
 use App\Tests\Support\SignsIn;
-use Fedale\GridviewBundle\UiSettings\GridRegistry;
+use Fedale\GridviewBundle\UiSettings\UiSettingsResolver;
 use Fedale\SettingBundle\Contract\SettingStorageInterface;
 use Fedale\SettingBundle\Contract\TenantProviderInterface;
 use Fedale\SettingBundle\Manager\SettingsManager;
@@ -66,20 +69,27 @@ final class WorkerModeTest extends WebTestCase
         self::assertStringNotContainsString('Salary', $crawler->filter('tbody')->text());
     }
 
-    public function testTheGridsOfTheUiSettingsAreTheWorkspacesOwn(): void
+    public function testTheSettingsOfTheGridsAreTheWorkspacesOwn(): void
     {
         $container = self::getContainer();
         $container->get(MetadataManagerInterface::class)->createObject('invoice', 'Invoice', 'Invoices');
-        $grids = $container->get(GridRegistry::class);
-        self::assertContains('Invoices', $this->labels($grids));
+        $invoice = $container->get(MetadataRegistryInterface::class)->getObject('invoice');
+        $settings = $container->get(UiSettingsResolver::class);
+        $settings->save(UiSettingsResolver::GLOBAL_SCOPE, ['page_size' => 30]);
+        $settings->save('record_invoice', ['page_size' => 40], $container->get(RecordGridDescriptors::class)->describe($invoice));
+        $objects = $container->get(ObjectGridSettings::class);
+        self::assertSame(['page_size' => 30], $settings->values(UiSettingsResolver::GLOBAL_SCOPE));
+        self::assertSame(['Invoices'], array_map(static fn (array $own): string => $own['object']->labelPlural, $objects->all()));
 
-        // The next request is another workspace's, without invoices.
+        // The next request is another workspace's, whose invoices have no settings.
         $acme = self::createWorkspace($container, 'acme', 'Acme');
         self::useWorkspace($container, $acme);
         $container->get('services_resetter')->reset();
         self::useWorkspace($container, $acme);
+        $container->get(MetadataManagerInterface::class)->createObject('invoice', 'Invoice', 'Invoices');
 
-        self::assertNotContains('Invoices', $this->labels($grids));
+        self::assertSame([], $settings->values(UiSettingsResolver::GLOBAL_SCOPE));
+        self::assertSame([], $objects->all());
     }
 
     public function testASettingAnotherProcessChangedIsSeenOnTheNextRequest(): void
@@ -95,13 +105,5 @@ final class WorkerModeTest extends WebTestCase
 
         $container->get('services_resetter')->reset();
         self::assertTrue($switch->enabled());
-    }
-
-    /**
-     * @return list<string>
-     */
-    private function labels(GridRegistry $grids): array
-    {
-        return array_values(array_map(static fn ($grid): string => (string) $grid->label, $grids->all()));
     }
 }

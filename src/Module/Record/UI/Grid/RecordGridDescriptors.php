@@ -7,55 +7,46 @@ namespace App\Module\Record\UI\Grid;
 use App\Module\Metadata\Contract\Dto\ObjectDefinitionDto;
 use App\Module\Metadata\Contract\Dto\ViewDefinitionDto;
 use App\Module\Metadata\Contract\Dto\ViewKind;
-use App\Module\Metadata\Contract\MetadataRegistryInterface;
-use Fedale\GridviewBundle\Contract\GridDescriptorProviderInterface;
 use Fedale\GridviewBundle\UiSettings\GridDescriptor;
-use Symfony\Component\DependencyInjection\Attribute\Target;
 use Symfony\Contracts\Translation\TranslatorInterface;
 
 /**
- * Makes every object a scope of the UI settings modal, for the grids of all its views: they are
- * built at runtime, so there is no grid controller for the bundle to discover.
+ * Describes the grids of an object to the form of its settings, one scope for all its views.
  */
-final class RecordGridDescriptors implements GridDescriptorProviderInterface
+final class RecordGridDescriptors
 {
     public function __construct(
-        // The labels in the user's language.
-        #[Target('localizedMetadata')]
-        private readonly MetadataRegistryInterface $metadata,
         private readonly RecordGridFactory $grids,
         private readonly TranslatorInterface $translator,
     ) {
     }
 
-    public function getGridDescriptors(): iterable
+    public function describe(ObjectDefinitionDto $object): GridDescriptor
     {
-        foreach ($this->metadata->allObjects() as $object) {
-            $options = $this->grids->options($object, $object->view(ViewKind::Grid));
-            $map = [];
-            $pinning = [];
-            foreach ($object->views as $view) {
-                if (ViewKind::Grid !== $view->kind) {
-                    continue;
-                }
-                // What any of the views offers may be set: one without it (a board) skips the value.
-                $map += $this->renderers($object, $view);
-                foreach (array_keys(RecordGridFactory::pinnedSettings($view)) as $setting) {
-                    $pinning[$setting][] = ucfirst(str_replace('_', ' ', $view->name));
-                }
+        $options = $this->grids->options($object, $object->view(ViewKind::Grid));
+        $map = [];
+        $pinning = [];
+        foreach ($object->views as $view) {
+            if (ViewKind::Grid !== $view->kind) {
+                continue;
             }
-            if ([] !== $map) {
-                $options['display'] = ['renderer' => ['map' => $map]] + (\is_array($options['display'] ?? null) ? $options['display'] : []);
+            // What any of the views offers may be set: one without it (a board) skips the value.
+            $map += $this->renderers($object, $view);
+            foreach (array_keys(RecordGridFactory::pinnedSettings($view)) as $setting) {
+                $pinning[$setting][] = ucfirst(str_replace('_', ' ', $view->name));
             }
-
-            yield new GridDescriptor(
-                RecordGridFactory::settingsScope($object),
-                $object->labelPlural,
-                $options,
-                // A value saved here does nothing on those views: said, or it would seem lost.
-                array_map(fn (array $views): string => $this->translator->trans('record.grid_settings.set_by_view', ['%views%' => implode(', ', $views)]), $pinning),
-            );
         }
+        if ([] !== $map) {
+            $options['display'] = ['renderer' => ['map' => $map]] + (\is_array($options['display'] ?? null) ? $options['display'] : []);
+        }
+
+        return new GridDescriptor(
+            RecordGridFactory::settingsScope($object),
+            $object->labelPlural,
+            $options,
+            // A value saved here does nothing on those views: said, or it would seem lost.
+            array_map(fn (array $views): string => $this->translator->trans('record.grid_settings.set_by_view', ['%views%' => implode(', ', $views)]), $pinning),
+        );
     }
 
     /**

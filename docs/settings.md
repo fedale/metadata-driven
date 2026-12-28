@@ -85,7 +85,7 @@ the order of the offsets.
   (the workspace's theme and language) and **Formats**, the first choice being **System's · …** (or
   **Default · …**), then the automatic one, then the values; one **Save**. The page is linked as
   **Settings** in the top bar and in the admin's sidebar, for whoever holds `admin.settings`; in
-  the sidebar, Settings opens to **General**, **Branding** and **Layout**, a page each.
+  the sidebar, Settings opens to **General**, **Branding**, **Layout** and [**Grids**](#the-grids), a page each.
 - On **`/console/settings`**: the same for the system. Its first choice is the automatic one, since
   there is nothing above it to inherit.
 
@@ -204,8 +204,8 @@ one, option by option:
 | Level | Set | Applies to |
 |---|---|---|
 | **Object** | **Settings** above a grid of the object | every grid view of the object |
-| **Workspace** | the same window, **Apply to: All grids** | every object of the workspace |
-| **App** | [the stored settings](#every-stored-setting) of the system, scope `global` | every workspace |
+| **Workspace** | **Grids** (`/admin/settings/grids`), under Settings in the admin's sidebar | every object of the workspace |
+| **System** | **Grids** on the console's settings (`/console/settings/grids`) | every workspace |
 
 A **view** that gives a value of its own (`page_size`, the `default` of its
 [board](views.md#the-board)) wins over all of them. The window names such views under the field, since a
@@ -230,14 +230,18 @@ or the table) comes before everything.
 | Update the grid without reloading the page | `use_turbo` | yes or no |
 | Longest filter, in characters | `max_query_length` | 1000 to 8000 |
 
-- An empty field inherits, and names what it gets: **Inherit (50)**.
+- The settings are in four groups: **Rows and pages**, **Appearance**, **Filters**, **Toolbar**.
+- An empty field inherits, and names what it gets and from where: **Workspace's · 50**, **System's · 50**,
+  **Default · 25**.
+- The workspace's page lists the objects with settings of their own, and which: a change made there does
+  nothing on them.
 - "No" is an answer, not an empty field: an object set to "no" stays so when the workspace says "yes".
 - Hiding a control is not a permission: a grid without its export menu still answers at the
   export's address.
-- They need `admin.metadata`, and do not touch the grids that are not of records: the history, the
-  console's log.
-- A page for the workspace's level, and one for the app's, are planned
-  ([grid-options-plan.md](internal/grid-options-plan.md)).
+- An object's take `admin.metadata`; the workspace's `admin.settings`; the system's are for the system
+  admins, and a change is written in their log with the old and the new value.
+- The **Default view** is set per object only: a board belongs to a view.
+- They do not touch the grids that are not of records: the history, the console's log.
 
 ## Every stored setting
 
@@ -269,7 +273,8 @@ symfony console setting:list                       # the free keys, every tenant
 symfony console setting:list --scoped --namespace=app.preferences
 symfony console setting:set limits.users 25 --type=int --tenant=0
 symfony console setting:delete limits.users --tenant=0
-symfony console setting:scoped:set gridview.ui page_size 50 --scope=grid:record_contact --workspace=acme
+symfony console setting:scoped:set gridview.ui page_size 50 --workspace=acme                              # every grid of a workspace
+symfony console setting:scoped:set gridview.ui page_size 50 --scope=grid:record_contact --workspace=acme  # those of an object
 symfony console setting:scoped:delete app.preferences theme --workspace=acme
 ```
 

@@ -1,0 +1,65 @@
+{% extends level == 'workspace' ? 'admin/_layout.html.twig' : 'base.html.twig' %}
+
+{#
+  The options of the record grids for a workspace (/admin/settings/grids) or for the system
+  (/console/settings/grids), a card per group, as on preference/settings.html.twig. level:
+  workspace or system. objects: those of the workspace with settings of their own.
+#}
+
+{% block title %}{{ 'record.grid_settings.title'|trans }} · {{ ('preference.title.' ~ level)|trans }}{% endblock %}
+
+{% block body %}
+    <div class="md-page__header">
+        <h1>{{ ('preference.title.' ~ level)|trans }} <span class="gv-muted">· {{ 'record.grid_settings.title'|trans }}</span></h1>
+        {% if level == 'system' %}
+            <a href="{{ path('console_settings') }}" class="gv-btn">{{ 'preference.general'|trans }}</a>
+        {% endif %}
+    </div>
+    <p class="gv-muted">{{ ('record.grid_settings.intro.' ~ level)|trans }}</p>
+
+    {% if objects is not empty %}
+        <section class="md-account__section" id="objects" aria-labelledby="objects-title">
+            <h2 id="objects-title">{{ 'record.grid_settings.own'|trans }}</h2>
+            <p class="gv-muted">{{ 'record.grid_settings.own_intro'|trans }}</p>
+            <ul>
+                {% for own in objects %}
+                    <li>
+                        {% if own.open %}<a href="{{ path('record_index', {object: own.object.name}) }}">{{ own.object.labelPlural }}</a>{% else %}{{ own.object.labelPlural }}{% endif %}:
+                        {{ own.settings|join(' · ') }}
+                    </li>
+                {% endfor %}
+            </ul>
+        </section>
+    {% endif %}
+
+    {{ form_start(form, {attr: {class: 'md-settings-page', novalidate: 'novalidate'}}) }}
+        {{ form_errors(form) }}
+        {% for group, names in groups %}
+            <section class="md-account__section" id="{{ group }}" aria-labelledby="{{ group }}-title">
+                <h2 id="{{ group }}-title">{{ ('record.grid_settings.group.' ~ group)|trans }}</h2>
+                <div class="md-account__card">
+                    {% for name in names|filter(n => form[n] is defined) %}
+                        {% set field = form[name] %}
+                        <div class="md-setting" id="grids-{{ name }}">
+                            {# Translated already, as the bundle's settings are. #}
+                            <div class="md-setting__label">
+                                <label class="md-setting__title" for="{{ field.vars.id }}">{{ field.vars.label }}</label>
+                                {% if field.vars.help %}<p class="md-setting__description">{{ field.vars.help }}</p>{% endif %}
+                            </div>
+                            <div class="md-setting__controls">
+                                {{ form_widget(field) }}
+                                {{ form_errors(field) }}
+                            </div>
+                        </div>
+                    {% endfor %}
+                    {% if loop.last %}
+                        {{ form_rest(form) }}
+                        <div class="md-account__card-footer">
+                            <button type="submit" class="gv-btn gv-btn-primary">{{ 'preference.save'|trans }}</button>
+                        </div>
+                    {% endif %}
+                </div>
+            </section>
+        {% endfor %}
+    {{ form_end(form) }}
+{% endblock %}
