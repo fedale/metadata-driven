@@ -26,6 +26,9 @@ symfony run -d --watch=config,src symfony console messenger:consume async schedu
 prints one, to put there too.
 Without the worker, the workflows that run after a write wait in the queue.
 
+Development has no hub for [real time](deployment.md#real-time) (`MERCURE_URL` is empty): an open conversation asks for what
+is new every ten seconds, the icons every minute.
+
 This is the development setup. To run the application in production, see
 [Deploying with Docker](deployment.md).
 

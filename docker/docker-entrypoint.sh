@@ -3,6 +3,13 @@
 # starts brings its schema up to date; then runs the command (the web server, the worker, cron).
 set -e
 
+# The Mercure hub's key, the same in every container: worked out from APP_SECRET, as the application
+# does (App\Module\Realtime\Application\RealtimeHub), unless it is given.
+if [ -z "${MERCURE_JWT_SECRET:-}" ]; then
+	MERCURE_JWT_SECRET=$(php -r 'echo hash_hmac("sha256", "mercure", (string) getenv("APP_SECRET"));')
+	export MERCURE_JWT_SECRET
+fi
+
 if [ "$1" = 'frankenphp' ] || [ "$1" = 'php' ] || [ "$1" = 'bin/console' ] || [ "$1" = 'supercronic' ]; then
 	tries=60
 	until php bin/console dbal:run-sql --quiet 'SELECT 1' >/dev/null 2>&1; do

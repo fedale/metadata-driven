@@ -14,8 +14,9 @@ The workspace's [workflows](workflows.md) send them, with their `notify` step (s
 
 Every workspace's top bar has a bell, next to your avatar (the system console has none):
 
-- a **dot** on it while you have unread notifications in this workspace, their count asked again
-  every minute while the page is open;
+- a **dot** on it while you have unread notifications in this workspace, lit as one arrives where the
+  installation has [real time](deployment.md#real-time); their count is asked again every minute too,
+  while the page is open;
 - opening it shows your **latest ten**, the unread ones marked; following one marks it read and
   leads to its page (a record's, usually), or to the history when it has none;
 - **See them all** opens `/notifications`, the history, 25 a page, with **Mark all as read**.
@@ -57,10 +58,10 @@ for the command's workspace; schedule it for every workspace:
 | Symfony Notifier | A `WorkspaceNotification` per member, its channels its own (`getChannels()`): `inbox` always, `mail` when chosen. Both channels are the module's (`InboxChannel`, `MailChannel`, tagged `notifier.channel`): Notifier has no channel that stores, and the email goes through the application's `Mailer` (the sender, layout and language of every email) rather than Notifier's email channel |
 | The table | `core.notification` (DBAL, `DbalNotificationStore`; migration `Version20261119110000`), with its `workspace_id` and row-level security like every table of a workspace; every query names its recipient |
 | The pages | `NotificationController` (`/notifications`, `/notifications/menu` as a lazy Turbo Frame, `/notifications/count` in JSON, `/notifications/<id>/open`, `/notifications/read-all`); the bell in `base.html.twig` (`unread_notifications()`, `NotificationBell`) and its Stimulus controller `notification-bell` |
+| Real time | `Notifier` signals each member notified through `RealtimeInterface` (see [Real time](architecture.md#real-time)); the bell then asks for its count |
 | The choice | `UserProfile::notifyByEmail` (`core.app_user_profile.notify_by_email`), `UserManagerInterface::chooseNotificationsByEmail()` |
 
 ## Not yet
 
-A daily digest instead of an email each; the count pushed as it changes (it needs a hub such as
-Mercure); notifications of other events (an invitation accepted, a run that
+A daily digest instead of an email each; notifications of other events (an invitation accepted, a run that
 failed). See [the plan](internal/notifications-plan.md).

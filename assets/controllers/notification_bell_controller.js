@@ -1,8 +1,8 @@
 import { Controller } from '@hotwired/stimulus';
 
 /*
- * The bell of the top bar: its count of unread notifications asked again every minute, while the
- * page is open (the application has no hub to push it). The menu is a lazy Turbo Frame: it loads
+ * The bell of the top bar: its count of unread notifications asked again when the hub says it changed
+ * (assets/realtime.js), if there is one, and every minute, while the page is looked at. The menu is a lazy Turbo Frame: it loads
  * when the bell opens; opened again, it is loaded afresh. The timer stops with the controller,
  * so a Turbo visit replacing the top bar leaves none running. A click outside the menu or Esc
  * closes it, Esc putting the focus back on the bell.
@@ -11,16 +11,33 @@ import { Controller } from '@hotwired/stimulus';
  * the counting is its own.
  */
 const EVERY_MS = 60000;
+/** Signals come together, and an open conversation reads what it is told of: the count after them. */
+const SOON_MS = 1000;
 
 export default class extends Controller {
     static targets = ['count'];
 
-    static values = { url: String };
+    static values = { url: String, signal: String };
 
     connect() {
         this.refresh = this.refresh.bind(this);
         this.toggled = this.toggled.bind(this);
         this.timer = window.setInterval(this.refresh, EVERY_MS);
+        this.soon = () => {
+            window.clearTimeout(this.soonTimer);
+            this.soonTimer = window.setTimeout(this.refresh, SOON_MS);
+        };
+        this.signalled = ({ detail }) => {
+            if (detail.kind === this.signalValue) {
+                this.soon();
+            }
+        };
+        document.addEventListener('realtime:signal', this.signalled);
+        document.addEventListener('realtime:open', this.soon);
+        document.addEventListener('visibilitychange', this.soon);
+        if ('conversation' === this.signalValue) {
+            document.addEventListener('conversation:read', this.soon);
+        }
         this.element.addEventListener('toggle', this.toggled);
         this.closeOutside = this.closeOutside.bind(this);
         this.closeOnEscape = this.closeOnEscape.bind(this);
@@ -30,6 +47,11 @@ export default class extends Controller {
 
     disconnect() {
         window.clearInterval(this.timer);
+        window.clearTimeout(this.soonTimer);
+        document.removeEventListener('realtime:signal', this.signalled);
+        document.removeEventListener('realtime:open', this.soon);
+        document.removeEventListener('visibilitychange', this.soon);
+        document.removeEventListener('conversation:read', this.soon);
         this.element.removeEventListener('toggle', this.toggled);
         document.removeEventListener('click', this.closeOutside);
         document.removeEventListener('keydown', this.closeOnEscape);

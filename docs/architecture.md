@@ -171,7 +171,8 @@ package catalog uses it too (see [Packages](packages.md)). It depends on `symfon
 | Api | The REST API's door: the workspace's API keys (`core.api_key`, `/admin/api-keys`, `api:key:*`) and the members' personal tokens (`/account/api-tokens`), the `api` firewall and its users (a key's acting as its role, a token's as its member, within its scope, and in the messages only if chosen: `ApiTokenScope`), problem details for every `/api/` error, the rate limit, `/api/v1/me`; the key as a principal of the access checks (`PrincipalRolesInterface`), for the workflows its writes trigger; the OAuth 2 applications, the members' and the portals' (`ApiPortalUser`, acting as a portal user) (see [The REST API](api.md)) | Access, User, Portal |
 | Rule | Rules on fields and variables, knowing nothing of records or permissions: the model and its JSON (`RuleJson`, groups of all/any, comparisons on a field or a variable such as `$CURRENT_USER.roles`), validation against a schema the consumer gives, the variables of tagged providers (`NOW`, `TODAY`; `CURRENT_USER`, `.email` from User, `.roles` from Access, `MY_RECORD.<object>` from Portal; asked on each call, since a provider's list may depend on the workspace), a PHP evaluator and a PostgreSQL compiler selecting the same rows, a sentence for people; in its UI the form field `RuleType` (a visual editor over the rule's JSON, `rule_builder_controller.js`) and `POST /rule/describe`. First consumer: the record policies of Access, edited on a role's grid (see [the plan](internal/conditional-permissions-plan.md)) | — |
 | Preference | The theme, the language and the formats of a workspace and of the system, as scoped settings of `fedale/setting-bundle` (`app.preferences`), and the chain that resolves them with an account's choice (`PreferencesInterface`; the account's through the `AccountPreferencesInterface` port, implemented by User); the formats of a request or of an email's recipient (`FormatsInterface`, the `Formats` value object, the `md_date`/`md_time`/`md_datetime`/`md_number` Twig filters); a workspace's branding (`app.branding`, `BrandingInterface`, its files in the `workspace_branding` storage, `/branding/…`, `md_branding()`); `/admin/settings`, `/console/settings`, `preferences:*`, `branding:*`; every stored setting of the bundle, through its administration services (`SettingsAdministration`, `/console/settings/stored`, `setting:*`) (see [Settings](settings.md)) | Access |
-| Messaging | The messages between members (see [Messages](messages.md)): conversations and groups (`core.conversation`, `core.conversation_participant`, `core.message`, `core.message_reaction`), read by their participants only (`Conversations`), their pages (`/messages`), the top bar's icon, the notice of what stays unread (`NotifyUnread`, on the queue) and of a mention (`NotifyMentions`), what a message names with `@` (`ReferenceProviderInterface`, implemented by Record, Dashboard and Workflow), their endpoints (`/api/v1/conversations`, `/api/v1/messages`) and their part of the OpenAPI document (`OpenApiPathsInterface`, a port of `Shared/Api`) | Access, User, Notification |
+| Messaging | The messages between members (see [Messages](messages.md)): conversations and groups (`core.conversation`, `core.conversation_participant`, `core.message`, `core.message_reaction`), read by their participants only (`Conversations`), their pages (`/messages`), the top bar's icon, the notice of what stays unread (`NotifyUnread`, on the queue) and of a mention (`NotifyMentions`), what a message names with `@` (`ReferenceProviderInterface`, implemented by Record, Dashboard and Workflow), their endpoints (`/api/v1/conversations`, `/api/v1/messages`) and their part of the OpenAPI document (`OpenApiPathsInterface`, a port of `Shared/Api`) | Access, User, Notification, Realtime |
+| Realtime | What tells the open pages that something changed (see [Real time](#real-time)): `RealtimeInterface`, sent to the Mercure hub once the request or the queued message has ended; the subscription of a page (`/realtime`). It knows nothing of what it signals | — |
 | Assistant | The assistant in the application (see [The assistant](assistant.md)): the panel and its `/assistant/conversations…` endpoints (server-sent events), the loop over the installation's model (behind `ChatModel`, from `ASSISTANT_DSN`: the Claude API through `anthropic-ai/sdk`, or OpenAI's Chat Completions protocol over HttpClient) calling the MCP tools in-process as the member, the confirmations, the conversations (`core.assistant_conversation`), the month's tokens per plan (`core.assistant_usage`), `/admin/settings/assistant` | Access, User |
 
 Modules that must react to another one without depending on it go through **ports**: the
@@ -275,6 +276,33 @@ the write; `RecordWritten`, once the outermost transaction committed
 (`TransactionRunner::whenDone()`), one per record, never for what was rolled back. The Workflow
 module listens; `RecordEventScopeInterface` silences them (a package's seeds) or stamps them with
 the workflow run they come from.
+
+## Real time
+
+An open page learns that something of its reader's changed from a [Mercure](https://mercure.rocks) hub, in the web server
+of the Docker image (see [Deploying](deployment.md#real-time)). **Nothing depends on it**: without a hub, or with one that is
+down, the pages ask by themselves, as they did before it.
+
+```
+Conversations::send()                             the messages' and the bell's controllers
+  └─ RealtimeInterface::signal(members, kind, ids)      ask the application for what changed
+       └─ kept until the work has ended                              ▲
+            └─ POST to the hub ──► EventSource (assets/realtime.js) ──► "realtime:signal"
+```
+
+- **A signal says what to ask for, never what it is**: `{"kind":"conversation","id":…,"revision":…}`, or
+  `{"kind":"notification"}`. The page asks the application, which checks its reader as at any request. A new kind keeps to
+  this: ids only.
+- **Sent after the response** (`kernel.terminate`, the end of a command or of a queued message), not through the queue, where
+  a long import would hold it. A hub that doesn't answer within two seconds is given up; the error goes to the log.
+- **One topic for each member in each workspace**, `/workspaces/<id>/members/<user>`. Every signal is private: it reaches those whose
+  token names the topic, and `/realtime` makes one for the reader's own topic only, for an hour, in a cookie the scripts
+  of the page can't read. Signals go to those who are in the conversation at that moment, so an old connection learns
+  nothing of what its reader has left.
+- **One connection for a tab**, kept across the Turbo visits, closed a minute after the tab is hidden and opened again when it is
+  looked at. Whatever was signalled meanwhile is lost, so on `realtime:open` each controller asks once.
+- `symfony/mercure` is used without its bundle: one hub, one publisher and a token made on request leave it nothing to
+  configure, and its recipe would write in `.env`.
 
 ## Styles
 

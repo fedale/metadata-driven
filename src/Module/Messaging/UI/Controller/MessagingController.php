@@ -69,6 +69,19 @@ final class MessagingController extends AbstractController
         return $response;
     }
 
+    /**
+     * The list of the conversations, for an open page told that one of them changed.
+     */
+    #[Route('/list', name: 'list', methods: ['GET'])]
+    public function list(Request $request): Response
+    {
+        $response = $this->render('messaging/_list.stream.html.twig', ['conversations' => $this->page->list(), 'current' => $request->query->getString('current')]);
+        $response->headers->set('Content-Type', TurboBundle::STREAM_MEDIA_TYPE);
+        $response->headers->set('Cache-Control', 'no-store, private');
+
+        return $response;
+    }
+
     #[Route('/new', name: 'new', methods: ['GET', 'POST'])]
     public function new(Request $request): Response
     {

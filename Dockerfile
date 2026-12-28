@@ -16,8 +16,8 @@ ARG CADDY_MODULES="--with github.com/caddy-dns/duckdns"
 
 COPY --from=caddy:builder /usr/bin/xcaddy /usr/bin/xcaddy
 
-# caddy-cbrotli: the `br` of `encode` (docker/frankenphp/Caddyfile). Mercure and Vulcain, in the
-# official binary, are left out: the application uses neither.
+# caddy-cbrotli: the `br` of `encode` (docker/frankenphp/Caddyfile); mercure: the hub of the open
+# pages (the same file). Vulcain, in the official binary, is left out: the application doesn't use it.
 RUN CGO_ENABLED=1 \
     XCADDY_GO_BUILD_FLAGS="-ldflags='-w -s' -tags=nobadger,nomysql,nopgx" \
     CGO_CFLAGS=$(php-config --includes) \
@@ -27,6 +27,7 @@ RUN CGO_ENABLED=1 \
         --with github.com/dunglas/frankenphp=./ \
         --with github.com/dunglas/frankenphp/caddy=./caddy/ \
         --with github.com/dunglas/caddy-cbrotli \
+        --with github.com/dunglas/mercure/caddy \
         ${CADDY_MODULES}
 
 

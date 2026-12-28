@@ -25,7 +25,10 @@ included: to them it does not exist. Whoever runs the server can read the databa
 - **Several members**, or one with a name: a group. It takes 50 members at most.
 
 The list shows the 100 conversations with the latest messages. An open one shows its last 50 messages, with
-**Earlier messages** above them, and gets what is new every ten seconds while you look at it.
+**Earlier messages** above them. What is new shows as it is written, the list and the icon included, where the
+installation has [real time](deployment.md#real-time), as the Docker one does; without it, the open conversation asks every
+ten seconds and the icon every minute, while you look at the page. Read in one tab, a message stops counting in the others
+within the minute.
 
 ### Groups
 
@@ -109,9 +112,10 @@ A member **mentioned** with `@` is told at once instead, of each message that me
 | The references | In the text as `@[record:<object id>:<record id>]` (`ReferenceTokens`): ids, never names. `References` asks each module once for a page of messages, through `ReferenceProviderInterface` (tag `app.message_reference`): `ObjectReferences`, `ViewReferences` and `RecordReferences` in Record, `DashboardReferences`, `WorkflowReferences`. In the text area they are names, their tokens in a hidden field (`ReferenceText`, the `reference` Stimulus controller) |
 | The API | `Messaging/UI/Api`: `ConversationApiController` and `MessageApiController`, through `Conversations` like the pages; `MessageJson`; `MessagingOpenApi`, their part of the OpenAPI document (`OpenApiPathsInterface`, tag `app.openapi_paths`). `ApiTokenScope` asks the scope by path, `MessagingAccess` checks the caller again |
 | The emoji | `Emoji`: the list, and what a reaction may be |
+| Real time | After each change `Conversations` signals the participants "this conversation is at revision N", never a text (`RealtimeInterface`, see [Real time](architecture.md#real-time)). The open page then asks for what changed, `/messages/list` gives the list again, `/messages/count` the icon's count: each checks the reader as always |
 | Being told | `NotifyUnread`, delayed on the `async` queue with the ids only, handled by `UnreadNotice` through `NotifierInterface`. `NotifyMentions`, not delayed, is for who is mentioned. Without the worker messages are still sent and read; only these wait |
 
 ## Not yet
 
-Messages shown
-as they are sent, over Mercure: see [the plan](internal/messaging-plan.md). Files and images may come later.
+Files and images may come later. Who is typing, who is there and who has read are not shown. See
+[the plan](internal/messaging-plan.md).

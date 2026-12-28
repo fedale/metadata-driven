@@ -7,7 +7,8 @@
 
 {% block body %}
     <div class="md-messaging{{ block('messaging') is defined ? ' md-messaging--open' }}">
-        <section class="md-messaging__list" aria-labelledby="messaging-title">
+        <section class="md-messaging__list" aria-labelledby="messaging-title" data-controller="conversation-list"
+                 data-conversation-list-url-value="{{ path('messaging_list') }}" data-conversation-list-current-value="{{ current|default('') }}">
             <div class="md-page__header">
                 <h1 id="messaging-title">{{ 'messaging.title'|trans }}</h1>
                 <div class="md-page__actions">

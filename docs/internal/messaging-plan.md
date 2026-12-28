@@ -4,7 +4,8 @@ Status: **approved** on 2026-12-28 with every recommended choice, less the image
 Phase 1 merged on 2026-12-28, branch `messaging_conversations` (see "Phase 1 as delivered"). Phase 2 merged on
 2026-12-28, branch `messaging_reactions` (see "Phase 2 as delivered"). Phase 3 merged on 2026-12-28, branch
 `messaging_references` (see "Phase 3 as delivered"). Phase 4 merged on 2026-12-28, branch `messaging_api`
-(see "Phase 4 as delivered").
+(see "Phase 4 as delivered"). Phase 5 merged on 2026-12-28, branch `messaging_realtime`
+(see "Phase 5 as delivered").
 
 Asked on 2026-12-28: members of a workspace write to each other, with replies, reactions, an editor with
 emoji, images attached to a message, references to real objects, views, workflows and records with `@`, all
@@ -269,6 +270,25 @@ As planned, but for:
   and the names of what a message names are refused; before, any token of an application read the records.
 - **They are not suggested** by the 401's challenge nor by the MCP server's metadata: claude.ai asks for every scope suggested.
 - **The port of the OpenAPI document** is `OpenApiPathsInterface`, in `Shared/Api`: neither Record nor Messaging knows the other.
+
+## Phase 5 as delivered
+
+As planned, but for:
+
+- **The image had no hub any more**: rebuilding FrankenPHP for DuckDNS had left Mercure out. The `Dockerfile` puts it back.
+- **`symfony/mercure` without its bundle**, whose recipe writes in `.env` and brings a development container. Development
+  has no hub: its pages ask as before.
+- **The two points left open**: the hub listens on port 8082 of the web server's container, where `worker` publishes, and
+  each host of the application passes the browsers on to it. So the cookie belongs to the workspace's own host, a domain
+  of its own included.
+- **The key** comes from `APP_SECRET` unless given: an installation gets real time with an update.
+- **The cookie is made when a page connects** (`GET /realtime`), not on every page.
+- **The list on the left** follows at once too, not only the open conversation.
+- **Reading in one tab** lowers the count of the others within the minute, not at once.
+
+Checked on the production image with two browsers: a message showed in 0.1 s, a mention lit the bell in 1.8 s through the
+worker, a member listening to another's topic did not get the other's notification, and with the hub out of reach messages were sent
+in 0.3 s and showed within about a minute. Not checked there: a workspace's own domain.
 
 ## Not in this plan
 

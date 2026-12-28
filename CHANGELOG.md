@@ -12,6 +12,9 @@ One migration: `doctrine:migrations:migrate`.
 - **Messages over the REST API**: `/api/v1/conversations` and `/api/v1/messages`. A personal token opens them only if made
   with **Messages too**, an application only with the new scopes `messages:read` and `messages:write`: those that exist
   don't. An application given these scopes alone reads no record ([docs/api.md](docs/api.md#messages)).
+- **Real time**: messages, reactions and notifications show on the open pages as they arrive, in the Docker stack. It is on after
+  an update, with nothing to set: the hub is in the web server's image, which takes longer to build this once
+  ([docs/deployment.md](docs/deployment.md#real-time)). Elsewhere the pages ask, as before.
 - A checkbox with a help text has it underneath, where the box was pushed to the right of it.
 
 - In a message, `@` names a member, who is told at once, or an object, a view, a record, a dashboard or a workflow, by a name

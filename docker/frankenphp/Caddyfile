@@ -21,6 +21,12 @@
 (app) {
 	root /app/public
 	encode zstd br gzip
+	# The hub, below: a browser listens to it on the host of its page. Publishing is not for here.
+	@realtime {
+		method GET HEAD
+		path /.well-known/mercure
+	}
+	reverse_proxy @realtime localhost:8082
 	php_server
 }
 
@@ -47,6 +53,28 @@ https:// {
 		on_demand
 	}
 	import app
+}
+
+# The Mercure hub (docs/deployment.md, "Real time"): it tells the open pages that something changed.
+# There is one, on a port the stack does not publish: the application's containers publish to it at
+# http://php:8082, the browsers listen through (app). Nobody listens without a token, and an update
+# goes to those connected, kept for no one else. The key is set by docker/docker-entrypoint.sh; the
+# names are those of App\Module\Realtime\Application\RealtimeHub.
+http://:8082 {
+	mercure {
+		transport local
+		resource_identifier https://metadata-driven.invalid/hub
+		cookie_name md_realtime
+		issuer metadata-driven {
+			publisher {
+				jwt {$MERCURE_JWT_SECRET} HS256
+			}
+			subscriber {
+				jwt {$MERCURE_JWT_SECRET} HS256
+			}
+		}
+	}
+	respond 404
 }
 
 # The question of on_demand_tls, inside the container only (the port is not published).
