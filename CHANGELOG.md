@@ -5,6 +5,9 @@ numbered and released: [docs/releasing.md](docs/releasing.md).
 
 ## Unreleased
 
+- A package's **Details** has **Install now**, which installs it without the trial, in half the time; **Try and preview…** is
+  still there for whoever wants to see first what it brings ([docs/admin.md](docs/admin.md#packages--adminpackages)).
+
 ## 1.16.0
 
 - **Manage → Packages → Installed** offers **Upgrade to …** beside a package's version when an index has a newer one, as

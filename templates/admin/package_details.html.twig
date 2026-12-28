@@ -11,7 +11,22 @@
     <div class="md-page__header">
         <h1>{{ summary.label ?? package }}</h1>
         {% if summary is not null %}
-            <div class="md-page__actions">{{ include('admin/_package_offer.html.twig', {offer: offer, button: true}, with_context: false) }}</div>
+            <div class="md-page__actions">
+                {{ include('admin/_package_offer.html.twig', {offer: offer, button: true, secondary: install is not null}, with_context: false) }}
+                {% if install is not null %}
+                    {# Installs it without the trial: a refusal shows on the install's page, and leaves nothing behind. #}
+                    {% do install.samples.setRendered() %}
+                    {% set confirmation = [
+                        'admin.package_admin.install_now_confirm'|trans({'%name%': summary.name, '%version%': summary.version}),
+                        missing is empty ? '' : 'admin.package_admin.install_now_with'|trans({'%packages%': missing|map(required => required.name ~ ' ' ~ required.version)|join(', ')}),
+                        summary.samples > 0 ? 'admin.package_admin.install_now_samples'|trans : '',
+                        'admin.package_admin.install_now_undo'|trans,
+                    ]|filter(sentence => sentence is not empty)|join(' ') %}
+                    {{ form_start(install, {action: path('admin_package_install'), attr: {class: 'md-inline-form', 'data-busy': 'install_now', 'data-turbo-confirm': confirmation}}) }}
+                        <button type="submit" class="gv-btn gv-btn-primary">{{ 'admin.package_admin.install_now'|trans }}</button>
+                    {{ form_end(install) }}
+                {% endif %}
+            </div>
         {% endif %}
     </div>
 

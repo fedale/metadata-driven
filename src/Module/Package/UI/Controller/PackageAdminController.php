@@ -27,6 +27,7 @@ use App\Module\Package\Domain\Exception\PackageSourceFailed;
 use App\Module\Package\Domain\Exception\UpgradeRefused;
 use App\Module\Package\Domain\Model\PackageInstallation;
 use App\Module\Package\Domain\Repository\PackageInstallationRepository;
+use App\Module\Package\UI\Form\PackageInstallForm;
 use App\Module\Package\UI\Form\PackageUploadForm;
 use App\Module\Package\UI\LongRequest;
 use App\Shared\Message\MessageTranslator;
@@ -73,6 +74,7 @@ final class PackageAdminController extends AbstractController
         private readonly TranslatorInterface $translator,
         private readonly MessageTranslator $messageTranslator,
         private readonly PackageUploadForm $uploadForm,
+        private readonly PackageInstallForm $installForm,
         private readonly OperationMonitor $monitor,
     ) {
     }
@@ -234,7 +236,8 @@ final class PackageAdminController extends AbstractController
 
     /**
      * Without a package named, the ways to install one: an archive to upload, or a package
-     * named from an index. With one, its trial install, then the install (its confirmation).
+     * named from an index. With one, its trial install, then the install: the trial's
+     * confirmation, or the button of the package's details, which goes without a trial.
      */
     #[Route('/install', name: 'install', methods: ['GET', 'POST'])]
     public function install(Request $request): Response
@@ -253,10 +256,8 @@ final class PackageAdminController extends AbstractController
                 'indexes' => array_column($indexes, 'name'),
             ]);
         }
-        [$package, $repo] = $this->named($request, 'install');
-        $confirm = $this->confirmForm('install', ['package' => $package, 'repo' => $repo ?? ''])
-            ->add('samples', CheckboxType::class, ['required' => false])
-            ->handleRequest($request);
+        [$package, $repo] = $this->named($request, PackageInstallForm::NAME);
+        $confirm = $this->installForm->create($package, $repo)->handleRequest($request);
         $real = $confirm->isSubmitted() && $confirm->isValid();
         $samples = $real && true === $confirm->get('samples')->getData();
 
@@ -487,8 +488,8 @@ final class PackageAdminController extends AbstractController
     }
 
     /**
-     * A form with hidden values and a button: the confirmation of an install, the removal of an
-     * index. CSRF-protected, as every form is.
+     * A form with hidden values and a button: the removal of an index. CSRF-protected, as every
+     * form is.
      *
      * @param array<string, string> $values
      *
