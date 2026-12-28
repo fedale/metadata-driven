@@ -1,5 +1,8 @@
 # The texts of the application itself, in Italian (see messages.en.yaml).
 nav:
+    menu: Menu
+    header_menu: Menu della barra in alto
+    shortcuts: Scorciatoie
     records: Dati
     admin: Gestione
     members: Membri
@@ -1058,6 +1061,44 @@ admin:
         create: Crea il gruppo
         cancel: Annulla
         saved: 'Gruppi salvati.'
+    blocks:
+        title: 'Blocchi'
+        list: 'Blocchi'
+        layout: 'Layout'
+        help: 'Ciò che sta attorno al contenuto delle pagine è fatto di blocchi. Un blocco non appartiene a un punto preciso: è il layout a dire dove va ciascuno, anche in più punti.'
+        arrange: 'Disponi il layout'
+        block: 'Blocco'
+        name: 'Nome'
+        places: 'Dove si trova'
+        nowhere: 'Da nessuna parte'
+        layout_help: 'Metti ogni blocco dove vuoi: una modifica si vede subito, per tutti. Un membro vede solo i collegamenti che può aprire, qualunque sia il layout.'
+        areas: 'Pagine'
+        place: 'Aggiungi un blocco'
+        remove: 'Togli'
+        saved: 'Layout salvato.'
+        empty: 'Nessun blocco qui.'
+        page: 'Ciò che aggiunge la pagina'
+        content: 'Il contenuto della pagina'
+        gone: '%name% (non esiste più)'
+        inherited: 'Come in ogni pagina'
+        as_every: 'Torna a quello di ogni pagina'
+        standard: 'Torna allo standard'
+        reset: 'Torna al layout standard'
+        reset_confirm: 'Ogni zona di ogni pagina torna al layout standard. Continuare?'
+        reset_done: 'Il layout standard è tornato.'
+        unreachable: 'In queste pagine non ci sono né Gestione né Scorciatoie: da lì si arriva qui solo con l’indirizzo %url%.'
+        region:
+            header: 'Intestazione'
+            sidebar: 'Barra laterale'
+            content_top: 'Sopra il contenuto'
+            content_bottom: 'Sotto il contenuto'
+            footer: 'Piè di pagina'
+        area:
+            every: 'Ogni pagina'
+            records: 'Dati'
+            dashboards: 'Dashboard'
+            admin: 'Gestione'
+            account: 'Il mio account'
     navigation:
         title: Navigazione
         help: 'Le sezioni della pagina Records, nel loro ordine: ognuna elenca oggetti, viste griglia, moduli e dashboard, mostrati a chi può aprirli.'
@@ -2120,12 +2161,17 @@ admin:
             time: Tempo stimato
             time_seconds: Pochi secondi.
             time_minutes: '{1}Circa un minuto.|]1,Inf[Circa %count% minuti.'
-            time_help: "Prova e installazione insieme; dipende dal server."
+            time_help: "Per l'installazione; se prima fai la prova, il tempo raddoppia. Dipende dal server."
             creates: Cosa crea
             readme: Dall'autore
         newest_version: Versione più recente
         index: Indice
         install_link: Prova e anteprima…
+        install_now: Installa subito
+        install_now_confirm: 'Installare subito %name% %version%, senza provarlo prima?'
+        install_now_with: 'Porta con sé %packages%.'
+        install_now_samples: 'I suoi record di esempio non vengono caricati: puoi farlo dopo, dalla pagina Installati.'
+        install_now_undo: 'Se non si può installare, non cambia niente. Una volta installato, per tornare indietro bisogna disinstallarlo.'
         upgrade_link: 'Aggiorna dalla %version%…'
         upgrade_to_link: 'Aggiorna alla %version%…'
         upgrades_unknown: 'In questo elenco potrebbero mancare versioni più recenti: %reason%'
@@ -2181,6 +2227,7 @@ admin:
         upgrade_done: '%name% aggiornato dalla %from% alla %to%.'
         busy_check: 'Passo 1 di 2: prova del pacchetto…'
         busy_install: 'Passo 2 di 2: installazione del pacchetto…'
+        busy_install_now: 'Installazione del pacchetto…'
         busy_upgrade: 'Passo 2 di 2: aggiornamento del pacchetto…'
         busy_uninstall_check: 'Passo 1 di 2: controllo di cosa sparisce…'
         busy_uninstall: 'Passo 2 di 2: disinstallazione del pacchetto…'

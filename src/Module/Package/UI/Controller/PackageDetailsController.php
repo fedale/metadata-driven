@@ -11,6 +11,7 @@ use App\Module\Package\Application\Source\PackageSources;
 use App\Module\Package\Application\Source\PackageSummaries;
 use App\Module\Package\Domain\Exception\PackageSourceFailed;
 use App\Module\Package\Domain\Repository\PackageInstallationRepository;
+use App\Module\Package\UI\Form\PackageInstallForm;
 use App\Module\Package\UI\InstallTime;
 use App\Module\Package\UI\LongRequest;
 use App\Module\Package\UI\PackageReadme;
@@ -37,6 +38,7 @@ final class PackageDetailsController extends AbstractController
         private readonly PackageInstallationRepository $installations,
         private readonly AccessCheckerInterface $access,
         private readonly PackageReadme $readme,
+        private readonly PackageInstallForm $installForm,
     ) {
     }
 
@@ -68,8 +70,9 @@ final class PackageDetailsController extends AbstractController
         // For browsing only, from beside the index: none when it does not classify its packages.
         $categories = null === $summary ? null : $this->sources->categories($offer->located->index);
         $category = $categories?->categoryOf($vendor.'/'.$name);
-        // The trial goes through the samples too, those of the package asked for.
-        $records = ($summary->records ?? 0) + ($summary->samples ?? 0) + array_sum(array_column($missing, 'records'));
+        // Not offered when a package it requires cannot be had: the trial says what is wrong.
+        $installable = null !== $summary && PackageOffer::INSTALL === $offer->action && [] === $unknown;
+        $records = ($summary->records ?? 0) + array_sum(array_column($missing, 'records'));
 
         return $this->render('admin/package_details.html.twig', [
             'package' => $vendor.'/'.$name,
@@ -81,7 +84,8 @@ final class PackageDetailsController extends AbstractController
             'missing' => $missing,
             'unknown' => $unknown,
             'installed' => $this->installedVersions(array_keys($summary->requires ?? [])),
-            'time' => PackageOffer::INSTALL === $offer?->action && [] === $unknown ? InstallTime::of($records) : null,
+            'time' => $installable ? InstallTime::of($records) : null,
+            'install' => $installable ? $this->installForm->create($summary->name.'@'.$summary->version, $offer->located->source)->createView() : null,
             'readme' => null === $summary?->readme ? null : $this->readme->toHtml($summary->readme),
         ], new Response(status: [] === $reasons ? Response::HTTP_OK : Response::HTTP_UNPROCESSABLE_ENTITY));
     }

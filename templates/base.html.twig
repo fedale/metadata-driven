@@ -54,20 +54,31 @@
           {%- if body_tokens is not empty %} style="{% for token, value in body_tokens %}{{ token }}: {{ value }};{{ loop.last ? '' : ' ' }}{% endfor %}"{% endif %}>
         {# A page without navigation (the sign-in) empties it. #}
         {% block header %}
-        <header class="md-topbar">
+        <header class="md-topbar" data-controller="topbar-menu"
+                data-action="keydown.esc->topbar-menu#close turbo:before-cache@document->topbar-menu#close">
+            {# On a narrow screen only: it unfolds the links and the workspaces (app.css, "The compact menu"). #}
+            {% if app.user %}
+                <button type="button" class="md-topbar__toggle" aria-expanded="false" aria-controls="md-topbar-links"
+                        title="{{ 'nav.header_menu'|trans }}" aria-label="{{ 'nav.header_menu'|trans }}"
+                        data-topbar-menu-target="toggle" data-action="topbar-menu#toggle">
+                    <svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><path d="M4 7h16M4 12h16M4 17h16"/></svg>
+                </button>
+            {% endif %}
             {% if app.request.attributes.get('_system_console') %}
                 {# The system console: the system's, no workspace's navigation (whose
                    permission checks would find no RBAC tables). #}
                 <a href="{{ path('console_index') }}" class="md-topbar__brand">{{ 'console.title'|trans }}</a>
                 {% if app.user %}
-                    <nav class="md-topbar__nav">
-                        <a href="{{ path('console_index') }}">{{ 'console.workspaces'|trans }}</a>
-                        <a href="{{ path('console_accounts') }}">{{ 'console.accounts.nav'|trans }}</a>
-                        <a href="{{ path('console_indexes') }}">{{ 'console.indexes'|trans }}</a>
-                        <a href="{{ path('console_workflow_index') }}">{{ 'console.workflows'|trans }}</a>
-                        <a href="{{ path('console_settings') }}">{{ 'console.settings'|trans }}</a>
-                        <a href="{{ path('console_log') }}">{{ 'console.log.nav'|trans }}</a>
-                    </nav>
+                    <div class="md-topbar__links" id="md-topbar-links">
+                        <nav class="md-topbar__nav">
+                            <a href="{{ path('console_index') }}">{{ 'console.workspaces'|trans }}</a>
+                            <a href="{{ path('console_accounts') }}">{{ 'console.accounts.nav'|trans }}</a>
+                            <a href="{{ path('console_indexes') }}">{{ 'console.indexes'|trans }}</a>
+                            <a href="{{ path('console_workflow_index') }}">{{ 'console.workflows'|trans }}</a>
+                            <a href="{{ path('console_settings') }}">{{ 'console.settings'|trans }}</a>
+                            <a href="{{ path('console_log') }}">{{ 'console.log.nav'|trans }}</a>
+                        </nav>
+                    </div>
                     <div class="md-topbar__user">
                         {{ include('account/_menu.html.twig') }}
                     </div>
@@ -81,14 +92,10 @@
                 <a href="{{ path('app_home') }}" class="md-topbar__brand">Metadata-driven</a>
             {% endif %}
             {% if app.user %}
-                <nav class="md-topbar__nav">
-                    {# Manage (the admin) first; Roles, History and API are in its sidebar (docs/admin.md). #}
-                    {% if can('admin.metadata') %}<a href="{{ path('admin_home') }}">{{ 'nav.admin'|trans }}</a>{% endif %}
-                    <a href="{{ path('app_home') }}">{{ 'nav.records'|trans }}</a>
-                    {% if can('admin.members') %}<a href="{{ path('admin_member_index') }}">{{ 'nav.members'|trans }}</a>{% endif %}
-                    {% if can('admin.workflows') %}<a href="{{ path('admin_workflow_index') }}">{{ 'nav.workflows'|trans }}</a>{% endif %}
-                    {% if can('admin.settings') %}<a href="{{ path('admin_settings') }}">{{ 'nav.workspace_settings'|trans }}</a>{% endif %}
-                </nav>
+                {# The blocks of the header: the application's shortcuts, unless the workspace chose others. #}
+                <div class="md-topbar__links" id="md-topbar-links">
+                    {% for block in region_blocks('header') %}{{ include('block/bar.html.twig', {block: block, class: 'md-topbar__nav'}, with_context: false) }}{% endfor %}
+                </div>
                 <div class="md-topbar__user">
                     {% set workspaces = workspace_links(app.user.id) %}
                     {% if workspaces is not empty %}
@@ -140,13 +147,17 @@
                 {% for message in app.flashes('warning') %}
                     <p class="md-flash md-flash--warning" role="status">{{ message }}</p>
                 {% endfor %}
+                {# The blocks over and under the content (base_sidebar.html.twig). #}
+                {% block content_top %}{% endblock %}
                 {% block body %}{% endblock %}
+                {% block content_bottom %}{% endblock %}
             </main>
             {% endblock %}
         </div>
         {% block footer %}
         <footer class="md-footer">
             <span class="md-footer__owner">&copy; {{ 'now'|date('Y') }} {{ branding.name ?: 'Metadata-driven' }}</span>
+            {% block footer_blocks %}{% endblock %}
             {# A page's own links, at the end of the footer. #}
             {% block footer_links %}{% endblock %}
             {# The application's version (docs/releasing.md): for whoever runs it, not for everyone. #}

@@ -1,0 +1,37 @@
+{#
+  An item of a menu (MenuItem): a link, its children listed under it; or, without a route, a group
+  its children are folded into, open on their pages. An icon is written as it is: it comes from the
+  code only.
+#}
+{% set current = item.current.name != 'No' %}
+{% set children %}
+    {% if item.children is not empty %}
+        <div class="md-side-nav__children">
+            {% for child in item.children %}
+                {% set child_current = child.current.name != 'No' %}
+                <a href="{{ path(child.route, child.routeParameters) }}" class="md-side-nav__child{{ child.special ? ' md-side-nav__child--special' }}{{ child_current ? ' md-side-nav__child--current' }}"
+                   {%- if child_current %} aria-current="{{ child.current.name == 'Page' ? 'page' : 'true' }}"{% endif %}>
+                    {%- if child.icon %}<svg viewBox="0 0 24 24" width="14" height="14" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">{{ child.icon|raw }}</svg><span class="md-side-nav__label">{{ child.label }}</span>{% else %}{{ child.label }}{% endif -%}
+                </a>
+            {% endfor %}
+        </div>
+    {% endif %}
+{% endset %}
+{% set inside %}
+    {% if item.icon %}<svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">{{ item.icon|raw }}</svg>{% endif %}
+    <span class="md-side-nav__label">{{ item.label }}</span>
+    {% if item.count is not null %}<span class="md-side-nav__count">{{ item.count }}</span>{% endif %}
+{% endset %}
+{% if item.route %}
+    <a href="{{ path(item.route, item.routeParameters) }}" class="md-side-nav__item{{ current ? ' md-side-nav__item--current' }}"
+       {%- if current %} aria-current="{{ item.current.name == 'Page' ? 'page' : 'true' }}"{% endif %}>{{ inside }}</a>
+    {{ children }}
+{% else %}
+    <details class="md-side-nav__group"{% if current %} open{% endif %}>
+        <summary class="md-side-nav__item{{ current ? ' md-side-nav__item--current' }}">
+            {{ inside }}
+            <svg class="md-side-nav__chevron" viewBox="0 0 24 24" width="14" height="14" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M9 6l6 6-6 6"/></svg>
+        </summary>
+        {{ children }}
+    </details>
+{% endif %}

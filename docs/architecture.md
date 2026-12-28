@@ -159,9 +159,10 @@ package catalog uses it too (see [Packages](packages.md)). It depends on `symfon
 | Schema | Turns definitions into DDL: tables, indexes, foreign keys, trigram and unique-together indexes; `schema:sync` | Metadata, FieldType, Search |
 | Validation | One validator for every record write, built from the metadata | Metadata, FieldType |
 | Search | Search handlers and the search configuration of objects | Metadata, FieldType |
-| Record | Record storage, the write pipeline, delete rules, lookups, the grid source, record forms (with their view layout), forms and their pages, the download of the files of the records (`/files/{id}`), CSV imports (`record:import`, the wizard, the background imports in `core.record_import`); the read scopes of the record policies on every read path (`RecordScopeSql`); the REST API's model, records read and written, files and OpenAPI document (`/api/v1/objects…`, `/api/v1/files/{id}`, `/api/v1/openapi.json`) | Metadata, FieldType, Validation, Search, Access, File, User, Notification, Preference |
-| Dashboard | The dashboards (see [Dashboards](dashboards.md)): their YAML (`core.dashboard`), checked against the objects and the roles; their pages (`/dashboards`, `/d/<name>`, a Turbo Frame for each tile) and `/admin/dashboards`; the members' own (`core.personal_dashboard`, `/dashboards/mine`), shared with members and roles (`core.personal_dashboard_share`), whose editor is the same services on `ReadableMetadata`, the model as far as one may read it (`config/services.yaml`); the tiles read through `RecordFinderInterface` with the reader's rights and written by `RecordTextsInterface`; archiving refused and renames followed (`MetadataDependentInterface`, `RoleRenamed`); the dashboards a section of the navigation may list and the texts one translates, given to Metadata (`NavigationTargetsInterface`, `TranslatableTextsInterface`); read and written by the other modules through `WorkspaceDashboardsInterface`; the dashboard tools of the MCP server (`UI/Mcp`) | Metadata, Record, Access, User, Notification, Preference, Rule |
-| Admin | The no-code builder at `/admin`, on `MetadataManagerInterface` | Metadata, FieldType, Schema, Dashboard |
+| Record | Record storage, the write pipeline, delete rules, lookups, the grid source, record forms (with their view layout), forms and their pages, the download of the files of the records (`/files/{id}`), CSV imports (`record:import`, the wizard, the background imports in `core.record_import`); the read scopes of the record policies on every read path (`RecordScopeSql`); the REST API's model, records read and written, files and OpenAPI document (`/api/v1/objects…`, `/api/v1/files/{id}`, `/api/v1/openapi.json`) | Metadata, FieldType, Validation, Search, Access, File, User, Notification, Preference, Block |
+| Dashboard | The dashboards (see [Dashboards](dashboards.md)): their YAML (`core.dashboard`), checked against the objects and the roles; their pages (`/dashboards`, `/d/<name>`, a Turbo Frame for each tile) and `/admin/dashboards`; the members' own (`core.personal_dashboard`, `/dashboards/mine`), shared with members and roles (`core.personal_dashboard_share`), whose editor is the same services on `ReadableMetadata`, the model as far as one may read it (`config/services.yaml`); the tiles read through `RecordFinderInterface` with the reader's rights and written by `RecordTextsInterface`; archiving refused and renames followed (`MetadataDependentInterface`, `RoleRenamed`); the dashboards a section of the navigation may list and the texts one translates, given to Metadata (`NavigationTargetsInterface`, `TranslatableTextsInterface`); read and written by the other modules through `WorkspaceDashboardsInterface`; the dashboard tools of the MCP server (`UI/Mcp`) | Metadata, Record, Access, User, Notification, Preference, Rule, Block |
+| Block | The blocks around the pages (see [Blocks](#blocks)): the menus the other modules hand over (`BlockProviderInterface`, `MenuExtensionInterface`), the layouts, chosen by the workspace (`core.block_layout`, `/admin/blocks`, `blocks:reset`), what each reader sees of them (`Regions`) | Access |
+| Admin | The no-code builder at `/admin`, on `MetadataManagerInterface` | Metadata, FieldType, Schema, Dashboard, Block |
 | User | Users and their profiles (with their language and theme, resolved through Preference), sign-in (Symfony Security), `user:create`; `ActingUserInterface`, work done as a user where no one is signed in (the worker) | Preference |
 | Access | The permissions of objects and admin, checked through `fedale/rbac-bundle`; `access:sync`; the record policies (conditions a role puts on an action, `auth_record_policy` in the data schema), stored and edited; the record scopes of whoever acts (`RecordScopeInterface`), applied by the Record module on reads (`FieldAccess::scope()`) and writes (`RecordWritePolicies`) | Metadata, Rule |
 | Package | Packages: the export of objects, views, forms, workflows, roles, dashboards, the navigation and translations (`metadata:package:export`), their validation (`metadata:package:validate`), their install and their upgrades through `MetadataManagerInterface` in one transaction (`metadata:package:install`, `metadata:package:upgrade`, `metadata:package:list`), their uninstall (`metadata:package:uninstall`), their sample records, loaded later or removed (`metadata:package:samples:load`, `metadata:package:samples:remove`), the installations (`core.package_installation`), the ids items keep in a package (`core.package_item`), the indexes looked into (`core.package_source`), downloads over https (`symfony/http-client`) checked against their checksum and signature; the admin pages at `/admin/packages`; the records of seeds, through the record pipeline; built on `Fedale\PackageFormat` | Metadata, Record, FieldType, File, Access, Dashboard |
@@ -325,8 +326,8 @@ Two layouts, one template each; a page picks one with `{% extends %}`:
 
 | Template | Layout | Used by |
 |---|---|---|
-| `base.html.twig` | Header (`header` block, the top bar), content (`body` block), footer (`footer` block) | Every page by default |
-| `base_sidebar.html.twig` | Header, a sidebar next to the content (`sidebar` block), footer | **My account** (`account/_layout.html.twig`), whose sidebar links its pages; the Records pages (`/`, `/forms`, `/dashboards` and `/d/<name>`), whose one sidebar (`record/_sidebar.html.twig`, `md-side-nav`) switches between objects, forms and dashboards; an object's admin pages (`admin/object/_layout.html.twig`), whose sidebar links its four pages (`md-side-nav`); the admin's list pages (`admin/_layout.html.twig`), whose sidebar links the admin's sections |
+| `base.html.twig` | Header (`header` block, the top bar), content (`body` block), footer (`footer` block) | The pages before signing in, the portals, the console |
+| `base_sidebar.html.twig` | Header, a sidebar next to the content (what the page adds in its `sidebar` block, then the [blocks](#blocks)), footer | Every page of a workspace, once signed in: the Records pages, grids, records, forms, imports, dashboards, notifications, **My account** (`account/_layout.html.twig`) and the admin (`admin/_layout.html.twig`, `admin/object/_layout.html.twig`); a workspace's page on the console |
 
 - **Width**: the content is centred and no wider than `--md-layout-max-width` (80rem, 1280px);
   below it, the layout follows the window. The header and the footer span the window, their
@@ -339,15 +340,44 @@ Two layouts, one template each; a page picks one with `{% extends %}`:
   except inside a `<dialog>`.
 - **Height**: the page is at least as tall as the window, the content taking the height left, so
   the footer stays at the bottom of a short page. The header is `--md-header-height` (4rem) tall
-  at least; on a narrow screen its links wrap.
+  at least.
+- **Header on a narrow screen**: below 48rem it is one row, whose menu button, before the brand,
+  unfolds the header's [blocks](#blocks) and the workspaces under it (`topbar_menu_controller.js`; Esc
+  folds them; no button when there are none); the
+  assistant, the bell and the avatar stay in the row. Without JavaScript the links show, wrapped.
+- **Fields on a touch screen** (`pointer: coarse`): text fields, selects and text areas are at
+  least 16px, whatever their component says: Safari on iOS zooms in on a smaller one.
 - **Sidebar**: `--md-sidebar-width` (14rem) wide, it stays in view as the page scrolls (and
-  scrolls on its own when taller than the window); below 48rem it goes above the content. An
-  empty `sidebar` block hides it.
-- **Header links** (a workspace's; the console has its own): **Manage** (the admin, `/admin`),
+  scrolls on its own when taller than the window); below 48rem it goes above the content. It holds
+  the same [blocks](#blocks) on every page: the menu of the records (**Objects**, **Forms**,
+  **Views**, **Dashboards**, each with how many it holds), then **Manage**, the admin's sections. On
+  a narrow screen they are folded behind a **Menu** button. The console has none: there, a sidebar
+  with nothing in it is hidden.
+- **What a page adds to the sidebar**: whatever it writes in the `sidebar` block goes over the
+  blocks, as the account's pages and an object's admin pages do: these pages have no other links. A
+  `md-side-nav--page` menu, with a title, looks like the blocks' own:
+
+  ```twig
+  {% extends 'base_sidebar.html.twig' %}
+
+  {% block sidebar %}
+      <nav class="md-side-nav md-side-nav--page" aria-label="{{ 'my.menu'|trans }}">
+          <p class="md-side-nav__title">{{ 'my.menu'|trans }}</p>
+          <a class="md-side-nav__item" href="{{ path('my_route') }}">
+              <span class="md-side-nav__label">{{ 'my.entry'|trans }}</span>
+          </a>
+      </nav>
+  {% endblock %}
+  ```
+
+  A page shown inside a frame of another leaves the sidebar out: `{% use '_bare.html.twig' %}`, or
+  `base.html.twig` when the request has a `Turbo-Frame` header (`record/history.html.twig`).
+- **Header links** (a workspace's, the `shortcuts` [block](#blocks), unless the admin chose others; the
+  console has its own): **Manage** (the admin, `/admin`),
   **Records**, **Members**, **Workflows**, **Settings**, in this order, each shown to whoever
   holds its permission (`admin.metadata`; none for Records; `admin.members`, `admin.workflows`,
   `admin.settings`).
-  Roles, History and API are in the admin's sidebar.
+  Roles, History and API are in the sidebar, under **Manage**.
 - **Footer**: `© <year>` and the workspace's name (the application's on the console and outside a
   workspace); the `footer_links` block adds a page's own links at its end, and whoever manages the
   model, or the console, sees the application's version after them ([Versions](releasing.md)). The
@@ -372,6 +402,50 @@ The breakpoint (48rem) is not a token: a media query cannot read a custom proper
 chooses the maximum width and the header's height among presets (see
 [Settings](settings.md#layout)): `base.html.twig` writes them on `<body>` (`style`), where they
 take the place of the defaults, and of a stylesheet's overrides too.
+
+### Blocks
+
+What is around a page's content is made of **blocks**: menus, for now. A block belongs to no place: the
+**layout** says in which **regions** each goes (`Region`: the header, the sidebar, over and under the
+content, the footer), for every page or for an **area** (`Area`: Records, dashboards, Manage, My
+account). The admin arranges it ([Blocks](admin.md#blocks--adminblocks)). A module hands over its own
+blocks, and no template changes:
+
+```php
+final readonly class StockBlock implements BlockProviderInterface
+{
+    public function info(): BlockInfo
+    {
+        return new BlockInfo('stock', 'Stock');
+    }
+
+    public function items(PageContext $page): array
+    {
+        return [
+            new MenuItem('Shelves', 'stock_index', current: Current::when($page->isUnder('stock_'), $page->is('stock_index'))),
+            new MenuItem('Suppliers', 'stock_suppliers', visibleTo: ['stock.suppliers']),
+        ];
+    }
+}
+```
+
+- **Placing it**: the admin does, from `/admin/blocks/layout`; what a workspace that chose nothing
+  has is `Layouts::STANDARD`. A layout is a list of names (`core.block_layout`); in the sidebar's, `page`
+  is the place of what the page itself adds: moved, never left out.
+- **How it looks** depends on the region: a column in the sidebar (`block/menu.html.twig`), a row
+  elsewhere (`block/bar.html.twig`: the links alone, a group being a link to its first page).
+- **Who sees an item**: whoever holds one of the roles or permissions in `visibleTo`; everyone, without
+  any. It only hides the link: the page behind it keeps its own checks. A group with no item left is
+  not shown, nor is a block.
+- **The current item** comes from the route (`PageContext`): `Page`, the page it opens, or `Under`, one
+  of those under it. A block that folds (`BlockInfo::$folds`, as Manage) is open on its own pages.
+- **Another module's menu**: `MenuExtensionInterface` adds items at its end, as the dashboards do in the
+  records' menu, which doesn't know of them.
+- **Icons** are SVG written as it is: from the code only (`Icon` has the shared ones).
+
+The blocks are read on every page: keep `items()` cheap. The built-in ones: `records` (`RecordsBlock`,
+Record), extended by Dashboard (`DashboardsInRecordsMenu`), `manage` (`ManageBlock`, Admin) and `shortcuts` (`ShortcutsBlock`, Admin), the
+links of the top bar. The blocks a workspace makes for itself are planned in [the plan](internal/blocks-plan.md).
 
 ### Styles
 

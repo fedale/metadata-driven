@@ -6,10 +6,6 @@
 
 {% block title %}{{ 'dashboard.title'|trans }}{% endblock %}
 
-{% block sidebar %}
-    {{ include('record/_sidebar.html.twig', {current: 'dashboards'}, with_context: false) }}
-{% endblock %}
-
 {% block body %}
     <div class="md-page__header">
         <h1>{{ 'dashboard.title'|trans }}</h1>

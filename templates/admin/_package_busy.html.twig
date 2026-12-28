@@ -1,13 +1,13 @@
 {#
   What shows while a package is checked, installed, upgraded or uninstalled, which can take minutes: a dialog
   over the page, opened by the busy controller when a link or a form with data-busy (check,
-  install, upgrade, uninstall_check, uninstall, samples_load, samples_check, samples_remove) is followed. Without JavaScript it stays closed: the browser's own progress
+  install, install_now, upgrade, uninstall_check, uninstall, samples_load, samples_check, samples_remove) is followed. Without JavaScript it stays closed: the browser's own progress
   is all there is.
 #}
 <dialog class="md-dialog md-busy" data-controller="busy" data-busy-progress-value="{{ path('admin_package_progress') }}" aria-labelledby="package-busy-title" aria-describedby="package-busy-help">
     <div class="md-busy__spinner" aria-hidden="true"></div>
     <p class="md-dialog__title md-busy__title" id="package-busy-title">
-        {%- for kind in ['check', 'install', 'upgrade', 'uninstall_check', 'uninstall', 'samples_load', 'samples_check', 'samples_remove'] -%}
+        {%- for kind in ['check', 'install', 'install_now', 'upgrade', 'uninstall_check', 'uninstall', 'samples_load', 'samples_check', 'samples_remove'] -%}
             <span data-busy-target="title" data-kind="{{ kind }}" hidden>{{ ('admin.package_admin.busy_' ~ kind)|trans }}</span>
         {%- endfor -%}
     </p>

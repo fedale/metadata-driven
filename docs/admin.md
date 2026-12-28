@@ -5,8 +5,9 @@ Every change takes effect at once, in one transaction with the DDL it triggers, 
 console. It needs the `admin.metadata` permission (or `ROLE_SUPER_ADMIN`), see
 [Users and permissions](access.md).
 
-The admin's pages share a sidebar, each entry shown to whoever holds its permission: **Objects**
-(**List**, `/admin/objects/list`, the first page `/admin` leads to, and **Groups**, `/admin/objects/groups`), **Forms**, **Views**, **Dashboards**, **Translations**, **Navigation**, **Packages**
+The admin's sections are in the sidebar of every page, under **Manage** (open on the admin's own
+pages, closed elsewhere), each entry shown to whoever holds its permission: **Objects**
+(**List**, `/admin/objects/list`, the first page `/admin` leads to, and **Groups**, `/admin/objects/groups`), **Forms**, **Views**, **Dashboards**, **Translations**, **Navigation**, **Blocks**, **Packages**
 (`admin.metadata`), **Members** (`admin.members`), **Roles** (`admin.roles`), **Workflows**
 (`admin.workflows`), **History** (`admin.history`), **API** (`admin.api`), **Settings**
 (`admin.settings`); the page open is marked.
@@ -157,6 +158,37 @@ A package can bring sections of its own, and hide its objects: they're yours to 
 others, and an upgrade keeps what you did with them where it can (see
 [Packages](packages.md#navigation)).
 
+## Blocks — `/admin/blocks`
+
+What is around the content of the pages, the menus, is made of **blocks**. A block belongs to no place:
+**Blocks** lists those there are, with where each one is, and **Layout** (`/admin/blocks/layout`) says
+where they go.
+
+| Block | What it shows |
+|---|---|
+| Records | Objects, Forms, Views, Dashboards |
+| Manage | The admin's sections, each for whoever holds its permission |
+| Shortcuts | The links of the top bar: Manage, Records, Members, Workflows, Settings |
+
+The Layout page draws the **regions** where they are on a page: the **Header**, the **Sidebar**, **Above**
+and **Below the content**, the **Footer**. In each, add a block, move it up or down, or remove it; the
+same block may be in several. The change shows at once, to everyone.
+
+- **Every page** is the layout of the whole workspace. **Records**, **Dashboards**, **Manage** and **My
+  account** may have their own, region by region: until its first change, a region is *as on every page*;
+  **Back to every page's** undoes it.
+- In the sidebar, **What the page adds** is the place of the entries of the page itself (those of My
+  account, of an object's page here). It moves, but can't be removed: these pages have no other links.
+- **A layout gives no access**: a member sees only the links they may open, and a block with none isn't
+  shown.
+- The brand, the workspaces, the notifications and the account menu are always in the header. If you
+  remove both Manage and Shortcuts, only the address `/admin/blocks/layout` leads here: the page warns
+  you. **Return to the standard layout**, there, undoes everything, and so does
+  [`blocks:reset`](console.md#blocksreset) from the console.
+
+The sign-in pages, the portals and the system console have no blocks. *Not yet*: blocks of your own, with
+your links and texts.
+
 ## Translations — `/admin/translations`
 
 **Translations**, in the admin's sidebar, opens to **Everything** and **Custom text** (in the
@@ -193,10 +225,10 @@ A model packaged to be installed in one go, and upgraded later (see [Packages](p
 - **Available** (`/admin/packages/available`): the newest version of every package the indexes
   offer, with its title, what it is for, how many objects, records and sample records it holds, and the packages it
   requires; then **Details**, and **Try and preview…**, or **Upgrade from …** when an older version is
-  installed. **Details** (`/admin/packages/available/<index>/<vendor>/<name>`) is the package's page,
+  installed. **Details** has **Install now** too. **Details** (`/admin/packages/available/<index>/<vendor>/<name>`) is the package's page,
   read without installing anything: each object with its fields and records, the forms, dashboards,
   workflows, roles, sections and languages, the missing packages installed along with it, about how
-  long the trial and the install take together (from the records; the server decides), and its
+  long the install takes, a trial first doubling it (from the records; the server decides), and its
   author's `README.md`, without its images. An index lists names and versions only: the rest is read
   from the package's archive, downloaded and checked once per version, then kept for 30 days.
   The categories over the list, and the tags under each package, filter it; the choice is in the
@@ -219,9 +251,13 @@ not ticked. If they do not fit this workspace, the page says why, and the packag
 the page lists each, requirements first, with the index it comes from, and the button installs them all together (see
 [Packages requiring packages](packages.md#packages-requiring-packages)).
 
+**Install now**, on a package's **Details**, does without the trial and takes half the time: a confirmation names what comes
+along, then the package is installed. If it cannot be, the page says every reason and nothing is changed. It loads no sample
+records: load them later from **Installed**, or go through the trial. It is not there when a package it requires cannot be had.
+
 While a package is checked, installed or upgraded, a dialog over the page says what is running and
 for how long, the trial first (step 1 of 2: nothing is installed until you confirm on the page it
-opens), then the install: every record of the package is written, twice (the trial, then the install), which
+opens), then the install: every record of the package is written, twice when there is a trial, which
 takes minutes for thousands of them. Keep the page open, the result shows in it. A line says what it is at (`Records of vehicle_model: 3,214 of
 16,499`), and **Details** lists the items it came to, kind by kind. **Cancel** stops it at the
 next record and rolls everything back; an upload cancelled is removed. PHP's limits of a

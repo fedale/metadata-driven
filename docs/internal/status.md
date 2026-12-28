@@ -594,10 +594,30 @@ Things that are not obvious from a single file, and that are easy to break.
   `Version20261128100000`: run `make db`, `make db-test`), with the security review's findings
   fixed (a confirmation left behind after Cancel, session fixation).
 
+- **One sidebar for the whole workspace** (asked 2026-12-28; merged on 2026-12-28, branch `common_sidebar`):
+  every page of a workspace has the same menu (Objects, Forms, Views, Dashboards, then **Manage**,
+  folded outside the admin; blocks since `blocks_phase_1`, see "Blocks" under Open), put there by
+  `base_sidebar.html.twig`; the grids, records, forms, imports, notifications and the admin's editors
+  moved to it (the user's choices: Records and Manage, on every page). A page adds its own entries in
+  the `sidebar` block, over the menu (architecture.md, "Page layout"); `md-side-nav--page` marks such a
+  menu. The current entry comes from the route. Sign-in, portals and console keep `base.html.twig`. The
+  entries replace what "Records sidebar" and "Admin sidebar" above say of one sidebar per area.
+
 ## Open
 
 ### In progress
 
+- **Blocks** (asked 2026-12-28): the sidebar, then the header and the content, made of blocks with
+  their own permissions, managed by the admin from the interface (the user's choice). Planned in
+  [blocks-plan.md](blocks-plan.md), approved on 2026-12-28 with the recommended choices. Phase 0, the
+  common sidebar, is merged. Phase 1, the built-in blocks (module `Block`, no migration), is merged
+  too (2026-12-28, branch `blocks_phase_1`); phase 2, the layout the
+  admin arranges in every region (migration `Version20270107100000`), is merged too (2026-12-28, branch `blocks_phase_2`).
+  A block belongs to no region (the user's clarification); next is phase 3, the admin's own.
+- **Narrow screens** (asked 2026-12-28; merged on 2026-12-28, branch `compact_menu`; no migration): the
+  compact menu of the top bar (`topbar_menu_controller.js`), fields of 16px on touch screens (one rule in `app.css`).
+  Not done: the grid's `responsive` option (gridview-bundle, off by default), which folds columns by
+  priority; it needs a priority on the columns, 0 (never folded) by default.
 - **Views** (asked 2026-12-27; merged on 2026-12-27, branch `record_views`; no migration): the view of a form
   (`FormController::show()`, `FormViewFactory`; a field missing from `RecordOutput::$values` is one not to show),
   the Views page of Records (`HomePage`), the type of a view chosen first (`admin_view_type`). Views defined on their
@@ -812,7 +832,11 @@ Things that are not obvious from a single file, and that are easy to break.
   at, with its details (`OperationMonitor`, through the shared cache pool `package.cache`; `/admin/packages/progress`), the trial told apart from the install. Still in the request: a worker is the next step if proxies cut it.
   The two steps named apart (merged on 2026-12-27, branch `install_labels`; no migration): **Try and preview…**, then
   **Confirm and install**, since both read "Install" and the trial looked like an install to repeat. Texts only: the
-  records are still written twice. Not asked for: installing without the preview, or a lighter trial.
+  records are still written twice. Not asked for: a lighter trial.
+  **Install now** on a package's details, without the trial (merged on 2026-12-28, branch `install_now`; no
+  migration): `PackageInstallForm`, posted where the trial's confirmation is; the trial stays the way with the samples'
+  checkbox. The busy dialog opens on `turbo:submit-start` for a form with `data-turbo-confirm`: on `submit` it would
+  stay open over a confirmation given up. `InstallTime` counts the install alone.
 - **Numbers in the grids' Excel export** (merged on 2026-12-25, branch `gridview_1_14_1`; no
   migration): gridview-bundle 1.14.1 takes a number from its column, not from its text. It exports what a
   `formatter` draws unless the column has `exportRaw()`: `RecordGridFactory` sets it on the number
@@ -856,6 +880,9 @@ Things that are not obvious from a single file, and that are easy to break.
   2026-12-27 (branch `release_1_15_0`), with the tag `v1.15.0` on that merge.
   1.16.0 (the upgrade of a package offered on the Installed page too): merged on 2026-12-27 (branch `release_1_16_0`),
   with the tag `v1.16.0` on that merge.
+  1.17.0 (the same sidebar on every page, its blocks arranged by the admin, the top bar folded on phones, a package
+  installed without a trial; one migration): merged on 2026-12-28 (branch `release_1_17_0`), with the tag `v1.17.0` on that
+  merge.
 - **Categories and tags of the packages** (asked 2026-12-26; branch `package_category_filters`, merged into
   `main` the same day, no migration): Available filters on them (`?category=`, `?tag=`). They are read from the `search.json` beside an index's
   `index.json` (`PackageSources::categories()`, `PackageCategories`): unsigned, for browsing only, and left out

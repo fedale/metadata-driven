@@ -9,8 +9,8 @@ use Symfony\Component\DependencyInjection\Attribute\Target;
 use Twig\Attribute\AsTwigFunction;
 
 /**
- * The objects whose texts the admin translates, for the Translations entry of the admin's
- * sidebar (templates/admin/_layout.html.twig): name => plural label in the user's language,
+ * The objects whose texts the admin translates, for the Translations entry of
+ * Manage (ManageBlock) and the title of the page: name => plural label in the user's language,
  * in the order of the labels.
  */
 final class TranslatableObjects

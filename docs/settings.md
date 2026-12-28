@@ -184,8 +184,8 @@ A workspace (only a workspace, like its branding) chooses how its pages are laid
 nothing gets; choosing it again keeps nothing. One **Save layout** saves the section. The values are the layout's design
 tokens, `--md-layout-max-width` and `--md-header-height`, set on the workspace's pages (see
 [Architecture](architecture.md#page-layout)); they are kept with the branding (`app.branding`,
-keys `layout_width`, `header_height` and `search_threshold`, an int). Whether a page has a sidebar is not a setting: the page
-decides.
+keys `layout_width`, `header_height` and `search_threshold`, an int). Whether a page has a sidebar is not a setting: every
+page of the workspace has it.
 
 From the console, one setting at a time; `branding:clear` goes back to the standard one:
 

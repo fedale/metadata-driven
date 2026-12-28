@@ -5,8 +5,8 @@ declare(strict_types=1);
 namespace App\Module\Package\UI;
 
 /**
- * About how long a package takes to install, from its records: each is written, twice (the trial,
- * then the install), and next to them the rest takes no time.
+ * About how long a package takes to install, from its records: each is written, and next to them
+ * the rest takes no time. A trial before it writes them too, and takes as long again.
  */
 final readonly class InstallTime
 {
@@ -31,7 +31,7 @@ final readonly class InstallTime
 
     public static function of(int $records): self
     {
-        $seconds = 2 * $records / self::RECORDS_PER_SECOND;
+        $seconds = $records / self::RECORDS_PER_SECOND;
 
         return $seconds <= 20 ? new self(self::SECONDS, 0) : new self(self::MINUTES, (int) ceil($seconds / 60));
     }

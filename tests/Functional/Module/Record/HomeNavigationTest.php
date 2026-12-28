@@ -96,7 +96,7 @@ final class HomeNavigationTest extends WebTestCase
         // The sidebar: its pages, this one current, each with how many links it holds.
         self::assertSame(
             [['/', 'Objects 3', null], ['/forms', 'Forms 2', 'page'], ['/views', 'Views 1', null], ['/dashboards', 'Dashboards 0', null]],
-            $crawler->filter('.md-side-nav a')->each(static fn (Crawler $link): array => [$link->attr('href'), preg_replace('/\s+/', ' ', trim($link->text())), $link->attr('aria-current')]),
+            $crawler->filter('.md-side-nav > a')->each(static fn (Crawler $link): array => [$link->attr('href'), preg_replace('/\s+/', ' ', trim($link->text())), $link->attr('aria-current')]),
         );
     }
 
@@ -125,7 +125,7 @@ final class HomeNavigationTest extends WebTestCase
     public function testTheDashboardsPageHasTheSameSidebar(): void
     {
         self::signInAsSuperAdmin($this->client);
-        $entries = fn (string $url): array => $this->client->request('GET', $url)->filter('.md-side-nav a')->each(static fn (Crawler $link): string => preg_replace('/\s+/', ' ', trim($link->text())) ?? '');
+        $entries = fn (string $url): array => $this->client->request('GET', $url)->filter('.md-side-nav > a')->each(static fn (Crawler $link): string => preg_replace('/\s+/', ' ', trim($link->text())) ?? '');
 
         self::assertSame(['Objects 3', 'Forms 2', 'Views 1', 'Dashboards 0'], $entries('/dashboards'));
         self::assertSame($entries('/forms'), $entries('/dashboards'));

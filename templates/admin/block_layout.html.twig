@@ -1,0 +1,109 @@
+{% extends 'admin/_layout.html.twig' %}
+
+{#
+  Where the blocks go (docs/admin.md, "Blocks"): the regions drawn as they are on a page, each with its
+  blocks in their order, moved or removed by their own buttons, and those it may still take. An area
+  of the application without a layout of its own shows that of every page; its first change makes it
+  its own. Every change is a form, posted to admin_block_layout_change with its action.
+#}
+
+{% macro icon(paths) %}<svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">{{ paths|raw }}</svg>{% endmacro %}
+
+{% macro action(name, fields, label, icon, csrf) %}
+    {% import _self as ui %}
+    <form method="post" action="{{ path('admin_block_layout_change') }}" class="md-inline-form">
+        <input type="hidden" name="_token" value="{{ csrf_token(csrf) }}">
+        <input type="hidden" name="action" value="{{ name }}">
+        {% for key, value in fields %}<input type="hidden" name="{{ key }}" value="{{ value }}">{% endfor %}
+        {% if icon %}
+            <button type="submit" class="gv-btn md-icon-btn" title="{{ label }}">{{ ui.icon(icon) }}<span class="md-visually-hidden">{{ label }}</span></button>
+        {% else %}
+            <button type="submit" class="md-text-btn">{{ label }}</button>
+        {% endif %}
+    </form>
+{% endmacro %}
+
+{% set icons = {
+    up: '<path d="M12 19V5M5 12l7-7 7 7"/>',
+    down: '<path d="M12 5v14M19 12l-7 7-7-7"/>',
+    remove: '<path d="M6 6l12 12M18 6L6 18"/>',
+} %}
+
+{% block title %}{{ 'admin.blocks.layout'|trans }} · {{ 'admin.title'|trans }}{% endblock %}
+
+{% block body %}
+    {% import _self as ui %}
+    <div class="md-page__header">
+        <h1>{{ 'admin.blocks.layout'|trans }}</h1>
+        <div class="md-page__actions">
+            <form method="post" action="{{ path('admin_block_layout_change') }}" class="md-inline-form">
+                <input type="hidden" name="_token" value="{{ csrf_token(csrf) }}">
+                <input type="hidden" name="action" value="reset">
+                <input type="hidden" name="area" value="{{ area }}">
+                <button type="submit" class="gv-btn" data-turbo-confirm="{{ 'admin.blocks.reset_confirm'|trans }}">{{ 'admin.blocks.reset'|trans }}</button>
+            </form>
+        </div>
+    </div>
+    <p class="gv-muted">{{ 'admin.blocks.layout_help'|trans }}</p>
+
+    <nav class="md-switch md-block-areas" aria-label="{{ 'admin.blocks.areas'|trans }}">
+        {% for other in areas %}
+            <a class="md-switch__item{{ other == area ? ' md-switch__item--current' }}" href="{{ path('admin_block_layout', other == 'every' ? {} : {area: other}) }}"{% if other == area %} aria-current="page"{% endif %}>{{ ('admin.blocks.area.' ~ other)|trans }}</a>
+        {% endfor %}
+    </nav>
+
+    {% if not reachable %}
+        <p class="md-flash md-flash--warning" role="status">{{ 'admin.blocks.unreachable'|trans({'%url%': path('admin_block_layout')}) }}</p>
+    {% endif %}
+
+    <div class="md-block-layout">
+        {% for region, state in regions %}
+            <section id="region-{{ region }}" class="md-card md-block-region md-block-region--{{ region }}" aria-labelledby="region-{{ region }}-title">
+                <div class="md-block-region__header">
+                    <h2 id="region-{{ region }}-title" class="md-card__title">{{ ('admin.blocks.region.' ~ region)|trans }}</h2>
+                    {% if state.chosen %}
+                        {{ ui.action('forget', {area: area, region: region}, (area == 'every' ? 'admin.blocks.standard' : 'admin.blocks.as_every')|trans, null, csrf) }}
+                    {% elseif area != 'every' %}
+                        <span class="md-badge">{{ 'admin.blocks.inherited'|trans }}</span>
+                    {% endif %}
+                </div>
+                {% if state.placed is empty %}
+                    <p class="gv-muted">{{ 'admin.blocks.empty'|trans }}</p>
+                {% else %}
+                    <ol class="md-nav-items">
+                        {% for name in state.placed %}
+                            {% set fields = {area: area, region: region, block: name} %}
+                            <li data-block-name="{{ name }}">
+                                <span class="md-nav-item__label">
+                                    {%- if name == page_place %}<em>{{ 'admin.blocks.page'|trans }}</em>
+                                    {%- elseif labels[name] is defined %}{{ labels[name] }}
+                                    {%- else %}<span class="gv-muted">{{ 'admin.blocks.gone'|trans({'%name%': name}) }}</span>{% endif -%}
+                                </span>
+                                <span class="md-nav-tools">
+                                    {% if not loop.first %}{{ ui.action('up', fields, 'admin.navigation.up'|trans, icons.up, csrf) }}{% else %}<span class="md-icon-btn-spacer"></span>{% endif %}
+                                    {% if not loop.last %}{{ ui.action('down', fields, 'admin.navigation.down'|trans, icons.down, csrf) }}{% else %}<span class="md-icon-btn-spacer"></span>{% endif %}
+                                    {% if name != page_place %}{{ ui.action('remove', fields, 'admin.blocks.remove'|trans, icons.remove, csrf) }}{% else %}<span class="md-icon-btn-spacer"></span>{% endif %}
+                                </span>
+                            </li>
+                        {% endfor %}
+                    </ol>
+                {% endif %}
+                {% if state.available is not empty %}
+                    <form method="post" action="{{ path('admin_block_layout_change') }}" class="md-nav-add">
+                        <input type="hidden" name="_token" value="{{ csrf_token(csrf) }}">
+                        <input type="hidden" name="action" value="place">
+                        <input type="hidden" name="area" value="{{ area }}">
+                        <input type="hidden" name="region" value="{{ region }}">
+                        <label for="place-{{ region }}" class="md-visually-hidden">{{ 'admin.blocks.place'|trans }}</label>
+                        <select id="place-{{ region }}" name="block" class="md-nav-select" required>
+                            <option value="" disabled selected>{{ 'admin.blocks.place'|trans }}…</option>
+                            {% for name, label in state.available %}<option value="{{ name }}">{{ label }}</option>{% endfor %}
+                        </select>
+                        <button type="submit" class="gv-btn">{{ 'admin.navigation.add'|trans }}</button>
+                    </form>
+                {% endif %}
+            </section>
+        {% endfor %}
+        <div class="md-block-layout__content" aria-hidden="true">{{ 'admin.blocks.content'|trans }}</div>
+    </div>
+{% endblock %}

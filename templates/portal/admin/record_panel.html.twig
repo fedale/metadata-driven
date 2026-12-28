@@ -1,4 +1,5 @@
-{% extends 'base.html.twig' %}
+{# Loaded in a frame of the record's page, which has the sidebar already. #}
+{% extends app.request.headers.has('Turbo-Frame') ? 'base.html.twig' : 'base_sidebar.html.twig' %}
 
 {#
   The Portal access card of a portal object's record (PortalAdminController::record()): the record's

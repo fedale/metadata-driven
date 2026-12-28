@@ -5,6 +5,24 @@ numbered and released: [docs/releasing.md](docs/releasing.md).
 
 ## Unreleased
 
+## 1.17.0
+
+One migration: `doctrine:migrations:migrate`.
+
+- Every page of a workspace has the **same sidebar**: Objects, Forms, Views and Dashboards, then **Manage**, the admin's
+  sections, folded outside the admin. The grids, the records, the forms and the imports, which had none, have it too; what a
+  page adds of its own (My account, an object's admin pages) comes first. On a phone it is behind a **Menu** button.
+- **Manage → Blocks**: the menus around the pages are blocks, and the admin says where each goes: in the header, the sidebar,
+  above or below the content, the footer; on every page, or on those of Records, the dashboards, Manage or My account. A layout
+  gives no access to anyone. `blocks:reset` brings the standard one back
+  ([docs/admin.md](docs/admin.md#blocks--adminblocks)).
+- A wide table no longer makes the whole page scroll sideways on a phone.
+- A package's **Details** has **Install now**, which installs it without the trial, in half the time; **Try and preview…** is
+  still there for whoever wants to see first what it brings ([docs/admin.md](docs/admin.md#packages--adminpackages)).
+- On a phone, the top bar is one row: a menu button unfolds its links and the workspaces
+  ([docs/architecture.md](docs/architecture.md#page-layout)). The notifications no longer stick out of the window.
+- On a touch screen, fields are written at 16px at least, so that Safari on iOS does not zoom in on them.
+
 ## 1.16.0
 
 - **Manage → Packages → Installed** offers **Upgrade to …** beside a package's version when an index has a newer one, as
