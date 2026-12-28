@@ -10,6 +10,32 @@ fedale_gridview:
         locales: '%kernel.enabled_locales%'
         default: '%kernel.default_locale%'
 
+    # What may be set for the app, a workspace or an object (docs/settings.md), in the order of
+    # the form.
+    ui_settings:
+        - page_size
+        - page_sizes
+        - pagination_mode
+        - page_select
+        - page_select_from
+        - renderer
+        - show_thead
+        - reorder_columns
+        - filters_in_header
+        - filter_auto_bar
+        - filter_inline_clear
+        - filter_clear
+        - filter_choices_from
+        - show_title
+        - show_search
+        - show_saved_searches
+        - show_columns_menu
+        - show_export
+        - show_summary
+        - show_page_size
+        - use_turbo
+        - max_query_length
+
     defaults:
         behavior:
             useTurbo: true

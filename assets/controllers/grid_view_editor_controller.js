@@ -366,7 +366,7 @@ export default class extends VisualEditor {
                     others(null).length > 0
                         ? this.select('sort-add', this.t('sort_add'), others(null), '', (chosen) => this.change((model) => model.addSort(chosen)), this.t('sort_add'), true)
                         : null),
-                this.entry('page-size', this.t('page_size'), pageSize, (text) => this.change((model) => model.setPageSize('' === text ? undefined : Number(text)), { key: 'page-size', panel: false }), { type: 'number', min: 1, max: maxPageSize, step: 1, placeholder: this.catalogueValue.pageSize }),
+                this.entry('page-size', this.t('page_size'), pageSize, (text) => this.change((model) => model.setPageSize('' === text ? undefined : Number(text)), { key: 'page-size', panel: false }), { type: 'number', min: 1, max: maxPageSize, step: 1, placeholder: this.t('page_size_settings') }),
                 this.boardGroup()),
         ];
     }
@@ -392,8 +392,11 @@ export default class extends VisualEditor {
                 numbers.length > 0 || total ? this.select('board-total', this.t('board_total'), numbers, total?.field, set('total', 'field'), this.t('board_total_none')) : null,
                 // Without it, amounts of several currencies would be one total.
                 total ? this.select('board-total-by', this.t('board_total_by'), having('unit'), total.by, set('total', 'by'), this.t('board_total_by_none')) : null,
-                h('label', { class: 'md-visual__check' },
-                    h('input', { type: 'checkbox', 'data-key': 'board-default', checked: true === board.default, onchange: ({ target }) => set('default')(target.checked) }), ` ${this.t('board_default')}`),
+                // Three answers: "a table" is not the same as saying nothing, which leaves it to the settings.
+                this.select('board-default', this.t('board_default'), [
+                    { value: 'board', label: this.t('board_default_board') },
+                    { value: 'table', label: this.t('board_default_table') },
+                ], { true: 'board', false: 'table' }[board.default], (chosen) => this.change((model) => model.setBoard(['default'], '' === chosen ? undefined : 'board' === chosen)), this.t('board_default_settings')),
             ]));
     }
 

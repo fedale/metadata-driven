@@ -5,7 +5,12 @@
 {% block body %}
     <div class="md-page__header">
         {# Without the grid, its title (display.title) is the page's. #}
-        {% if empty %}<h1>{{ object.labelPlural }}</h1>{% endif %}
+        {% if empty %}
+            <h1>{{ object.labelPlural }}</h1>
+        {% elseif '{heading}' not in gridview.options.display.layout.header %}
+            {# Hidden by the grid's settings: the page keeps a title for a screen reader. #}
+            <h1 class="md-visually-hidden">{{ object.labelPlural }}</h1>
+        {% endif %}
         {% set grid_views = object.views|filter(v => v.kind.value == 'grid')|sort((a, b) => b.isDefault <=> a.isDefault) %}
         {% if grid_views|length > 1 %}
             {# The grid views of the object, the default one first: it opens at /o/<object>. #}
@@ -19,7 +24,7 @@
         {% endif %}
         <div class="md-page__actions" data-controller="gridview-ui-settings"
              data-gridview-ui-settings-url-value="{{ path('fedale_gridview_ui_settings') }}"
-             data-gridview-ui-settings-grid-value="{{ gridview.id }}">
+             data-gridview-ui-settings-grid-value="{{ settings_scope }}">
             {% if can_create %}
                 <a class="gv-btn gv-btn-primary" href="{{ path('record_new', {object: object.name}) }}">{{ 'record.new'|trans({'%object%': object.labelSingular|lower}) }}</a>
                 <a class="gv-btn" href="{{ path('record_import', {object: object.name}) }}">{{ 'import.button'|trans }}</a>

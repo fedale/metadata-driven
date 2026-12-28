@@ -102,12 +102,41 @@ final class RecordGridFactory
     }
 
     /**
+     * The scope of the grids' UI settings: every view of an object reads the object's own, under
+     * the workspace's and the app's (docs/settings.md). It is the id of its default grid.
+     */
+    public static function settingsScope(ObjectDefinitionDto $object): string
+    {
+        return self::gridId($object);
+    }
+
+    /**
+     * The UI settings a view says itself: they win over the stored ones, being more specific.
+     *
+     * @return array<string, int|string> setting => value
+     */
+    public static function pinnedSettings(?ViewDefinitionDto $view): array
+    {
+        $grid = $view?->grid;
+
+        return array_filter([
+            'page_size' => $grid?->pageSize,
+            'renderer' => match ($grid?->board?->isDefault) {
+                true => 'board',
+                false => 'table',
+                null => null,
+            },
+        ], static fn (int|string|null $value): bool => null !== $value);
+    }
+
+    /**
      * @param ViewDefinitionDto|null $view             a grid view; null for one column per field
      * @param list<RecordActionLink> $selectionActions what the user may do on a selection (other
      *                                                 modules' actions): the selection column and
      *                                                 the bulk bar, a button each
+     * @param bool                   $settings         false: without the UI settings (a preview)
      */
-    public function create(ObjectDefinitionDto $object, ?ViewDefinitionDto $view = null, array $selectionActions = []): Gridview
+    public function create(ObjectDefinitionDto $object, ?ViewDefinitionDto $view = null, array $selectionActions = [], bool $settings = true): Gridview
     {
         $hidden = $this->fieldAccess->unreadable($object);
         $grid = null === $view?->grid ? null : self::readable($view->grid, $hidden);
@@ -177,6 +206,8 @@ final class RecordGridFactory
 
         return $this->builders->createGridviewBuilder()
             ->setId(self::gridId($object, $view))
+            ->setUiSettingsScope($settings ? self::settingsScope($object) : null)
+            ->setPinnedUiSettings($settings ? self::pinnedSettings($view) : [])
             // Must precede setColumns(): column filters are registered on the search model.
             ->setSearchModel($this->searchModel)
             ->setDataProvider($dataProvider)
@@ -354,7 +385,7 @@ final class RecordGridFactory
         $title = null !== $grid->board->title && null !== $grid->column($grid->board->title) ? $grid->board->title : (array_values($titles)[0] ?? null);
 
         return ['renderer' => [
-            'default' => $grid->board->isDefault ? 'board' : 'table',
+            'default' => true === $grid->board->isDefault ? 'board' : 'table',
             'map' => [
                 'table' => [],
                 'board' => ['laneField' => $field->name, 'lanes' => $lanes] + (null === $title ? [] : ['titleField' => $title]) + ($moves ? $this->moves($object, $field) : []),

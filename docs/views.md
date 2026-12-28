@@ -147,7 +147,7 @@ columns:
   - { field: isbn, hidden: true }                          # off until the user turns it on
   - { name: author, label: Author, template: '{first_name} {last_name}' }   # a virtual column
 sort: { published_on: desc }                               # optional: the initial order
-page_size: 50                                              # optional (default 25)
+page_size: 50                                              # optional: else the grids' settings, else 25
 board: { group_by: status }                                # optional: the records in lanes too
 ```
 
@@ -246,7 +246,7 @@ board:
   group_by: stage                          # a select or status field: a lane per value
   title: name                              # optional: the column heading a card
   total: { field: amount, by: currency }   # optional: a total per lane, one for each currency
-  default: true                            # optional: opens as a board, not as a table
+  default: true                            # optional: opens as a board (false: as a table)
 ```
 
 | Key | Description |
@@ -254,7 +254,7 @@ board:
 | `group_by` | Required. A [`select`](field-types.md#select) or [`status`](field-types.md#status) field with 20 values at most. Its values are the lanes, in their order and with their labels; their colours are the `tones` of its column, when the view draws it as a badge. It needs no column of its own |
 | `title` | The key of a column. Default: the first one shown, the lanes' own aside |
 | `total` | `field` is a number (a computed one too), added up in each lane. `by` is a `currency` or `select` field: a lane has a total for each of its values, and none of them all |
-| `default` | `true`: the grid opens as a board. Default `false`. An administrator can also choose it in the grid's settings, and `?view=board` or `?view=table` opens either |
+| `default` | `true`: the grid opens as a board; `false`: as a table. Left out, the [grids' settings](settings.md#the-grids) decide, and a table when they say nothing. In any case `?view=board` or `?view=table` opens either |
 
 - **Amounts in several currencies need `by`**: without it they are added together, whatever they are
   in. An amount without a currency is a total of its own, `50.00 (Currency: –)`.
