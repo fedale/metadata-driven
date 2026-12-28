@@ -1,0 +1,32 @@
+{#
+  The body of the window of an object's grid settings, in the frame @FedaleGridview/ui_settings/
+  _modal.html.twig leaves empty. The arrival of the "saved" target tells the gridview-ui-settings
+  controller to reload the grids of the page.
+#}
+{% form_theme form '@FedaleGridview/form/gv_form_theme.html.twig' %}
+<turbo-frame id="gv-ui-settings">
+    <p class="gv-ui-settings__hint">{{ 'record.grid_settings.object_intro'|trans({'%objects%': object.labelPlural}) }}</p>
+
+    {% if saved %}
+        <p class="gv-ui-settings__saved" role="status" data-gridview-ui-settings-target="saved">
+            {{ 'preference.saved'|trans }}
+        </p>
+    {% endif %}
+
+    {{ form_start(form) }}
+        {{ form_errors(form) }}
+        {% for group, names in groups %}
+            <fieldset class="md-grid-settings__group">
+                <legend>{{ ('record.grid_settings.group.' ~ group)|trans }}</legend>
+                {% for name in names|filter(n => form[n] is defined) %}
+                    {{ form_row(form[name]) }}
+                {% endfor %}
+            </fieldset>
+        {% endfor %}
+        {{ form_rest(form) }}
+        <div class="gv-ui-settings__actions">
+            <button type="button" class="gv-btn" data-action="gridview-ui-settings#close">{{ 'ui_settings.close'|trans({}, 'GridviewBundle') }}</button>
+            <button type="submit" class="gv-btn gv-btn-primary">{{ 'preference.save'|trans }}</button>
+        </div>
+    {{ form_end(form) }}
+</turbo-frame>

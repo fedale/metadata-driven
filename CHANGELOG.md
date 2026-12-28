@@ -11,6 +11,10 @@ numbered and released: [docs/releasing.md](docs/releasing.md).
   parts of the grid to show. They are kept once per object and count for all its views; what a view says still wins, and the
   form names the views that do. A value saved before on a view that is not the default one is no longer read: it is listed,
   and can be deleted, in `/console/settings/stored` ([docs/settings.md](docs/settings.md#the-grids)).
+- The same options for a whole workspace, on **Settings → Grids** (`/admin/settings/grids`, for whoever holds
+  `admin.settings`), and for every workspace, on the console (`/console/settings/grids`). An empty field names what it
+  inherits and from where; the workspace's page lists the objects with settings of their own. The window above a grid no
+  longer has **All grids**: `admin.metadata` alone changes one object at a time.
 - A view with a board chooses how it **opens**: as a board, as a table, or as the settings say.
 - A view can ask for more than 100 rows per page: they were cut to 100.
 

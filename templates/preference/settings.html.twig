@@ -15,6 +15,7 @@
     <div class="md-page__header">
         <h1>{{ ('preference.title.' ~ level)|trans }}</h1>
         {% if level == 'system' %}
+            <a href="{{ path('console_settings_grids') }}" class="gv-btn">{{ 'record.grid_settings.title'|trans }}</a>
             <a href="{{ path('console_settings_stored') }}" class="gv-btn">{{ 'setting.title'|trans }}</a>
         {% endif %}
     </div>

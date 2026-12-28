@@ -596,6 +596,18 @@ record:
     actions: Run
     grid_views: Grid views
     grid_settings:
+        title: Grids
+        intro:
+            workspace: 'How the grids of this workspace''s objects look and behave. An object''s own settings, from the button above its grid, then those of a view, come first.'
+            system: 'How the grids look and behave in every workspace that says nothing. A workspace''s settings, then an object''s, then a view''s, come first.'
+        object_intro: '%objects%: for every view of the object. A field left empty follows the workspace.'
+        own: Objects with settings of their own
+        own_intro: 'These win over the ones below.'
+        group:
+            rows: Rows and pages
+            appearance: Appearance
+            filters: Filters
+            toolbar: Toolbar
         set_by_view: 'Some views set their own and ignore this: %views%.'
     move:
         needs: 'To move there, the record also needs:'

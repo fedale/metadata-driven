@@ -92,9 +92,9 @@ final class RelatedAccessTest extends WebTestCase
 
         $this->client->request('GET', '/o/pet');
         self::assertSelectorNotExists('[data-action="gridview-ui-settings#open"]');
-        $this->client->request('GET', '/gridview/_settings/', ['scope' => 'record_pet']);
+        $this->client->request('GET', '/o/pet/grid-settings');
         self::assertResponseStatusCodeSame(403);
-        $this->client->request('POST', '/gridview/_settings/', ['scope' => '_global']);
+        $this->client->request('POST', '/o/pet/grid-settings');
         self::assertResponseStatusCodeSame(403);
     }
 
@@ -102,7 +102,7 @@ final class RelatedAccessTest extends WebTestCase
     {
         self::signIn($this->client, 'builder@example.com', [Permissions::ADMINISTER]);
 
-        $this->client->request('GET', '/gridview/_settings/', ['scope' => '_global']);
+        $this->client->request('GET', '/o/pet/grid-settings');
 
         self::assertResponseIsSuccessful();
     }

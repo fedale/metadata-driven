@@ -595,6 +595,18 @@ record:
     actions: Esegui
     grid_views: Viste della griglia
     grid_settings:
+        title: Griglie
+        intro:
+            workspace: 'L''aspetto e il comportamento delle griglie degli oggetti di questo spazio di lavoro. Vengono prima le impostazioni di un oggetto, dal pulsante sopra la sua griglia, e poi quelle di una vista.'
+            system: 'L''aspetto e il comportamento delle griglie in ogni spazio di lavoro che non dice nulla. Vengono prima le impostazioni di uno spazio di lavoro, poi di un oggetto, poi di una vista.'
+        object_intro: '%objects%: per tutte le viste dell''oggetto. Un campo vuoto segue lo spazio di lavoro.'
+        own: Oggetti con impostazioni proprie
+        own_intro: 'Vincono su quelle qui sotto.'
+        group:
+            rows: Righe e pagine
+            appearance: Aspetto
+            filters: Filtri
+            toolbar: Barra degli strumenti
         set_by_view: 'Alcune viste hanno il loro valore e ignorano questo: %views%.'
     move:
         needs: 'Per spostarlo lì, al record serve anche:'

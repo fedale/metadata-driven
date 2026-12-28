@@ -1,7 +1,8 @@
 # Plan: the grids' options, for the app, a workspace and an object
 
 Status: **approved** on 2026-12-28, with the recommended choices. Phase 0 is done
-(gridview-bundle 1.16.0); phase 1 is done.
+(gridview-bundle 1.16.0); phase 1 is done;
+phase 2 is done.
 
 The aim: the options of gridview-bundle set from the pages, at three levels, the specific one
 winning over the general one. Decided by the user (2026-12-28):
@@ -182,6 +183,17 @@ in `/console/settings/stored`. Look for such values on the test server before th
   enough to change every grid of the workspace; from here on that takes `admin.settings`.
 - `settings.md`: the levels, the pages, and its `gridview.ui page_size` example, which today names
   a setting that does not exist and becomes true with phase 1.
+
+### As delivered
+
+- No change to the bundle: the app no longer imports its window's route. `GridSettingsController` has the three
+  pages, `GridSettingsForm` the form they share (built by the bundle's `UiSettingsFormBuilder`), and
+  `/o/<object>/grid-settings` is the window's body, for one object.
+- What a field inherits is worded as on the other settings' pages: **System's · 50** rather than **App's · 50**.
+- `GridSettingDefaults` reads the code's values from the bundle's configuration, so that **Default · 25** is
+  what the grid does.
+- The default view (`renderer`) is on the object's form only: until phase 3 maps the cards and the list, a table is
+  all the other levels could choose.
 
 ## Phase 3: cards, list, narrow screens, texts
 

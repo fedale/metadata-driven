@@ -177,6 +177,7 @@ final readonly class ManageBlock implements BlockProviderInterface
                 'preference.general' => ['admin_settings'],
                 'branding.title' => ['admin_settings_branding'],
                 'layout.title' => ['admin_settings_layout'],
+                'record.grid_settings.title' => ['admin_settings_grids'],
                 'assistant.admin.title' => ['admin_settings_assistant'],
             ],
             'default' => 'preference.general',

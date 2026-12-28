@@ -1431,6 +1431,9 @@ fieldset.md-role-includes-field { min-inline-size: 0; max-inline-size: 56rem; }
 .md-setting-form { max-width: 40rem; }
 .md-setting-form__actions { display: flex; justify-content: flex-end; gap: .5rem; margin-top: 1rem; }
 .md-setting-choices { margin: .5rem 0 0; padding-left: 1.25rem; font-size: .85rem; }
+/* The groups of an object's grid settings, in their window. */
+.md-grid-settings__group { margin: 0 0 1.25rem; padding: 0; border: 0; }
+.md-grid-settings__group > legend { padding: 0; margin-bottom: .75rem; font-weight: 600; font-size: 1.05rem; }
 .md-settings-page { display: grid; gap: 2.5rem; max-width: 56rem; margin-top: 1.5rem; }
 /* The branding: two columns of settings, each with its current file beside its input. */
 .md-branding { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 1.5rem 2rem; padding: 1.5rem; }

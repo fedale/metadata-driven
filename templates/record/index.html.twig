@@ -23,7 +23,7 @@
             </nav>
         {% endif %}
         <div class="md-page__actions" data-controller="gridview-ui-settings"
-             data-gridview-ui-settings-url-value="{{ path('fedale_gridview_ui_settings') }}"
+             data-gridview-ui-settings-url-value="{{ path('record_grid_settings', {object: object.name}) }}"
              data-gridview-ui-settings-grid-value="{{ settings_scope }}">
             {% if can_create %}
                 <a class="gv-btn gv-btn-primary" href="{{ path('record_new', {object: object.name}) }}">{{ 'record.new'|trans({'%object%': object.labelSingular|lower}) }}</a>

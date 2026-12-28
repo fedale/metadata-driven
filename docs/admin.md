@@ -326,8 +326,9 @@ sidebar, where it opens to a page each: **General** (`/admin/settings`), the wor
 and **Language**, and its **Formats** (time zone, date, time, number, first day of the week), the
 defaults of its members and of its sign-in page; **Branding** (`/admin/settings/branding`: a
 colour, a logo, the pictures of its sign-in page, a favicon, a public note, see
-[Branding](settings.md#branding)); and **Layout** (`/admin/settings/layout`: the pages' width, the
-header's height, see [Layout](settings.md#layout)). Each select starts
+[Branding](settings.md#branding)); **Layout** (`/admin/settings/layout`: the pages' width, the
+header's height, see [Layout](settings.md#layout)); and **Grids** (`/admin/settings/grids`: how the grids
+of its objects look and behave, see [The grids](settings.md#the-grids)). Each select starts
 with the system's value (**System's · Dark**), which the workspace inherits until it chooses its
 own; a member's own choice, on their account page, comes first. See [Settings](settings.md), and
 `preferences:set` for the same from the console.

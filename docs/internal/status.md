@@ -1459,7 +1459,8 @@ Smaller ones, left as they are by the user's choice (2026-11-12; they may pick t
 - **The grids' options, for the app, a workspace and an object**: proposed in
   [grid-options-plan.md](grid-options-plan.md) and approved on 2026-12-28 (branch
   `grid_options_plan`); phase 0 done in gridview-bundle 1.16.0,
-  phase 1 (an object's settings, for every view of it) done (merged on 2026-12-28). The metadata snapshot is at v13. Decided: every option that can be configured, a view's value wins over its
+  phase 1 (an object's settings, for every view of it) done (merged on 2026-12-28),
+  phase 2 (the pages of the workspace and of the system) done (merged on 2026-12-28). The metadata snapshot is at v13. Decided: every option that can be configured, a view's value wins over its
   object's, the app gives defaults only.
 - **The `fedale/crm` package** (2026-12-26): version 1.0.0 written in the catalog's repository, branch
   `crm`, published on 2026-12-27. Its acceptance tests are here, `CrmPackageTest` (skipped without the package:

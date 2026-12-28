@@ -70,6 +70,9 @@ final class RecordGridFactory
     /** The most labels in use the filter of a tags field lists; past them it takes a text. */
     public const int MAX_FILTER_LABELS = 200;
 
+    /** The toolbar of every record grid, before the settings take a part of it away. */
+    public const string TOOLBAR = '{globalSearch} {filterSubmit} {spacer} {savedSearch} {columnVisibility} {export}';
+
     public function __construct(
         private readonly GridviewBuilderFactory $builders,
         private readonly SearchModelInterface $searchModel,
@@ -230,7 +233,7 @@ final class RecordGridFactory
     {
         // A view other than the default one has a page (and an export) of its own.
         $named = null !== $view && !$view->isDefault;
-        $layout = ['toolbar' => '{globalSearch} {filterSubmit} {spacer} {savedSearch} {columnVisibility} {export}'];
+        $layout = ['toolbar' => self::TOOLBAR];
         $crud = [];
         if ([] !== $selectionActions) {
             // The bulk bar shows once a row is selected; its buttons open the bundle's modal on
