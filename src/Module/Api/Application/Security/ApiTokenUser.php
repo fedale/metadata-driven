@@ -65,6 +65,11 @@ final readonly class ApiTokenUser implements ApiUser
         return false;
     }
 
+    public function reads(): bool
+    {
+        return true;
+    }
+
     public function writes(): bool
     {
         return ApiKeyScope::Write === $this->key->scope;
@@ -73,6 +78,16 @@ final readonly class ApiTokenUser implements ApiUser
     public function changesModel(): bool
     {
         return $this->writes();
+    }
+
+    public function readsMessages(): bool
+    {
+        return $this->key->messages;
+    }
+
+    public function writesMessages(): bool
+    {
+        return $this->key->messages && $this->writes();
     }
 
     public function apiKey(): ApiKey

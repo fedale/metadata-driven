@@ -9,6 +9,7 @@ use App\Module\Access\Contract\Permissions;
 use App\Module\Access\Contract\RecordAction;
 use App\Module\Access\Contract\WorkspaceRolesInterface;
 use App\Module\Api\Application\ApiKeyManager;
+use App\Module\Api\Application\Mcp\McpSwitch;
 use App\Module\Api\Application\OAuth\OAuthApps;
 use App\Module\Api\Domain\ApiKeyScope;
 use App\Module\Api\Domain\OAuth\OAuthStorage;
@@ -99,6 +100,8 @@ final class OAuthTest extends WebTestCase
         $resource = $this->get('/.well-known/oauth-protected-resource/api');
         self::assertSame('http://localhost/api', $resource['resource']);
         self::assertSame(['http://localhost'], $resource['authorization_servers']);
+        // The messages are there to ask for, by name: the challenge above does not suggest them.
+        self::assertSame(['records:read', 'records:write', 'model:write', 'messages:read', 'messages:write'], $resource['scopes_supported']);
 
         $server = $this->get('/.well-known/oauth-authorization-server');
         self::assertSame('http://localhost', $server['issuer']);
@@ -260,6 +263,52 @@ final class OAuthTest extends WebTestCase
             'Bearer error="insufficient_scope", resource_metadata="http://localhost/.well-known/oauth-protected-resource/api", scope="records:write"',
             $this->client->getResponse()->headers->get('WWW-Authenticate'),
         );
+    }
+
+    public function testTheMessagesAreScopesOfTheirOwn(): void
+    {
+        $this->enable();
+        $this->member();
+        self::getContainer()->get(RbacManagerInterface::class)->assign(self::MEMBER, Permissions::MESSAGES);
+        $clientId = $this->register();
+
+        // Given the records, not the messages.
+        $token = $this->allow($clientId, 'records:write')['access_token'];
+        $this->api('GET', $token, '/api/v1/conversations');
+        self::assertResponseStatusCodeSame(403);
+        self::assertStringEndsWith('scope="messages:read"', (string) $this->client->getResponse()->headers->get('WWW-Authenticate'));
+
+        // Given the messages, not the records.
+        $token = $this->allow($clientId, 'messages:read')['access_token'];
+        $this->api('GET', $token, '/api/v1/conversations');
+        self::assertResponseIsSuccessful();
+        $this->api('POST', $token, '/api/v1/conversations', ['to' => [], 'body' => 'Hello']);
+        self::assertResponseStatusCodeSame(403);
+        self::assertStringEndsWith('scope="messages:write"', (string) $this->client->getResponse()->headers->get('WWW-Authenticate'));
+        $me = $this->api('GET', $token, '/api/v1/me');
+        self::assertResponseIsSuccessful();
+        self::assertIsArray($me['app']);
+        self::assertSame(['messages:read'], $me['app']['scopes']);
+        foreach (['/api/v1/objects', '/api/v1/objects/employee', '/api/v1/objects/employee/records'] as $path) {
+            $this->api('GET', $token, $path);
+            self::assertResponseStatusCodeSame(403, $path);
+            self::assertStringEndsWith('scope="records:read"', (string) $this->client->getResponse()->headers->get('WWW-Authenticate'));
+        }
+        $this->api('POST', $token, '/api/v1/objects/employee/records', ['values' => ['name' => 'Eve']]);
+        self::assertResponseStatusCodeSame(403);
+        self::getContainer()->get(McpSwitch::class)->enable(true);
+        $this->api('POST', $token, '/mcp', ['jsonrpc' => '2.0', 'id' => 1, 'method' => 'ping']);
+        self::assertResponseStatusCodeSame(403);
+        $document = $this->api('GET', $token, '/api/v1/openapi.json');
+        self::assertIsArray($document['paths']);
+        self::assertSame(['/me', '/openapi.json', '/conversations', '/conversations/members', '/conversations/{id}', '/conversations/{id}/messages'], array_keys($document['paths']));
+
+        // Writing reads too.
+        $token = $this->allow($clientId, 'messages:write')['access_token'];
+        $this->api('GET', $token, '/api/v1/conversations');
+        self::assertResponseIsSuccessful();
+        $this->api('POST', $token, '/api/v1/conversations', ['to' => [], 'body' => 'Hello']);
+        self::assertResponseStatusCodeSame(422);
     }
 
     public function testOnlyAMemberWithTheApiPermissionAllows(): void

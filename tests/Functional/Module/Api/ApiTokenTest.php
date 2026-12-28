@@ -93,6 +93,28 @@ final class ApiTokenTest extends WebTestCase
         self::assertResponseStatusCodeSame(401);
     }
 
+    public function testTheMessagesAreAChoiceOfWhoUsesThem(): void
+    {
+        $user = self::getContainer()->get(UserProvider::class)->loadUserByIdentifier(self::MEMBER);
+        $this->client->loginUser($user);
+        $crawler = $this->client->request('GET', '/account/api-tokens');
+        self::assertCount(0, $crawler->filter('#api_token_messages'));
+
+        self::getContainer()->get(RbacManagerInterface::class)->assign(self::MEMBER, Permissions::MESSAGES);
+        $crawler = $this->client->request('GET', '/account/api-tokens');
+        self::assertNull($crawler->filter('#api_token_messages')->attr('checked'), 'Never without choosing it.');
+        $this->client->submitForm('Make the token', ['api_token[name]' => 'My chats', 'api_token[messages]' => true]);
+        $crawler = $this->client->followRedirect();
+        self::assertStringContainsString('Read only, messages too', $crawler->filter('tbody')->text());
+
+        $token = $crawler->filter('[data-api-token]')->text();
+        $me = $this->json('GET', $token, '/api/v1/me');
+        self::assertIsArray($me['key']);
+        self::assertTrue($me['key']['messages']);
+        $this->json('GET', $token, '/api/v1/conversations');
+        self::assertResponseIsSuccessful();
+    }
+
     public function testThePageNeedsItsPermission(): void
     {
         self::signIn($this->client, 'bob@example.com', ['ROLE_CLERK']);

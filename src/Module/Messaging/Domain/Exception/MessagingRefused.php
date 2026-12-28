@@ -13,6 +13,8 @@ final class MessagingRefused extends \DomainException
 {
     public function __construct(
         public readonly Message $reason,
+        /** A limit a minute reached: the same is taken a moment later. */
+        public readonly bool $tooFast = false,
     ) {
         parent::__construct((string) $reason);
     }

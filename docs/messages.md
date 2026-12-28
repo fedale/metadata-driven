@@ -71,6 +71,13 @@ nothing about it to who may not read it. What you type by hand, though, is text 
 
 A message names 30 things at most.
 
+## From a script or an application
+
+The same messages are read and written over the [REST API](api.md#messages), as the member who calls. It takes their
+say-so each time: **Messages too** when making a [personal token](api.md#personal-tokens--accountapi-tokens), or the scopes
+`messages:read` and `messages:write` when allowing an [application](api.md#scopes). A token or an application allowed for the
+records opens no message, and a workspace key never does. The others see a message sent this way like any other.
+
 ## How long they are kept
 
 Messages have no expiry. A [reset of the workspace](workspaces.md#resetting-a-workspace) deletes them.
@@ -100,10 +107,11 @@ A member **mentioned** with `@` is told at once instead, of each message that me
 | Positions, revisions | A conversation counts its messages (`position`) and its changes (`revision`), given while its row is locked. Unread is one subtraction; an open page asks for what changed since its revision, and gets Turbo Streams (`conversation` Stimulus controller) |
 | The text | `MessageMarkdown`, on `league/commonmark` |
 | The references | In the text as `@[record:<object id>:<record id>]` (`ReferenceTokens`): ids, never names. `References` asks each module once for a page of messages, through `ReferenceProviderInterface` (tag `app.message_reference`): `ObjectReferences`, `ViewReferences` and `RecordReferences` in Record, `DashboardReferences`, `WorkflowReferences`. In the text area they are names, their tokens in a hidden field (`ReferenceText`, the `reference` Stimulus controller) |
+| The API | `Messaging/UI/Api`: `ConversationApiController` and `MessageApiController`, through `Conversations` like the pages; `MessageJson`; `MessagingOpenApi`, their part of the OpenAPI document (`OpenApiPathsInterface`, tag `app.openapi_paths`). `ApiTokenScope` asks the scope by path, `MessagingAccess` checks the caller again |
 | The emoji | `Emoji`: the list, and what a reaction may be |
 | Being told | `NotifyUnread`, delayed on the `async` queue with the ids only, handled by `UnreadNotice` through `NotifierInterface`. `NotifyMentions`, not delayed, is for who is mentioned. Without the worker messages are still sent and read; only these wait |
 
 ## Not yet
 
-The API; messages shown
+Messages shown
 as they are sent, over Mercure: see [the plan](internal/messaging-plan.md). Files and images may come later.

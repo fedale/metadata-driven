@@ -88,10 +88,12 @@ final readonly class ApiKeyManager
     /**
      * A personal token, acting as $owner within $scope (phase 4 of docs/internal/rest-api-plan.md).
      *
+     * @param bool $messages whether it opens their messages too, while they hold messages.use
+     *
      * @throws \InvalidArgumentException a blank or long name, an owner who may not make one
      *                                   (api.tokens, an active member), a wrong expiry
      */
-    public function createPersonal(string $name, string $owner, ApiKeyScope $scope, int $expiresInDays): IssuedApiKey
+    public function createPersonal(string $name, string $owner, ApiKeyScope $scope, int $expiresInDays, bool $messages = false): IssuedApiKey
     {
         $name = trim($name);
         if ('' === $name || mb_strlen($name) > self::NAME_MAX_LENGTH) {
@@ -116,6 +118,7 @@ final readonly class ApiKeyManager
             $now->modify(\sprintf('+%d days', $expiresInDays)),
             owner: $owner,
             scope: $scope,
+            messages: $messages,
         );
         $this->keys->add($key, $token->hash());
 

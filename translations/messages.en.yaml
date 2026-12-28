@@ -340,6 +340,9 @@ account:
         scopes:
             read: 'Read only'
             write: 'Read and write'
+        messages: 'Messages too'
+        messages_help: 'It reads your conversations, and writes in them as you if it may write. Leave it out for a script that needs the records only.'
+        with_messages: 'messages too'
         expires: Expires
         expires_days_30: 'In 30 days'
         expires_days_90: 'In 90 days'
@@ -2431,6 +2434,8 @@ oauth:
         'records:read': 'Read the records you may read'
         'records:write': 'Create, change and delete the records you may'
         'model:write': 'Change the workspace''s model (objects, fields, forms, roles), if you may'
+        'messages:read': 'Read your conversations with the other members'
+        'messages:write': 'Read your conversations, and write messages as you'
     authorize:
         portal_intro: '%name% asks to act for you (%email%) in this portal.'
         portal_limits: 'Never more than you may yourself. Take the permission back at any time from your portal, Applications.'

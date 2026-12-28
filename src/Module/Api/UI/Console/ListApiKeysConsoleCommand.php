@@ -37,7 +37,7 @@ final class ListApiKeysConsoleCommand
             array_map(static fn (ApiKey $key): array => [
                 $key->id,
                 $key->name,
-                $key->role ?? \sprintf('personal token of %s (%s)', $key->owner, $key->scope->value),
+                $key->role ?? \sprintf('personal token of %s (%s%s)', $key->owner, $key->scope->value, $key->messages ? ', messages' : ''),
                 $key->shownToken(),
                 $key->createdAt->format('Y-m-d H:i').' · '.($key->createdBy ?? 'command line'),
                 $key->expiresAt?->format('Y-m-d H:i') ?? 'never',

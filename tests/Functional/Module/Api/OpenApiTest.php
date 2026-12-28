@@ -9,12 +9,16 @@ use App\Module\Access\Contract\Permissions;
 use App\Module\Access\Contract\RecordAction;
 use App\Module\Access\Contract\WorkspaceRolesInterface;
 use App\Module\Api\Application\ApiKeyManager;
+use App\Module\Api\Domain\ApiKeyScope;
 use App\Module\Metadata\Contract\Dto\FieldRestriction;
 use App\Module\Metadata\Contract\MetadataManagerInterface;
+use App\Tests\Support\SignsIn;
+use Fedale\RbacBundle\Contract\RbacManagerInterface;
 use Opis\JsonSchema\Errors\ErrorFormatter;
 use Opis\JsonSchema\Validator;
 use Symfony\Bundle\FrameworkBundle\KernelBrowser;
 use Symfony\Bundle\FrameworkBundle\Test\WebTestCase;
+use Symfony\Component\Routing\RouterInterface;
 
 /**
  * The API described as OpenAPI 3.1 (phase 3 of docs/internal/rest-api-plan.md): a valid
@@ -22,6 +26,8 @@ use Symfony\Bundle\FrameworkBundle\Test\WebTestCase;
  */
 final class OpenApiTest extends WebTestCase
 {
+    use SignsIn;
+
     /** The OpenAPI 3.1 schema, from https://spec.openapis.org/oas/3.1/schema/2022-10-07 (Apache 2.0). */
     private const string SCHEMA = __DIR__.'/../../../Fixtures/openapi/oas-3.1-schema-2022-10-07.json';
 
@@ -99,6 +105,41 @@ final class OpenApiTest extends WebTestCase
         self::assertArrayNotHasKey('employee.Values', $schemas);
     }
 
+    public function testTheMessagesForATokenGivenThem(): void
+    {
+        self::createUser('ada@example.com');
+        foreach ([Permissions::API_TOKENS, Permissions::MESSAGES] as $item) {
+            self::getContainer()->get(RbacManagerInterface::class)->assign('ada@example.com', $item);
+        }
+        $keys = self::getContainer()->get(ApiKeyManager::class);
+        $paths = fn (ApiKeyScope $scope, bool $messages): array => self::map($this->document($keys->createPersonal('Mine', 'ada@example.com', $scope, 30, $messages)->token)['paths']);
+
+        $written = $paths(ApiKeyScope::Write, true);
+        self::assertSame(['get', 'post'], array_keys(self::map($written['/conversations'])));
+        self::assertSame(['parameters', 'put', 'delete'], array_keys(self::map($written['/messages/{id}/reactions/{emoji}'])));
+        // Every endpoint there is, and no other.
+        $described = [];
+        foreach ($written as $path => $operations) {
+            if (str_starts_with($path, '/conversations') || str_starts_with($path, '/messages')) {
+                foreach (array_diff(array_keys(self::map($operations)), ['parameters']) as $method) {
+                    $described[] = strtoupper($method).' '.$path;
+                }
+            }
+        }
+        $routes = [];
+        foreach (self::getContainer()->get(RouterInterface::class)->getRouteCollection() as $name => $route) {
+            if (str_starts_with($name, 'api_conversation_') || str_starts_with($name, 'api_message_')) {
+                $routes[] = $route->getMethods()[0].' '.substr($route->getPath(), \strlen('/api/v1'));
+            }
+        }
+        self::assertEqualsCanonicalizing($routes, $described);
+
+        $read = $paths(ApiKeyScope::Read, true);
+        self::assertSame(['get'], array_keys(self::map($read['/conversations'])));
+        self::assertArrayNotHasKey('/messages/{id}', $read);
+        self::assertArrayNotHasKey('/conversations', $paths(ApiKeyScope::Write, false));
+    }
+
     public function testOnlyWithAKey(): void
     {
         $this->client->request('GET', '/api/v1/openapi.json');
@@ -115,7 +156,15 @@ final class OpenApiTest extends WebTestCase
     private function documentFor(array $permissions): array
     {
         self::getContainer()->get(WorkspaceRolesInterface::class)->createRole('ROLE_SYNC', null, $permissions);
-        $token = self::getContainer()->get(ApiKeyManager::class)->create('Sync', 'ROLE_SYNC', null, null)->token;
+
+        return $this->document(self::getContainer()->get(ApiKeyManager::class)->create('Sync', 'ROLE_SYNC', null, null)->token);
+    }
+
+    /**
+     * @return array<string, mixed>
+     */
+    private function document(string $token): array
+    {
         $this->client->request('GET', '/api/v1/openapi.json', server: ['HTTP_AUTHORIZATION' => 'Bearer '.$token]);
         self::assertResponseIsSuccessful();
         $content = (string) $this->client->getResponse()->getContent();

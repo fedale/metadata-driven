@@ -24,7 +24,7 @@ use Symfony\Component\HttpKernel\KernelEvents;
  */
 final class ApiCors
 {
-    private const array METHODS = ['GET', 'POST', 'PATCH', 'DELETE'];
+    private const array METHODS = ['GET', 'POST', 'PATCH', 'PUT', 'DELETE'];
 
     private const array REQUEST_HEADERS = ['Authorization', 'Content-Type'];
 

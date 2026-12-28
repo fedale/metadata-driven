@@ -15,7 +15,8 @@ as an assistant like claude.ai, to call it for them through OAuth 2: see
 
 > **What is there today.** The keys, the personal tokens and the applications (OAuth 2); the
 > model; the records, read (list, filter, search, page, one record, its history, its files) and
-> written (create, change, delete, a status's transition, files sent along); the API described as
+> written (create, change, delete, a status's transition, files sent along); the [messages](#messages)
+> between members; the API described as
 > OpenAPI 3.1. An MCP server for the assistants is planned, see [the plan](internal/mcp-plan.md).
 
 ## API keys — `/admin/api-keys`
@@ -75,6 +76,8 @@ appears in your account's menu and opens your tokens' page. **New token** asks f
 - **Name**: what it is for.
 - **Access**: **Read only** (the default; any request but a `GET` is refused with a 403) or **Read
   and write** (whatever you may write).
+- **Messages too**: whether it opens your [messages](#messages), within its access. Off unless you tick it, and
+  offered only if you hold `messages.use`. It can't be changed later: make another token.
 - **Expires**: in 30 days, 90 days (the default) or a year. A personal token always expires.
 
 The token starts with `mdp_` (a key with `md_`) and appears once, with a **Copy** button. Its page
@@ -169,12 +172,19 @@ a browser could read its host otherwise than the workspace does.
 | `records:read` | Read the records the member may read (the default) |
 | `records:write` | Create, change and delete the records the member may (implies `records:read`) |
 | `model:write` | Build the workspace's model through the [MCP server](mcp.md#building-the-model): draft, preview and install packages, and [change it in place](mcp.md#changing-the-model-in-place) (objects, fields, forms, views, navigation), if the member holds `admin.metadata`; the roles' record permissions, if they hold `admin.roles` (implies `records:read`) |
+| `messages:read` | Read the member's [messages](#messages), if they hold `messages.use`. Not the records |
+| `messages:write` | Read them, and write as the member (implies `messages:read`). Not the records |
 
 The scopes of [OpenID Connect](#openid-connect), `openid`, `profile` and `email`, tell the
 application who signed in.
 
 Without `records:write`, any request but a `GET` is a 403 whose `WWW-Authenticate` names the
 missing scope (`error="insufficient_scope", scope="records:write"`).
+
+The messages have scopes of their own: an application given the records doesn't open them, and one
+given them alone reads no record, nor the names of the records, views or dashboards a message
+names. They are listed in the metadata, but the 401 answered to a request without a token does not suggest
+them, since assistants ask for every scope suggested: an application asks for them by name.
 
 ### Taking the permission back
 
@@ -215,8 +225,8 @@ no member ever does.
   up**: once the new user confirms their address in the same browser, they're back on the
   authorization.
 - **What it may do.** Its tokens act as the portal user: their [portal roles](portal.md#portal-roles)
-  (records and fields only) and `$MY_RECORD.<object>` in the conditions. `model:write` is never
-  given, and the MCP server refuses its tokens: a portal application calls the REST API.
+  (records and fields only) and `$MY_RECORD.<object>` in the conditions. `model:write` and
+  the messages' scopes are never given, and the MCP server refuses its tokens: a portal application calls the REST API.
 - **Only some of its people.** **Only for the portal roles**, when registering it, or **Who may
   use it** on its row later: tick roles, and only the people holding one of them allow it and
   use it; none ticked when registering it, every person of its portal. Later, opening it to
@@ -312,8 +322,8 @@ to the API.
 ### `GET /api/v1/me`
 
 Who you are: the key, the role it acts as and the workspace. Call it to check a key. For a
-personal token, `role` is null, `member` is your email, and `key.personal` and `key.scope` say
-what it is. For an application, `app` replaces `key`, with its `id`, `clientId`, `name`, the
+personal token, `role` is null, `member` is your email, and `key.personal`, `key.scope` and
+`key.messages` (whether it opens your messages) say what it is. For an application, `app` replaces `key`, with its `id`, `clientId`, `name`, the
 `scopes` it was given and when its token expires. For a [portal application](#portal-applications),
 `member` is null and `portal` gives the portal object, the identity's `id` and `email`, and their
 record's `id` and `href` (read it there, as their portal roles let them).
@@ -328,7 +338,8 @@ record's `id` and `href` (read it there, as their portal roles let them).
         "createdAt": "2026-12-05T10:12:03+00:00",
         "expiresAt": null,
         "personal": false,
-        "scope": "write"
+        "scope": "write",
+        "messages": false
     },
     "role": "ROLE_SHOP",
     "member": null,
@@ -561,6 +572,77 @@ files to keep, and the new ones are added after them. The size and types allowed
 A workflow started by an API write runs as the key: a step that writes as whoever triggered it
 checks the key's role, and its run names the key (`api-key:<id>`) as who triggered it.
 
+## Messages
+
+The [messages between members](messages.md), read and written as a member. Whoever calls is a
+person holding `messages.use`, through one of these:
+
+- a [personal token](#personal-tokens--accountapi-tokens) made with **Messages too**; a read-only one only reads;
+- an [application](#scopes) given `messages:read` or `messages:write`.
+
+Anything else is a 403: a workspace key, which acts as a role and not as a person; a token without the
+choice; a portal's application. A conversation you are not in, and a message of one, are a 404, as if they
+didn't exist, whatever else you may do.
+
+| Request | What it does |
+|---|---|
+| `GET /api/v1/conversations` | Yours, the 100 with the latest messages, each with its `lastMessage`; `meta.unread` counts what is unread in all of them |
+| `GET /api/v1/conversations/members` | Whom you may write to: `id` and `name` |
+| `POST /api/v1/conversations` | Writes to members: `to` (their ids), `body`, and `name` for a group. One member and no name: the conversation you already have with them, if any. 201 |
+| `GET /api/v1/conversations/<id>` | A conversation, with its `manager`, who renames a group and takes others out of it |
+| `PATCH /api/v1/conversations/<id>` | Renames a group: `name`. Its manager only, else 404 |
+| `POST /api/v1/conversations/<id>/participants` | Adds `members` (ids) to a group: they read all of it |
+| `DELETE /api/v1/conversations/<id>/participants/<member>` | Takes a member out (its manager), or yourself. 204 |
+| `GET /api/v1/conversations/<id>/messages` | Its messages: see below |
+| `POST /api/v1/conversations/<id>/messages` | Sends one: `body`, and `replyTo`, the id of the message it answers. 201 |
+| `POST /api/v1/conversations/<id>/read` | Marks read up to `position`, never back. 204 |
+| `PATCH`, `DELETE /api/v1/messages/<id>` | Changes your own message (`body`), or deletes it (204) |
+| `PUT`, `DELETE /api/v1/messages/<id>/reactions/<emoji>` | Reacts to a message, or takes it back; the emoji is one of the application's list, percent-encoded. 204, done already or not |
+
+```
+curl https://acme.example.com/api/v1/conversations \
+  -H 'Authorization: Bearer mdp_3f9a0c12b4e7_Vb2…' -H 'Content-Type: application/json' \
+  -d '{"to": ["0193f1d6-…"], "body": "The report is **ready**"}'
+```
+
+A message:
+
+```json
+{
+    "id": "0193f2a1-…",
+    "conversation": "0193f2a0-…",
+    "position": 12,
+    "revision": 15,
+    "author": { "id": "0193f1d6-…", "name": "Ada Smith" },
+    "mine": false,
+    "body": "See @[record:0193e0…:0193e7…]",
+    "references": [
+        { "token": "@[record:0193e0…:0193e7…]", "kind": "record", "id": "0193e0…:0193e7…", "name": "Chairs", "url": "https://acme.example.com/o/deal/0193e7…/edit" }
+    ],
+    "replyTo": null,
+    "reactions": [{ "emoji": "👍", "mine": true, "members": [{ "id": "0193f1d7-…", "name": "Bob Smith" }] }],
+    "createdAt": "2026-12-28T10:12:03+00:00",
+    "editedAt": null,
+    "deleted": false
+}
+```
+
+- **`body`** is Markdown as written. What it [names with `@`](messages.md#naming-things-with-) is a token,
+  `@[<kind>:<id>]`: write one to name something, such as `@[member:<id>]` to mention a participant.
+- **`references`** gives the name and address of each for **you**: null when you may not see it, or it is
+  no more.
+- **`author`** is null once their account is deleted.
+
+**Pages.** `GET …/messages` gives the last 50 messages, the oldest first; `limit` takes 1 to 100. `meta.next`
+is the `before` of the page of earlier ones, null at the first message.
+
+**What changed.** `meta.revision` counts the changes of a conversation. Keep it, and ask
+`GET …/messages?since=<revision>`: the messages sent, edited, deleted or reacted to since, in the order
+they changed. Go on from the `meta.revision` of each answer, until `data` is empty.
+
+Reading messages here marks nothing as read: `POST …/read` does. The limits are the pages': 30 messages and
+60 reactions a minute for each member, wherever they write from.
+
 ## OpenAPI
 
 ### `GET /api/v1/openapi.json`
@@ -568,7 +650,8 @@ checks the key's role, and its run names the key (`api-key:<id>`) as who trigger
 The API, described as [OpenAPI 3.1](https://spec.openapis.org/oas/v3.1.0) for the key asking: the
 objects its role may read, each with the operations it may do, and for each record the schema of
 the values it may read and of those it may write. It is generated on each request, so a field added
-is there at once; another key, another role, gets another document. Give it to a client generator
+is there at once; another key, another role, gets another document. The [messages](#messages) are in it for a token or an
+application that opens them. Give it to a client generator
 or to a tool such as Swagger UI, with the key.
 
 ## Errors
@@ -588,13 +671,13 @@ Every error comes back as `application/problem+json` ([RFC 9457](https://www.rfc
 |---|---|
 | 400 | A request the API can't run: a body that isn't JSON or has no `values` object, a file part for no file field; a filter or a sort on a field the key may not read or that doesn't exist, a wrong operator or value, a cursor of another sort, a `limit` out of bounds. A parameter refused by its rules is listed in `errors`, by name (`{"errors": {"limit": ["This value should be between 1 and 200."]}}`) |
 | 401 | No key, a key that is not valid (or another workspace's), a revoked or expired key, a key whose maker can no longer give its role, a personal token whose member may no longer use one, or an application's token unknown, expired, revoked or whose member may no longer allow it. The `detail` says which, and `WWW-Authenticate` names the bearer scheme (and, while applications are on, where the resource's metadata are). |
-| 403 | The key's role (or the token's member) does not give what the request asks for: reading or writing an object's records, deleting what a deletion takes along, the rows of a junction object; or a read-only personal token, or an application without `records:write`, asked to write |
+| 403 | The key's role (or the token's member) does not give what the request asks for: reading or writing an object's records, deleting what a deletion takes along, the rows of a junction object; or a read-only personal token, or an application without `records:write`, asked to write; the [messages](#messages), for whoever may not open them |
 | 404 | No such address, object or record |
 | 405 | A method the address doesn't take |
 | 409 | A conflict: a record another one holds on to, a transition not taken from the record's state or not the key's |
 | 415 | A body neither JSON nor `multipart/form-data` |
-| 422 | A record not valid: `errors` lists the messages by field, as the page shows them (`{"errors": {"name": ["This value is required."]}}`; `_record` for the record as a whole) |
-| 429 | Too many requests: see below |
+| 422 | A record not valid: `errors` lists the messages by field, as the page shows them (`{"errors": {"name": ["This value is required."]}}`; `_record` for the record as a whole). A message refused has a `detail` only |
+| 429 | Too many requests: see below. Too many [messages](#messages) in a minute: no `Retry-After` |
 | 500 | An error of the application. Its message appears only in debug. |
 
 ## CORS
@@ -611,7 +694,7 @@ is. There's no list to keep by hand, and never `*`.
   opens `http://localhost:5173`.
 - No credentials: the API takes a Bearer token, never a cookie, so there's no
   `Access-Control-Allow-Credentials`.
-- Allowed: `GET`, `POST`, `PATCH`, `DELETE`, with `Authorization` and `Content-Type`. A script reads
+- Allowed: `GET`, `POST`, `PATCH`, `PUT`, `DELETE`, with `Authorization` and `Content-Type`. A script reads
   `WWW-Authenticate`, `Retry-After`, `RateLimit-Limit`, `RateLimit-Remaining`, `Location` and
   `Content-Disposition`. A preflight is kept 10 minutes.
 - With the applications off, no origin is allowed.

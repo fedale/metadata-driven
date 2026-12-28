@@ -52,7 +52,8 @@ final class OAuthEndpointsController extends AbstractController
         return self::metadata([
             'resource' => null === $resource ? $origin : OAuthChallenge::resource($request, $resource),
             'authorization_servers' => [$origin],
-            'scopes_supported' => OAuthScope::values(),
+            // The MCP server has no tool for the messages.
+            'scopes_supported' => 'api' === $resource ? OAuthScope::values() : OAuthScope::suggested(),
             'bearer_methods_supported' => ['header'],
         ]);
     }

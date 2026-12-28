@@ -44,7 +44,7 @@
                         {% set key = row.key %}
                         <tr data-api-key="{{ key.id }}">
                             <td>{{ key.name }}</td>
-                            <td>{% if key.personal %}{{ 'admin.api_key.personal'|trans({'%owner%': key.owner}) }} · {{ ('admin.api_key.scopes.' ~ key.scope.value)|trans }}{% else %}<code>{{ key.role }}</code>{% endif %}</td>
+                            <td>{% if key.personal %}{{ 'admin.api_key.personal'|trans({'%owner%': key.owner}) }} · {{ ('admin.api_key.scopes.' ~ key.scope.value)|trans }}{% if key.messages %}, {{ 'account.api_tokens.with_messages'|trans }}{% endif %}{% else %}<code>{{ key.role }}</code>{% endif %}</td>
                             <td><code>{{ key.shownToken }}</code></td>
                             <td>{{ key.createdAt|date('Y-m-d H:i') }} · {{ key.createdBy ?? 'admin.api_key.command_line'|trans }}</td>
                             <td>{{ key.expiresAt ? key.expiresAt|date('Y-m-d H:i') : 'admin.api_key.expires_never'|trans }}</td>

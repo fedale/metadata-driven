@@ -62,6 +62,11 @@ final readonly class ApiAppUser implements ApiUser
         return true;
     }
 
+    public function reads(): bool
+    {
+        return OAuthScope::reads($this->access->scopes);
+    }
+
     public function writes(): bool
     {
         return OAuthScope::writes($this->access->scopes);
@@ -70,6 +75,16 @@ final readonly class ApiAppUser implements ApiUser
     public function changesModel(): bool
     {
         return OAuthScope::changesModel($this->access->scopes);
+    }
+
+    public function readsMessages(): bool
+    {
+        return OAuthScope::readsMessages($this->access->scopes);
+    }
+
+    public function writesMessages(): bool
+    {
+        return OAuthScope::writesMessages($this->access->scopes);
     }
 
     /** An application's member: one claude.ai's requests are not another member's. */

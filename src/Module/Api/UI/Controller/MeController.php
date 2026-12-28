@@ -90,6 +90,7 @@ final class MeController extends AbstractController
                 'expiresAt' => $key->expiresAt?->format(\DATE_ATOM),
                 'personal' => $key->isPersonal(),
                 'scope' => $key->scope->value,
+                'messages' => $key->messages,
             ],
             'role' => $key->role,
             'member' => $key->owner,

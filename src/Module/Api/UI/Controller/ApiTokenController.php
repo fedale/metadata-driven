@@ -13,6 +13,7 @@ use App\Module\Api\Domain\ApiKeyScope;
 use App\Module\Api\Domain\OAuth\AllowedApp;
 use Psr\Clock\ClockInterface;
 use Symfony\Bundle\FrameworkBundle\Controller\AbstractController;
+use Symfony\Component\Form\Extension\Core\Type\CheckboxType;
 use Symfony\Component\Form\Extension\Core\Type\ChoiceType;
 use Symfony\Component\Form\Extension\Core\Type\FormType;
 use Symfony\Component\Form\Extension\Core\Type\TextType;
@@ -54,15 +55,17 @@ final class ApiTokenController extends AbstractController
     public function index(Request $request): Response
     {
         $email = $this->member();
-        $form = $this->forms->createNamedBuilder('api_token', FormType::class, ['scope' => ApiKeyScope::Read->value, 'expires' => '90'])
+        $builder = $this->forms->createNamedBuilder('api_token', FormType::class, ['scope' => ApiKeyScope::Read->value, 'expires' => '90'])
             ->add('name', TextType::class, ['label' => 'account.api_tokens.name', 'help' => 'account.api_tokens.name_help', 'constraints' => [new NotBlank(), new Length(max: ApiKeyManager::NAME_MAX_LENGTH)]])
             ->add('scope', ChoiceType::class, ['label' => 'account.api_tokens.scope', 'choices' => ['account.api_tokens.scopes.read' => ApiKeyScope::Read->value, 'account.api_tokens.scopes.write' => ApiKeyScope::Write->value], 'expanded' => true])
-            ->add('expires', ChoiceType::class, ['label' => 'account.api_tokens.expires', 'choices' => self::EXPIRIES])
-            ->getForm()
-            ->handleRequest($request);
+            ->add('expires', ChoiceType::class, ['label' => 'account.api_tokens.expires', 'choices' => self::EXPIRIES]);
+        if ($this->access->holds(Permissions::MESSAGES)) {
+            $builder->add('messages', CheckboxType::class, ['label' => 'account.api_tokens.messages', 'help' => 'account.api_tokens.messages_help', 'required' => false]);
+        }
+        $form = $builder->getForm()->handleRequest($request);
         if ($form->isSubmitted() && $form->isValid()) {
             try {
-                $issued = $this->keys->createPersonal(self::text($form, 'name'), $email, ApiKeyScope::from(self::text($form, 'scope')), (int) self::text($form, 'expires'));
+                $issued = $this->keys->createPersonal(self::text($form, 'name'), $email, ApiKeyScope::from(self::text($form, 'scope')), (int) self::text($form, 'expires'), $form->has('messages') && true === $form->get('messages')->getData());
                 $this->addFlash('success', $this->translator->trans('account.api_tokens.made', ['%name%' => $issued->key->name]));
                 $this->addFlash(self::TOKEN_FLASH, $issued->token);
 

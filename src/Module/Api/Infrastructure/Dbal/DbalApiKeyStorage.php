@@ -9,6 +9,7 @@ use App\Module\Api\Domain\ApiKeyScope;
 use App\Module\Api\Domain\ApiKeyStorage;
 use App\Shared\Database\WorkspaceScope;
 use Doctrine\DBAL\Connection;
+use Doctrine\DBAL\ParameterType;
 use Symfony\Component\DependencyInjection\Attribute\AsAlias;
 
 /**
@@ -39,7 +40,8 @@ final readonly class DbalApiKeyStorage implements ApiKeyStorage
             'expires_at' => $key->expiresAt?->format(self::TIME_FORMAT),
             'owner' => $key->owner,
             'scope' => $key->scope->value,
-        ]);
+            'messages' => $key->messages,
+        ], ['messages' => ParameterType::BOOLEAN]);
     }
 
     public function all(): array
@@ -126,6 +128,7 @@ final readonly class DbalApiKeyStorage implements ApiKeyStorage
             self::time($row['revoked_at']),
             self::nullable($row['owner']),
             ApiKeyScope::tryFrom(self::string($row['scope'])) ?? ApiKeyScope::Read,
+            true === $row['messages'],
         );
     }
 

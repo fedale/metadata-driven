@@ -26,7 +26,10 @@ interface ApiCaller
     /** An application a member allowed: apiKeyId() is the application's id, apiKeyName() its name. */
     public function app(): bool;
 
-    /** Whether it may write at all: false for a personal token of the read scope. */
+    /** Whether it may read the records and their model: false for an application given the messages only. */
+    public function reads(): bool;
+
+    /** Whether it may write the records at all: false for a personal token of the read scope. */
     public function writes(): bool;
 
     /**
@@ -34,4 +37,13 @@ interface ApiCaller
      * tools): a key, a personal token of the write scope, an application allowed model:write.
      */
     public function changesModel(): bool;
+
+    /**
+     * Whether it may read its member's messages (docs/messages.md): a personal token or an
+     * application they said so of. Never a key, which acts as no one.
+     */
+    public function readsMessages(): bool;
+
+    /** Whether it may write messages as its member. */
+    public function writesMessages(): bool;
 }

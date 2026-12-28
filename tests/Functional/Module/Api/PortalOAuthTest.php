@@ -85,7 +85,7 @@ final class PortalOAuthTest extends WebTestCase
         $clientId = $this->registerApp(firstParty: false);
 
         // The workspace's authorization endpoint sends the request on to the portal's own page.
-        $query = http_build_query($this->authorization($clientId, 'records:read model:write'));
+        $query = http_build_query($this->authorization($clientId, 'records:read model:write messages:write'));
         $this->client->request('GET', '/oauth/authorize?'.$query);
         self::assertStringStartsWith('/portal/customer/oauth/authorize?', (string) $this->client->getResponse()->headers->get('Location'));
         $this->client->followRedirect();
@@ -107,7 +107,10 @@ final class PortalOAuthTest extends WebTestCase
         self::assertSame($this->mario, $me['portal']['record']['id']);
         self::assertNull($me['member']);
         self::assertIsArray($me['app']);
-        self::assertSame(['records:read'], $me['app']['scopes'], 'A portal application never changes the model.');
+        self::assertSame(['records:read'], $me['app']['scopes'], 'A portal application never changes the model, nor opens the members\' messages.');
+        $this->api($token, '/api/v1/conversations');
+        self::assertResponseStatusCodeSame(403);
+        self::assertFalse($this->client->getResponse()->headers->has('WWW-Authenticate'), 'No scope to ask for.');
 
         // Their orders only: the portal role's condition names $MY_RECORD.customer.
         $orders = json_encode($this->api($token, '/api/v1/objects/order/records'), \JSON_THROW_ON_ERROR);

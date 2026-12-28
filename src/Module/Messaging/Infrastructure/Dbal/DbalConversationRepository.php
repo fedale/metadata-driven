@@ -71,6 +71,13 @@ final readonly class DbalConversationRepository implements ConversationRepositor
         ), $conversations);
     }
 
+    public function conversationOf(string $userId, string $messageId): ?string
+    {
+        $id = $this->connection->fetchOne('SELECT c.id FROM '.self::MINE.' AND EXISTS (SELECT 1 FROM core.message m WHERE m.conversation_id = c.id AND m.id = :message)', ['user' => $userId, 'message' => $messageId]);
+
+        return \is_string($id) ? $id : null;
+    }
+
     public function find(string $userId, string $id): ?Conversation
     {
         return $this->one($userId, $id, '');
@@ -240,10 +247,10 @@ final readonly class DbalConversationRepository implements ConversationRepositor
         ));
     }
 
-    public function changedSince(string $conversationId, int $revision): array
+    public function changedSince(string $conversationId, int $revision, ?int $limit = null): array
     {
         return array_map(self::toMessage(...), $this->connection->fetchAllAssociative(
-            'SELECT * FROM core.message WHERE conversation_id = ? AND revision > ? ORDER BY position',
+            'SELECT * FROM core.message WHERE conversation_id = ? AND revision > ? ORDER BY '.(null === $limit ? 'position' : \sprintf('revision FETCH FIRST %d ROWS WITH TIES', max(1, $limit))),
             [$conversationId, $revision],
         ));
     }

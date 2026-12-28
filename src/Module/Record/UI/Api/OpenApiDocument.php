@@ -16,6 +16,9 @@ use App\Module\Metadata\Contract\Exception\ObjectDefinitionNotFound;
 use App\Module\Metadata\Contract\MetadataRegistryInterface;
 use App\Module\Record\Application\CascadeTargets;
 use App\Module\Record\Application\FieldAccess;
+use App\Shared\Api\ApiCaller;
+use App\Shared\Api\OpenApiPathsInterface;
+use Symfony\Component\DependencyInjection\Attribute\AutowireIterator;
 use Symfony\Component\Routing\Generator\UrlGeneratorInterface;
 
 /**
@@ -35,20 +38,26 @@ final readonly class OpenApiDocument
         private FieldTypeRegistryInterface $fieldTypes,
         private UrlGeneratorInterface $urls,
         private CascadeTargets $cascadeTargets,
+        /** @var iterable<OpenApiPathsInterface> the other modules' endpoints */
+        #[AutowireIterator('app.openapi_paths')]
+        private iterable $others,
     ) {
     }
 
     /**
-     * @param bool $writes whether the caller may write at all (a personal token of the read scope
-     *                     may not)
-     *
      * @return array<string, mixed>
      */
-    public function build(bool $writes = true): array
+    public function build(ApiCaller $caller): array
     {
+        // A personal token of the read scope writes nothing; an application given the messages
+        // alone doesn't read the records either.
+        $writes = $caller->writes();
         $paths = self::commonPaths();
+        if (!$caller->reads()) {
+            $paths = array_intersect_key($paths, ['/me' => true, '/openapi.json' => true]);
+        }
         $schemas = self::commonSchemas();
-        foreach ($this->metadata->allObjects() as $object) {
+        foreach ($caller->reads() ? $this->metadata->allObjects() : [] as $object) {
             if (!$this->access->canRecords($object->name, RecordAction::Read)) {
                 continue;
             }
@@ -63,6 +72,11 @@ final readonly class OpenApiDocument
             foreach ($this->objectPaths($object, $may) as $path => $operations) {
                 $paths[$path] = $operations;
             }
+        }
+
+        foreach ($this->others as $other) {
+            $paths = [...$paths, ...$other->paths($caller)];
+            $schemas = [...$schemas, ...$other->schemas($caller)];
         }
 
         return [
