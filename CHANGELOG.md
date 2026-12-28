@@ -5,6 +5,8 @@ numbered and released: [docs/releasing.md](docs/releasing.md).
 
 ## Unreleased
 
+## 1.18.0
+
 Three migrations: `doctrine:migrations:migrate`. Then `workspace:run --all -- access:sync`, for the new permission.
 
 - **Blocks of your own**: a menu, whose items open objects, views, forms, dashboards, pages or outside addresses, or a text in
