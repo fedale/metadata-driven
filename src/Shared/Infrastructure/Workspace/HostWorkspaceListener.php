@@ -71,7 +71,7 @@ final class HostWorkspaceListener
             return;
         }
         $request = $event->getRequest();
-        $path = $request->getPathInfo();
+        $path = rawurldecode($request->getPathInfo());
         $console = str_starts_with($path, SystemConsole::PATH_PREFIX.'/') || SystemConsole::PATH_PREFIX === $path;
 
         if ($this->isConsoleHost($request->getHost())) {

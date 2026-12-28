@@ -80,8 +80,10 @@ final class SystemConsoleTest extends WebTestCase
 
     public function testTheConsoleAndTheWorkspacesKeepToTheirHosts(): void
     {
-        $this->client->request('GET', '/console', server: ['HTTP_HOST' => 'localhost']);
-        self::assertResponseStatusCodeSame(404);
+        foreach (['/console', '/%63onsole'] as $path) {
+            $this->client->request('GET', $path, server: ['HTTP_HOST' => 'localhost']);
+            self::assertResponseStatusCodeSame(404, $path);
+        }
 
         foreach (['/admin', '/admin/members', '/o/pet'] as $path) {
             $this->client->request('GET', $path, server: ['HTTP_HOST' => 'console.localhost']);

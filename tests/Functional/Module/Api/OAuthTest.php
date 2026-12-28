@@ -254,12 +254,15 @@ final class OAuthTest extends WebTestCase
 
         $this->api('GET', $tokens['access_token'], '/api/v1/objects/employee/records');
         self::assertResponseIsSuccessful();
-        $this->api('POST', $tokens['access_token'], '/api/v1/objects/employee/records', ['values' => ['name' => 'Eve']]);
-        self::assertResponseStatusCodeSame(403);
-        self::assertSame(
-            'Bearer error="insufficient_scope", resource_metadata="http://localhost/.well-known/oauth-protected-resource/api", scope="records:write"',
-            $this->client->getResponse()->headers->get('WWW-Authenticate'),
-        );
+        // Encoded or not: the router takes both.
+        foreach (['/api/v1', '/%61pi/v1'] as $api) {
+            $this->api('POST', $tokens['access_token'], $api.'/objects/employee/records', ['values' => ['name' => 'Eve']]);
+            self::assertResponseStatusCodeSame(403, $api);
+            self::assertSame(
+                'Bearer error="insufficient_scope", resource_metadata="http://localhost/.well-known/oauth-protected-resource/api", scope="records:write"',
+                $this->client->getResponse()->headers->get('WWW-Authenticate'),
+            );
+        }
     }
 
     public function testOnlyAMemberWithTheApiPermissionAllows(): void

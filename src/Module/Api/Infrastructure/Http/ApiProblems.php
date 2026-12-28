@@ -24,6 +24,7 @@ use Symfony\Component\Validator\Exception\ValidationFailedException;
 #[AsEventListener(event: KernelEvents::EXCEPTION, priority: -64)]
 final readonly class ApiProblems
 {
+    /** Compared with the decoded path, as the router and the firewall read it: "/%61pi/" is "/api/" too. */
     public const string PATH_PREFIX = '/api/';
 
     /** The MCP server's address: the API's callers, its own errors (JSON-RPC). */
@@ -37,7 +38,7 @@ final readonly class ApiProblems
 
     public function __invoke(ExceptionEvent $event): void
     {
-        $path = $event->getRequest()->getPathInfo();
+        $path = rawurldecode($event->getRequest()->getPathInfo());
         // The MCP server's refusals outside JSON-RPC (turned off, a method not taken) too.
         if (!str_starts_with($path, self::PATH_PREFIX) && self::MCP_PATH !== $path) {
             return;

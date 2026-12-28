@@ -32,7 +32,7 @@ final readonly class ApiTokenScope
     {
         $request = $event->getRequest();
         // The other paths' firewall is lazy: asking for its user would load it on every page.
-        if (!$event->isMainRequest() || $request->isMethodSafe() || !str_starts_with($request->getPathInfo(), ApiProblems::PATH_PREFIX)) {
+        if (!$event->isMainRequest() || $request->isMethodSafe() || !str_starts_with(rawurldecode($request->getPathInfo()), ApiProblems::PATH_PREFIX)) {
             return;
         }
         $user = $this->security->getUser();

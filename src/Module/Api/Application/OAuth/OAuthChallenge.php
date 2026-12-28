@@ -33,7 +33,7 @@ final readonly class OAuthChallenge
             $parameters[] = \sprintf('error="%s"', $error);
         }
         if ($this->apps->enabled()) {
-            $parameters[] = \sprintf('resource_metadata="%s"', self::metadataUrl($request, '/mcp' === $request->getPathInfo() ? 'mcp' : 'api'));
+            $parameters[] = \sprintf('resource_metadata="%s"', self::metadataUrl($request, '/mcp' === rawurldecode($request->getPathInfo()) ? 'mcp' : 'api'));
             $parameters[] = \sprintf('scope="%s"', $scopes ?? implode(' ', OAuthScope::values()));
         }
 
