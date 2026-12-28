@@ -5,6 +5,11 @@ numbered and released: [docs/releasing.md](docs/releasing.md).
 
 ## Unreleased
 
+## 1.20.1
+
+- The image of the production stack builds again: with 1.20.0 it stopped, `cache:clear` taking more than the 128 MB PHP allows. Only
+  the build has more; a running container keeps its limit.
+
 ## 1.20.0
 
 One migration: `doctrine:migrations:migrate`.
