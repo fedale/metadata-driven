@@ -1,0 +1,5 @@
+{# How far the page goes: sent along with a message, and with the question of what changed. #}
+<div id="conversation-state" data-conversation-target="state" hidden>
+    <input type="hidden" form="message-form" name="revision" value="{{ conversation.revision }}">
+    <input type="hidden" form="message-form" name="position" value="{{ conversation.lastPosition }}">
+</div>

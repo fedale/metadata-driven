@@ -429,6 +429,59 @@ notifications:
     page: 'Pagina %page% di %pages%'
     newer: Più recenti
     older: Meno recenti
+messaging:
+    title: Messaggi
+    empty: 'Ancora nessuna conversazione.'
+    back: 'Tutte le conversazioni'
+    unread: '%count% da leggere'
+    earlier: 'Messaggi precedenti'
+    latest: 'Vai agli ultimi messaggi'
+    edited: modificato
+    deleted: 'Messaggio eliminato'
+    deleted_account: 'Account eliminato'
+    no_readers: "Non c'è più nessun altro che possa leggerti."
+    reply: Rispondi
+    delete: Elimina
+    delete_confirm: 'Eliminare questo messaggio? Il testo sparisce per tutti.'
+    new:
+        button: Nuova
+        title: 'Nuova conversazione'
+        to: A
+        name: 'Nome del gruppo'
+        name_help: 'Serve con più membri. Con un solo membro e nessun nome, il messaggio va nella conversazione che avete già.'
+        message: Messaggio
+    composer:
+        label: 'Il tuo messaggio'
+        placeholder: 'Scrivi un messaggio'
+        send: Invia
+        help: 'Invio spedisce, Maiusc+Invio va a capo. Markdown: **grassetto**, *corsivo*, - elenco, `codice`.'
+        cancel_reply: 'Non rispondere'
+    edit:
+        link: Modifica
+        title: 'Modifica il messaggio'
+        text: 'Il tuo messaggio'
+        save: Salva
+        cancel: Annulla
+    group:
+        people: '%count% membri'
+        back: 'Torna ai messaggi'
+        member: Membro
+        manager: gestisce il gruppo
+        gone: 'non più nel workspace'
+        add: Aggiungi
+        add_label: 'Aggiungi membri'
+        add_help: 'Leggeranno tutti i messaggi del gruppo, anche quelli precedenti.'
+        name: Nome
+        rename: Rinomina
+        remove: Togli
+        remove_confirm: 'Togliere %name% dal gruppo?'
+        leave: Lascia
+        leave_confirm: 'Lasciare il gruppo? Non ne leggerai più i messaggi, a meno che qualcuno ti aggiunga di nuovo.'
+        saved: 'Il gruppo è stato modificato.'
+        left: 'Hai lasciato il gruppo.'
+    notify:
+        direct: '%name% ti ha scritto'
+        group: '%name% ha scritto in "%group%"'
 login:
     title: Accedi
     email: Email
@@ -1053,6 +1106,7 @@ admin:
             api_tokens: 'Token API personali'
             assistant_use: "L'assistente nell'applicazione"
             dashboards_personal: Dashboard personali
+            messages_use: 'Messaggi tra membri'
     object_groups:
         nav: Gruppi
         list: Lista

@@ -1,7 +1,7 @@
 # Plan: messages between members
 
 Status: **approved** on 2026-12-28 with every recommended choice, less the images (see decision 13).
-Phase 1 is in progress, branch `messaging_conversations`.
+Phase 1 merged on 2026-12-28, branch `messaging_conversations` (see "Phase 1 as delivered").
 
 Asked on 2026-12-28: members of a workspace write to each other, with replies, reactions, an editor with
 emoji, images attached to a message, references to real objects, views, workflows and records with `@`, all
@@ -79,7 +79,7 @@ page without its object.
 
 ## Data
 
-Four tables in `core`, in one migration, each with `workspace_id`, its trigger, and row-level security, as
+Three tables in `core`, in one migration, each with `workspace_id`, its trigger, and row-level security, as
 `core.notification`. They join `WorkspaceScope::TABLES` and the reset's list in `WorkspaceProvisioner`.
 
 | Table | Columns, besides `id` and `workspace_id` |
@@ -191,8 +191,8 @@ user's review before the next one.
 
 | # | Branch | What it brings | Migration |
 |---|---|---|---|
-| 1 | `messaging_conversations` | The module, permission, conversations and groups, text messages in Markdown, replies, edit and delete, unread, the page and icon, bell and email | The four tables |
-| 2 | `messaging_reactions` | The emoji list, reactions | None |
+| 1 | `messaging_conversations` | The module, permission, conversations and groups, text messages in Markdown, replies, edit and delete, unread, the page and icon, bell and email | Three tables |
+| 2 | `messaging_reactions` | The emoji list, reactions | `message_reaction` |
 | 3 | `messaging_references` | `@`: the port, its providers, the menu. Mentions notify at once | None |
 | 4 | `messaging_api` | The endpoints, the token's choice, the scopes, OpenAPI | The token's choice |
 | 5 | `messaging_realtime` | Mercure, for the messages and the bell | None |
@@ -216,6 +216,22 @@ changed by the [blocks plan](blocks-plan.md): merge its open branch before start
 A new `docs/messages.md`; `docs/README.md`, `access.md` (the permission, deleting an account), `api.md`,
 `notifications.md`, `workspaces.md` (what a reset erases), `glossary.md` and `architecture.md`; in phase 5
 `deployment.md` and `getting-started.md`.
+
+## Phase 1 as delivered
+
+As planned, but for:
+
+- **Three tables**: `message_reaction` comes with the reactions, in phase 2, with a migration of its own.
+- **No `owner_id`**: who manages a group is its participant of longest standing who may still sign in, worked out
+  when asked. Nothing is handed over when they go.
+- **A conversation starts with a message**, asked by the form: there are no empty ones.
+- **Someone added to a group** has its last message unread, so the icon and the bell tell them of it.
+- **Whom one may write to** is whoever holds `messages.use`: they see each other's names, which the sharing of
+  dashboards avoids. The email shows only to tell two of the same name apart.
+- **An edit bumps the replies** to the message too: an open page shows the quote of a message deleted as such.
+- **The list on the left** is renewed when the open conversation changes; another one's messages show in the icon
+  within the minute.
+- **`X-Sec-Purpose: prefetch`**: a page Turbo fetches ahead does not mark a conversation read.
 
 ## Not in this plan
 

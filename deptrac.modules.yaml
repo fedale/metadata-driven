@@ -156,6 +156,15 @@ deptrac:
       collectors:
         - { type: directory, value: src/Module/Notification/Contract/.* }
 
+    - name: Messaging
+      collectors:
+        - type: bool
+          must: [{ type: directory, value: src/Module/Messaging/.* }]
+          must_not: [{ type: directory, value: src/Module/Messaging/Contract/.* }]
+    - name: MessagingContract
+      collectors:
+        - { type: directory, value: src/Module/Messaging/Contract/.* }
+
     - name: Api
       collectors:
         - type: bool
@@ -262,6 +271,10 @@ deptrac:
 
     Notification: [NotificationContract, UserContract, Shared]
     NotificationContract: [Shared]
+
+    # The messages between members (docs/messages.md).
+    Messaging: [MessagingContract, UserContract, AccessContract, NotificationContract, Shared]
+    MessagingContract: [Shared]
 
     Api: [ApiContract, AccessContract, UserContract, PortalContract, Shared]
     ApiContract: [Shared]

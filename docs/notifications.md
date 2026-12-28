@@ -7,6 +7,7 @@ The workspace's [workflows](workflows.md) send them, with their `notify` step (s
 
 - a [dashboard is shared](dashboards.md#sharing-one) with you, or with a role you hold;
 - an [import in the background](import.md#large-files-in-the-background) of yours is checked, or has ended;
+- a [message](messages.md#being-told) to you is still unread five minutes later;
 - the TXT record of the workspace's [domain](workspaces.md#a-domain-of-its-own) is gone (to its super admins).
 
 ## The bell

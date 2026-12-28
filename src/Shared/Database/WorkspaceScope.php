@@ -68,6 +68,9 @@ final class WorkspaceScope
         'block_layout',
         'personal_dashboard',
         'personal_dashboard_share',
+        'conversation',
+        'conversation_participant',
+        'message',
     ];
 
     /**

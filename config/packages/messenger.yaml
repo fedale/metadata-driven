@@ -31,6 +31,8 @@ framework:
             # The CSV imports too large for a request (docs/import.md).
             App\Module\Record\Application\Import\Message\CheckImport: async
             App\Module\Record\Application\Import\Message\RunImport: async
+            # The messages between members left unread (docs/messages.md), some minutes after each.
+            App\Module\Messaging\Application\Message\NotifyUnread: async
 
 # The tests run the background in the request, as it comes; the runs that wait are kept, for
 # the tests to resume them when they say (messenger.transport.delayed).
@@ -43,3 +45,4 @@ when@test:
                 delayed: 'in-memory://'
             routing:
                 App\Module\Workflow\Application\Engine\Message\ResumeRun: delayed
+                App\Module\Messaging\Application\Message\NotifyUnread: delayed

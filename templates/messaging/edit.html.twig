@@ -1,0 +1,18 @@
+{% extends 'base_sidebar.html.twig' %}
+
+{% block title %}{{ 'messaging.edit.title'|trans }}{% endblock %}
+
+{% block body %}
+    <h1>{{ 'messaging.edit.title'|trans }}</h1>
+    <turbo-frame id="message-frame-{{ message.id }}">
+        {{ form_start(form, {attr: {novalidate: 'novalidate'}}) }}
+            {{ form_errors(form) }}
+            {{ form_label(form.body, null, {label_attr: {class: 'md-visually-hidden'}}) }}
+            {{ form_widget(form.body, {attr: {autofocus: true}}) }}
+            <p>
+                <button type="submit" class="gv-btn gv-btn-sm gv-btn-primary">{{ 'messaging.edit.save'|trans }}</button>
+                <a class="gv-btn gv-btn-sm" href="{{ path('messaging_show', {id: id, at: message.position}) }}">{{ 'messaging.edit.cancel'|trans }}</a>
+            </p>
+        {{ form_end(form) }}
+    </turbo-frame>
+{% endblock %}

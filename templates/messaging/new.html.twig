@@ -1,0 +1,16 @@
+{% extends 'messaging/_layout.html.twig' %}
+
+{% block title %}{{ 'messaging.new.title'|trans }}{% endblock %}
+
+{% block messaging %}
+    <h2>{{ 'messaging.new.title'|trans }}</h2>
+    <div class="md-form">
+        {{ form_start(form, {attr: {novalidate: 'novalidate'}}) }}
+            {{ form_errors(form) }}
+            {{ form_row(form.to) }}
+            {{ form_row(form.name) }}
+            {{ form_row(form.body) }}
+            <button type="submit" class="gv-btn gv-btn-primary">{{ 'messaging.composer.send'|trans }}</button>
+        {{ form_end(form) }}
+    </div>
+{% endblock %}

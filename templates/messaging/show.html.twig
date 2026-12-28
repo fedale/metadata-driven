@@ -1,0 +1,32 @@
+{% extends 'messaging/_layout.html.twig' %}
+
+{% set current = conversation.id %}
+
+{% block title %}{{ title }} · {{ 'messaging.title'|trans }}{% endblock %}
+
+{% block messaging %}
+    <div class="md-thread" {% if latest %}data-controller="conversation" data-conversation-url-value="{{ path('messaging_changes', {id: conversation.id}) }}"{% endif %}>
+        <header class="md-thread__header">
+            <h2>{{ title }}</h2>
+            {% if conversation.group %}
+                <a href="{{ path('messaging_group', {id: conversation.id}) }}">{{ 'messaging.group.people'|trans({'%count%': people|length}) }}</a>
+            {% endif %}
+        </header>
+        {% if first > 1 %}
+            <p class="md-thread__more"><a href="{{ path('messaging_show', {id: conversation.id, before: first}) }}">{{ 'messaging.earlier'|trans }}</a></p>
+        {% endif %}
+        <ol class="md-thread__messages" id="messages" data-conversation-target="messages" aria-live="{{ latest ? 'polite' : 'off' }}">
+            {% for line in lines %}{{ include('messaging/_message.html.twig') }}{% endfor %}
+        </ol>
+        {% if latest %}
+            {{ include('messaging/_state.html.twig') }}
+        {% else %}
+            <p class="md-thread__more"><a href="{{ path('messaging_show', {id: conversation.id}) }}">{{ 'messaging.latest'|trans }}</a></p>
+        {% endif %}
+        {% if composer %}
+            {{ include('messaging/_composer.html.twig') }}
+        {% else %}
+            <p class="gv-muted">{{ 'messaging.no_readers'|trans }}</p>
+        {% endif %}
+    </div>
+{% endblock %}

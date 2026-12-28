@@ -181,7 +181,7 @@ same block may be in several. The change shows at once, to everyone.
   account, of an object's page here). It moves, but can't be removed: these pages have no other links.
 - **A layout gives no access**: a member sees only the links they may open, and a block with none isn't
   shown.
-- The brand, the workspaces, the notifications and the account menu are always in the header. If you
+- The brand, the workspaces, the messages, the notifications and the account menu are always in the header. If you
   remove both Manage and Shortcuts, only the address `/admin/blocks/layout` leads here: the page warns
   you. **Return to the standard layout**, there, undoes everything, and so does
   [`blocks:reset`](console.md#blocksreset) from the console.

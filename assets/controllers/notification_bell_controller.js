@@ -6,6 +6,9 @@ import { Controller } from '@hotwired/stimulus';
  * when the bell opens; opened again, it is loaded afresh. The timer stops with the controller,
  * so a Turbo visit replacing the top bar leaves none running. A click outside the menu or Esc
  * closes it, Esc putting the focus back on the bell.
+ *
+ * The icon of the messages next to it (docs/messages.md) is a link with a count and no menu: only
+ * the counting is its own.
  */
 const EVERY_MS = 60000;
 
@@ -68,7 +71,7 @@ export default class extends Controller {
             this.show(Number(unread) || 0);
         } catch (error) {
             // Offline for a moment: the next minute tries again.
-            console.warn('The count of the notifications could not be read.', error);
+            console.warn('The count of what is unread could not be read.', error);
         }
     }
 

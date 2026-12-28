@@ -1,0 +1,26 @@
+{% extends 'base_sidebar.html.twig' %}
+
+{# The pages of the messages: the conversations at the side, the one open (or a form) next to them. On a
+   narrow screen, one or the other: the list on /messages only. #}
+
+{% block title %}{{ 'messaging.title'|trans }}{% endblock %}
+
+{% block body %}
+    <div class="md-messaging{{ block('messaging') is defined ? ' md-messaging--open' }}">
+        <section class="md-messaging__list" aria-labelledby="messaging-title">
+            <div class="md-page__header">
+                <h1 id="messaging-title">{{ 'messaging.title'|trans }}</h1>
+                <div class="md-page__actions">
+                    <a class="gv-btn gv-btn-sm" href="{{ path('messaging_new') }}">{{ 'messaging.new.button'|trans }}</a>
+                </div>
+            </div>
+            {{ include('messaging/_list.html.twig', {current: current|default(null)}) }}
+        </section>
+        {% if block('messaging') is defined %}
+            <section class="md-messaging__main">
+                <a class="md-messaging__back" href="{{ path('messaging_index') }}">&larr; {{ 'messaging.back'|trans }}</a>
+                {{ block('messaging') }}
+            </section>
+        {% endif %}
+    </div>
+{% endblock %}

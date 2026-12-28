@@ -136,6 +136,7 @@ final class PermissionSynchronizer implements AccessSetupInterface
             $this->ensure(Permissions::API_TOKENS, AuthItemType::PERMISSION, 'Make personal API tokens, each acting as oneself'),
             $this->ensure(Permissions::ASSISTANT, AuthItemType::PERMISSION, 'Talk to the assistant of the application, which acts as oneself'),
             $this->ensure(Permissions::PERSONAL_DASHBOARDS, AuthItemType::PERMISSION, 'Make dashboards of one\'s own, seen by nobody else'),
+            $this->ensure(Permissions::MESSAGES, AuthItemType::PERMISSION, 'Write to the other members who hold it, and read their messages'),
             $this->ensure(Permissions::SUPER_ADMIN_ROLE, AuthItemType::ROLE, 'Every permission, now and future'),
         ]));
     }
