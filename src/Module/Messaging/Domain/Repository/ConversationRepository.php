@@ -23,6 +23,9 @@ interface ConversationRepository
 
     public function find(string $userId, string $id): ?Conversation;
 
+    /** The id of the conversation a message is in, when it is one of the member's. */
+    public function conversationOf(string $userId, string $messageId): ?string;
+
     /**
      * find(), the conversation kept from changing until the end of the transaction: the positions
      * and the revisions are given one at a time.
@@ -89,9 +92,12 @@ interface ConversationRepository
     public function messages(string $conversationId, int $from, int $to): array;
 
     /**
-     * @return list<ChatMessage> sent or changed since a revision, by position
+     * Those sent or changed since a revision: all of them, by position; or, given a limit, the first
+     * ones by revision, as many as it says and those of the last one's revision.
+     *
+     * @return list<ChatMessage>
      */
-    public function changedSince(string $conversationId, int $revision): array;
+    public function changedSince(string $conversationId, int $revision, ?int $limit = null): array;
 
     /**
      * Adds a member's reaction to a message, or takes it back.

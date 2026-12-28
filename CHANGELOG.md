@@ -5,6 +5,12 @@ numbered and released: [docs/releasing.md](docs/releasing.md).
 
 ## Unreleased
 
+One migration: `doctrine:migrations:migrate`.
+
+- **Messages over the REST API**: `/api/v1/conversations` and `/api/v1/messages`. A personal token opens them only if made
+  with **Messages too**, an application only with the new scopes `messages:read` and `messages:write`: those that exist
+  don't. An application given these scopes alone reads no record ([docs/api.md](docs/api.md#messages)).
+- A checkbox with a help text has it underneath, where the box was pushed to the right of it.
 - **Fold the columns on narrow screens**: a row opened with its **+** stays open, where it closed at once (gridview-bundle
   1.16.2).
 - On a phone, **Leave** and **Remove** on the page of a group of messages are in view, and on a small one the **Add** button of

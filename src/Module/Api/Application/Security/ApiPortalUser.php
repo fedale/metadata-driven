@@ -78,12 +78,27 @@ final readonly class ApiPortalUser implements ApiUser, PortalPrincipalInterface
         return true;
     }
 
+    public function reads(): bool
+    {
+        return OAuthScope::reads($this->access->scopes);
+    }
+
     public function writes(): bool
     {
         return OAuthScope::writes($this->access->scopes);
     }
 
     public function changesModel(): bool
+    {
+        return false;
+    }
+
+    public function readsMessages(): bool
+    {
+        return false;
+    }
+
+    public function writesMessages(): bool
     {
         return false;
     }

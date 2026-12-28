@@ -40,7 +40,7 @@
                         {% set key = row.key %}
                         <tr data-api-token-row="{{ key.id }}">
                             <td>{{ key.name }}</td>
-                            <td>{{ ('account.api_tokens.scopes.' ~ key.scope.value)|trans }}</td>
+                            <td>{{ ('account.api_tokens.scopes.' ~ key.scope.value)|trans }}{% if key.messages %}, {{ 'account.api_tokens.with_messages'|trans }}{% endif %}</td>
                             <td><code>{{ key.shownToken }}</code></td>
                             <td>{{ key.createdAt|date('Y-m-d H:i') }}</td>
                             <td>{{ key.expiresAt ? key.expiresAt|date('Y-m-d H:i') : '—' }}</td>

@@ -37,6 +37,8 @@ final readonly class ApiKey
         /** The member a personal token acts as, by email; null for a workspace key. */
         public ?string $owner = null,
         public ApiKeyScope $scope = ApiKeyScope::Write,
+        /** Whether a personal token opens its member's messages too, within its scope. */
+        public bool $messages = false,
     ) {
     }
 

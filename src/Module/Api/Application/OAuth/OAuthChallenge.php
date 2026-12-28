@@ -24,7 +24,7 @@ final readonly class OAuthChallenge
 
     /**
      * @param string|null $error  an RFC 6750 error code: invalid_token, insufficient_scope
-     * @param string|null $scopes the scopes the request needs; every one when null
+     * @param string|null $scopes the scopes the request needs; the suggested ones when null
      */
     public function header(Request $request, ?string $error = null, ?string $scopes = null): string
     {
@@ -34,7 +34,7 @@ final readonly class OAuthChallenge
         }
         if ($this->apps->enabled()) {
             $parameters[] = \sprintf('resource_metadata="%s"', self::metadataUrl($request, '/mcp' === $request->getPathInfo() ? 'mcp' : 'api'));
-            $parameters[] = \sprintf('scope="%s"', $scopes ?? implode(' ', OAuthScope::values()));
+            $parameters[] = \sprintf('scope="%s"', $scopes ?? implode(' ', OAuthScope::suggested()));
         }
 
         return [] === $parameters ? 'Bearer' : 'Bearer '.implode(', ', $parameters);

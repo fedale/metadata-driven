@@ -80,6 +80,16 @@ final readonly class Conversations
     }
 
     /**
+     * The id of the conversation a message is in, one of theirs.
+     *
+     * @throws ConversationNotFound
+     */
+    public function of(string $messageId): string
+    {
+        return $this->repository->conversationOf($this->access->me(), $messageId) ?? throw new ConversationNotFound();
+    }
+
+    /**
      * @return list<Person> the participants, from the longest standing
      */
     public function people(Conversation $conversation): array
@@ -216,7 +226,7 @@ final readonly class Conversations
             throw new MessagingRefused(new Message('messaging.emoji_unknown', 'Choose an emoji of the list.'));
         }
         if (!$this->messageReactLimiter->create($me)->consume()->isAccepted()) {
-            throw new MessagingRefused(new Message('messaging.reactions_too_fast', 'Too many reactions in a minute: wait a moment.'));
+            throw new MessagingRefused(new Message('messaging.reactions_too_fast', 'Too many reactions in a minute: wait a moment.'), true);
         }
 
         return $this->transactions->run(function () use ($me, $id, $messageId, $emoji, $on): ChatMessage {
@@ -255,9 +265,12 @@ final readonly class Conversations
         return true === $message?->isDeleted() ? null : $message;
     }
 
-    public function read(Conversation $conversation): void
+    /**
+     * @param int|null $position of the last message read; null: them all
+     */
+    public function read(Conversation $conversation, ?int $position = null): void
     {
-        $this->repository->markRead($conversation->id, $this->access->me(), $conversation->lastPosition);
+        $this->repository->markRead($conversation->id, $this->access->me(), min($position ?? $conversation->lastPosition, $conversation->lastPosition));
     }
 
     /**
@@ -434,7 +447,7 @@ final readonly class Conversations
     private function throttle(string $me): void
     {
         if (!$this->messageSendLimiter->create($me)->consume()->isAccepted()) {
-            throw new MessagingRefused(new Message('messaging.too_fast', 'Too many messages in a minute: wait a moment, then send it again.'));
+            throw new MessagingRefused(new Message('messaging.too_fast', 'Too many messages in a minute: wait a moment, then send it again.'), true);
         }
     }
 

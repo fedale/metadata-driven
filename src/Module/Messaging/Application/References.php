@@ -49,7 +49,7 @@ final readonly class References
         }
         foreach ($this->providers as $provider) {
             $asked = $ids[$provider->kind()->value] ?? [];
-            if ([] !== $asked) {
+            if ([] !== $asked && $this->access->readsRecords()) {
                 array_push($named, ...array_values($provider->named($asked)));
             }
         }

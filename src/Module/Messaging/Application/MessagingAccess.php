@@ -15,8 +15,8 @@ use Symfony\Component\Security\Core\Exception\AccessDeniedException;
 use Symfony\Contracts\Service\ResetInterface;
 
 /**
- * Who writes to whom: the members holding messages.use, signed in to the pages. A call of the API is
- * refused, whoever it acts as (docs/internal/messaging-plan.md, decision 11).
+ * Who writes to whom: the members holding messages.use, on the pages, or on the API through a personal
+ * token or an application they gave their messages to (docs/internal/messaging-plan.md, decision 11).
  */
 final class MessagingAccess implements ResetInterface
 {
@@ -35,7 +35,15 @@ final class MessagingAccess implements ResetInterface
     {
         $user = $this->security->getUser();
 
-        return null !== $user && !$user instanceof ApiCaller && $this->workspace->isSelected() && $this->access->holds(Permissions::MESSAGES);
+        return null !== $user && (!$user instanceof ApiCaller || $user->readsMessages()) && $this->workspace->isSelected() && $this->access->holds(Permissions::MESSAGES);
+    }
+
+    /** Whether what the messages name may be told: an application given the messages alone doesn't read the records. */
+    public function readsRecords(): bool
+    {
+        $user = $this->security->getUser();
+
+        return !$user instanceof ApiCaller || $user->reads();
     }
 
     /**

@@ -2048,6 +2048,10 @@ fieldset.md-role-includes-field { min-inline-size: 0; max-inline-size: 56rem; }
 .md-table .md-table__number { text-align: right; font-variant-numeric: tabular-nums; }
 /* A form an "Add …" button of the page's header leads to (#add-…): scrolled to with room above. */
 .md-anchor { scroll-margin-top: 1.5rem; }
+/* A checkbox with a help text: the box and its label on a line, the text under them (the grid's
+   theme puts the three side by side, from the right). */
+.gv-form-row--check:has(> .gv-form-help) { flex-wrap: wrap; justify-content: flex-end; }
+.gv-form-row--check > .gv-form-help { flex: 0 0 100%; }
 /* A member's roles: the checkboxes in a row, the save button after them. */
 .md-member-roles { display: flex; flex-wrap: wrap; align-items: center; gap: .25rem 1rem; }
 /* Translations: key and source take what they need, the input the rest. */

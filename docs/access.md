@@ -445,7 +445,7 @@ The application checks these RBAC items:
 | `admin.api` | permission | The API keys page, `/admin/api-keys`: making keys for the REST API, each acting as a role you may give, and revoking them, the members' personal tokens too (see [The REST API](api.md#api-keys--adminapi-keys)); the applications page, `/admin/api-apps`: turning OAuth applications on, registering and revoking them (see [Applications](api.md#applications-oauth-2--adminapi-apps)), and turning the [MCP server](mcp.md) on |
 | `assistant.use` | permission | Talking to the [assistant in the application](assistant.md), once an admin turned it on: it acts as you, each change allowed by you first |
 | `dashboards.personal` | permission | Making [dashboards of one's own](dashboards.md#dashboards-of-ones-own), on what one may read, seen by nobody else but whom one shares them with |
-| `messages.use` | permission | Writing to the other members who hold it, and reading them, on `/messages` (see [Messages](messages.md)); a conversation is read by its participants only, whatever else one holds |
+| `messages.use` | permission | Writing to the other members who hold it, and reading them, on `/messages` (see [Messages](messages.md)); a conversation is read by its participants only, whatever else one holds. Over the [REST API](api.md#messages) too, for a token or an application given the messages |
 | `api.tokens` | permission | Your own personal tokens for the REST API, `/account/api-tokens`, each acting as you (see [Personal tokens](api.md#personal-tokens--accountapi-tokens)); allowing applications such as claude.ai to act for you (see [Applications](api.md#applications-oauth-2--adminapi-apps)) |
 | `field.<object>.<field>.read` | permission | Reading a field restricted for reading, on top of `record.<object>.read`; made when the field is restricted, removed when its restriction is lifted (see [Restricting a field](#restricting-a-field)) |
 | `field.<object>.<field>.write` | permission | Writing a restricted field, on top of `record.<object>.create` or `update` (and its `read`, when it is restricted for reading) |
@@ -746,7 +746,7 @@ removed from the workspace or deactivated), and when its role is deleted or rena
 [A key follows its maker's rights](api.md#a-key-follows-its-makers-rights).
 
 A member holding `api.tokens` may also make **personal tokens**, acting as themselves, read only or
-read and write, always expiring. See [Personal tokens](api.md#personal-tokens--accountapi-tokens).
+read and write, always expiring; their messages only if chosen. See [Personal tokens](api.md#personal-tokens--accountapi-tokens).
 With the same permission they may allow **applications**, such as an assistant, to act for them
 (OAuth 2), within the same limits. See [Applications](api.md#applications-oauth-2--adminapi-apps).
 The [MCP server](mcp.md) takes the same three bearers, with the same rights.

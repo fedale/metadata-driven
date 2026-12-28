@@ -54,6 +54,11 @@ final readonly class ApiKeyUser implements ApiUser
     }
 
     /** Its role says what it writes. */
+    public function reads(): bool
+    {
+        return true;
+    }
+
     public function writes(): bool
     {
         return true;
@@ -62,6 +67,16 @@ final readonly class ApiKeyUser implements ApiUser
     public function changesModel(): bool
     {
         return true;
+    }
+
+    public function readsMessages(): bool
+    {
+        return false;
+    }
+
+    public function writesMessages(): bool
+    {
+        return false;
     }
 
     public function apiKey(): ApiKey

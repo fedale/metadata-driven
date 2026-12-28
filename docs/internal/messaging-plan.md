@@ -2,8 +2,9 @@
 
 Status: **approved** on 2026-12-28 with every recommended choice, less the images (see decision 13).
 Phase 1 merged on 2026-12-28, branch `messaging_conversations` (see "Phase 1 as delivered"). Phase 2 merged on
-2026-12-28, branch `messaging_reactions` (see "Phase 2 as delivered"). Phase 3 is done on branch `messaging_references`, waiting
-for the user's review (see "Phase 3 as delivered").
+2026-12-28, branch `messaging_reactions` (see "Phase 2 as delivered"). Phase 3 merged on 2026-12-28, branch
+`messaging_references` (see "Phase 3 as delivered"). Phase 4 merged on 2026-12-28, branch `messaging_api`
+(see "Phase 4 as delivered").
 
 Asked on 2026-12-28: members of a workspace write to each other, with replies, reactions, an editor with
 emoji, images attached to a message, references to real objects, views, workflows and records with `@`, all
@@ -255,6 +256,19 @@ As planned, but for:
 - **A mention is told of each message**, even with an earlier one still unread; the notice of the unread then does not repeat it.
 - **Members' own dashboards** can be named too, seen by those they are shared with.
 - The menu is on the page of a conversation and on the form that edits a message, not on the form that starts one.
+
+## Phase 4 as delivered
+
+As planned, but for:
+
+- **`GET /api/v1/conversations/members`**, not planned: whom one may write to, since `to` takes ids.
+- **A conversation starts with a message** here too: `POST /conversations` needs a `body`.
+- **Reading over the API marks nothing read**: `POST …/read` does, so a script that watches hides nothing from its member.
+- **`?since=`** gives the changes by revision, `limit` at a time, those of one revision never split.
+- **The messages' scopes imply nothing on the records**, nor the other way round. With them alone the records, the MCP server
+  and the names of what a message names are refused; before, any token of an application read the records.
+- **They are not suggested** by the 401's challenge nor by the MCP server's metadata: claude.ai asks for every scope suggested.
+- **The port of the OpenAPI document** is `OpenApiPathsInterface`, in `Shared/Api`: neither Record nor Messaging knows the other.
 
 ## Not in this plan
 

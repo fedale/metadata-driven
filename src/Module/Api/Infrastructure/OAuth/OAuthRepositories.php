@@ -166,10 +166,11 @@ final readonly class OAuthRepositories implements ClientRepositoryInterface, Acc
     }
 
     /**
-     * Every scope of the API implies reading the records (OpenID Connect's don't). A refresh is refused once the member may allow applications no
+     * Every scope of the API implies reading the records (the messages' and OpenID Connect's don't). A refresh is refused once the member may allow applications no
      * more (they left, were deactivated, lost api.tokens): it would issue a token they can't use.
      * So is one of a portal user whose access was deactivated or removed. A portal's application
-     * never changes the model: model:write is dropped (its people's roles give records only).
+     * never changes the model nor opens the members' messages: model:write and messages:* are dropped
+     * (its people's roles give records only).
      *
      * A code's exchange ($authCodeId) is noted, with the nonce kept with the code: its access
      * token comes with an ID token (IdTokenResponse).
@@ -184,12 +185,13 @@ final readonly class OAuthRepositories implements ClientRepositoryInterface, Acc
             $this->oidc->codeExchanged($this->storage->authCodeNonce($authCodeId));
         }
         if ($client->isPortal()) {
-            $scopes = array_values(array_filter($scopes, static fn (ScopeEntityInterface $scope): bool => OAuthScope::ModelWrite->value !== $scope->getIdentifier()));
+            $scopes = array_values(array_filter($scopes, static fn (ScopeEntityInterface $scope): bool => !\in_array($scope->getIdentifier(), [OAuthScope::ModelWrite->value, OAuthScope::MessagesRead->value, OAuthScope::MessagesWrite->value], true)));
         }
         $identifiers = array_values(array_map(static fn (ScopeEntityInterface $scope): string => $scope->getIdentifier(), $scopes));
-        // Only a scope of the API implies reading the records: one asking OpenID Connect's alone
-        // signs its user in, and was consented to as that (the consent page lists what it asked).
-        if ([] !== array_intersect($identifiers, OAuthScope::values()) && !\in_array(OAuthScope::RecordsRead->value, $identifiers, true)) {
+        // Only a scope on the records implies reading them: one asking OpenID Connect's alone signs
+        // its user in, one asking the messages' alone reads those, and each was consented to as that
+        // (the consent page lists what it asked).
+        if (OAuthScope::reads($identifiers) && !\in_array(OAuthScope::RecordsRead->value, $identifiers, true)) {
             $scopes[] = new ScopeEntity(OAuthScope::RecordsRead->value);
         }
 

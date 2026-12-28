@@ -339,6 +339,9 @@ account:
         scopes:
             read: 'Solo lettura'
             write: 'Lettura e scrittura'
+        messages: 'Anche i messaggi'
+        messages_help: 'Legge le tue conversazioni e, se può scrivere, vi scrive come te. Lascialo disattivato per uno script a cui servono solo i record.'
+        with_messages: 'anche i messaggi'
         expires: Scadenza
         expires_days_30: 'Fra 30 giorni'
         expires_days_90: 'Fra 90 giorni'
@@ -2427,6 +2430,8 @@ oauth:
         'records:read': 'Leggere i record che puoi leggere'
         'records:write': 'Creare, modificare ed eliminare i record che puoi'
         'model:write': 'Modificare il modello del workspace (oggetti, campi, form, ruoli), se puoi'
+        'messages:read': 'Leggere le tue conversazioni con gli altri membri'
+        'messages:write': 'Leggere le tue conversazioni e scrivere messaggi come te'
     authorize:
         portal_intro: '%name% chiede di agire per te (%email%) in questo portale.'
         portal_limits: "Mai più di quanto puoi tu. Ritira il permesso quando vuoi dal tuo portale, Applicazioni."

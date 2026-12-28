@@ -8,6 +8,7 @@ use App\Shared\Api\ApiCaller;
 use Symfony\Bundle\FrameworkBundle\Controller\AbstractController;
 use Symfony\Component\HttpFoundation\JsonResponse;
 use Symfony\Component\Routing\Attribute\Route;
+use Symfony\Component\Security\Http\Attribute\CurrentUser;
 
 /**
  * The workspace's model as the REST API's caller may see it (docs/api.md, "The model"): the
@@ -30,9 +31,9 @@ final class ObjectApiController extends AbstractController
      * "OpenAPI").
      */
     #[Route('/api/v1/openapi.json', name: 'api_openapi', methods: ['GET'])]
-    public function openApi(): JsonResponse
+    public function openApi(#[CurrentUser] ApiCaller $caller): JsonResponse
     {
-        return $this->json($this->openApi->build($this->writes()));
+        return $this->json($this->openApi->build($caller));
     }
 
     #[Route('/api/v1/objects', name: 'api_objects', methods: ['GET'])]
