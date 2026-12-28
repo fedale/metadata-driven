@@ -55,11 +55,11 @@
         {# A page without navigation (the sign-in) empties it. #}
         {% block header %}
         <header class="md-topbar" data-controller="topbar-menu"
-                data-action="keydown.esc->topbar-menu#close turbo:before-cache@document->topbar-menu#close">
-            {# On a narrow screen only: it unfolds the links and the workspaces (app.css, "The compact menu"). #}
+                data-action="keydown.esc@document->topbar-menu#close turbo:before-cache@document->topbar-menu#close">
+            {# On a narrow screen only: it unfolds the links, the workspaces and the sidebar's blocks (app.css, "The compact menu"). #}
             {% if app.user %}
                 <button type="button" class="md-topbar__toggle" aria-expanded="false" aria-controls="md-topbar-links"
-                        title="{{ 'nav.header_menu'|trans }}" aria-label="{{ 'nav.header_menu'|trans }}"
+                        title="{{ 'nav.menu'|trans }}" aria-label="{{ 'nav.menu'|trans }}"
                         data-topbar-menu-target="toggle" data-action="topbar-menu#toggle">
                     <svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><path d="M4 7h16M4 12h16M4 17h16"/></svg>
                 </button>

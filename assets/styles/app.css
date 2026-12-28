@@ -493,9 +493,10 @@ a:hover { color: var(--gv-color-link-hover); }
 .md-topbar__user { margin-left: auto; display: flex; align-items: center; gap: .5rem; color: var(--gv-color-text-muted); }
 
 /* The compact menu: on a narrow screen the header is one row, a button before the brand unfolding
-   the links (the header's blocks, any number of them) and the workspaces under it (topbar-menu
-   controller: aria-expanded is the state). Without scripting, or with nothing to unfold, there is
-   no button, and the links wrap. */
+   everything around the page: the header's blocks and the workspaces under it, then the sidebar's
+   blocks, any number of each (topbar-menu controller: aria-expanded is the state). Without
+   scripting, or with nothing to unfold, there is no button: the links wrap, and the sidebar's
+   blocks have a button of their own (.md-sidebar__toggle). */
 .md-topbar__links { display: contents; }
 .md-topbar__toggle { display: none; align-items: center; justify-content: center; flex: none; width: 2.75rem; height: 2.75rem; margin-inline-start: -.75rem; padding: 0; border: 0; border-radius: var(--gv-radius); background: transparent; color: inherit; cursor: pointer; }
 .md-topbar__toggle:hover, .md-topbar__toggle[aria-expanded="true"] { background: color-mix(in srgb, currentColor 12%, transparent); }
@@ -507,19 +508,28 @@ a:hover { color: var(--gv-color-link-hover); }
 }
 @media (max-width: 48rem) and (scripting: enabled) {
     .md-topbar:has(> .md-topbar__toggle) { column-gap: .5rem; }
-    .md-topbar:has(.md-topbar__nav, .md-workspaces) > .md-topbar__toggle { display: inline-flex; }
+    .md-layout:has(.md-topbar__links > *, .md-workspaces, .md-sidebar > [data-block]) .md-topbar__toggle { display: inline-flex; }
     .md-topbar__toggle ~ .md-topbar__brand { flex: 1; min-width: 0; overflow-wrap: anywhere; }
     /* Its buttons stay in the row; the workspaces go under the links. */
     .md-topbar__toggle ~ .md-topbar__user { display: contents; }
-    .md-topbar__toggle ~ .md-topbar__links:has(nav) { order: 1; flex: 0 0 100%; display: flex; flex-direction: column; padding-block-start: .5rem; border-block-start: 1px solid color-mix(in srgb, currentColor 18%, transparent); }
+    .md-topbar__toggle ~ .md-topbar__links:has(> *) { order: 1; flex: 0 0 100%; display: flex; flex-direction: column; }
+    .md-topbar__links > * { padding-block-start: .5rem; border-block-start: 1px solid color-mix(in srgb, currentColor 18%, transparent); }
     .md-topbar__links .md-topbar__nav { flex-direction: column; gap: 0; }
     .md-topbar__links .md-topbar__nav :is(a, summary) { padding: .65rem .25rem; }
     /* A block that folds opens in place: hanging, it would cover the links after it. */
     .md-topbar .md-topbar__links .md-bar__links { position: static; max-height: none; margin: 0; padding: 0 0 0 1rem; background: none; border: 0; color: inherit; }
     .md-topbar__user > .md-workspaces { order: 2; flex: 0 1 auto; flex-wrap: wrap; margin-block: .25rem .5rem; }
     .md-topbar__user > .md-workspaces .md-workspaces__option { padding: .5rem .75rem; }
-    .md-topbar__toggle[aria-expanded="false"] ~ .md-topbar__links:has(nav),
+    .md-topbar__toggle[aria-expanded="false"] ~ .md-topbar__links:has(> *),
     .md-topbar__toggle[aria-expanded="false"] ~ .md-topbar__user > .md-workspaces { display: none; }
+    /* The sidebar's blocks, over what the page adds, which stays in view when they are folded. */
+    .md-sidebar { display: flex; flex-direction: column; }
+    .md-sidebar > [data-block] { order: -1; }
+    .md-layout:has(.md-topbar__toggle[aria-expanded="false"]) .md-sidebar > [data-block],
+    .md-layout:has(.md-topbar__toggle[aria-expanded="false"]) .md-sidebar:not(:has(> :not([data-block], .md-sidebar__toggle))) { display: none; }
+    /* The application's shortcuts are all in the sidebar's Records and Manage: not said twice. A
+       reader without Manage has one shortcut only, Records. */
+    .md-layout:has(.md-sidebar > [data-block="records"]):has(.md-sidebar > [data-block="manage"], [data-block="shortcuts"] > a:only-child) .md-topbar__links > [data-block="shortcuts"] { display: none; }
 }
 
 /* ── The styles' layouts ───────────────────────────────────────────────
@@ -828,15 +838,17 @@ td > .md-empty { margin: 0; border: 0; }
 .md-side-nav__count { min-width: 1.5rem; padding: 0 .4rem; border-radius: 999px; background: var(--gv-color-bg-subtle); font-size: .75rem; font-weight: 500; text-align: center; color: var(--gv-color-text-muted); }
 @media (max-width: 48rem) {
     .md-side-nav { flex-flow: row wrap; margin-top: 0; padding-bottom: .25rem; border-bottom: 1px solid var(--gv-color-border); }
-    /* The blocks are folded behind the Menu button, one under the other as on a wide screen, so that
-       the page comes first; what the page adds stays in view. */
+    /* One under the other as on a wide screen, folded so that the page comes first: behind the top
+       bar's button ("The compact menu") or, without scripting, the Menu button below. */
+    .md-side-nav--block { flex-flow: column; }
+    .md-side-nav__title { flex-basis: 100%; }
+    .md-sidebar > nav + nav { border-top: 0; padding-top: 0; }
+}
+@media (max-width: 48rem) and (scripting: none) {
     .md-sidebar__toggle { display: flex; align-items: center; width: fit-content; margin-bottom: .5rem; padding: .4rem .75rem; border: 1px solid var(--gv-color-border); border-radius: var(--gv-radius); background: var(--gv-color-bg); cursor: pointer; }
     .md-sidebar__toggle:has(:focus-visible) { outline: 2px solid var(--gv-accent-color); outline-offset: 2px; }
     .md-sidebar__toggle-box { position: absolute; opacity: 0; pointer-events: none; }
-    .md-side-nav--block { flex-flow: column; }
-    .md-sidebar:not(:has(.md-sidebar__toggle-box:checked)) > .md-side-nav--block { display: none; }
-    .md-side-nav__title { flex-basis: 100%; }
-    .md-sidebar > nav + nav { border-top: 0; padding-top: 0; }
+    .md-sidebar:not(:has(.md-sidebar__toggle-box:checked)) > [data-block] { display: none; }
 }
 
 /* A menu in a row (block/bar.html.twig): over and under the content, in the footer; in the header, the

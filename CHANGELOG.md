@@ -5,6 +5,9 @@ numbered and released: [docs/releasing.md](docs/releasing.md).
 
 ## Unreleased
 
+- On a phone there is **one menu**: the button of the top bar opens the sidebar's blocks too, which had a **Menu** button of
+  their own, and no link shows twice ([docs/architecture.md](docs/architecture.md#page-layout)).
+
 ## 1.17.0
 
 One migration: `doctrine:migrations:migrate`.
