@@ -90,8 +90,10 @@ RUN composer install --no-dev --no-scripts --no-autoloader --prefer-dist --no-pr
 COPY . ./
 
 # The auto-scripts (cache:clear, assets:install, importmap:install), then the styles and the
-# compiled assets, served by the web server from public/assets.
+# compiled assets, served by the web server from public/assets. With more memory than at run time, for
+# this step alone (docker/php/build/memory.ini).
 RUN set -eux; \
+    export PHP_INI_SCAN_DIR="$PHP_INI_DIR/conf.d:/app/docker/php/build"; \
     mkdir -p var/cache var/log var/imports var/storage/files var/storage/photos var/storage/branding; \
     composer dump-autoload --classmap-authoritative --no-dev; \
     composer dump-env prod; \
