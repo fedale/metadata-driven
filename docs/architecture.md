@@ -325,8 +325,8 @@ Two layouts, one template each; a page picks one with `{% extends %}`:
 
 | Template | Layout | Used by |
 |---|---|---|
-| `base.html.twig` | Header (`header` block, the top bar), content (`body` block), footer (`footer` block) | Every page by default |
-| `base_sidebar.html.twig` | Header, a sidebar next to the content (`sidebar` block), footer | **My account** (`account/_layout.html.twig`), whose sidebar links its pages; the Records pages (`/`, `/forms`, `/dashboards` and `/d/<name>`), whose one sidebar (`record/_sidebar.html.twig`, `md-side-nav`) switches between objects, forms and dashboards; an object's admin pages (`admin/object/_layout.html.twig`), whose sidebar links its four pages (`md-side-nav`); the admin's list pages (`admin/_layout.html.twig`), whose sidebar links the admin's sections |
+| `base.html.twig` | Header (`header` block, the top bar), content (`body` block), footer (`footer` block) | The pages before signing in, the portals, the console |
+| `base_sidebar.html.twig` | Header, a sidebar next to the content (the workspace's menu, then the `sidebar` block), footer | Every page of a workspace, once signed in: the Records pages, grids, records, forms, imports, dashboards, notifications, **My account** (`account/_layout.html.twig`) and the admin (`admin/_layout.html.twig`, `admin/object/_layout.html.twig`); a workspace's page on the console |
 
 - **Width**: the content is centred and no wider than `--md-layout-max-width` (80rem, 1280px);
   below it, the layout follows the window. The header and the footer span the window, their
@@ -341,13 +341,36 @@ Two layouts, one template each; a page picks one with `{% extends %}`:
   the footer stays at the bottom of a short page. The header is `--md-header-height` (4rem) tall
   at least; on a narrow screen its links wrap.
 - **Sidebar**: `--md-sidebar-width` (14rem) wide, it stays in view as the page scrolls (and
-  scrolls on its own when taller than the window); below 48rem it goes above the content. An
-  empty `sidebar` block hides it.
+  scrolls on its own when taller than the window); below 48rem it goes above the content. It holds
+  the workspace's menu (`templates/_sidebar.html.twig`), the same on every page: **Objects**,
+  **Forms**, **Views**, **Dashboards**, each with how many it holds, then **Manage**, the admin's
+  sections (`admin/_sidebar.html.twig`), for whoever holds one of their permissions, open on the
+  admin's pages. The current entry is found from the route. The console has no menu: there, a
+  sidebar with nothing in it is hidden.
+- **What a page adds to the sidebar**: whatever it writes in the `sidebar` block goes under the
+  menu, as the account's pages and an object's admin pages do. No controller passes anything for
+  the menu itself. A `md-side-nav--page` menu, with a title, looks like the common one:
+
+  ```twig
+  {% extends 'base_sidebar.html.twig' %}
+
+  {% block sidebar %}
+      <nav class="md-side-nav md-side-nav--page" aria-label="{{ 'my.menu'|trans }}">
+          <p class="md-side-nav__title">{{ 'my.menu'|trans }}</p>
+          <a class="md-side-nav__item" href="{{ path('my_route') }}">
+              <span class="md-side-nav__label">{{ 'my.entry'|trans }}</span>
+          </a>
+      </nav>
+  {% endblock %}
+  ```
+
+  A page shown inside a frame of another leaves the menu out: `{% use '_bare.html.twig' %}`, or
+  `base.html.twig` when the request has a `Turbo-Frame` header (`record/history.html.twig`).
 - **Header links** (a workspace's; the console has its own): **Manage** (the admin, `/admin`),
   **Records**, **Members**, **Workflows**, **Settings**, in this order, each shown to whoever
   holds its permission (`admin.metadata`; none for Records; `admin.members`, `admin.workflows`,
   `admin.settings`).
-  Roles, History and API are in the admin's sidebar.
+  Roles, History and API are in the sidebar, under **Manage**.
 - **Footer**: `© <year>` and the workspace's name (the application's on the console and outside a
   workspace); the `footer_links` block adds a page's own links at its end, and whoever manages the
   model, or the console, sees the application's version after them ([Versions](releasing.md)). The

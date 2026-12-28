@@ -2,16 +2,17 @@
 
 {#
   The second page layout: header, a sidebar next to the content, footer (docs/architecture.md,
-  "Page layout"). A page extends this template instead of base.html.twig and fills the sidebar
-  block (a menu of its sections, filters...); the body block stays the content. The sidebar is
-  --md-sidebar-width wide and stays in view as the page scrolls; on a narrow screen it goes above
-  the content.
+  "Page layout"). A page extends this template instead of base.html.twig; the body block stays the
+  content. The sidebar holds the workspace's menu, the same on every page (_sidebar.html.twig; not
+  on the system console, nor before signing in), then what the page adds in the sidebar block (a
+  menu of its sections, filters...), if anything. The sidebar is --md-sidebar-width wide and stays
+  in view as the page scrolls; on a narrow screen it goes above the content.
 #}
 
 {% block layout_class %} md-layout--sidebar{% endblock %}
 
 {% block layout %}
-    {# On one line: an empty sidebar block leaves the aside :empty, which the layout then hides. #}
-    <aside class="md-sidebar">{% block sidebar %}{% endblock %}</aside>
+    {# On one line: a sidebar with nothing in it leaves the aside :empty, which the layout then hides. #}
+    <aside class="md-sidebar">{% block sidebar_common %}{% if app.user and not app.request.attributes.get('_system_console') %}{{ include('_sidebar.html.twig', with_context: false) }}{% endif %}{% endblock %}{% block sidebar %}{% endblock %}</aside>
     {{ parent() }}
 {% endblock %}

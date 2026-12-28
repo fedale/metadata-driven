@@ -1,4 +1,4 @@
-{% extends 'base.html.twig' %}
+{% extends 'admin/_layout.html.twig' %}
 
 {% set heading = view ? 'admin.view.title'|trans({'%name%': view.name}) : ('admin.view.new_kind.' ~ kind.value)|trans %}
 

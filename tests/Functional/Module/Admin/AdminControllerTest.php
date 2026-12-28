@@ -277,7 +277,7 @@ final class AdminControllerTest extends WebTestCase
 
         $crawler = $this->client->request('GET', '/admin/objects/member/fields/code');
         self::assertResponseIsSuccessful();
-        self::assertSelectorTextContains('.md-side-nav__item--current', 'Fields');
+        self::assertSelectorTextContains('.md-side-nav--page .md-side-nav__item--current', 'Fields');
         self::assertSame(['General', 'Validation', 'Settings', 'Condition', 'Who reads and writes it', 'Advanced'], $crawler->filter('.md-field-tabs a')->each(static fn ($link): string => trim($link->text())));
         self::assertSelectorTextSame('.md-field-tabs a[aria-current="page"]', 'General');
         self::assertSelectorExists('form[name="field"]');
@@ -437,7 +437,7 @@ final class AdminControllerTest extends WebTestCase
         // Portal for whoever holds admin.portal (a super admin here).
         self::assertSame(
             [['/admin/objects/book/fields', 'Fields 0', 'page'], ['/admin/objects/book/views', 'Views 0', null], ['/admin/objects/book/label-search', 'Label & Search', null], ['/admin/objects/book/other', 'Other', null], ['/admin/objects/book/portal', 'Portal', null]],
-            $crawler->filter('.md-side-nav a')->each(static fn ($link): array => [$link->attr('href'), preg_replace('/\s+/', ' ', trim($link->text())), $link->attr('aria-current')]),
+            $crawler->filter('.md-side-nav--page a')->each(static fn ($link): array => [$link->attr('href'), preg_replace('/\s+/', ' ', trim($link->text())), $link->attr('aria-current')]),
         );
         // Next to the title: the way back, then the records, rightmost.
         self::assertSame(['Return to Objects', 'Propose a dashboard', 'Show records'], $crawler->filter('.md-page__header .md-page__actions')->first()->filter('a')->each(static fn ($link): string => trim($link->text())));
@@ -447,7 +447,7 @@ final class AdminControllerTest extends WebTestCase
             $this->client->request('GET', '/admin/objects/book/'.$page);
             self::assertResponseIsSuccessful();
             self::assertSelectorExists($selector);
-            self::assertSelectorExists(\sprintf('.md-side-nav a[aria-current="page"][href="/admin/objects/book/%s"]', $page));
+            self::assertSelectorExists(\sprintf('.md-side-nav--page a[aria-current="page"][href="/admin/objects/book/%s"]', $page));
         }
         self::assertSelectorNotExists('.md-table');
 
@@ -491,7 +491,7 @@ final class AdminControllerTest extends WebTestCase
         self::assertSame(
             ['Objects', 'Forms', 'Views', 'Dashboards', 'Translations', 'Navigation', 'Packages', 'Members', 'Roles & Permissions', 'Workflows', 'History', 'API', 'Settings'],
             // Its entries: links, and Translations, which opens to the objects' texts.
-            $crawler->filter('.md-side-nav > a, .md-side-nav > details > summary')->each(static fn ($link): string => trim($link->text())),
+            $crawler->filter('.md-side-nav__section[open] > .md-side-nav__section-body > a, .md-side-nav__section-body > details > summary')->each(static fn ($link): string => trim($link->text())),
         );
         self::assertSelectorTextSame('.md-side-nav .md-side-nav__item--current', 'Objects');
         // Objects opens to its List and its Groups, the List current.

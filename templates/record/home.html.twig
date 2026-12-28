@@ -1,9 +1,9 @@
 {% extends 'base_sidebar.html.twig' %}
 
 {#
-  The Records pages (HomeController): in the sidebar (record/_sidebar.html.twig), Objects (/),
-  Forms (/forms) and Views (/views), each with how many links it holds, and Dashboards; in the content, that page's sections (docs/getting-started.md, "The
-  home page"), each a grid of tiles: an icon for the kind of link, its label, what it opens and,
+  The Records pages (HomeController): Objects (/), Forms (/forms) and Views (/views),
+  reached from the sidebar (_sidebar.html.twig); in the content, that page's sections
+  (docs/getting-started.md, "The home page"), each a grid of tiles: an icon for the kind of link, its label, what it opens and,
   for an object, how many records it holds, on the right.
   The last section, unlabelled, holds what is in none: headed "Other" after labelled ones.
   Next to the title, Add object / Add form (a view is added from its object), for whoever may create one (admin.metadata). Under it,
@@ -14,10 +14,6 @@
 {% set titles = {objects: 'home.title', forms: 'home.forms', views: 'home.views'} %}
 
 {% block title %}{{ titles[current]|trans }}{% endblock %}
-
-{% block sidebar %}
-    {{ include('record/_sidebar.html.twig', {current: current, counts: counts}, with_context: false) }}
-{% endblock %}
 
 {% block body %}
     <div class="md-home" data-controller="tile-filter">

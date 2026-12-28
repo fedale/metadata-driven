@@ -1,6 +1,7 @@
 # The texts of the application itself, in English (the default language). The texts of the
 # metadata are not here: they are translated in the database (see docs/i18n.md).
 nav:
+    workspace: Workspace menu
     records: Records
     admin: Manage
     members: Members

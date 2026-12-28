@@ -8,8 +8,8 @@ use App\Module\Record\Application\Home\HomePage;
 use Twig\Attribute\AsTwigFunction;
 
 /**
- * How many objects, forms and grid views the Records pages list, for their sidebar on the other pages that
- * show it (the dashboards').
+ * How many objects, forms and grid views the Records pages list, for the sidebar every page of
+ * the workspace has (templates/_sidebar.html.twig).
  */
 final readonly class HomeLinkCounts
 {
