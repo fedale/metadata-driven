@@ -803,6 +803,34 @@ td > .md-empty { margin: 0; border: 0; }
     .md-sidebar > nav + nav { border-top: 0; padding-top: 0; }
 }
 
+/* A menu in a row (block/bar.html.twig): over and under the content, in the footer; in the header, the
+   top bar's own links. One that folds opens in place, but in the header, where it hangs over the page. */
+.md-bar, .md-bar__links { display: flex; flex-wrap: wrap; gap: .25rem 1rem; }
+.md-page > .md-bar { margin-block: 1rem; padding-block: .5rem; border-block: 1px solid var(--gv-color-border); }
+.md-page > .md-bar:has(+ .md-bar) { margin-block-end: 0; }
+.md-page > .md-bar + .md-bar { margin-block-start: 0; border-block-start: 0; }
+.md-bar a { text-decoration: none; }
+.md-bar a[aria-current] { font-weight: 600; }
+.md-bar__fold > summary { cursor: pointer; }
+.md-topbar .md-bar__fold { position: relative; }
+.md-topbar .md-bar__links { position: absolute; inset-inline-start: 0; z-index: 10; flex-flow: column; min-width: 12rem; max-height: 70vh; margin-top: .25rem; padding: .5rem .75rem; overflow-y: auto; background: var(--gv-color-bg); border: 1px solid var(--gv-color-border); border-radius: var(--gv-radius); color: var(--gv-color-text); }
+
+/* The layout of the blocks (admin/block_layout.html.twig): the regions where they are on a page. */
+.md-block-areas { margin-bottom: 1rem; flex-wrap: wrap; }
+.md-block-layout { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1.4fr); gap: 1rem; grid-template-areas: "header header" "sidebar top" "sidebar content" "sidebar bottom" "footer footer"; }
+.md-block-region { margin: 0; }
+.md-block-region--header { grid-area: header; }
+.md-block-region--sidebar { grid-area: sidebar; }
+.md-block-region--content_top { grid-area: top; }
+.md-block-region--content_bottom { grid-area: bottom; }
+.md-block-region--footer { grid-area: footer; }
+.md-block-region__header { display: flex; flex-wrap: wrap; align-items: baseline; justify-content: space-between; gap: .5rem; margin-bottom: .75rem; }
+.md-block-region__header .md-card__title { margin: 0; }
+.md-block-layout__content { grid-area: content; display: grid; place-items: center; min-height: 6rem; border: 1px dashed var(--gv-color-border); border-radius: var(--gv-radius); color: var(--gv-color-text-muted); }
+@media (max-width: 48rem) {
+    .md-block-layout { grid-template-columns: minmax(0, 1fr); grid-template-areas: "header" "sidebar" "top" "content" "bottom" "footer"; }
+}
+
 /* The Records pages' search box, under the title: on its right, the lens while it is empty, the
    button emptying it once one types (the browser's own cancel button hidden). */
 .md-home__search { position: relative; max-width: 28rem; margin: .25rem 0 1.5rem; }

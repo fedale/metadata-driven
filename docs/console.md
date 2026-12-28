@@ -66,6 +66,7 @@ symfony console <command> --help        # the same reference, from the command i
 | [`workspace:files:move`](#workspacefilesmove) | Move the files stored before workspaces had directories into their workspace's directory, once |
 | [`preferences:show`, `preferences:set`](#preferencesshow-preferencesset) | Show or set the theme, the language and the formats of a workspace, or of the system with `--system` |
 | [`branding:set`, `branding:clear`](#brandingset-brandingclear) | Set or remove the style, the colour, the note, a file or the layout of a workspace's branding |
+| [`blocks:reset`](#blocksreset) | Put the blocks of a workspace's pages back in the standard layout |
 | [`setting:list`, `setting:set`, `setting:delete`, `setting:scoped:set`, `setting:scoped:delete`](#settinglist-settingset-settingdelete) | List, write and delete any setting of `fedale/setting-bundle`, of the system or of a workspace |
 | `system:admin` | List, grant or revoke the system admins who may enter the system console — see [Workspaces](workspaces.md#the-system-console) |
 | `system:package:repo` | List, add or remove the package indexes offered to every workspace — see [Packages](packages.md#publishing-and-downloading) |
@@ -87,7 +88,7 @@ A command that changes the system, rather than a workspace's data, is recorded i
 `workspace:*` commands that change a workspace, `system:admin`, `user:create`, `user:activate`,
 `user:deactivate`, `user:delete`, `user:2fa:disable`, `workspace:member:add` and `remove`, the
 `setting:*` and `setting:scoped:*` commands that write, `preferences:set`, `branding:set` and
-`clear`, `system:package:repo`, `workspace:files:move`, `api:key:create` and `api:key:revoke`, `portal:object:enable`
+`clear`, `blocks:reset`, `system:package:repo`, `workspace:files:move`, `api:key:create` and `api:key:revoke`, `portal:object:enable`
 and `disable`, `portal:identity:invite` and `deactivate`. Each run is one line, `command.<name>`,
 with the arguments and options you typed (a secret's value shown as `***`), the shell's user and
 machine, and its outcome: done, refused (exit code 2, invalid input) or failed. The commands that
@@ -1374,6 +1375,16 @@ symfony console branding:clear note --workspace=acme
 symfony console branding:set layout_width full --workspace=acme
 symfony console branding:set search_threshold 10 --workspace=acme
 ```
+
+## `blocks:reset`
+
+```
+blocks:reset
+```
+
+Puts the [blocks](admin.md#blocks--adminblocks) of the command's workspace (`--workspace`, else the default
+one) back where the application places them, on every page: the way out of a layout that left no link to
+the admin. What the workspace chose is lost.
 
 ## `setting:list`, `setting:set`, `setting:delete`
 

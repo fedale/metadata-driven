@@ -88,6 +88,17 @@ final readonly class ManageBlock implements BlockProviderInterface
             ],
             'default' => 'admin.navigation.title',
         ],
+        'blocks' => [
+            'label' => 'admin.blocks.title',
+            'permission' => Permissions::ADMINISTER,
+            'icon' => '<rect x="3" y="3" width="18" height="18" rx="2"/><path d="M3 9h18M9 9v12"/>',
+            'under' => ['admin_block_'],
+            'pages' => [
+                'admin.blocks.list' => ['admin_block_index'],
+                'admin.blocks.layout' => ['admin_block_layout'],
+            ],
+            'default' => 'admin.blocks.list',
+        ],
         'packages' => [
             'label' => 'admin.packages',
             'permission' => Permissions::ADMINISTER,

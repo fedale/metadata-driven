@@ -5,6 +5,16 @@ numbered and released: [docs/releasing.md](docs/releasing.md).
 
 ## Unreleased
 
+One migration: `doctrine:migrations:migrate`.
+
+- Every page of a workspace has the **same sidebar**: Objects, Forms, Views and Dashboards, then **Manage**, the admin's
+  sections, folded outside the admin. The grids, the records, the forms and the imports, which had none, have it too; what a
+  page adds of its own (My account, an object's admin pages) comes first. On a phone it is behind a **Menu** button.
+- **Manage → Blocks**: the menus around the pages are blocks, and the admin says where each goes: in the header, the sidebar,
+  above or below the content, the footer; on every page, or on those of Records, the dashboards, Manage or My account. A layout
+  gives no access to anyone. `blocks:reset` brings the standard one back
+  ([docs/admin.md](docs/admin.md#blocks--adminblocks)).
+- A wide table no longer makes the whole page scroll sideways on a phone.
 - A package's **Details** has **Install now**, which installs it without the trial, in half the time; **Try and preview…** is
   still there for whoever wants to see first what it brings ([docs/admin.md](docs/admin.md#packages--adminpackages)).
 

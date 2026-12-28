@@ -10,6 +10,8 @@ use App\Module\Block\Contract\Dto\Current;
 use App\Module\Block\Contract\Dto\MenuItem;
 use App\Module\Block\Contract\Dto\PageContext;
 use App\Module\Block\Contract\MenuExtensionInterface;
+use App\Module\Block\Domain\Model\Area;
+use App\Module\Block\Domain\Model\Region;
 use Symfony\Component\DependencyInjection\Attribute\AutowireIterator;
 
 /**
@@ -17,43 +19,27 @@ use Symfony\Component\DependencyInjection\Attribute\AutowireIterator;
  */
 final readonly class Regions
 {
-    /** In a layout, the place of what the page itself adds. */
-    public const string PAGE = 'page';
-
-    /** The layout of each region. What the page adds comes first: it has no other links to it. */
-    public const array STANDARD = [
-        'sidebar' => [self::PAGE, 'records', 'manage'],
-    ];
-
     /**
-     * @param iterable<BlockProviderInterface> $providers
      * @param iterable<MenuExtensionInterface> $extensions
-     * @param array<string, list<string>>      $layouts    the names of the blocks, by region
      */
     public function __construct(
-        #[AutowireIterator('app.block')]
-        private iterable $providers,
+        private Blocks $blocks,
+        private Layouts $layouts,
         #[AutowireIterator('app.menu_extension')]
         private iterable $extensions,
         private AccessCheckerInterface $access,
-        private array $layouts = self::STANDARD,
     ) {
     }
 
     /**
-     * @return list<MenuBlock|null> null in the place of what the page adds
+     * @return list<MenuBlock|null> null in the place of what the page adds, in the sidebar only
      */
-    public function blocks(string $region, PageContext $page): array
+    public function blocks(Region $region, PageContext $page): array
     {
-        $layout = $this->layouts[$region] ?? throw new \InvalidArgumentException(\sprintf('There is no region "%s".', $region));
-        $providers = [];
-        foreach ($this->providers as $provider) {
-            $providers[$provider->info()->name] = $provider;
-        }
-
+        $providers = $this->blocks->all();
         $blocks = [];
-        foreach ($layout as $name) {
-            if (self::PAGE === $name) {
+        foreach ($this->layouts->of($region, Area::of($page)) as $name) {
+            if (Layouts::PAGE === $name) {
                 $blocks[] = null;
             } elseif (isset($providers[$name]) && null !== $block = $this->block($providers[$name], $page)) {
                 $blocks[] = $block;

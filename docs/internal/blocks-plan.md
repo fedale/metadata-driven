@@ -2,13 +2,16 @@
 
 Status: **approved** on 2026-12-28, with the recommended choices. Phase 0 (the common sidebar) merged into
 `main` on 2026-12-28; phase 1 merged on 2026-12-28, branch
-`blocks_phase_1` (see "Phase 1 as delivered"); phase 2 is next.
+`blocks_phase_1` (see "Phase 1 as delivered"); phase 2 merged on 2026-12-28, branch
+`blocks_phase_2` (see "Phase 2 as delivered").
 
 Asked on 2026-12-28, after the workspace's common sidebar (branch `common_sidebar`): what the
 sidebar shows should be made of blocks, each saying what it shows and to whom, for the whole block
 and for each of its items; the blocks placed in the sidebar, in the content or in the header,
 perhaps with a token. The user decided the same day that **the admin manages them from the
-interface**, not the developers alone.
+interface**, not the developers alone. They made clear, before phase 2, that **a block isn't the
+sidebar's**: the admin makes block-1, block-2, block-3…, then says, still in the admin, where in the
+layout each goes (block-1 and block-4 in the sidebar, say).
 
 ## The idea
 
@@ -141,29 +144,27 @@ yet. The look stays the same, but for two defects seen on `common_sidebar`:
 Done when: the existing sidebar tests pass on the new code; each entry of `manage` is tested with and
 without its permission; a module adds a block without touching a template.
 
-### 2. The admin's layouts
+### 2. The layout, in every region
 
-`core.block_layout`, `/admin/blocks` under Manage (`admin.metadata`): for each area, the blocks in order,
-dragged or moved with buttons, added, left out; the standard layout back; `blocks:reset`.
+`core.block_layout`, `/admin/blocks` under Manage (`admin.metadata`): the blocks and where each is; the
+layout, where any block goes in any region (header, sidebar, over and under the content, footer), for
+every page or an area; the standard layout back; `blocks:reset`. The header and the content were in phase
+4: moved here, since a block belongs to no region.
 
-Done when: a change shows on the next page; another workspace's layout doesn't change.
-
-### 3. The admin's blocks
+### 3. The admin's own blocks
 
 `core.block`, the types `menu` and `text`, `visible_to`, the YAML editor with its errors, then the visual
 one (items from a list, roles ticked) and a preview **as a role**. The translations, the renames, the
-archiving refused.
+archiving refused. Listed and placed with the others, on the pages of phase 2.
 
 Done when: for each kind of item, a reader without the right on its target doesn't see it, `visible_to` or
 not; a text with a script in it shows it as text.
 
 May be split in two branches: the YAML, then the visual editor.
 
-### 4. The header and the content
+### 4. Blocks inside the content
 
-- Header: the links of the top bar as a region, whose standard layout is today's.
-- Content: a region above and one below the home page and an object's grid; the type `tile`;
-  `{block:name}` in the forms' layouts.
+The type `tile`; `{block:name}` in the forms' layouts and in the text blocks.
 
 ### 5. Integration
 
@@ -202,3 +203,14 @@ workspace's layouts, but offers to place them.
   visually hidden heading, positioned, left the content's box, now `position: relative`.
 - On a phone the blocks are folded behind a **Menu** button, a checkbox, so without JavaScript.
 - Cost: about 2 ms a page (medians of 24 requests in the test environment, a model of one object).
+
+## Phase 2 as delivered
+
+- Migration `Version20270107100000`. `Layouts` (what goes where), `Blocks` (those there are), `Regions` (what a
+  reader sees), `BlockAdminController`; guide: [../admin.md](../admin.md), "Blocks".
+- The links of the top bar are a block, `shortcuts`; a block shows as a column in the sidebar, as a row
+  elsewhere (`block/bar.html.twig`).
+- A layout holds the names of the blocks. The built-in ones have nothing else; phase 3 may put the ids of the
+  workspace's own there, so that a rename doesn't move them.
+- Moved with buttons, no dragging. The layouts are read once a request, all together.
+- `workspace:reset` brings the standard layout back.

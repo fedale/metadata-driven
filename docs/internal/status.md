@@ -611,7 +611,9 @@ Things that are not obvious from a single file, and that are easy to break.
   their own permissions, managed by the admin from the interface (the user's choice). Planned in
   [blocks-plan.md](blocks-plan.md), approved on 2026-12-28 with the recommended choices. Phase 0, the
   common sidebar, is merged. Phase 1, the built-in blocks (module `Block`, no migration), is merged
-  too (2026-12-28, branch `blocks_phase_1`); next is phase 2, the layouts the admin arranges.
+  too (2026-12-28, branch `blocks_phase_1`); phase 2, the layout the
+  admin arranges in every region (migration `Version20270107100000`), is merged too (2026-12-28, branch `blocks_phase_2`).
+  A block belongs to no region (the user's clarification); next is phase 3, the admin's own.
 - **Views** (asked 2026-12-27; merged on 2026-12-27, branch `record_views`; no migration): the view of a form
   (`FormController::show()`, `FormViewFactory`; a field missing from `RecordOutput::$values` is one not to show),
   the Views page of Records (`HomePage`), the type of a view chosen first (`admin_view_type`). Views defined on their

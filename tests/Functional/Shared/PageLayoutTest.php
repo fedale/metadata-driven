@@ -93,7 +93,7 @@ final class PageLayoutTest extends WebTestCase
     {
         $shown = [];
         foreach ([
-            Permissions::ADMINISTER => ['Objects', 'Forms', 'Views', 'Dashboards', 'Translations', 'Navigation', 'Packages'],
+            Permissions::ADMINISTER => ['Objects', 'Forms', 'Views', 'Dashboards', 'Translations', 'Navigation', 'Blocks', 'Packages'],
             Permissions::MEMBERS => ['Members'],
             Permissions::ROLES => ['Roles & Permissions'],
             Permissions::WORKFLOWS => ['Workflows'],

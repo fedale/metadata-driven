@@ -81,14 +81,8 @@
                 <a href="{{ path('app_home') }}" class="md-topbar__brand">Metadata-driven</a>
             {% endif %}
             {% if app.user %}
-                <nav class="md-topbar__nav">
-                    {# Manage (the admin) first; Roles, History and API are in its sidebar (docs/admin.md). #}
-                    {% if can('admin.metadata') %}<a href="{{ path('admin_home') }}">{{ 'nav.admin'|trans }}</a>{% endif %}
-                    <a href="{{ path('app_home') }}">{{ 'nav.records'|trans }}</a>
-                    {% if can('admin.members') %}<a href="{{ path('admin_member_index') }}">{{ 'nav.members'|trans }}</a>{% endif %}
-                    {% if can('admin.workflows') %}<a href="{{ path('admin_workflow_index') }}">{{ 'nav.workflows'|trans }}</a>{% endif %}
-                    {% if can('admin.settings') %}<a href="{{ path('admin_settings') }}">{{ 'nav.workspace_settings'|trans }}</a>{% endif %}
-                </nav>
+                {# The blocks of the header: the application's shortcuts, unless the workspace chose others. #}
+                {% for block in region_blocks('header') %}{{ include('block/bar.html.twig', {block: block, class: 'md-topbar__nav'}, with_context: false) }}{% endfor %}
                 <div class="md-topbar__user">
                     {% set workspaces = workspace_links(app.user.id) %}
                     {% if workspaces is not empty %}
@@ -140,13 +134,17 @@
                 {% for message in app.flashes('warning') %}
                     <p class="md-flash md-flash--warning" role="status">{{ message }}</p>
                 {% endfor %}
+                {# The blocks over and under the content (base_sidebar.html.twig). #}
+                {% block content_top %}{% endblock %}
                 {% block body %}{% endblock %}
+                {% block content_bottom %}{% endblock %}
             </main>
             {% endblock %}
         </div>
         {% block footer %}
         <footer class="md-footer">
             <span class="md-footer__owner">&copy; {{ 'now'|date('Y') }} {{ branding.name ?: 'Metadata-driven' }}</span>
+            {% block footer_blocks %}{% endblock %}
             {# A page's own links, at the end of the footer. #}
             {% block footer_links %}{% endblock %}
             {# The application's version (docs/releasing.md): for whoever runs it, not for everyone. #}

@@ -5,6 +5,8 @@ declare(strict_types=1);
 namespace App\Tests\Unit\Module\Block;
 
 use App\Module\Access\Contract\AccessCheckerInterface;
+use App\Module\Block\Application\Blocks;
+use App\Module\Block\Application\Layouts;
 use App\Module\Block\Application\MenuBlock;
 use App\Module\Block\Application\Regions;
 use App\Module\Block\Contract\BlockProviderInterface;
@@ -13,6 +15,8 @@ use App\Module\Block\Contract\Dto\Current;
 use App\Module\Block\Contract\Dto\MenuItem;
 use App\Module\Block\Contract\Dto\PageContext;
 use App\Module\Block\Contract\MenuExtensionInterface;
+use App\Module\Block\Domain\Model\Area;
+use App\Module\Block\Domain\Model\Region;
 use PHPUnit\Framework\TestCase;
 
 final class RegionsTest extends TestCase
@@ -21,12 +25,12 @@ final class RegionsTest extends TestCase
     {
         $regions = $this->regions(['b', 'page', 'a', 'unknown'], [self::block('a', [new MenuItem('A', 'a')]), self::block('b', [new MenuItem('B', 'b')])]);
 
-        self::assertSame(['b', null, 'a'], array_map(static fn (?MenuBlock $block): ?string => $block?->info->name, $regions->blocks('sidebar', new PageContext('home'))));
+        self::assertSame(['b', null, 'a'], array_map(static fn (?MenuBlock $block): ?string => $block?->info->name, $regions->blocks(Region::Sidebar, new PageContext('home'))));
     }
 
     public function testAnItemShowsToWhoeverHoldsOneOfItsRolesOrPermissions(): void
     {
-        $regions = $this->regions(['a'], [self::block('a', [
+        $regions = $this->regions(['page', 'a'], [self::block('a', [
             new MenuItem('Everyone', 'x'),
             new MenuItem('One of them', 'x', visibleTo: ['ROLE_SALES', 'admin.members']),
             new MenuItem('Neither', 'x', visibleTo: ['ROLE_OTHER']),
@@ -34,7 +38,7 @@ final class RegionsTest extends TestCase
             new MenuItem('Empty group', children: [new MenuItem('Hidden', 'x', visibleTo: ['ROLE_OTHER'])]),
         ])], holding: ['admin.members']);
 
-        $block = $regions->blocks('sidebar', new PageContext('home'))[0];
+        $block = $regions->blocks(Region::Sidebar, new PageContext('home'))[1];
         self::assertNotNull($block);
         self::assertSame(['Everyone', 'One of them', 'Group'], self::labels($block->items));
         self::assertSame(['Shown'], self::labels($block->items[2]->children));
@@ -42,9 +46,9 @@ final class RegionsTest extends TestCase
 
     public function testABlockWithNothingToShowIsLeftOut(): void
     {
-        $regions = $this->regions(['a'], [self::block('a', [new MenuItem('Hidden', 'x', visibleTo: ['ROLE_OTHER'])])]);
+        $regions = $this->regions(['page', 'a'], [self::block('a', [new MenuItem('Hidden', 'x', visibleTo: ['ROLE_OTHER'])])]);
 
-        self::assertSame([], $regions->blocks('sidebar', new PageContext('home')));
+        self::assertSame([null], $regions->blocks(Region::Sidebar, new PageContext('home')));
     }
 
     public function testAModuleExtendsTheMenuOfAnother(): void
@@ -60,9 +64,9 @@ final class RegionsTest extends TestCase
                 return [new MenuItem('Added', 'added', current: Current::when(false, $page->is('added')))];
             }
         };
-        $regions = $this->regions(['a', 'b'], [self::block('a', [new MenuItem('A', 'a')]), self::block('b', [new MenuItem('B', 'b')])], [$extension]);
+        $regions = $this->regions(['page', 'a', 'b'], [self::block('a', [new MenuItem('A', 'a')]), self::block('b', [new MenuItem('B', 'b')])], [$extension]);
 
-        [$a, $b] = $regions->blocks('sidebar', new PageContext('added'));
+        [, $a, $b] = $regions->blocks(Region::Sidebar, new PageContext('added'));
         self::assertNotNull($a);
         self::assertNotNull($b);
         self::assertSame(['A', 'Added'], self::labels($a->items));
@@ -71,10 +75,18 @@ final class RegionsTest extends TestCase
         self::assertFalse($b->current);
     }
 
-    public function testThereIsNoOtherRegion(): void
+    public function testAnyBlockGoesInAnyRegionAsManyTimesAsPlaced(): void
     {
-        $this->expectException(\InvalidArgumentException::class);
-        $this->regions([], [])->blocks('attic', new PageContext('home'));
+        $layouts = new Layouts($chosen = new ChosenLayouts());
+        foreach (Region::cases() as $region) {
+            $chosen->save($region, Area::Every, ['a']);
+        }
+        $regions = new Regions(new Blocks([self::block('a', [new MenuItem('A', 'a')])]), $layouts, [], $this->createStub(AccessCheckerInterface::class));
+
+        foreach (Region::cases() as $region) {
+            $names = array_map(static fn (?MenuBlock $block): ?string => $block?->info->name, $regions->blocks($region, new PageContext('home')));
+            self::assertSame(Region::Sidebar === $region ? [null, 'a'] : ['a'], $names, $region->value);
+        }
     }
 
     /**
@@ -88,7 +100,10 @@ final class RegionsTest extends TestCase
         $access = $this->createStub(AccessCheckerInterface::class);
         $access->method('holds')->willReturnCallback(static fn (string $item): bool => \in_array($item, $holding, true));
 
-        return new Regions($providers, $extensions, $access, ['sidebar' => $layout]);
+        $chosen = new ChosenLayouts();
+        $chosen->save(Region::Sidebar, Area::Every, $layout);
+
+        return new Regions(new Blocks($providers), new Layouts($chosen), $extensions, $access);
     }
 
     /**
