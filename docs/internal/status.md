@@ -925,6 +925,10 @@ Things that are not obvious from a single file, and that are easy to break.
   migration): merged on 2026-12-28 (branch `release_1_19_0`), with the tag `v1.19.0` on that merge.
   1.20.0 (messages from the workflows and for the MCP server, blocks inside the content and in the packages, the access log;
   one migration): merged on 2026-12-28 (branch `release_1_20_0`), with the tag `v1.20.0` on that merge.
+  Its image does not build with the Dockerfile of the tag: `cache:clear` went over PHP's 128M. Corrected on the branch
+  `docker_build_memory`: 512M for that step alone (`docker/php/build/memory.ini`). Try the image before a release.
+  1.20.1 (that correction only; no migration): made on 2026-12-28 from `v1.20.0`, not from `main` (branch
+  `release_1_20_1`), with the tag `v1.20.1` on its merge.
 - **Categories and tags of the packages** (asked 2026-12-26; branch `package_category_filters`, merged into
   `main` the same day, no migration): Available filters on them (`?category=`, `?tag=`). They are read from the `search.json` beside an index's
   `index.json` (`PackageSources::categories()`, `PackageCategories`): unsigned, for browsing only, and left out
