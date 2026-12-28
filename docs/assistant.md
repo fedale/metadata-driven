@@ -108,6 +108,12 @@ why. The tools that change the model (an object, a field, a form, a view, a dash
 a draft package) need `admin.metadata` (`admin.roles` for roles), as on the admin pages. See
 [the tools](mcp.md#the-tools).
 
+### Messages to other members
+
+"Tell Ada that the offer is ready": the assistant writes a [message](messages.md) in the member's name, for whoever holds
+`messages.use`. As with every change, the panel first shows the text and whom it goes to, and waits for **Allow**.
+It **reads no conversation**: what the others wrote is never sent to the model.
+
 ### In a record's history
 
 A record the assistant writes is the member's change, made through the assistant. Its
@@ -144,7 +150,7 @@ as sent to the model, with the tools' results, which can hold record data. Delet
 account deletes its conversations in every workspace. A [workspace reset](workspaces.md) keeps
 the conversations and the month's usage (`core.assistant_usage`).
 
-What a member writes, and what the tools read for them, is sent to the provider of
+What a member writes, and what the tools read for them (records, never the [messages](messages.md) between members), is sent to the provider of
 `ASSISTANT_DSN` under the installation's agreement with it (nowhere, with a server of one's own).
 Turn the assistant on only where that suits the workspace's data.
 

@@ -118,6 +118,7 @@ final readonly class MessagingOpenApi implements OpenApiPathsInterface
                 'revision' => $integer,
                 'author' => ['anyOf' => [$member, ['type' => 'null']]],
                 'mine' => $boolean,
+                'workflow' => ['type' => ['string', 'null'], 'description' => 'The workflow that sent it in its author\'s name; null: they wrote it.'],
                 'body' => ['type' => 'string', 'description' => 'Markdown; what it names as tokens, @[<kind>:<id>].'],
                 'references' => ['type' => 'array', 'items' => self::object([
                     'token' => ['type' => 'string'],

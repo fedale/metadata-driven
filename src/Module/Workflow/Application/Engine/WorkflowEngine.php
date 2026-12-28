@@ -818,6 +818,7 @@ final class WorkflowEngine implements ResetInterface
                 StepType::Transition => $this->takeTransition($step, $chain, $run),
                 StepType::SendEmail => $this->messages->email($step, $chain, $this->dryRun, $this->platformWorkspace),
                 StepType::Notify => $this->messages->notify($step, $chain, $run, $this->dryRun),
+                StepType::SendMessage => $this->messages->message($step, $chain, $run, $this->dryRun),
                 default => $this->write($step, $chain, $run),
             };
         } catch (StepFailed|MetadataException $e) {

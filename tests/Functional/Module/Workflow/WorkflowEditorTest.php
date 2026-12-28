@@ -287,7 +287,7 @@ final class WorkflowEditorTest extends WebTestCase
         $palette = $component->getPalette();
 
         self::assertSame(['logic', 'record', 'communication', 'flow'], array_keys($palette));
-        self::assertSame(['send_email', 'notify', 'http_request'], $palette['communication']);
+        self::assertSame(['send_email', 'notify', 'send_message', 'http_request'], $palette['communication']);
         // Every step type of a workspace offered, once.
         self::assertCount(\count($component->getStepTypes()), array_merge(...array_values($palette)));
     }

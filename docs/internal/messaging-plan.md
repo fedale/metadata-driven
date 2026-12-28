@@ -5,7 +5,8 @@ Phase 1 merged on 2026-12-28, branch `messaging_conversations` (see "Phase 1 as 
 2026-12-28, branch `messaging_reactions` (see "Phase 2 as delivered"). Phase 3 merged on 2026-12-28, branch
 `messaging_references` (see "Phase 3 as delivered"). Phase 4 merged on 2026-12-28, branch `messaging_api`
 (see "Phase 4 as delivered"). Phase 5 merged on 2026-12-28, branch `messaging_realtime`
-(see "Phase 5 as delivered").
+(see "Phase 5 as delivered"). Phase 6 merged on 2026-12-28, branch `messaging_workflows`
+(see "Phase 6 as delivered").
 
 Asked on 2026-12-28: members of a workspace write to each other, with replies, reactions, an editor with
 emoji, images attached to a message, references to real objects, views, workflows and records with `@`, all
@@ -200,7 +201,7 @@ user's review before the next one.
 | 3 | `messaging_references` | `@`: the port, its providers, the menu. Mentions notify at once | None |
 | 4 | `messaging_api` | The endpoints, the token's choice, the scopes, OpenAPI | The token's choice |
 | 5 | `messaging_realtime` | Mercure, for the messages and the bell | None |
-| 6 | `messaging_workflows` | If asked: a workflow step that sends a message, MCP tools | To be seen |
+| 6 | `messaging_workflows` | A workflow step that sends a message, MCP tools | `core.message.workflow` |
 
 After phase 1 it can already be used; phases 4 and 5 don't depend on each other. The top bar is also being
 changed by the [blocks plan](blocks-plan.md): merge its open branch before starting phase 1.
@@ -289,6 +290,24 @@ As planned, but for:
 Checked on the production image with two browsers: a message showed in 0.1 s, a mention lit the bell in 1.8 s through the
 worker, a member listening to another's topic did not get the other's notification, and with the hub out of reach messages were sent
 in 0.3 s and showed within about a minute. Not checked there: a workspace's own domain.
+
+## Phase 6 as delivered
+
+Two choices were the user's (2026-12-28):
+
+- **A workflow writes in the name of whoever activated it**, with "sent by the workflow X" next to the time: no sender of the
+  application's own, so the answers reach a person. They need `messages.use`, and to be in the group written to, on activation and at
+  each run.
+- **The assistant in the application only sends**, after the member's yes: what the others wrote is not sent to its model.
+
+The rest:
+
+- **`send_message`** takes `to` (roles, members: one conversation each) or `group`, a `text` and a `link`. The values of a
+  record are written as text: they add no format and no mention. A bare address still becomes a link, showing itself.
+- **Four MCP tools**: `list_message_recipients`, `list_conversations`, `read_conversation`, `send_message`. They take what the API
+  takes, a token with the messages or the scopes; nothing suggests these scopes to claude.ai, as in phase 4.
+- **Members and groups by name** in the tools, so that who allows a message reads whom it goes to.
+- **No limit a minute** for the workflows' messages, which have those of the runs.
 
 ## Not in this plan
 

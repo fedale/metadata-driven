@@ -114,6 +114,8 @@ final readonly class MessageJson
                 'revision' => $message->revision,
                 'author' => null === $message->authorId ? null : self::member($message->authorId, $persons),
                 'mine' => $me === $message->authorId,
+                // The workflow that sent it in its author's name; null: they wrote it.
+                'workflow' => $message->workflow,
                 'body' => $message->body,
                 'references' => $references,
                 'replyTo' => $message->replyToId,

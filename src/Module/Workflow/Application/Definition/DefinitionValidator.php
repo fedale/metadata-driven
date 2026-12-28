@@ -10,6 +10,7 @@ use App\Module\Access\Contract\RecordAction;
 use App\Module\Access\Contract\WorkspaceRolesInterface;
 use App\Module\FieldType\Contract\Dto\StatusMachine;
 use App\Module\FieldType\Contract\Dto\StatusTransition;
+use App\Module\Messaging\Contract\WorkflowMessagesInterface;
 use App\Module\Metadata\Contract\Dto\ObjectDefinitionDto;
 use App\Module\Metadata\Contract\MetadataRegistryInterface;
 use App\Module\Workflow\Application\Engine\ActiveWorkflows;
@@ -55,6 +56,7 @@ final class DefinitionValidator
         private readonly ?CurrentWorkspace $workspace = null,
         private readonly ?WorkflowSecrets $secrets = null,
         private readonly ?ActiveWorkflows $workflows = null,
+        private readonly ?WorkflowMessagesInterface $messages = null,
     ) {
     }
 
@@ -190,7 +192,10 @@ final class DefinitionValidator
         if (StepType::RunWorkflow === $step->type) {
             $this->call($step, $path, $definition, $trigger, $before);
         }
-        if (StepType::SendEmail === $step->type || StepType::Notify === $step->type) {
+        if (StepType::SendMessage === $step->type) {
+            $this->message($step, $path);
+        }
+        if (\in_array($step->type, [StepType::SendEmail, StepType::Notify, StepType::SendMessage], true)) {
             $this->recipients($step, $path, $definition, $trigger, $before);
             foreach (['subject', 'body', 'title', 'text'] as $option) {
                 if (null !== $step->string($option)) {
@@ -403,7 +408,19 @@ final class DefinitionValidator
     }
 
     /**
-     * A send_email's or a notify's recipients: roles of the workspace, members' paths, and email
+     * A send_message's sender, whoever activates the workflow: they may write, to that group too.
+     */
+    private function message(Step $step, string $path): void
+    {
+        if (!$this->access->holds(Permissions::MESSAGES)) {
+            $this->error($path.'.type', new Message('workflow.definition.messages_not_yours', 'It writes in your name, and you may not use the messages: it takes %permission%.', ['permission' => Permissions::MESSAGES]));
+        } elseif (null !== ($group = $step->string('group')) && null !== $this->messages && !isset($this->messages->groups()[$group])) {
+            $this->error($path.'.group', new Message('workflow.definition.group_not_yours', 'It writes in your name, and you are in no group with this id.'));
+        }
+    }
+
+    /**
+     * A send_email's, a notify's or a send_message's recipients: roles of the workspace, members' paths, and email
      * fields of a record (the trigger's, its values before, an iterator's item): an address is
      * read from the data only where the metadata says it is one.
      *

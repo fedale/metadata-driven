@@ -90,6 +90,17 @@ final class DataChain
     }
 
     /**
+     * A text of the definition where the values are not to be read as the text is: each is written
+     * by $write, one that is the whole text too.
+     *
+     * @param callable(string): string $write
+     */
+    public function textWith(string $text, callable $write): string
+    {
+        return (string) preg_replace_callback(DefinitionParser::TEMPLATE, fn (array $match): string => $write(self::written($this->get($match[1]))), $text);
+    }
+
+    /**
      * How a value is written in a text: a list or a map as JSON.
      */
     public static function asText(mixed $value): string

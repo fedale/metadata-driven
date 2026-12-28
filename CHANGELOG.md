@@ -5,6 +5,14 @@ numbered and released: [docs/releasing.md](docs/releasing.md).
 
 ## Unreleased
 
+One migration: `doctrine:migrations:migrate`.
+
+- **Messages from a workflow**: the new step `send_message` writes to members, roles or a group in the name of whoever activated
+  the workflow, and says so on the message ([docs/workflows.md](docs/workflows.md#messages)).
+- **Messages for assistants**: four tools of the MCP server read and send them, for a token made with **Messages too** or an
+  application given the messages' scopes ([docs/mcp.md](docs/mcp.md#messages)). The assistant in the application can send one, after your
+  yes, and reads none.
+
 ## 1.19.0
 
 One migration: `doctrine:migrations:migrate`.

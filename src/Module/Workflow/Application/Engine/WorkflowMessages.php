@@ -5,7 +5,11 @@ declare(strict_types=1);
 namespace App\Module\Workflow\Application\Engine;
 
 use App\Module\Access\Contract\WorkspaceRolesInterface;
+use App\Module\Messaging\Contract\Dto\WorkflowMessage;
+use App\Module\Messaging\Contract\Exception\WorkflowMessageRefused;
+use App\Module\Messaging\Contract\WorkflowMessagesInterface;
 use App\Module\Metadata\Contract\Dto\KeyType;
+use App\Module\Metadata\Contract\MetadataRegistryInterface;
 use App\Module\Notification\Contract\Dto\NotificationMessage;
 use App\Module\Notification\Contract\NotifierInterface;
 use App\Module\User\Contract\Dto\Member;
@@ -22,8 +26,8 @@ use App\Shared\Workspace\Workspaces;
 use Psr\Log\LoggerInterface;
 
 /**
- * The steps that tell people: send_email and notify (docs/workflows.md, "Email and
- * notifications").
+ * The steps that tell people: send_email, notify and send_message (docs/workflows.md, "Email and
+ * notifications" and "Messages").
  *
  * Who they reach is worked out in the step, which fails on what is wrong (too many, past the
  * plan's emails); what they send leaves once the run's transaction committed
@@ -44,6 +48,8 @@ final class WorkflowMessages
         private readonly UserManagerInterface $users,
         private readonly WorkspaceRolesInterface $roles,
         private readonly NotifierInterface $notifier,
+        private readonly WorkflowMessagesInterface $messages,
+        private readonly MetadataRegistryInterface $metadata,
         private readonly Mailer $mailer,
         private readonly WorkflowQuota $quota,
         private readonly RunStore $runs,
@@ -118,12 +124,8 @@ final class WorkflowMessages
             throw new StepFailed(new Message('workflow.run.title_empty', 'The title is empty.'));
         }
         $text = null === $step->string('text') ? null : $chain->text($step->string('text'));
-        $link = null;
-        if (null !== $target = $step->link()) {
-            $named = trim($chain->text($target['id']));
-            $id = KeyType::canonical($named) ?? throw new StepFailed(new Message('workflow.run.link_not_an_id', 'The link names no record of %object%: "%id%" is no id.', ['object' => $target['object'], 'id' => $named]));
-            $link = \sprintf('/o/%s/%s/edit', $target['object'], $id);
-        }
+        $linked = self::linked($step, $chain);
+        $link = null === $linked ? null : \sprintf('/o/%s/%s/edit', $linked['object'], $linked['id']);
         $message = new NotificationMessage($title, $text, $link, \sprintf('Workflow %s', $run->workflow->name));
         [$recipients, $leftOut, $byEmail] = $this->recipients($step, $chain, $this->current(), false);
         $input = ['to' => $step->options['to'] ?? [], 'title' => $message->title, 'text' => $message->text, 'link' => $link];
@@ -144,6 +146,67 @@ final class WorkflowMessages
         $output['sent'] = true;
 
         return [$input, $output, true];
+    }
+
+    /**
+     * A message in the name of whoever activated the workflow: in the conversation they hold with
+     * each member, or in a group they are in. Checked in the step, sent as the others are.
+     *
+     * @return array{array<string, mixed>, array<string, mixed>, bool}
+     *
+     * @throws StepFailed
+     */
+    public function message(Step $step, DataChain $chain, RunLog $run, bool $dryRun): array
+    {
+        $token = '';
+        if (null !== $linked = self::linked($step, $chain)) {
+            $token = "\n\n".$this->messages->recordToken($this->metadata->getObject($linked['object'])->id, $linked['id']);
+        }
+        $text = trim($chain->textWith($step->string('text') ?? '', $this->messages->asText(...)));
+        $left = WorkflowMessagesInterface::MAX_TEXT - mb_strlen($token);
+        $text = ('' === $text ? '' : (mb_strlen($text) > $left ? mb_substr($text, 0, $left - 1).'…' : $text)).$token;
+        $group = $step->string('group');
+        [$recipients, $leftOut] = null === $group ? $this->recipients($step, $chain, $this->current(), false) : [[], 0];
+        $from = $run->workflow->activatedBy ?? throw new StepFailed(new Message('workflow.run.message_from_no_one', 'It writes in the name of whoever activated it, and no one did.'));
+        // Not a message to oneself: a role holds whoever wrote the workflow too.
+        unset($recipients[mb_strtolower($from)]);
+        $message = new WorkflowMessage($from, $run->workflow->name, array_map(strval(...), array_keys($recipients)), $group, $text);
+        try {
+            $reached = \count($this->messages->reached($message));
+        } catch (WorkflowMessageRefused $e) {
+            throw new StepFailed($e->reason, 0, $e);
+        }
+        $input = [...(null === $group ? ['to' => $step->options['to'] ?? []] : ['group' => $group]), 'text' => $text];
+        // Those left out: no members, or members who may not use the messages.
+        $output = ['recipients' => $reached, 'left_out' => null === $group ? $leftOut + \count($recipients) - $reached : 0, 'sent' => false];
+        if ($dryRun || 0 === $reached) {
+            return [$input, $output, true];
+        }
+        $this->transactions->whenDone(function (bool $committed) use ($message): void {
+            if ($committed) {
+                $this->messages->send($message);
+            }
+        });
+        $output['sent'] = true;
+
+        return [$input, $output, true];
+    }
+
+    /**
+     * The record a step leads to, its id checked.
+     *
+     * @return array{object: string, id: string}|null
+     *
+     * @throws StepFailed
+     */
+    private static function linked(Step $step, DataChain $chain): ?array
+    {
+        if (null === $target = $step->link()) {
+            return null;
+        }
+        $named = trim($chain->text($target['id']));
+
+        return ['object' => $target['object'], 'id' => KeyType::canonical($named) ?? throw new StepFailed(new Message('workflow.run.link_not_an_id', 'The link names no record of %object%: "%id%" is no id.', ['object' => $target['object'], 'id' => $named]))];
     }
 
     /**

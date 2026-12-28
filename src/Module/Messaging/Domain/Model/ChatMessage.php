@@ -21,6 +21,8 @@ final readonly class ChatMessage
         public \DateTimeImmutable $createdAt,
         public ?\DateTimeImmutable $editedAt = null,
         public ?\DateTimeImmutable $deletedAt = null,
+        /** The name of the workflow that sent it in its author's name; null: they wrote it. */
+        public ?string $workflow = null,
     ) {
     }
 

@@ -6,6 +6,7 @@ namespace App\Module\Messaging\Application;
 
 use App\Module\Messaging\Application\Message\NotifyMentions;
 use App\Module\Messaging\Application\Message\NotifyUnread;
+use App\Module\Messaging\Contract\WorkflowMessagesInterface;
 use App\Module\Messaging\Domain\Exception\ConversationNotFound;
 use App\Module\Messaging\Domain\Exception\MessagingRefused;
 use App\Module\Messaging\Domain\Model\ChatMessage;
@@ -35,7 +36,7 @@ use Symfony\Contracts\Translation\TranslatorInterface;
  */
 final readonly class Conversations
 {
-    public const int MAX_TEXT = 5000;
+    public const int MAX_TEXT = WorkflowMessagesInterface::MAX_TEXT;
     public const int MAX_NAME = 100;
     /** The most participants of a group. */
     public const int MAX_PEOPLE = 50;
@@ -112,15 +113,47 @@ final readonly class Conversations
     }
 
     /**
-     * Whether someone else is there to read: a member, holding messages.use.
+     * Whether someone else is there to read.
      *
      * @param list<Person> $people the conversation's
      */
     public function hasReaders(array $people): bool
     {
+        return [] !== $this->readers($people);
+    }
+
+    /**
+     * The others who may read: members, holding messages.use.
+     *
+     * @param list<Person> $people the conversation's
+     *
+     * @return list<Person>
+     */
+    public function readers(array $people): array
+    {
         $me = $this->access->me();
 
-        return array_any($people, fn (Person $person): bool => $me !== $person->userId && $person->active && $this->access->takesPart($person->email));
+        return array_values(array_filter($people, fn (Person $person): bool => $me !== $person->userId && $person->active && $this->access->takesPart($person->email)));
+    }
+
+    /**
+     * @return array<string, string> the groups they are in, id => name, the latest first
+     */
+    public function groups(): array
+    {
+        return $this->repository->groupsOf($this->access->me());
+    }
+
+    /**
+     * Whether a text could be sent, to a conversation there may not be yet.
+     *
+     * @param list<Person>|list<string> $people its participants, or their ids
+     *
+     * @throws MessagingRefused
+     */
+    public function check(string $text, array $people): void
+    {
+        self::checkReferences(self::body($text), array_map(static fn (Person|string $person): string => $person instanceof Person ? $person->userId : $person, $people));
     }
 
     /**
@@ -128,12 +161,14 @@ final readonly class Conversations
      * them already, if any; or a new group.
      *
      * @param list<string> $userIds
+     * @param string|null  $workflow the name of the workflow writing in their name: its runs have
+     *                               limits of their own, and take none of theirs
      *
      * @return string the conversation's id
      *
      * @throws MessagingRefused
      */
-    public function start(array $userIds, ?string $name, string $text): string
+    public function start(array $userIds, ?string $name, string $text, ?string $workflow = null): string
     {
         $me = $this->access->me();
         $others = $this->others($userIds);
@@ -146,11 +181,13 @@ final readonly class Conversations
         if (\count($others) >= self::MAX_PEOPLE) {
             throw self::tooMany();
         }
-        $this->throttle($me);
+        if (null === $workflow) {
+            $this->throttle($me);
+        }
 
-        $id = $this->transactions->run(function () use ($me, $others, $name, $text): string {
+        $id = $this->transactions->run(function () use ($me, $others, $name, $text, $workflow): string {
             $id = null === $name ? $this->repository->direct($me, $others[0]) : $this->repository->addGroup($name, [$me, ...$others]);
-            $this->write($me, $this->lock($me, $id), $text, null);
+            $this->write($me, $this->lock($me, $id), $text, null, $workflow);
 
             return $id;
         });
@@ -160,25 +197,29 @@ final readonly class Conversations
     }
 
     /**
+     * @param string|null $workflow as for start()
+     *
      * @throws ConversationNotFound
      * @throws MessagingRefused
      */
-    public function send(string $id, string $text, ?string $replyTo = null): ChatMessage
+    public function send(string $id, string $text, ?string $replyTo = null, ?string $workflow = null): ChatMessage
     {
         $me = $this->access->me();
         $people = $this->people($this->get($id));
         $text = self::body($text);
         if (!$this->hasReaders($people)) {
-            throw new MessagingRefused(new Message('messaging.no_readers', 'Nobody else is here to read you any more.'));
+            throw self::noReaders();
         }
-        $this->throttle($me);
+        if (null === $workflow) {
+            $this->throttle($me);
+        }
 
-        $message = $this->transactions->run(function () use ($me, $id, $text, $replyTo): ChatMessage {
+        $message = $this->transactions->run(function () use ($me, $id, $text, $replyTo, $workflow): ChatMessage {
             $conversation = $this->lock($me, $id);
             $quoted = null === $replyTo || '' === $replyTo ? null : $this->repository->message($id, $replyTo);
 
             // One deleted, or of another conversation, meanwhile: the message goes as no reply.
-            return $this->write($me, $conversation, $text, null === $quoted || $quoted->isDeleted() ? null : $quoted->id);
+            return $this->write($me, $conversation, $text, null === $quoted || $quoted->isDeleted() ? null : $quoted->id, $workflow);
         });
         $this->signal($id);
 
@@ -199,9 +240,9 @@ final readonly class Conversations
             if ($text === $message->body) {
                 return $message;
             }
-            $this->checkReferences($conversation, $text, $message->body);
+            self::checkReferences($text, $this->ids($conversation), $message->body);
             $edited = new ChatMessage(
-                $message->id, $message->conversationId, $message->authorId, $message->position, $revision, $message->replyToId, $text, $message->createdAt, new \DateTimeImmutable(),
+                $message->id, $message->conversationId, $message->authorId, $message->position, $revision, $message->replyToId, $text, $message->createdAt, new \DateTimeImmutable(), null, $message->workflow,
             );
             $this->notifyMentioned($edited);
 
@@ -217,7 +258,7 @@ final readonly class Conversations
     public function delete(string $id, string $messageId): ChatMessage
     {
         return $this->change($id, $messageId, static fn (ChatMessage $message, int $revision): ChatMessage => new ChatMessage(
-            $message->id, $message->conversationId, $message->authorId, $message->position, $revision, $message->replyToId, '', $message->createdAt, $message->editedAt, new \DateTimeImmutable(),
+            $message->id, $message->conversationId, $message->authorId, $message->position, $revision, $message->replyToId, '', $message->createdAt, $message->editedAt, new \DateTimeImmutable(), $message->workflow,
         ));
     }
 
@@ -384,10 +425,10 @@ final readonly class Conversations
     }
 
     /** In a transaction, the conversation locked. */
-    private function write(string $me, Conversation $conversation, string $text, ?string $replyTo): ChatMessage
+    private function write(string $me, Conversation $conversation, string $text, ?string $replyTo, ?string $workflow): ChatMessage
     {
-        $this->checkReferences($conversation, $text);
-        $message = new ChatMessage(Uuid::v7()->toRfc4122(), $conversation->id, $me, $conversation->lastPosition + 1, $conversation->revision + 1, $replyTo, $text, new \DateTimeImmutable());
+        self::checkReferences($text, $this->ids($conversation));
+        $message = new ChatMessage(Uuid::v7()->toRfc4122(), $conversation->id, $me, $conversation->lastPosition + 1, $conversation->revision + 1, $replyTo, $text, new \DateTimeImmutable(), workflow: $workflow);
         $this->repository->addMessage($message);
         // Who writes has read what was there.
         $this->repository->markRead($conversation->id, $me, $message->position);
@@ -423,17 +464,26 @@ final readonly class Conversations
      * Only who is in the conversation is mentioned: nobody else's name is shown there, nor are they
      * told. What else a message names is checked for each reader (References), not here.
      *
-     * @param string $before the text it replaces: who it mentions may have left since
+     * @param list<string> $participants their ids
+     * @param string       $before       the text it replaces: who it mentions may have left since
      */
-    private function checkReferences(Conversation $conversation, string $text, string $before = ''): void
+    private static function checkReferences(string $text, array $participants, string $before = ''): void
     {
         if (array_sum(array_map(\count(...), ReferenceTokens::in($text))) > self::MAX_REFERENCES) {
             throw new MessagingRefused(new Message('messaging.too_many_references', 'A message names %max% things at most.', ['max' => self::MAX_REFERENCES]));
         }
         $new = array_diff(ReferenceTokens::members($text), ReferenceTokens::members($before));
-        if ([] !== $new && [] !== array_diff($new, array_map(static fn (Person $person): string => $person->userId, $this->people($conversation)))) {
+        if ([] !== array_diff($new, $participants)) {
             throw new MessagingRefused(new Message('messaging.mention_unknown', 'Only who is in the conversation can be mentioned.'));
         }
+    }
+
+    /**
+     * @return list<string> the participants'
+     */
+    private function ids(Conversation $conversation): array
+    {
+        return array_map(static fn (Person $person): string => $person->userId, $this->people($conversation));
     }
 
     private function notifyLater(ChatMessage $message): void
@@ -484,6 +534,11 @@ final readonly class Conversations
         if (!$this->messageSendLimiter->create($me)->consume()->isAccepted()) {
             throw new MessagingRefused(new Message('messaging.too_fast', 'Too many messages in a minute: wait a moment, then send it again.'), true);
         }
+    }
+
+    public static function noReaders(): MessagingRefused
+    {
+        return new MessagingRefused(new Message('messaging.no_readers', 'Nobody else is here to read you any more.'));
     }
 
     private static function tooMany(): MessagingRefused
