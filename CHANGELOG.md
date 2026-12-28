@@ -5,6 +5,8 @@ numbered and released: [docs/releasing.md](docs/releasing.md).
 
 ## Unreleased
 
+## 1.17.0
+
 One migration: `doctrine:migrations:migrate`.
 
 - Every page of a workspace has the **same sidebar**: Objects, Forms, Views and Dashboards, then **Manage**, the admin's

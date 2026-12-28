@@ -880,6 +880,9 @@ Things that are not obvious from a single file, and that are easy to break.
   2026-12-27 (branch `release_1_15_0`), with the tag `v1.15.0` on that merge.
   1.16.0 (the upgrade of a package offered on the Installed page too): merged on 2026-12-27 (branch `release_1_16_0`),
   with the tag `v1.16.0` on that merge.
+  1.17.0 (the same sidebar on every page, its blocks arranged by the admin, the top bar folded on phones, a package
+  installed without a trial; one migration): merged on 2026-12-28 (branch `release_1_17_0`), with the tag `v1.17.0` on that
+  merge.
 - **Categories and tags of the packages** (asked 2026-12-26; branch `package_category_filters`, merged into
   `main` the same day, no migration): Available filters on them (`?category=`, `?tag=`). They are read from the `search.json` beside an index's
   `index.json` (`PackageSources::categories()`, `PackageCategories`): unsigned, for browsing only, and left out
