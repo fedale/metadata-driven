@@ -10,14 +10,14 @@ import { YamlModel, isNull } from '../editor/yaml_model.js';
  *   taken away takes the key with it, which is everyone.
  */
 export const KINDS = ['object', 'view', 'form', 'dashboard', 'page', 'url'];
-const BLOCK_KEYS = ['type', 'label', 'visible_to', 'folds', 'items', 'text'];
+const BLOCK_KEYS = ['type', 'label', 'visible_to', 'folds', 'items', 'text', 'dashboard', 'tile'];
 const ITEM_KEYS = [...KINDS, 'label', 'visible_to'];
 
 export class BlockModel extends YamlModel {
     /** Whether it can be edited by its parts: it parses, and has the shape of a block. */
     get valid() {
         const { contents, errors } = this.document;
-        if (errors.length > 0 || !isMap(contents) || !['menu', 'text'].includes(contents.get('type'))) {
+        if (errors.length > 0 || !isMap(contents) || !['menu', 'text', 'tile'].includes(contents.get('type'))) {
             return false;
         }
         const items = contents.get('items', true) ?? null;
@@ -28,10 +28,10 @@ export class BlockModel extends YamlModel {
 
     /** All of it as plain data; an item has its "kind" and "target", null when it opens nothing known. */
     get data() {
-        const { type, label, visible_to: visibleTo, folds, items, text } = this.document.toJS();
+        const { type, label, visible_to: visibleTo, folds, items, text, dashboard, tile } = this.document.toJS();
 
         return {
-            type, label, folds: true === folds, text,
+            type, label, folds: true === folds, text, dashboard, tile,
             visibleTo: visibleTo ?? [],
             items: (items ?? []).map((item) => {
                 const kind = KINDS.find((one) => one in item) ?? null;

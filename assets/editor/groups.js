@@ -38,6 +38,18 @@ export function groupName({ title, framed }, t) {
     return title || t(framed ? 'untitled' : 'bare');
 }
 
+/** The blocks no group places yet, by the name of their token. */
+export function blocksLeft(blocks, groups, group) {
+    const placed = groups.flatMap(({ fields }) => fields);
+
+    return Object.entries(blocks).map(([name, label]) => ({ value: `block:${name}`, label, group })).filter(({ value }) => !placed.includes(value));
+}
+
+/** The name of the block a token places, null for a field's. */
+export function blockOf(token) {
+    return token.startsWith('block:') ? token.slice('block:'.length) : null;
+}
+
 /** Among the chips of a group, the one the pointer is before; their number, after them all. */
 export function positionAt(chips, columns, event) {
     const position = chips.findIndex((chip) => {
@@ -71,17 +83,18 @@ export function markGroups(boxes, tray, place) {
 /**
  * The settings of a group, for the panel of an editor.
  * - left: the fields in no group;
+ * - blocks: those that may be placed too, as options;
  * - canUnframe: whether it may lose its frame;
  * - set, place, unplace, move, remove, done: what its controls do.
  */
-export function groupPanel(editor, { groups, index, left, label, t, canUnframe = true, set, place, unplace, move, remove, done }) {
+export function groupPanel(editor, { groups, index, left, blocks = [], label, t, canUnframe = true, set, place, unplace, move, remove, done }) {
     const group = groups[index];
     const name = groupName(group, t);
     const flag = (key, disabled = false) => h('label', { class: 'md-visual__check' },
         h('input', { type: 'checkbox', 'data-key': key, checked: group[key], disabled, onchange: ({ target }) => set(key, target.checked) }), ` ${t(key)}`);
     const title = h('input', { type: 'text', class: 'gv-form-control', 'data-key': 'title', autocomplete: 'off', value: group.title, oninput: () => set('title', title.value, { key: `title-${index}`, panel: false }) });
     const elsewhere = groups.flatMap((other, i) => (i === index ? [] : other.fields.map((field) => ({ value: field, label: label(field), group: groupName(other, t) }))));
-    const options = [...left.map((field) => ({ value: field, label: label(field) })), ...elsewhere];
+    const options = [...left.map((field) => ({ value: field, label: label(field) })), ...elsewhere, ...blocks];
 
     return [
         h('div', { class: 'md-visual__panel-head' }, h('h2', {}, name)),

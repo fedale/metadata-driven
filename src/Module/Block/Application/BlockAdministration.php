@@ -8,6 +8,7 @@ use App\Module\Block\Domain\Exception\InvalidBlock;
 use App\Module\Block\Domain\Model\Block;
 use App\Module\Block\Domain\Repository\BlockRepository;
 use App\Shared\Message\Message;
+use App\Shared\Message\MessageList;
 use Symfony\Component\Uid\Uuid;
 
 /**
@@ -25,6 +26,7 @@ final readonly class BlockAdministration
         private BlockCheck $check,
         private BlockTranslations $translations,
         private Layouts $layouts,
+        private BlockUses $uses,
     ) {
     }
 
@@ -66,14 +68,22 @@ final readonly class BlockAdministration
      */
     public function update(Block $block, string $source): void
     {
-        $this->check->verified($source);
+        $this->check->verified($source, $block->name);
         $changed = $block->withSource($source);
         $this->translations->during($block, $changed, fn () => $this->repository->save($changed));
     }
 
-    /** Out of every place it is in, too. */
+    /**
+     * Out of every region it is in, too. Not while a text or a form's layout places it: its token would
+     * say nothing.
+     *
+     * @throws InvalidBlock
+     */
     public function delete(Block $block): void
     {
+        if ([] !== $uses = $this->uses->of($block->name)) {
+            throw new InvalidBlock([new Message('block.still_placed', '{block:%name%} is still placed by %uses%: remove the tokens first.', ['name' => $block->name, 'uses' => new MessageList($uses)])]);
+        }
         $this->translations->during($block, null, function () use ($block): void {
             $this->layouts->removeEverywhere($block->id);
             $this->repository->delete($block->id);

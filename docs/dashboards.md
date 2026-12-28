@@ -336,6 +336,9 @@ or a role, and stops at any time; 50 of them at most.
   dashboards too. They are on the **Dashboards** page, under the section's title and in its order, those
   in no section last, under **Other**; the home page does not repeat them. Being listed gives no right
   to see one.
+- **In a block**: a tile can be shown on other pages, in the sidebar, around the content, in a text or in a
+  form, to whoever may see it here: see [Blocks](admin.md#your-own-blocks). When the tile's title changes,
+  the block follows.
 - **Translated**: the title, the description, the titles of the tiles and of the filters are among the
   labels of [Translations](i18n.md#keys), under `dashboard.<name>`. A tile's key comes from its title:
   changing the title in the editor keeps the translations, to be checked again; deleting the tile, or the

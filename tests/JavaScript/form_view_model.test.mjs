@@ -81,3 +81,13 @@ test('a title is a text, whatever is typed', () => {
     assert.deepEqual(outline(changed('', (model) => model.addGroup('a < b & {name} {t:who}'))), ['a < b & name {t:who}:']);
     assert.equal(changed('<fieldset><legend>A</legend>{a}</fieldset>', (model) => model.setGroup(0, 'title', ' ')), '<fieldset>\n    {a}\n</fieldset>');
 });
+
+test('places a block as a field, by the name of its token', () => {
+    const text = changed(SOURCE, (model) => model.place('block:help', 0, 1));
+    assert.match(text, /\{title\}\n\s+\{block:help\}\n\s+\{isbn\}/);
+    assert.deepEqual(new FormViewModel(text).data.groups[0].fields, ['title', 'block:help', 'isbn']);
+    assert.doesNotMatch(changed(text, (model) => model.unplace('block:help')), /block/);
+    // Not in a title, where a menu can't be.
+    assert.match(changed(SOURCE, (model) => model.setGroup(0, 'title', 'A {block:help}')), /<legend>A block:help<\/legend>/);
+    assert.equal(new FormViewModel('<fieldset><legend>{block:help}</legend>{title}</fieldset>').valid, false);
+});

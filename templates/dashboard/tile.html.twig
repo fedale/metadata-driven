@@ -1,12 +1,12 @@
 {#
   The frame of a tile: its title with the menu to download its rows and the link to refresh it, then the number, the chart, the table
   or the records. A link that leaves the tile targets the page. The page's filters go with every link
-  (query).
+  (query). "frame" is its id: that of a dashboard's page, or of a block's anywhere (block/tile.html.twig).
 #}
 {% set route = query|merge({name: name, number: number}) %}
-<turbo-frame id="tile-{{ number }}">
+<turbo-frame id="{{ frame }}">
     <div class="md-dashboard__head">
-        <h2 id="tile-{{ number }}-title" class="md-dashboard__title">{{ tile.label }}</h2>
+        <h2 id="{{ frame }}-title" class="md-dashboard__title">{{ tile.label }}</h2>
         {% if content and content.rows is not empty %}
             <details class="md-menu md-dashboard__export" name="tile-export">
                 <summary class="md-dashboard__tool" title="{{ 'dashboard.export.title'|trans }}">
@@ -28,5 +28,5 @@
             <span class="md-visually-hidden">{{ 'dashboard.refresh_tile'|trans({'%tile%': tile.label}) }}</span>
         </a>
     </div>
-    {{ include('dashboard/_tile_body.html.twig', {tile: tile, content: content, reason: reason, labelled_by: 'tile-' ~ number ~ '-title', route: route, not_filtered: not_filtered}, with_context: false) }}
+    {{ include('dashboard/_tile_body.html.twig', {tile: tile, content: content, reason: reason, labelled_by: frame ~ '-title', route: route, not_filtered: not_filtered}, with_context: false) }}
 </turbo-frame>

@@ -479,8 +479,9 @@ Record), extended by Dashboard (`DashboardsInRecordsMenu`), `manage` (`ManageBlo
 links of the top bar.
 
 A workspace makes **blocks of its own** ([Your own blocks](admin.md#your-own-blocks)): a YAML in `core.block`,
-read by `BlockYaml`, checked by `BlockCheck`, shown by `WorkspaceBlocks`, a menu as any other or a `TextBlock`
-(`block/text.html.twig`, its Markdown through `BlockMarkdown`, which escapes its HTML).
+read by `BlockYaml`, checked by `BlockCheck`, shown by `WorkspaceBlocks`, a menu as any other, a `TextBlock`
+(`block/text.html.twig`, its Markdown through `BlockMarkdown`, which escapes its HTML) or a `TileBlock`
+(`block/tile.html.twig`). `block/_block.html.twig` shows any of them.
 
 - **What an item may open** comes from the modules, through `BlockTargetsInterface`: `RecordTargets` (objects,
   grid views, forms), `DashboardTargets`, `AdminTargets`. `names()` is everything, for the editor; `links()`
@@ -491,6 +492,15 @@ read by `BlockYaml`, checked by `BlockCheck`, shown by `WorkspaceBlocks`, a menu
 - `NamesInBlocks` follows the renames, refuses the archiving of an object in use, and lists the texts to
   translate (`block.<name>.…`, an item's under what it opens).
 - A block that can't be read is left out and logged: no page fails because of it.
+- **A tile** comes from Dashboard, through `BlockTilesInterface`: null for whoever may not open the dashboard or read
+  the records. Its content is the dashboard's own page (`dashboard_tile`), in a Turbo Frame of an id of its own
+  (`block-tile-…`), which that page repeats. `DashboardNamesInterface` tells the blocks a dashboard or a tile
+  changed name.
+- **`{block:name}` tokens**: a text's are read from its HTML, where a paragraph has nothing else
+  (`BlockMarkdown::parts()`), one level deep whatever is written; a form's layout has them checked by `PlacedBlocks`
+  (Metadata, which knows the names through `LayoutBlocksInterface`) and replaced by `RecordFormLayout`, through
+  `BlockRendererInterface`: in one pass with the fields, so that no value of a record is read for tokens, and never
+  inside a tag, where a block's markup would open attributes to whoever writes its texts. `BlockUses` finds them.
 - **The visual editor** (`block_editor_controller.js`, on the YAML through `assets/block/model.js`) shares its list and
   its preview with that of the grid views (`assets/editor/list_editor.js`). The preview, `POST /admin/blocks/preview`,
   checks what is written as saving does and saves nothing.

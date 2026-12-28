@@ -7,7 +7,8 @@
 
     At the root of a sheet ("cards"), the sections are cards of their own, rendered by the page
     after the root's: the node shows only its fields, and a {section} token of its layout
-    places nothing.
+    places nothing. Only there does a {block:name} token place a block: the pages with cards are
+    the workspace's, not a portal's.
 #}
 {% macro node(form, node, editable, cards = false) %}
     {% import _self as nodes %}
@@ -19,7 +20,7 @@
         {% for section in node.sections %}
             {% set sections = sections|merge({(section.name): cards ? '' : nodes.section(form.sections[section.name], section, editable)}) %}
         {% endfor %}
-        <div class="md-view-layout">{{ form_node_layout(form, node.layout, sections) }}</div>
+        <div class="md-view-layout">{{ form_node_layout(form, node.layout, sections, cards) }}</div>
         {# What the layout leaves out follows it, in the usual order. #}
         {% if not form.values.isRendered %}{{ form_widget(form.values) }}{% endif %}
         {% if form.service is defined and not form.service.isRendered %}{{ form_widget(form.service) }}{% endif %}

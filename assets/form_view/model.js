@@ -16,10 +16,12 @@
  *         </fieldset>
  *     </div>
  *     {summary}                           fields without a frame
+ *     {block:help}                        a block (docs/admin.md, "Blocks inside the content"), placed
+ *                                         as a field is, by the name "block:help"
  *
  * Anything else (another tag, a text, an attribute) makes it not "valid": it is edited as HTML.
  */
-const TOKEN = /^\{\s*([a-z][a-z0-9_]*)\s*\}/;
+const TOKEN = /^\{\s*((?:block:)?[a-z][a-z0-9_]*)\s*\}/;
 const ENTITIES = { amp: '&', lt: '<', gt: '>', quot: '"', apos: "'", nbsp: ' ' };
 const TAGS = [
     ['columns', /^<div\s+class\s*=\s*(["'])\s*md-columns\s*\1\s*>/i],
@@ -133,7 +135,7 @@ function write({ title, framed, columns, fields }) {
         return content;
     }
     // A {field} in the title would place the field there; a {t:text} is one.
-    const text = title.replace(/\{\s*([a-z][a-z0-9_]*)\s*\}/g, '$1').trim().replaceAll('&', '&amp;').replaceAll('<', '&lt;').replaceAll('>', '&gt;');
+    const text = title.replace(/\{\s*((?:block:)?[a-z][a-z0-9_]*)\s*\}/g, '$1').trim().replaceAll('&', '&amp;').replaceAll('<', '&lt;').replaceAll('>', '&gt;');
 
     return ['<fieldset>', ...indented([...('' === text ? [] : [`<legend>${text}</legend>`]), ...content]), '</fieldset>'];
 }
@@ -231,7 +233,7 @@ function title(html) {
 
         return ENTITIES[name];
     }).replace(/\s+/g, ' ').trim();
-    if (/\{\s*[a-z][a-z0-9_]*\s*\}/.test(text)) {
+    if (/\{\s*(?:block:)?[a-z][a-z0-9_]*\s*\}/.test(text)) {
         throw new NotEditable();
     }
 

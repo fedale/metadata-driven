@@ -78,11 +78,18 @@ final class BlockYaml
 
             return new BlockDefinition(BlockType::Menu, '');
         }
-        $this->checkKeys($data, ['type', 'label', 'visible_to', ...BlockType::Menu === $type ? ['folds', 'items'] : ['text']], '');
+        $this->checkKeys($data, ['type', 'label', 'visible_to', ...match ($type) {
+            BlockType::Menu => ['folds', 'items'],
+            BlockType::Text => ['text'],
+            BlockType::Tile => ['dashboard', 'tile'],
+        }], '');
         $label = $this->text($data, 'label', '', self::MAX_LABEL_LENGTH);
         $visibleTo = $this->visibleTo($data, '');
         if (BlockType::Text === $type) {
             return new BlockDefinition($type, $label, $visibleTo, text: $this->text($data, 'text', '', self::MAX_TEXT_LENGTH));
+        }
+        if (BlockType::Tile === $type) {
+            return new BlockDefinition($type, $label, $visibleTo, dashboard: $this->text($data, 'dashboard', '', 255), tile: $this->text($data, 'tile', '', 255));
         }
 
         $folds = $data['folds'] ?? false;

@@ -159,6 +159,18 @@ final readonly class DashboardTiles
         return new TileContent($content->object, $content->objectLabel, columns: $content->columns, rows: $content->rows, records: $content->records, more: $content->more, group: [] === $names ? null : implode(' · ', $names));
     }
 
+    /** Whether the reader may read the records the tile is about. */
+    public function isReadable(TileDefinition $tile): bool
+    {
+        try {
+            $this->assertReadable($tile);
+        } catch (TileUnavailable) {
+            return false;
+        }
+
+        return $this->metadata->hasObject($tile->object);
+    }
+
     /**
      * The object's read permission, and that of the objects whose fields the tile reads through a
      * relation: without it every value of theirs would be none, which is not what the tile says.

@@ -5,6 +5,7 @@ declare(strict_types=1);
 namespace App\Module\Block\Application;
 
 use App\Module\Access\Contract\AccessCheckerInterface;
+use App\Module\Block\Contract\BlockTilesInterface;
 use App\Module\Block\Contract\Dto\BlockInfo;
 use App\Module\Block\Contract\Dto\Current;
 use App\Module\Block\Contract\Dto\MenuItem;
@@ -29,6 +30,8 @@ final readonly class WorkspaceBlocks
         private BlockTargets $targets,
         private BlockTexts $texts,
         private BlockMarkdown $markdown,
+        private Blocks $builtIn,
+        private BlockTilesInterface $tiles,
         private AccessCheckerInterface $access,
         private LoggerInterface $logger,
     ) {
@@ -43,39 +46,90 @@ final readonly class WorkspaceBlocks
     }
 
     /**
-     * Null when there is none of that id, or nothing in it for whoever is signed in.
+     * @return list<string> the ids of those that are a tile, for which not every region has room
      */
-    public function show(string $id, PageContext $page): MenuBlock|TextBlock|null
+    public function tiles(): array
+    {
+        return array_keys(array_filter($this->repository->all(), fn (Block $block): bool => BlockType::Tile === $this->definition($block)?->type));
+    }
+
+    /**
+     * Null when there is none of that id, or nothing in it for whoever is signed in.
+     *
+     * @param bool $roomy whether there is the room for a tile; without it, a tile is left out
+     */
+    public function show(string $id, PageContext $page, bool $roomy = true): MenuBlock|TextBlock|TileBlock|null
     {
         $block = $this->repository->all()[$id] ?? null;
         $definition = null === $block ? null : $this->localized($block);
 
-        return null === $block || null === $definition ? null : $this->shown($block->name, $definition, $page);
+        return null === $block || null === $definition ? null : $this->shown($block->name, $definition, $page, $roomy);
+    }
+
+    /**
+     * The one a {block:name} token places, built-in or the workspace's.
+     */
+    public function placed(string $name, PageContext $page): MenuBlock|TextBlock|TileBlock|null
+    {
+        $block = array_find($this->repository->all(), static fn (Block $block): bool => $name === $block->name);
+
+        return $this->builtIn->show($name, $page) ?? (null === $block ? null : $this->show($block->id, $page));
     }
 
     /**
      * One being written, as whoever is signed in would meet it: its texts as they are written, open
      * even when it folds. Null when there is nothing in it for them.
      */
-    public function preview(BlockDefinition $definition): MenuBlock|TextBlock|null
+    public function preview(BlockDefinition $definition): MenuBlock|TextBlock|TileBlock|null
     {
-        $block = $this->shown('preview', $definition, new PageContext(''));
+        $block = $this->shown('preview', $definition, new PageContext(''), true);
 
         return $block instanceof MenuBlock ? new MenuBlock($block->info, $block->items, true) : $block;
     }
 
-    private function shown(string $name, BlockDefinition $definition, PageContext $page): MenuBlock|TextBlock|null
+    private function shown(string $name, BlockDefinition $definition, PageContext $page, bool $roomy): MenuBlock|TextBlock|TileBlock|null
     {
         if (!$this->mayBeShown($definition->visibleTo)) {
             return null;
         }
         $info = new BlockInfo($name, $definition->label, $definition->folds, titled: true);
         if (BlockType::Text === $definition->type) {
-            return new TextBlock($info, $this->markdown->toHtml($definition->text));
+            return $this->text($info, $definition->text, $page, $roomy);
+        }
+        if (BlockType::Tile === $definition->type) {
+            $tile = $roomy ? $this->tiles->find($definition->dashboard, $definition->tile) : null;
+
+            return null === $tile ? null : new TileBlock($info, $tile);
         }
         $items = $this->items($definition, $page);
 
         return [] === $items ? null : new MenuBlock($info, $items, array_any($items, static fn (MenuItem $item): bool => Current::No !== $item->current));
+    }
+
+    /**
+     * With the blocks it places, each for whoever may see it. Those have none in turn: a text that does
+     * can't be placed in another (BlockCheck), and here it is left out, whatever is written.
+     */
+    private function text(BlockInfo $info, string $markdown, PageContext $page, bool $roomy): ?TextBlock
+    {
+        $parts = [];
+        foreach ($this->markdown->parts($markdown) as $i => $part) {
+            if (0 === $i % 2) {
+                if ('' !== trim($part)) {
+                    $parts[] = $part;
+                }
+                continue;
+            }
+            $own = array_find($this->repository->all(), static fn (Block $block): bool => $part === $block->name);
+            $definition = null === $own ? null : $this->localized($own);
+            $block = $this->builtIn->show($part, $page)
+                ?? (null === $definition || [] !== $this->markdown->placed($definition->text) ? null : $this->shown($part, $definition, $page, $roomy));
+            if (null !== $block) {
+                $parts[] = $block;
+            }
+        }
+
+        return [] === $parts ? null : new TextBlock($info, $parts);
     }
 
     /**

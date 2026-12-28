@@ -216,6 +216,8 @@ The rules are those of the views:
   [Languages](i18n.md#texts-in-layouts-tname)). The labels of the form, of its sections and of
   its service fields, and the descriptions, are translated by their own keys (`form.<form>`,
   `section.<form>.<path>`, `service.<form>.<path>.<field>`, `description.<form>[.<path>]`).
+- A `{block:name}` token shows a [block](admin.md#blocks-inside-the-content), in the layout of the form itself
+  only: a section may have any number of rows. The portals show none.
 
 The inputs keep their names, so a layout changes the look of a form, never what it saves.
 

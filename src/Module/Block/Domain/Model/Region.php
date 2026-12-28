@@ -14,4 +14,10 @@ enum Region: string
     case ContentTop = 'content_top';
     case ContentBottom = 'content_bottom';
     case Footer = 'footer';
+
+    /** The header is a row of links: a tile of a dashboard would not fit in it. */
+    public function hasRoom(): bool
+    {
+        return self::Header !== $this;
+    }
 }

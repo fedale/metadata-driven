@@ -1,4 +1,4 @@
-import { chipsOf, groupBox, groupName, groupPanel, groupRows, markGroups, positionAt } from '../editor/groups.js';
+import { blockOf, blocksLeft, chipsOf, groupBox, groupName, groupPanel, groupRows, markGroups, positionAt } from '../editor/groups.js';
 import { ICONS, VisualEditor, h } from '../editor/visual_editor.js';
 import { FormViewModel } from '../form_view/model.js';
 
@@ -11,6 +11,7 @@ import { FormViewModel } from '../form_view/model.js';
  *   does not place, which the form shows after it.
  * - A field is dragged within its group, to another one or out of all; the same by the settings of
  *   the group chosen, with the keyboard or on a touch screen.
+ * - A block is placed from the settings of a group, then as a field; taken out, it is nowhere.
  * - A layout holding anything the editor does not write is changed in its HTML tab only.
  */
 export default class extends VisualEditor {
@@ -79,13 +80,13 @@ export default class extends VisualEditor {
             },
         }, h('span', { 'aria-hidden': 'true', class: 'md-visual__grip', html: ICONS.grip }),
         h('span', {}, this.label(name), field?.required ? h('abbr', { class: 'gv-form-required', title: this.t('required') }, ' *') : null),
-        h('small', { class: 'gv-muted' }, field?.type ?? ''));
+        h('small', { class: 'gv-muted' }, field?.type ?? (null === blockOf(name) ? '' : this.t('block'))));
 
         return chip;
     }
 
     label(name) {
-        return this.catalogueValue.fields[name]?.label ?? name;
+        return this.catalogueValue.fields[name]?.label ?? this.catalogueValue.blocks[blockOf(name)] ?? blockOf(name) ?? name;
     }
 
     name(group) {
@@ -141,7 +142,7 @@ export default class extends VisualEditor {
 
     unplace(field) {
         if (this.change((model) => model.unplace(field))) {
-            this.say(this.t('unplaced', { tile: this.label(field) }));
+            this.say(null === blockOf(field) ? this.t('unplaced', { tile: this.label(field) }) : this.t('removed'));
         }
     }
 
@@ -213,6 +214,7 @@ export default class extends VisualEditor {
             groups: this.groups,
             index,
             left: this.left,
+            blocks: blocksLeft(this.catalogueValue.blocks, this.groups, this.t('blocks')),
             label: (field) => this.label(field),
             t: (key) => this.t(key),
             set: (key, value, options) => this.change((model) => model.setGroup(index, key, value), options),

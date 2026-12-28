@@ -27,7 +27,7 @@
         {% set texts = texts|merge({(key): ('admin.form.editor.' ~ key)|trans}) %}
     {% endfor %}
     {# The groups of a layout: the texts of a form view's, apart from those of the same name here. #}
-    {% for key in ['add', 'new_group', 'untitled', 'bare', 'drop', 'group_removed', 'placed', 'unplaced', 'title', 'title_help', 'framed', 'beside', 'columns', 'fields', 'add_field', 'left', 'left_none', 'done'] %}
+    {% for key in ['add', 'new_group', 'untitled', 'bare', 'drop', 'group_removed', 'placed', 'unplaced', 'title', 'title_help', 'framed', 'beside', 'columns', 'fields', 'add_field', 'left', 'left_none', 'block', 'blocks', 'done'] %}
         {% set texts = texts|merge({('groups.' ~ key): (('done' == key ? 'admin.view.editor.' : 'admin.view.form_editor.') ~ key)|trans}) %}
     {% endfor %}
     <div class="md-form-editor" data-controller="form-editor form-structure-editor"

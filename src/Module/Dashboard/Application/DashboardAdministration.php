@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 namespace App\Module\Dashboard\Application;
 
+use App\Module\Block\Contract\DashboardNamesInterface;
 use App\Module\Dashboard\Domain\Exception\InvalidDashboard;
 use App\Module\Dashboard\Domain\Model\Dashboard;
 use App\Module\Dashboard\Domain\Model\DashboardDefinition;
@@ -24,6 +25,7 @@ final readonly class DashboardAdministration
         private DashboardRepository $repository,
         private DashboardCheck $check,
         private DashboardTranslations $translations,
+        private DashboardNamesInterface $blocks,
     ) {
     }
 
@@ -99,9 +101,9 @@ final readonly class DashboardAdministration
      */
     public function update(Dashboard $dashboard, string $source): void
     {
-        $this->verified($source);
+        $definition = $this->verified($source);
         $changed = $dashboard->withSource($source);
-        $this->translations->during($dashboard, $changed, fn () => $this->repository->save($changed), reworded: true);
+        $this->translations->during($dashboard, $changed, fn () => $this->write($dashboard, $changed, $definition), reworded: true);
     }
 
     /**
@@ -114,9 +116,25 @@ final readonly class DashboardAdministration
         if ($name !== $dashboard->name) {
             $this->assertName($name);
         }
-        $this->verified($source);
+        $definition = $this->verified($source);
         $changed = $dashboard->withSource($source)->named($name);
-        $this->translations->during($dashboard, $changed, fn () => $this->repository->save($changed));
+        $this->translations->during($dashboard, $changed, fn () => $this->write($dashboard, $changed, $definition));
+    }
+
+    /** With the blocks that show its tiles, by their labels. */
+    private function write(Dashboard $old, Dashboard $new, DashboardDefinition $definition): void
+    {
+        $this->repository->save($new);
+        $before = array_column(DashboardYaml::saved($old)->tiles, 'label');
+        $after = array_column($definition->tiles, 'label');
+        $tiles = [];
+        // Another label in the same place, neither of the two anywhere else: the same tile.
+        foreach (\count($before) === \count($after) ? $before : [] as $i => $label) {
+            if (!\in_array($label, $after, true) && !\in_array($after[$i], $before, true)) {
+                $tiles[$label] = $after[$i];
+            }
+        }
+        $this->blocks->dashboardChanged($old->name, $new->name, $tiles);
     }
 
     /**

@@ -926,6 +926,9 @@ td > .md-empty { margin: 0; border: 0; }
 .md-bar a { text-decoration: none; }
 /* A text of the workspace (block/text.html.twig), in any region. */
 .md-block-text { overflow-wrap: anywhere; }
+/* A tile of a dashboard, or a block a text or a form's layout places: apart from what is around it. */
+.md-block-tile, .md-block-text > [data-block], .md-view-layout [data-block] { margin-block: 1rem; }
+.md-sidebar > .md-block-tile { margin-inline: .75rem; }
 .md-block-text > :first-child { margin-block-start: 0; }
 .md-block-text > :last-child { margin-block-end: 0; }
 .md-sidebar > .md-block-text { margin-top: calc(.67 * 2rem); padding: 0 .75rem; font-size: .875rem; }
@@ -1117,6 +1120,7 @@ td > .md-empty { margin: 0; border: 0; }
 .md-visual__as select.gv-form-control { width: auto; min-width: 0; }
 /* A block (admin/_block_preview.html.twig) as wide as the sidebar would make it, and never folded. */
 .md-visual__block { max-width: 20rem; padding: .75rem; border: 1px solid var(--gv-color-border); border-radius: calc(var(--gv-radius) * 2); }
+.md-visual__block:has(.md-block-tile) { max-width: 40rem; }
 .md-visual__block .md-side-nav { flex-flow: column; margin: 0; padding: 0; border: 0; }
 .md-visual__block .md-visual__problems, .md-visual__block p.gv-muted { margin-block: 0; }
 .md-visual__table { overflow-x: auto; }
@@ -1696,6 +1700,8 @@ fieldset.md-role-includes-field { min-inline-size: 0; max-inline-size: 56rem; }
     background: var(--gv-color-bg-subtle);
     border-bottom: 1px solid var(--gv-color-border);
 }
+/* Pulled up to the top of the page, unless a block is there. */
+[data-block] + .md-sheet > .md-sheet__header { margin-block-start: 0; }
 .md-sheet__crumb {
     margin: 0;
     font: .75rem/1.4 var(--md-font-mono);

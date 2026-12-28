@@ -4,7 +4,7 @@ declare(strict_types=1);
 
 namespace App\Module\Record\UI\Twig;
 
-use App\Module\Metadata\Contract\Dto\ViewDefinitionDto;
+use App\Module\Block\Contract\BlockRendererInterface;
 use Symfony\Component\Form\FormRenderer;
 use Symfony\Component\Form\FormView;
 use Twig\Attribute\AsTwigFunction;
@@ -14,10 +14,22 @@ use Twig\Environment;
  * Renders the layout of a form view: each {field} token becomes the row of that field.
  *
  * The rows placed by the layout are marked rendered, so form_rest() afterwards prints
- * only the fields the layout leaves out. A token for a field the form lacks is dropped.
+ * only the fields the layout leaves out. A token for a field the form lacks is dropped. A {block:name}
+ * token becomes that block, if whoever is signed in sees any of it.
  */
-final class RecordFormLayout
+final readonly class RecordFormLayout
 {
+    /**
+     * The tokens of the fields and of the blocks, read at once: what takes the place of one is never read
+     * for others. A tag is skipped whole: a text translated into an attribute places nothing there.
+     */
+    private const string TOKENS = '/<[^>]*>(*SKIP)(*FAIL)|\{\s*(?<block>block:)?(?<name>[a-z][a-z0-9_]*)\s*\}/';
+
+    public function __construct(
+        private BlockRendererInterface $blocks,
+    ) {
+    }
+
     /**
      * @param string $layout sanitized when the view was saved: printed as it is
      */
@@ -26,11 +38,7 @@ final class RecordFormLayout
     {
         $renderer = $twig->getRuntime(FormRenderer::class);
 
-        return (string) preg_replace_callback(
-            ViewDefinitionDto::TOKEN_PATTERN,
-            static fn (array $token): string => isset($form[$token[1]]) ? $renderer->searchAndRenderBlock($form[$token[1]], 'row') : '',
-            $layout,
-        );
+        return $this->place($layout, static fn (string $name): string => isset($form[$name]) ? $renderer->searchAndRenderBlock($form[$name], 'row') : '', true);
     }
 
     /**
@@ -40,25 +48,23 @@ final class RecordFormLayout
      *
      * @param string                            $layout   sanitized when the form was saved: printed as it is
      * @param array<string, string|\Stringable> $sections the HTML of each section, by name
+     * @param bool                              $blocks   whether it is on a page of the workspace, which alone
+     *                                                    has blocks: a portal's has none
      */
     #[AsTwigFunction('form_node_layout', needsEnvironment: true, isSafe: ['html'])]
-    public function renderFormNode(Environment $twig, FormView $node, string $layout, array $sections): string
+    public function renderFormNode(Environment $twig, FormView $node, string $layout, array $sections, bool $blocks = false): string
     {
         $renderer = $twig->getRuntime(FormRenderer::class);
 
-        return (string) preg_replace_callback(
-            ViewDefinitionDto::TOKEN_PATTERN,
-            static function (array $token) use ($renderer, $node, $sections): string {
-                foreach (['values', 'service'] as $group) {
-                    if (isset($node[$group]) && isset($node[$group][$token[1]])) {
-                        return $renderer->searchAndRenderBlock($node[$group][$token[1]], 'row');
-                    }
+        return $this->place($layout, static function (string $name) use ($renderer, $node, $sections): string {
+            foreach (['values', 'service'] as $group) {
+                if (isset($node[$group]) && isset($node[$group][$name])) {
+                    return $renderer->searchAndRenderBlock($node[$group][$name], 'row');
                 }
+            }
 
-                return (string) ($sections[$token[1]] ?? '');
-            },
-            $layout,
-        );
+            return (string) ($sections[$name] ?? '');
+        }, $blocks);
     }
 
     /**
@@ -71,9 +77,21 @@ final class RecordFormLayout
     #[AsTwigFunction('form_view_layout', isSafe: ['html'])]
     public function renderFormView(string $layout, array $parts): string
     {
+        return $this->place($layout, static fn (string $name): string => (string) ($parts[$name] ?? ''), true);
+    }
+
+    /**
+     * @param \Closure(string): string $field the HTML of what a name stands for
+     */
+    private function place(string $layout, \Closure $field, bool $blocks): string
+    {
         return (string) preg_replace_callback(
-            ViewDefinitionDto::TOKEN_PATTERN,
-            static fn (array $token): string => (string) ($parts[$token[1]] ?? ''),
+            self::TOKENS,
+            fn (array $token): string => match (true) {
+                '' === $token['block'] => $field($token['name']),
+                $blocks => $this->blocks->render($token['name']),
+                default => '',
+            },
             $layout,
         );
     }

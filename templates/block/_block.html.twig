@@ -1,0 +1,13 @@
+{#
+  A block, whatever it is (docs/architecture.md, "Blocks"): a TextBlock, a TileBlock or a MenuBlock, this
+  one in a column (the sidebar) or, without "column", in a row.
+#}
+{%- if block.parts is defined -%}
+    {{ include('block/text.html.twig', {block: block, column: column|default(false)}, with_context: false) }}
+{%- elseif block.tile is defined -%}
+    {{ include('block/tile.html.twig', {block: block}, with_context: false) }}
+{%- elseif column|default(false) -%}
+    {{ include('block/menu.html.twig', {block: block}, with_context: false) }}
+{%- else -%}
+    {{ include('block/bar.html.twig', {block: block, class: class|default('md-bar')}, with_context: false) }}
+{%- endif -%}

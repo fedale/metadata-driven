@@ -10,9 +10,14 @@ use App\Module\Access\Contract\WorkspaceRolesInterface;
 use App\Module\Block\Application\BlockAdministration;
 use App\Module\Block\Application\BlockCheck;
 use App\Module\Block\Application\BlockTargets;
+use App\Module\Block\Application\BlockUses;
 use App\Module\Block\Application\BlockYaml;
 use App\Module\Block\Application\Layouts;
+use App\Module\Block\Application\PlaceableBlocks;
+use App\Module\Block\Application\TextBlock;
+use App\Module\Block\Application\TileBlock;
 use App\Module\Block\Application\WorkspaceBlocks;
+use App\Module\Block\Contract\BlockTilesInterface;
 use App\Module\Block\Contract\TargetKind;
 use App\Module\Block\Domain\Exception\InvalidBlock;
 use App\Module\Block\Domain\Model\Block;
@@ -55,6 +60,14 @@ final class BlockEditorController extends AbstractController
               **Welcome!** Ask the office before you delete anything.
 
             YAML,
+        // Of the first dashboard there is, once there is one (start()).
+        BlockType::Tile->value => <<<'YAML'
+            type: tile
+            label: A tile
+            dashboard: sales
+            tile: Open deals
+
+            YAML,
     ];
 
     private const string EXAMPLE = <<<'YAML'
@@ -75,11 +88,22 @@ final class BlockEditorController extends AbstractController
         # label: Welcome
         # text: |
         #   **Welcome!** See the [guide](https://example.com/guide).
+        #
+        #   {block:sales_menu}                    # another block, on a line of its own
+
+        # or a tile of a dashboard, by its title:
+        # type: tile
+        # label: Open deals
+        # dashboard: sales
+        # tile: Open deals
         YAML;
 
     public function __construct(
         private readonly BlockAdministration $administration,
         private readonly BlockTargets $targets,
+        private readonly BlockTilesInterface $tiles,
+        private readonly PlaceableBlocks $placeable,
+        private readonly BlockUses $uses,
         private readonly BlockCheck $check,
         private readonly WorkspaceBlocks $blocks,
         private readonly ActingRoleInterface $actingRole,
@@ -96,7 +120,7 @@ final class BlockEditorController extends AbstractController
     public function new(Request $request, #[MapQueryParameter] string $type = 'menu'): Response
     {
         $this->denyUnlessAdministrator();
-        $start = self::STARTS[$type] ?? throw $this->createNotFoundException('Unknown type of block.');
+        $start = $this->start(BlockType::tryFrom($type) ?? throw $this->createNotFoundException('Unknown type of block.'));
         $form = $this->form($start, true)->handleRequest($request);
         if ($form->isSubmitted() && $form->isValid()) {
             $name = self::text($form, 'name');
@@ -131,9 +155,13 @@ final class BlockEditorController extends AbstractController
         }
         $show = fn () => $this->blocks->preview($definition);
 
+        $block = '' === $role ? $show() : $this->actingRole->actAs($role, $show);
+
         return $this->render('admin/_block_preview.html.twig', [
             'problems' => [],
-            'block' => '' === $role ? $show() : $this->actingRole->actAs($role, $show),
+            'block' => $block,
+            // A tile's content is read by the browser, apart: as the admin, whatever the role.
+            'own_figures' => '' !== $role && ($block instanceof TileBlock || ($block instanceof TextBlock && $block->hasTile())),
             'items' => \count($definition->items),
         ]);
     }
@@ -155,8 +183,9 @@ final class BlockEditorController extends AbstractController
             'block' => $block,
             'form' => $form,
             'places' => $this->layouts->placesOf($block->id),
+            'uses' => $this->messages->transAll($this->uses->of($name)),
             'delete_form' => $this->deleteForm($name)->createView(),
-        ] + $this->offered());
+        ] + $this->offered($name));
     }
 
     #[Route('/{name}/delete', name: 'delete', requirements: ['name' => Block::NAME], methods: ['POST'])]
@@ -166,7 +195,15 @@ final class BlockEditorController extends AbstractController
         $block = $this->blockOr404($name);
         $form = $this->deleteForm($name)->handleRequest($request);
         if ($form->isSubmitted() && $form->isValid()) {
-            $this->administration->delete($block);
+            try {
+                $this->administration->delete($block);
+            } catch (InvalidBlock $e) {
+                foreach ($this->messages->transAll($e->problems) as $problem) {
+                    $this->addFlash('error', $problem);
+                }
+
+                return $this->redirectToRoute('admin_block_edit', ['name' => $name], Response::HTTP_SEE_OTHER);
+            }
             $this->addFlash('success', $this->translator->trans('admin.blocks.deleted', ['%name%' => $name]));
         }
 
@@ -176,9 +213,11 @@ final class BlockEditorController extends AbstractController
     /**
      * What a block may name, for whoever writes it.
      *
-     * @return array{targets: array<string, array<string, string>>, holdable: array<string, string|null>, roles: list<string>, catalogue: array<string, mixed>, example: string}
+     * @param string|null $name the block's; null for a new one
+     *
+     * @return array{tiles: array<string, array{label: string, tiles: list<string>}>, placeable: array<string, string>, targets: array<string, array<string, string>>, holdable: array<string, string|null>, roles: list<string>, catalogue: array<string, mixed>, example: string}
      */
-    private function offered(): array
+    private function offered(?string $name = null): array
     {
         $targets = [];
         foreach (TargetKind::cases() as $kind) {
@@ -187,16 +226,22 @@ final class BlockEditorController extends AbstractController
             }
         }
 
+        $tiles = $this->tiles->all();
+        $placeable = $this->placeable->inText($name);
         $roles = $this->roles->roles();
         $permissions = $this->roles->permissions();
 
         return [
             'targets' => $targets,
+            'tiles' => $tiles,
+            'placeable' => $placeable,
             'holdable' => $roles + $permissions,
             'roles' => array_keys($roles),
             'catalogue' => [
                 // Maps even when empty: a list would be read as an array by the editor.
                 'targets' => (object) $targets,
+                'tiles' => (object) $tiles,
+                'blocks' => (object) $placeable,
                 'roles' => (object) $roles,
                 'permissions' => (object) $permissions,
                 'maxItems' => BlockYaml::MAX_ITEMS,
@@ -206,6 +251,16 @@ final class BlockEditorController extends AbstractController
             ],
             'example' => self::EXAMPLE,
         ];
+    }
+
+    /** A tile's names one there is, for the preview to have something to show. */
+    private function start(BlockType $type): string
+    {
+        $tiles = BlockType::Tile === $type ? $this->tiles->all() : [];
+        $dashboard = array_key_first($tiles);
+        $tile = $tiles[$dashboard]['tiles'][0] ?? null;
+
+        return null === $tile ? self::STARTS[$type->value] : BlockYaml::dump(['type' => $type->value, 'label' => $tile, 'dashboard' => $dashboard, 'tile' => $tile]);
     }
 
     /**

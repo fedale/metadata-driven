@@ -6,6 +6,7 @@ namespace App\Module\Block\Application;
 
 use App\Module\Access\Contract\Event\RoleRenamed;
 use App\Module\Access\Contract\Permissions;
+use App\Module\Block\Contract\DashboardNamesInterface;
 use App\Module\Block\Contract\TargetKind;
 use App\Module\Block\Domain\Model\BlockItem;
 use App\Module\Block\Domain\Repository\BlockRepository;
@@ -17,14 +18,14 @@ use Symfony\Component\Yaml\Exception\ParseException;
 
 /**
  * The blocks of the workspace, for the lifecycle of what they name: an object their items open, or a
- * view of it, can't be archived; a renamed object or role is renamed in them, in the same
- * transaction, and their texts are translated with the others'. A source is only written again when it
+ * view of it, can't be archived; a renamed object, role, dashboard or tile is renamed in them, in the
+ * same transaction, and their texts are translated with the others'. A source is only written again when it
  * names the old name: its comments are then lost, as a form's are.
  *
  * A view, a form or a dashboard deleted takes its items away, as in the navigation. A deleted role
  * stays in "visible_to": taken out, the last one would show the block to every member.
  */
-final readonly class NamesInBlocks implements MetadataDependentInterface, TranslatableTextsInterface
+final readonly class NamesInBlocks implements MetadataDependentInterface, TranslatableTextsInterface, DashboardNamesInterface
 {
     public function __construct(
         private BlockRepository $repository,
@@ -93,6 +94,27 @@ final readonly class NamesInBlocks implements MetadataDependentInterface, Transl
         $this->rewrite(static fn (array $item): array => $item, static fn (string $holdable): string => $event->role === $holdable ? $event->newName : $holdable);
     }
 
+    public function dashboardChanged(string $oldName, string $newName, array $tiles): void
+    {
+        if ($oldName === $newName && [] === $tiles) {
+            return;
+        }
+        $this->rewrite(
+            static fn (array $item): array => $oldName === ($item['dashboard'] ?? null) ? ['dashboard' => $newName] + $item : $item,
+            static fn (string $holdable): string => $holdable,
+            static function (array $data) use ($oldName, $newName, $tiles): array {
+                if ('tile' === ($data['type'] ?? null) && $oldName === ($data['dashboard'] ?? null)) {
+                    $data['dashboard'] = $newName;
+                    if (\is_string($data['tile'] ?? null)) {
+                        $data['tile'] = $tiles[$data['tile']] ?? $data['tile'];
+                    }
+                }
+
+                return $data;
+            },
+        );
+    }
+
     public function texts(): array
     {
         $texts = [];
@@ -107,12 +129,13 @@ final readonly class NamesInBlocks implements MetadataDependentInterface, Transl
     }
 
     /**
-     * @param \Closure(array<mixed>): array<mixed> $items     an item, renamed
-     * @param \Closure(string): string             $visibleTo a role or a permission, renamed
+     * @param \Closure(array<mixed>): array<mixed>        $items     an item, renamed
+     * @param \Closure(string): string                    $visibleTo a role or a permission, renamed
+     * @param (\Closure(array<mixed>): array<mixed>)|null $whole     the block itself, renamed
      *
      * @return list<Message> the blocks written again
      */
-    private function rewrite(\Closure $items, \Closure $visibleTo): array
+    private function rewrite(\Closure $items, \Closure $visibleTo, ?\Closure $whole = null): array
     {
         $renameHoldable = static function (array $data) use ($visibleTo): array {
             if (\is_array($data['visible_to'] ?? null)) {
@@ -131,7 +154,7 @@ final readonly class NamesInBlocks implements MetadataDependentInterface, Transl
             if (!\is_array($data)) {
                 continue;
             }
-            $changed = $renameHoldable($data);
+            $changed = $renameHoldable(null === $whole ? $data : $whole($data));
             if (\is_array($changed['items'] ?? null)) {
                 $changed['items'] = array_map(static fn (mixed $item): mixed => \is_array($item) ? $renameHoldable($items($item)) : $item, $changed['items']);
             }

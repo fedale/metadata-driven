@@ -1,6 +1,6 @@
-{# Where a block is (Layouts::placesOf()), each a link to that region of the Layout page. #}
+{# Where a block is: the regions (Layouts::placesOf()), each a link to it on the Layout page, then what places it with a token (BlockUses). #}
 {% for place in places %}
-    <a href="{{ path('admin_block_layout', place.area == 'every' ? {} : {area: place.area}) }}#region-{{ place.region }}">{{ ('admin.blocks.region.' ~ place.region)|trans }}{% if place.area != 'every' %} ({{ ('admin.blocks.area.' ~ place.area)|trans }}){% endif %}</a>{{ loop.last ? '' : ', ' }}
-{% else %}
-    <span class="gv-muted">{{ 'admin.blocks.nowhere'|trans }}</span>
+    <a href="{{ path('admin_block_layout', place.area == 'every' ? {} : {area: place.area}) }}#region-{{ place.region }}">{{ ('admin.blocks.region.' ~ place.region)|trans }}{% if place.area != 'every' %} ({{ ('admin.blocks.area.' ~ place.area)|trans }}){% endif %}</a>{{ loop.last and uses is empty ? '' : ', ' }}
 {% endfor %}
+{{ uses|join(', ') }}
+{% if places is empty and uses is empty %}<span class="gv-muted">{{ 'admin.blocks.nowhere'|trans }}</span>{% endif %}
