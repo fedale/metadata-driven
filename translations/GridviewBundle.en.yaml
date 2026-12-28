@@ -1,0 +1,8 @@
+# The settings of the record grids that are the application's own (App\Module\Record\UI\Grid\Setting),
+# in the domain where the bundle looks for the texts of a setting.
+ui_settings.renderers.label: "Views to switch between"
+ui_settings.renderers.help: "The buttons above the grid; the default view is always one of them. The board, only where a view has one."
+ui_settings.empty_text.label: "Text when nothing is found"
+ui_settings.empty_text.help: "A language left empty shows the text of the main one."
+ui_settings.caption.label: "Caption of the table"
+ui_settings.caption.help: "A line with the table, not with the other views. A language left empty shows the text of the main one."

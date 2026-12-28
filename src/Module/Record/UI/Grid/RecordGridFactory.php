@@ -89,6 +89,7 @@ final class RecordGridFactory
         private readonly TranslatorInterface $translator,
         private readonly AccessCheckerInterface $access,
         private readonly CsrfTokenManagerInterface $csrf,
+        private readonly RecordGridRenderers $offered,
         /** @var iterable<RecordColumnsInterface> */
         #[AutowireIterator('app.record_columns')]
         private readonly iterable $extraColumns = [],
@@ -202,26 +203,35 @@ final class RecordGridFactory
                 $columns[] = TextColumn::new($extra->key())->label($extra->label)->sortable(false)->visible(null === $grid);
             }
         }
+        // On a narrow screen (the "responsive" setting) the last ones fold first and the first never,
+        // unless the view says otherwise.
+        foreach ($columns as $position => $column) {
+            $column->priority($grid?->columns[$position]->priority ?? $position);
+        }
         $columns[] = $this->actions($object);
         if ([] !== $selectionActions) {
             array_unshift($columns, CheckboxColumn::new());
         }
 
+        $pinned = self::pinnedSettings($view);
+        $scope = $settings ? self::settingsScope($object) : null;
+
         return $this->builders->createGridviewBuilder()
             ->setId(self::gridId($object, $view))
-            ->setUiSettingsScope($settings ? self::settingsScope($object) : null)
-            ->setPinnedUiSettings($settings ? self::pinnedSettings($view) : [])
+            ->setUiSettingsScope($scope)
+            ->setPinnedUiSettings($settings ? $pinned : [])
             // Must precede setColumns(): column filters are registered on the search model.
             ->setSearchModel($this->searchModel)
             ->setDataProvider($dataProvider)
             ->setColumns($columns)
-            ->setOptions($this->options($object, $view, $selectionActions, moves: true))
+            ->setOptions($this->offered->choose($this->options($object, $view, $selectionActions, moves: true), $scope, isset($pinned['renderer']) ? (string) $pinned['renderer'] : null))
             ->renderGridview();
     }
 
     /**
-     * The grid options of an object. Also handed to the UI settings modal by
-     * RecordGridDescriptors: one source, so its copy cannot drift from the real grid.
+     * The grid options of an object, with every renderer it could have: RecordGridRenderers keeps
+     * those to offer. Also handed to the form of the settings by RecordGridDescriptors: one
+     * source, so its copy cannot drift from the real grid.
      *
      * @param list<RecordActionLink> $selectionActions see create()
      * @param bool                   $moves            the cards of the board may move: not told to the
@@ -249,7 +259,7 @@ final class RecordGridFactory
             'display' => [
                 'title' => $object->labelPlural,
                 'layout' => $layout,
-                ...$this->board($object, $view, $moves),
+                'renderer' => $this->renderers($object, $view, $moves),
             ],
             // The fields of the search box: configured in the metadata, or every text-like field.
             'behavior' => ['globalSearch' => $this->search->fieldsFor($object)],
@@ -359,16 +369,42 @@ final class RecordGridFactory
     }
 
     /**
-     * The board of a grid view next to its table, for the user to switch: a lane per value of the
-     * field, in their order, with the tones the view gives them as badges.
+     * The ways to draw the records: a table, cards led by the first column, a list, the board of a
+     * view that has one.
      *
-     * @return array<string, mixed> the "renderer" option of the grid; none without a board
+     * @return array{default: string, map: array<string, array<string, mixed>>}
      */
-    private function board(ObjectDefinitionDto $object, ?ViewDefinitionDto $view, bool $moves): array
+    private function renderers(ObjectDefinitionDto $object, ?ViewDefinitionDto $view, bool $moves): array
     {
-        $grid = null === $view?->grid ? null : self::readable($view->grid, $this->fieldAccess->unreadable($object));
-        if (null === $grid?->board) {
-            return [];
+        $hidden = $this->fieldAccess->unreadable($object);
+        $grid = null === $view?->grid ? null : self::readable($view->grid, $hidden);
+        $title = null;
+        if (null !== $grid) {
+            $title = array_find($grid->columns, static fn (GridColumnDto $column): bool => !$column->hidden)?->key;
+        } else {
+            $title = array_find($object->fields, fn (FieldDefinitionDto $field): bool => !$field->isSystem && !isset($hidden[$field->name]) && !$this->fieldTypes->get($field->type)->isWriteOnly())?->name;
+        }
+        $board = null === $grid ? null : $this->board($object, $grid, $moves);
+
+        return ['default' => 'table', 'map' => [
+            'table' => [],
+            'card' => null === $title ? [] : ['titleField' => $title],
+            'list' => [],
+        ] + (null === $board ? [] : ['board' => $board])];
+    }
+
+    /**
+     * The board of a grid view: a lane per value of the field, in their order, with the tones the
+     * view gives them as badges.
+     *
+     * @param GridViewDto $grid as the user may see it
+     *
+     * @return array<string, mixed>|null its options; null without a board
+     */
+    private function board(ObjectDefinitionDto $object, GridViewDto $grid, bool $moves): ?array
+    {
+        if (null === $grid->board) {
+            return null;
         }
         $field = $object->field($grid->board->groupBy);
         $column = $grid->column($field->name);
@@ -378,7 +414,7 @@ final class RecordGridFactory
             $lanes[] = ['value' => (string) $value, 'label' => $label, 'tone' => $tones[$value] ?? 'neutral'];
         }
         if ([] === $lanes) {
-            return [];
+            return null;
         }
         // The title of the view, unless its column is one the user may not read.
         $titles = array_map(
@@ -387,13 +423,7 @@ final class RecordGridFactory
         );
         $title = null !== $grid->board->title && null !== $grid->column($grid->board->title) ? $grid->board->title : (array_values($titles)[0] ?? null);
 
-        return ['renderer' => [
-            'default' => true === $grid->board->isDefault ? 'board' : 'table',
-            'map' => [
-                'table' => [],
-                'board' => ['laneField' => $field->name, 'lanes' => $lanes] + (null === $title ? [] : ['titleField' => $title]) + ($moves ? $this->moves($object, $field) : []),
-            ],
-        ]];
+        return ['laneField' => $field->name, 'lanes' => $lanes] + (null === $title ? [] : ['titleField' => $title]) + ($moves ? $this->moves($object, $field) : []);
     }
 
     /**

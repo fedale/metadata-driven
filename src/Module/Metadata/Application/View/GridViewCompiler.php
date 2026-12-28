@@ -46,7 +46,7 @@ final class GridViewCompiler
     private const array BOARD_KEYS = ['group_by', 'title', 'total', 'default'];
     /** The path that prefixes the errors of the board. */
     private const string BOARD = '"board"';
-    private const array COLUMN_KEYS = ['field', 'name', 'template', 'label', 'renderer', 'options', 'hidden', 'sortable', 'filter'];
+    private const array COLUMN_KEYS = ['field', 'name', 'template', 'label', 'renderer', 'options', 'hidden', 'sortable', 'filter', 'priority'];
 
     /** @var list<string|Message> */
     private array $errors = [];
@@ -113,7 +113,7 @@ final class GridViewCompiler
     }
 
     /**
-     * @return array{key: string, field: string|null, template: string|null, sources: list<string>, label: string|null, renderer: string|null, options: array<string, mixed>, hidden: bool, sortable: bool, filter: bool}|null null when invalid
+     * @return array{key: string, field: string|null, template: string|null, sources: list<string>, label: string|null, renderer: string|null, options: array<string, mixed>, hidden: bool, sortable: bool, filter: bool, priority?: int}|null null when invalid
      */
     private function column(ObjectDefinitionDto $object, int $position, mixed $column): ?array
     {
@@ -200,6 +200,8 @@ final class GridViewCompiler
             'hidden' => $this->flag($path, $column, 'hidden', false),
             'sortable' => $sortable,
             'filter' => $this->flag($path, $column, 'filter', true),
+            // Only when there is one: the other columns compile as they always did.
+            ...$this->priority($path, $column['priority'] ?? null),
         ];
     }
 
@@ -281,6 +283,20 @@ final class GridViewCompiler
         }
 
         return $compiled;
+    }
+
+    /**
+     * @return array{priority?: int}
+     */
+    private function priority(string|Message $path, mixed $priority): array
+    {
+        if (null !== $priority && (!\is_int($priority) || $priority < 0 || $priority > GridViewDto::MAX_PRIORITY)) {
+            $this->errors[] = new Message('metadata.grid_view.priority_invalid', '%path%: "priority" must be an integer from 0 to %max%.', ['path' => $path, 'max' => GridViewDto::MAX_PRIORITY]);
+
+            return [];
+        }
+
+        return null === $priority ? [] : ['priority' => $priority];
     }
 
     private function pageSize(mixed $pageSize): ?int

@@ -5,6 +5,10 @@ declare(strict_types=1);
 namespace App\Module\Record\UI\Grid;
 
 use App\Module\Metadata\Contract\Dto\ObjectDefinitionDto;
+use App\Module\Record\UI\Form\LocalizedTextType;
+use App\Module\Record\UI\Form\RendererNamesType;
+use App\Module\Record\UI\Grid\Setting\LocalizedTextUiSetting;
+use App\Module\Record\UI\Grid\Setting\RenderersUiSetting;
 use Fedale\GridviewBundle\UiSettings\GridDescriptor;
 use Fedale\GridviewBundle\UiSettings\UiSettingInterface;
 use Fedale\GridviewBundle\UiSettings\UiSettingsFormBuilder;
@@ -33,13 +37,10 @@ final class GridSettingsForm
     /** The settings by group, in the order of the pages; one left out comes at the end. */
     public const array GROUPS = [
         'rows' => ['page_size', 'page_sizes', 'pagination_mode', 'page_select', 'page_select_from'],
-        'appearance' => ['renderer', 'show_thead', 'reorder_columns'],
+        'appearance' => ['renderer', 'renderers', 'show_thead', 'responsive', 'reorder_columns', 'empty_text', 'caption'],
         'filters' => ['filters_in_header', 'filter_auto_bar', 'filter_inline_clear', 'filter_clear', 'filter_choices_from', 'use_turbo', 'max_query_length'],
         'toolbar' => ['show_title', 'show_search', 'show_saved_searches', 'show_columns_menu', 'show_export', 'show_summary', 'show_page_size'],
     ];
-
-    /** Offered per object only: a board is a view's, and the record grids have no cards nor list. */
-    private const array OBJECT_ONLY = ['renderer'];
 
     public function __construct(
         private readonly UiSettingsFormBuilder $forms,
@@ -64,8 +65,9 @@ final class GridSettingsForm
     {
         $grid = null === $object ? null : $this->descriptors->describe($object);
         $scope = $grid->id ?? UiSettingsResolver::GLOBAL_SCOPE;
-        $settings = $this->offered($grid);
+        $settings = $this->settings->settingsFor($grid);
         $form = $this->forms->build(self::NAME, $action, $settings, array_intersect_key($this->settings->values($scope), $settings), [], $grid);
+        $this->ownFields($form, $settings);
         $form->handleRequest($request);
 
         if ($form->isSubmitted() && $form->isValid()) {
@@ -96,7 +98,7 @@ final class GridSettingsForm
         $inherited = $this->stored->inherited(UiSettingsResolver::NAMESPACE, $chain, $grid?->options);
 
         $view = $form->createView();
-        foreach ($this->offered($grid) as $key => $setting) {
+        foreach ($this->settings->settingsFor($grid) as $key => $setting) {
             $resolved = $inherited[$key] ?? null;
             $value = null === $resolved ? $this->defaults->of($setting) : $resolved->value;
             $from = match (true) {
@@ -104,8 +106,22 @@ final class GridSettingsForm
                 SettingsManager::GLOBAL_TENANT === $resolved->tenantId => 'system',
                 default => 'workspace',
             };
-            $placeholder = $this->translator->trans('preference.inherit.'.$from, ['%value%' => $this->text($setting, $grid, $value)]);
+            $inherits = fn (string $text): string => $this->translator->trans('preference.inherit.'.$from, ['%value%' => $text]);
             $field = $view->children[$key];
+            if ($setting instanceof LocalizedTextUiSetting) {
+                foreach ($field->children as $locale => $child) {
+                    $text = null === $resolved ? (null === $value ? '' : $this->translator->trans((string) $value, [], 'GridviewBundle', (string) $locale)) : $setting->text($value, (string) $locale);
+                    $child->vars['attr'] = ('' === (string) $text ? [] : ['placeholder' => $inherits((string) $text)]) + (\is_array($child->vars['attr']) ? $child->vars['attr'] : []);
+                }
+                continue;
+            }
+            if ($setting instanceof RenderersUiSetting) {
+                // Boxes have no placeholder: with none ticked, what applies is in the help.
+                $names = null === $resolved ? RenderersUiSetting::STANDARD : RenderersUiSetting::parse($value);
+                $field->vars['help'] = (\is_string($field->vars['help']) ? $field->vars['help'] : '').' '.$this->translator->trans('record.grid_settings.none_ticked', ['%inherited%' => $inherits(implode(', ', array_map($this->renderer(...), $names)))]);
+                continue;
+            }
+            $placeholder = $inherits($this->text($setting, $grid, $value));
             if (\array_key_exists('placeholder', $field->vars)) {
                 $field->vars['placeholder'] = $placeholder;
             } else {
@@ -139,13 +155,31 @@ final class GridSettingsForm
     }
 
     /**
-     * @return array<string, UiSettingInterface>
+     * The settings the bundle's form would ask as one text: several choices, a text per language.
+     *
+     * @param FormInterface<mixed>              $form
+     * @param array<string, UiSettingInterface> $settings
      */
-    private function offered(?GridDescriptor $grid): array
+    private function ownFields(FormInterface $form, array $settings): void
     {
-        $settings = $this->settings->settingsFor($grid);
+        foreach ($settings as $key => $setting) {
+            $options = [
+                'label' => $this->translator->trans($setting->label(), [], 'GridviewBundle'),
+                'help' => null === $setting->help() ? null : $this->translator->trans($setting->help(), [], 'GridviewBundle'),
+                'translation_domain' => false,
+                'required' => false,
+            ];
+            if ($setting instanceof LocalizedTextUiSetting) {
+                $form->add($key, LocalizedTextType::class, $options);
+            } elseif ($setting instanceof RenderersUiSetting) {
+                $form->add($key, RendererNamesType::class, $options + ['choices' => array_combine(array_map($this->renderer(...), RenderersUiSetting::ALL), RenderersUiSetting::ALL)]);
+            }
+        }
+    }
 
-        return null === $grid ? array_diff_key($settings, array_flip(self::OBJECT_ONLY)) : $settings;
+    private function renderer(string $name): string
+    {
+        return $this->translator->trans('ui_settings.renderer.'.$name, [], 'GridviewBundle');
     }
 
     /** A value as its field writes it: the label of its choice, or itself. */

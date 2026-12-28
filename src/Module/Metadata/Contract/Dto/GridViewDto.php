@@ -15,6 +15,7 @@ final readonly class GridViewDto
     public const int DEFAULT_PAGE_SIZE = 25;
     public const int MAX_PAGE_SIZE = 500;
     public const int MAX_LABEL_LENGTH = 100;
+    public const int MAX_PRIORITY = 100;
     public const int MAX_TEMPLATE_LENGTH = 200;
 
     /**
@@ -54,6 +55,7 @@ final readonly class GridViewDto
                 true === ($column['hidden'] ?? false),
                 false !== ($column['sortable'] ?? true),
                 false !== ($column['filter'] ?? true),
+                \is_int($column['priority'] ?? null) ? $column['priority'] : null,
             );
         }
         $sort = [];

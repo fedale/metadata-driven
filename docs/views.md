@@ -167,7 +167,7 @@ The page of a grid view has two tabs on one definition: **Visual**, and the YAML
   the fields not listed yet, without the passwords, which cannot be shown; **Add a virtual column**
   makes one that joins several fields.
 - Next to them the settings of the column chosen: heading, **Visible at first** (`hidden`), sorting,
-  filter, renderer with its options. **Grid settings** has the initial order, the rows per page and the
+  filter, folding order (`priority`), renderer with its options. **Grid settings** has the initial order, the rows per page and the
   [board](#the-board); the records on top stay a table.
 - A change is written in the YAML and leaves the rest of it as it is, comments included. A setting at its
   default is not written. A YAML with an error is corrected in its own tab first.
@@ -185,6 +185,7 @@ A column is a field name, or a map:
 | `hidden` | `true`: the column is in the grid but off; the user turns it on from the **Columns** menu |
 | `sortable` | `false`: the heading does not sort. Default `true` |
 | `filter` | `false`: no filter for the column. Default `true` |
+| `priority` | 0 to 100. Where the grids [fold their columns](settings.md#the-grids) on a narrow screen, the highest folds first, and `0` never does. Default: the column's position, so the first stays and the last folds first |
 
 The fields a view leaves out are not in the grid: unlike a form view, a grid view is the whole
 list. A write-only field (a password) cannot be listed. A
@@ -291,7 +292,8 @@ update the object's records, or not write that field, sees a board to read only.
 
 - `/o/<object>` shows the **default** grid view; `/o/<object>/grid/<name>` any one. The grid's
   sort, page and filter links stay on that page. (`?view=` is not used for grids: the grid
-  itself uses it to switch between the table and the [board](#the-board).)
+  itself uses it to switch between the table, the cards, the list and the [board](#the-board): which of them
+  it offers is in the [grids' settings](settings.md#the-grids).)
 - The **Views** page of Records (`/views`) lists the grid views of every object the user may read.
 - When an object has several grid views, the page shows them side by side above the grid, the
   default one first.
@@ -317,7 +319,7 @@ Also refused: a field listed twice, a write-only field, a package without tokens
 relation, a `many_to_many` or a `file` field, a `many_to_many` or `file` column marked
 `sortable: true`, unknown keys
 and renderer options, a sort direction other than `asc`/`desc`, a
-`page_size` outside 1–500, a `board` on a field that makes no lanes or has more than 20 values, its `title`
+`page_size` outside 1–500, a `priority` outside 0–100, a `board` on a field that makes no lanes or has more than 20 values, its `title`
 no column of the grid, its `total` no number.
 
 ## Rules checked on save (form views)

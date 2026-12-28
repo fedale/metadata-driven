@@ -102,6 +102,18 @@ final class GridViewTest extends KernelTestCase
         ], $errors);
     }
 
+    public function testAColumnSaysWhenItFolds(): void
+    {
+        self::createRegistrationForm(self::getContainer());
+        $this->manager()->saveView('phone', ViewKind::Grid, 'main', "columns:\n  - { field: number, priority: 0 }");
+        $view = self::getContainer()->get(MetadataRegistryInterface::class)->getObject('phone')->view(ViewKind::Grid);
+        self::assertSame(0, $view?->grid?->column('number')?->priority);
+
+        foreach (['-1', '101', 'high'] as $priority) {
+            self::assertSame(['Column #1: "priority" must be an integer from 0 to 100.'], $this->errorsOf('phone', "columns:\n  - { field: number, priority: $priority }"));
+        }
+    }
+
     public function testAVirtualColumnLeavesRelationsOutAndTheYamlIsChecked(): void
     {
         self::createRegistrationForm(self::getContainer());

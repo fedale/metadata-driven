@@ -202,6 +202,17 @@ in `/console/settings/stored`. Look for such values on the test server before th
 - `responsive`, with the priority by position, and `priority` on a view's column.
 - `empty_text` and `caption`, a field per enabled language, the default language as fallback.
 
+### As delivered
+
+- No change to the bundle. The three settings it does not have are the app's (`Record/UI/Grid/Setting`), their labels in
+  `translations/GridviewBundle.<locale>.yaml`, where the bundle looks for them.
+- `RecordGridFactory` maps every renderer and `RecordGridRenderers` keeps those to offer: with no setting, the table and
+  the board, so no grid changes with the upgrade. The renderer a grid opens with is always offered.
+- `renderer` is on the three pages. `caption` is an object's only.
+- The texts are one JSON value per level: the languages of two levels are never mixed.
+- `priority` by position counts from 0: the first column never folds. The metadata snapshot is at v14.
+- Seen, left to the bundle: in the filter bar above cards and list, fields of different heights are not aligned at the top.
+
 ## Phase 4: the options in a view
 
 - `options:` in a grid view's YAML, with the same names and checks as the settings, and in the

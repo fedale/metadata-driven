@@ -602,6 +602,7 @@ record:
             system: 'How the grids look and behave in every workspace that says nothing. A workspace''s settings, then an object''s, then a view''s, come first.'
         object_intro: '%objects%: for every view of the object. A field left empty follows the workspace.'
         own: Objects with settings of their own
+        none_ticked: 'With none ticked: %inherited%.'
         own_intro: 'These win over the ones below.'
         group:
             rows: Rows and pages
@@ -1545,6 +1546,8 @@ admin:
             board_default_settings: 'As the settings of the grids say'
             board_default_board: 'A board'
             board_default_table: 'A table'
+            priority: 'Folding on a narrow screen'
+            priority_help: 'The higher the number, the sooner the column folds; 0 never does. Empty, it goes by position. Only when the settings of the grids fold them.'
             page_size_settings: 'As the settings of the grids say'
             choose: 'Choose…'
             failed: 'The preview could not be loaded.'

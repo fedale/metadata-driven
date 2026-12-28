@@ -70,6 +70,7 @@ final readonly class GridViewEditor
             'renderers' => (object) $renderers,
             'sortColumns' => GridViewDto::SYSTEM_SORT_COLUMNS,
             'maxPageSize' => GridViewDto::MAX_PAGE_SIZE,
+            'maxPriority' => GridViewDto::MAX_PRIORITY,
             'maxLabel' => GridViewDto::MAX_LABEL_LENGTH,
             'maxTemplate' => GridViewDto::MAX_TEMPLATE_LENGTH,
         ];
