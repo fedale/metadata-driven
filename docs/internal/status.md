@@ -893,6 +893,9 @@ Things that are not obvious from a single file, and that are easy to break.
   1.17.0 (the same sidebar on every page, its blocks arranged by the admin, the top bar folded on phones, a package
   installed without a trial; one migration): merged on 2026-12-28 (branch `release_1_17_0`), with the tag `v1.17.0` on that
   merge.
+  1.18.0 (messages between the members, menus and texts as blocks, the options of the grids at every level, cards and
+  lists; three migrations and an `access:sync`): merged on 2026-12-28 (branch `release_1_18_0`), with the tag `v1.18.0`
+  on that merge.
 - **Categories and tags of the packages** (asked 2026-12-26; branch `package_category_filters`, merged into
   `main` the same day, no migration): Available filters on them (`?category=`, `?tag=`). They are read from the `search.json` beside an index's
   `index.json` (`PackageSources::categories()`, `PackageCategories`): unsigned, for browsing only, and left out
