@@ -701,6 +701,9 @@ a:hover { color: var(--gv-color-link-hover); }
 .md-messaging { display: grid; grid-template-columns: minmax(14rem, 20rem) minmax(0, 1fr); gap: 1.5rem; align-items: start; }
 .md-messaging:not(.md-messaging--open) { grid-template-columns: minmax(0, 40rem); }
 .md-messaging__back { display: none; }
+/* The people of a group: their cells wrap, or a phone would leave Leave and Remove out of view. */
+.md-messaging .md-table-scroll .md-table td { white-space: normal; overflow-wrap: anywhere; }
+.md-messaging .md-table-scroll .md-table td .gv-btn { white-space: nowrap; }
 .md-conversations { margin: 0; padding: 0; list-style: none; border: 1px solid var(--gv-color-border); border-radius: var(--gv-radius); }
 .md-conversation + .md-conversation { border-top: 1px solid var(--gv-color-border); }
 .md-conversation__link { display: flex; align-items: center; gap: .6rem; padding: .6rem .8rem; color: var(--gv-color-text); text-decoration: none; }
@@ -1565,7 +1568,7 @@ fieldset.md-role-includes-field { min-inline-size: 0; max-inline-size: 56rem; }
 .md-nav-item__label code { margin-left: .35rem; color: var(--gv-color-text-muted); font-size: .8rem; }
 .md-nav-select { max-width: 14rem; padding: .3rem .5rem; border: 1px solid var(--gv-color-border); border-radius: var(--gv-radius); background: var(--gv-color-bg); color: var(--gv-color-text); font: inherit; font-size: .875rem; }
 .md-nav-move { align-items: center; margin-left: .35rem; }
-.md-nav-add { display: flex; align-items: center; gap: .5rem; margin: .75rem 0 0; }
+.md-nav-add { display: flex; flex-wrap: wrap; align-items: center; gap: .5rem; margin: .75rem 0 0; }
 .md-nav-add .md-nav-select { max-width: 24rem; }
 .md-nav-items > li[hidden] { display: none; }
 .md-nav-place { display: inline-flex; align-items: center; gap: .35rem; flex: none; }

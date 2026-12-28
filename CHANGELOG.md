@@ -5,6 +5,13 @@ numbered and released: [docs/releasing.md](docs/releasing.md).
 
 ## Unreleased
 
+## 1.18.1
+
+- **Fold the columns on narrow screens**: a row opened with its **+** stays open, where it closed at once (gridview-bundle
+  1.16.2).
+- On a phone, **Leave** and **Remove** on the page of a group of messages are in view, and on a small one the **Add** button of
+  Manage → Blocks → Layout is no longer cut.
+
 ## 1.18.0
 
 Three migrations: `doctrine:migrations:migrate`. Then `workspace:run --all -- access:sync`, for the new permission.
