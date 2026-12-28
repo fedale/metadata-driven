@@ -17,7 +17,7 @@ use Symfony\Component\Console\Attribute\Option;
 use Symfony\Component\Console\Command\Command;
 use Symfony\Component\Console\Style\SymfonyStyle;
 
-#[AsCommand(name: 'metadata:package:export', description: 'Write objects, their fields and views, forms and their translations, workflows, roles, dashboards and navigation sections as a package')]
+#[AsCommand(name: 'metadata:package:export', description: 'Write objects, their fields and views, forms and their translations, workflows, roles, dashboards, blocks and navigation sections as a package')]
 final class ExportPackageConsoleCommand
 {
     public function __construct(
@@ -35,6 +35,7 @@ final class ExportPackageConsoleCommand
      * @param list<string> $section
      * @param list<string> $dashboard
      * @param list<string> $sample
+     * @param list<string> $block
      */
     public function __invoke(
         SymfonyStyle $io,
@@ -52,6 +53,7 @@ final class ExportPackageConsoleCommand
         #[Option('A navigation section to export, by name: everything it lists must be exported or of another installed package (repeatable)')] array $section = [],
         #[Option('A dashboard to export, by name: every object and role it names must be exported or of another installed package (repeatable)')] array $dashboard = [],
         #[Option('Export the records of an object as samples, loaded only if whoever installs asks for them; its files are left out (repeatable)')] array $sample = [],
+        #[Option('A block to export, by name: what it opens, places and is seen by must be exported or of another installed package (repeatable)')] array $block = [],
     ): int {
         $seeds = [];
         foreach ($seed as $option) {
@@ -59,7 +61,7 @@ final class ExportPackageConsoleCommand
             $seeds[$objectName] = '' === $key ? null : $key;
         }
         try {
-            $package = $this->exporter->export(new ExportPackageCommand($name, $release, $object, $form, $label, $description, $license, $seeds, $workflow, $role, $section, $dashboard, $sample));
+            $package = $this->exporter->export(new ExportPackageCommand($name, $release, $object, $form, $label, $description, $license, $seeds, $workflow, $role, $section, $dashboard, $sample, $block));
             $this->directories->write($package, $directory);
         } catch (PackageException|MetadataException|\RuntimeException $e) {
             $io->error($e->getMessage());

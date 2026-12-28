@@ -24,7 +24,7 @@ use Symfony\Component\DependencyInjection\Attribute\Target;
 final class PackageSummaries
 {
     /** Bump the version when the shape of PackageSummary changes. */
-    private const string KEY = 'summary.v2.';
+    private const string KEY = 'summary.v3.';
     private const int TTL = 30 * 86400;
     private const string README = 'README.md';
     private const int MAX_README_BYTES = 100_000;
@@ -176,6 +176,7 @@ final class PackageSummaries
             array_map(strval(...), array_keys($texts)),
             self::readme($package),
             array_sum(array_map(static fn (Document $seed): int => self::count($package, $seed), SampleRecords::seeds($package))),
+            self::labels($package, DocumentKind::Block),
         );
     }
 

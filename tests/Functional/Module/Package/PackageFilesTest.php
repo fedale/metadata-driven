@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 namespace App\Tests\Functional\Module\Package;
 
+use App\Module\Block\Contract\PackagedBlocksInterface;
 use App\Module\Dashboard\Contract\WorkspaceDashboardsInterface;
 use App\Module\Metadata\Contract\MetadataManagerInterface;
 use App\Module\Metadata\Contract\MetadataRegistryInterface;
@@ -57,6 +58,9 @@ final class PackageFilesTest extends WebTestCase
 
         self::getContainer()->get(WorkspaceDashboardsInterface::class)->create('stock', ['label' => 'Stock', 'tiles' => [['type' => 'number', 'label' => 'Products', 'object' => 'product']]]);
 
+        $blocks = self::getContainer()->get(PackagedBlocksInterface::class);
+        $blocks->save($blocks->reserve('shop_menu'), ['type' => 'menu', 'label' => 'Shop', 'items' => [['object' => 'product']]]);
+
         $crawler = $this->client->request('GET', '/admin/packages');
         $crawler = $this->client->click($crawler->selectLink('Export a package…')->link());
         self::assertResponseIsSuccessful();
@@ -72,6 +76,7 @@ final class PackageFilesTest extends WebTestCase
         self::tick($form, 'export[objects]', ['category', 'product']);
         self::tick($form, 'export[seeds]', ['category']);
         self::tick($form, 'export[dashboards]', ['stock']);
+        self::tick($form, 'export[blocks]', ['shop_menu']);
         $this->client->submit($form);
         self::assertResponseIsSuccessful();
         $response = $this->client->getInternalResponse();
@@ -89,6 +94,47 @@ final class PackageFilesTest extends WebTestCase
         self::assertContains('objects/product.yaml', $paths);
         self::assertContains('seeds/category.yaml', $paths);
         self::assertContains('dashboards/stock.yaml', $paths);
+        self::assertContains('blocks/shop_menu.yaml', $paths);
+    }
+
+    public function testOffersToPlaceTheBlocksAnInstallBrought(): void
+    {
+        self::signInAsSuperAdmin($this->client);
+        $source = $this->directory.'/hours';
+        (new Filesystem())->dumpFile($source.'/package.yaml', <<<'YAML'
+            format: metadata-driven/v2
+            kind: Package
+            id: acme/hours
+            spec:
+              version: 1.0.0
+              label: Opening hours
+              license: MIT
+              requires: { format: metadata-driven/v2 }
+              resources: ['blocks/*.yaml']
+            YAML);
+        (new Filesystem())->dumpFile($source.'/blocks/hours.yaml', <<<'YAML'
+            format: metadata-driven/v2
+            kind: Block
+            id: acme.block.hours
+            spec:
+              name: hours
+              definition: { type: text, label: Hours, text: From nine to five. }
+            YAML);
+        $archive = $this->directory.'/hours.tar.gz';
+        (new Archive())->pack($source, $archive);
+
+        $crawler = $this->upload($archive);
+        self::assertAnySelectorTextContains('.md-facts dd', 'hours');
+        $this->client->submit($crawler->selectButton('Confirm and install acme/hours 1.0.0')->form());
+        $crawler = $this->client->followRedirect();
+
+        self::assertSelectorTextContains('.md-flash--warning', 'hours');
+        $this->client->click($crawler->filter('.md-flash--warning a')->link());
+        self::assertResponseIsSuccessful();
+        self::assertSame('/admin/blocks/layout', parse_url($this->client->getRequest()->getUri(), \PHP_URL_PATH));
+        // Placed nowhere: offered in the regions only.
+        self::assertSelectorNotExists('[data-block="hours"]');
+        self::assertSelectorTextContains('select[name="block"], select', 'Hours');
     }
 
     public function testInstallsAnUploadedArchiveAfterATrial(): void

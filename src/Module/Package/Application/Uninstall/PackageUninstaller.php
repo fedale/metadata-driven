@@ -5,6 +5,8 @@ declare(strict_types=1);
 namespace App\Module\Package\Application\Uninstall;
 
 use App\Module\Access\Contract\WorkspaceRolesInterface;
+use App\Module\Block\Contract\Dto\BlockSource;
+use App\Module\Block\Contract\PackagedBlocksInterface;
 use App\Module\Dashboard\Contract\Dto\DashboardSource;
 use App\Module\Dashboard\Contract\WorkspaceDashboardsInterface;
 use App\Module\Metadata\Contract\Dto\FieldDefinitionDto;
@@ -17,6 +19,7 @@ use App\Module\Metadata\Contract\MetadataTranslationsInterface;
 use App\Module\Metadata\Contract\StableMetadataInterface;
 use App\Module\Metadata\Contract\WorkspaceNavigationInterface;
 use App\Module\Package\Application\OperationMonitor;
+use App\Module\Package\Application\PackageBlocks;
 use App\Module\Package\Application\PackageExporter;
 use App\Module\Package\Application\PackageRoles;
 use App\Module\Package\Application\RequiredPackages;
@@ -69,6 +72,8 @@ final class PackageUninstaller
         private readonly MetadataTranslationsInterface $translations,
         private readonly WorkspaceNavigationInterface $navigation,
         private readonly WorkspaceDashboardsInterface $dashboards,
+        private readonly PackagedBlocksInterface $blocks,
+        private readonly PackageBlocks $packageBlocks,
         private readonly WorkspaceRolesInterface $roles,
         private readonly PackagedWorkflowsInterface $workflows,
         private readonly RecordCounterInterface $counter,
@@ -176,6 +181,8 @@ final class PackageUninstaller
         foreach ($owned->forms as $form) {
             $this->metadata->deleteForm($form);
         }
+        // Its forms are gone, the views of its objects are going: who places one still stays.
+        $refusals = [...$refusals, ...$this->blocks->delete(array_keys($owned->blocks), $objectNames)];
         foreach (array_keys($going) as $role) {
             $this->roles->deleteRole($role);
         }
@@ -190,6 +197,7 @@ final class PackageUninstaller
             $owned->forms,
             array_values($owned->workflows),
             array_values($owned->dashboards),
+            array_values($owned->blocks),
             array_values($owned->sections),
             $going,
             $kept,
@@ -220,6 +228,7 @@ final class PackageUninstaller
             array_values(array_map(static fn (FormDefinitionDto $form): string => $form->name, array_filter($this->registry->allForms(), static fn (FormDefinitionDto $form): bool => isset($of(ItemKind::Form)[$form->id])))),
             array_map(static fn (WorkflowSource $workflow): string => $workflow->name, array_intersect_key($this->workflows->all(), $of(ItemKind::Workflow))),
             array_map(static fn (DashboardSource $dashboard): string => $dashboard->name, array_intersect_key($this->dashboards->all(), $of(ItemKind::Dashboard))),
+            array_map(static fn (BlockSource $block): string => $block->name, $this->packageBlocks->owned($of(ItemKind::Block))),
             array_intersect_key(array_column(array_map(static fn (NavigationSectionDto $section): array => [$section->id, $section->name], $this->navigation->sections()), 1, 0), $of(ItemKind::Section)),
             array_intersect_key($of(ItemKind::Role), $this->roles->roles(null)),
         );
@@ -241,6 +250,7 @@ final class PackageUninstaller
                 DocumentKind::Workflow => ItemKind::Workflow,
                 DocumentKind::Role => ItemKind::Role,
                 DocumentKind::Dashboard => ItemKind::Dashboard,
+                DocumentKind::Block => ItemKind::Block,
                 default => null,
             };
             if (null !== $kind) {

@@ -5,7 +5,8 @@ Status: **approved** on 2026-12-28, with the recommended choices. Phase 0 (the c
 `blocks_phase_1` (see "Phase 1 as delivered"); phase 2 merged on 2026-12-28, branch
 `blocks_phase_2` (see "Phase 2 as delivered"); phase 3, the YAML, merged on 2026-12-28, branch
 `blocks_phase_3`, and its visual editor, done on branch `blocks_visual_editor`, merged 2026-12-28 (see "Phase 3 as delivered"); phase 4, done on
-branch `blocks_content`, merged 2026-12-28 (see "Phase 4 as delivered").
+branch `blocks_content`, merged 2026-12-28 (see "Phase 4 as delivered"); phase 5, the packages, done on branch
+`blocks_packages`, waiting for review (see "Phase 5 as delivered: the packages"), the MCP tools to do.
 
 Asked on 2026-12-28, after the workspace's common sidebar (branch `common_sidebar`): what the
 sidebar shows should be made of blocks, each saying what it shows and to whom, for the whole block
@@ -260,3 +261,20 @@ Branch `blocks_content`; no migration.
 - The preview as a role shows whether the tile is seen, with the admin's figures: the frame is asked by the browser, as
   the admin. The page says so.
 - For phase 5: a package with a form that places a block is refused where that block isn't.
+
+## Phase 5 as delivered: the packages
+
+Branch `blocks_packages`; no migration. Split in two, as phase 3: the packages, then the MCP tools. It needs **2.15.0 of the
+format** (`fedale/metadata-driven-package-format`, branch `blocks`: the kind `Block`), released before this is merged, then
+`composer.json` at `^2.15`.
+
+- **No layout in a package**, as planned. "Offers to place them" is a notice after an install or an upgrade, with a link
+  to the Layout page: no region is proposed, since a package can't know what the workspace has where.
+- **References by id**, page names and https addresses aside; `visible_to` has a form of its own for a right on an object or a
+  field, whose permission's name changes with the object's.
+- **Reserved, then written**: a form may place a block that opens that same form.
+- **A block can't be renamed by an upgrade**: its name is set once in the application too.
+- An export is refused when an exported form places a block that isn't exported: it was written whole before, and refused by
+  whoever installed it.
+- **Fixed on the way**: the blocks and the layouts read during a transaction stayed in memory after its rollback, so a trial
+  followed by the install in the same process found the names taken.

@@ -264,7 +264,7 @@ deptrac:
     File: [FileContract, Shared]
     FileContract: [Shared]
 
-    Package: [PackageContract, DashboardContract, MetadataContract, RecordContract, FieldTypeContract, FileContract, AccessContract, WorkflowContract, UserContract, PreferenceContract, Shared]
+    Package: [PackageContract, BlockContract, DashboardContract, MetadataContract, RecordContract, FieldTypeContract, FileContract, AccessContract, WorkflowContract, UserContract, PreferenceContract, Shared]
     PackageContract: [Shared]
 
     Workflow: [WorkflowContract, MessagingContract, MetadataContract, RecordContract, AccessContract, PackageContract, UserContract, FieldTypeContract, NotificationContract, Shared]

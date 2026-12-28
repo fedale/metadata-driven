@@ -670,11 +670,11 @@ With an object, every field with its type, label, required and unique flags and 
 
 ## `metadata:package:export`
 
-Write objects, with their fields and views, forms, workflows, roles, dashboards, sections of the
+Write objects, with their fields and views, forms, workflows, roles, dashboards, blocks, sections of the
 navigation and their translations as a package: a directory of YAML documents (see [Packages](packages.md)).
 
 ```
-metadata:package:export <name> <release> <directory> [--object=OBJECT]... [--form=FORM]... [--label=LABEL] [--description=DESCRIPTION] [--license=LICENSE] [--seed=SEED]... [--sample=OBJECT]... [--workflow=WORKFLOW]... [--role=ROLE]... [--section=SECTION]... [--dashboard=DASHBOARD]...
+metadata:package:export <name> <release> <directory> [--object=OBJECT]... [--form=FORM]... [--label=LABEL] [--description=DESCRIPTION] [--license=LICENSE] [--seed=SEED]... [--sample=OBJECT]... [--workflow=WORKFLOW]... [--role=ROLE]... [--section=SECTION]... [--dashboard=DASHBOARD]... [--block=BLOCK]...
 ```
 
 | Argument or option | Meaning |
@@ -692,6 +692,7 @@ metadata:package:export <name> <release> <directory> [--object=OBJECT]... [--for
 | `--role` | A role to export, by name: every right it gives must be on an exported item or one of another installed package; installed assigned to no one (see [Packages](packages.md#roles)). Repeatable |
 | `--section` | A section of the home page to export, by name: everything it lists must be exported or of another installed package; the hidden objects among those exported go along (see [Packages](packages.md#navigation)). Repeatable |
 | `--dashboard` | A dashboard to export, by name: every object it shows and every role that sees it must be exported or of another installed package (see [Packages](packages.md#dashboards)). Repeatable |
+| `--block` | A block of the workspace to export, by name: everything it opens and everyone who sees it must be exported or of another installed package (see [Packages](packages.md#blocks)). Repeatable |
 
 ```bash
 symfony console metadata:package:export acme/shop 1.0.0 packages/shop --object=category --object=product --form=catalogue --license=MIT
@@ -796,7 +797,7 @@ metadata:package:uninstall <package> [--dry-run] [--confirm=NAME]
 | `--confirm` | The name again, to confirm without a terminal |
 
 Shows each object with its records, those added or changed here among them, and the fields added here; the
-forms, workflows, dashboards, sections and roles that go; the roles that stay; then asks to type the name.
+forms, workflows, dashboards, blocks, sections and roles that go; the roles that stay; then asks to type the name.
 Back the database up first. Fails, changing nothing, when the package is not installed, the name typed is
 another, or something that stays needs what would go: every reason is listed.
 

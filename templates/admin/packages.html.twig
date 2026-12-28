@@ -16,6 +16,10 @@
             <a class="gv-btn gv-btn-primary" href="{{ path('admin_package_install') }}">{{ 'admin.add.package'|trans }}</a>
         </div>
     </div>
+    {# After an install or an upgrade that brought blocks: placing them is the admin's. #}
+    {% for blocks in app.flashes('package_blocks') %}
+        <p class="md-flash md-flash--warning" role="status">{{ 'admin.package_admin.blocks_to_place'|trans({'%blocks%': blocks}) }} <a href="{{ path('admin_block_layout') }}">{{ 'admin.package_admin.place_blocks'|trans }}</a></p>
+    {% endfor %}
     <p class="gv-muted">{{ 'admin.package_admin.intro'|trans }}</p>
 
     {% if installed is empty %}

@@ -80,6 +80,7 @@ final readonly class McpDrafts
             'roles' => $report->roles,
             'sections' => $report->sections,
             'dashboards' => $report->dashboards,
+            'blocks' => $report->blocks,
             'skippedLanguages' => $report->skippedLocales,
         ];
     }

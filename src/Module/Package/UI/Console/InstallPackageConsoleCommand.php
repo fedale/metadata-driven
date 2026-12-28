@@ -78,6 +78,7 @@ final class InstallPackageConsoleCommand
                 ['Roles (assigned to no one)' => [] === $report->roles ? '—' : implode(', ', $report->roles)],
                 ['Navigation sections' => [] === $report->sections ? '—' : implode(', ', $report->sections)],
                 ['Dashboards' => [] === $report->dashboards ? '—' : implode(', ', $report->dashboards)],
+                ['Blocks (placed nowhere)' => [] === $report->blocks ? '—' : implode(', ', $report->blocks)],
             );
             if ([] !== $report->skippedLocales) {
                 $io->warning(\sprintf('Languages this instance does not have, left out: %s.', implode(', ', $report->skippedLocales)));
@@ -99,6 +100,9 @@ final class InstallPackageConsoleCommand
         } else {
             $io->success(\sprintf('%s %s installed.', $noun, $installed));
             $io->note('Give the users the permissions of the new objects (record.<object>.read, ...): see access.md.');
+            if ([] !== array_merge(...array_map(static fn (InstallReport $report): array => $report->blocks, $reports))) {
+                $io->note('Its blocks show nowhere until an admin places them, in Manage → Blocks.');
+            }
         }
 
         return Command::SUCCESS;

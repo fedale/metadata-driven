@@ -8,6 +8,7 @@ use App\Module\Block\Domain\Model\Area;
 use App\Module\Block\Domain\Model\Region;
 use App\Module\Block\Domain\Repository\LayoutRepository;
 use App\Shared\Database\WorkspaceScope;
+use App\Shared\Transaction\TransactionRunner;
 use App\Shared\Workspace\WorkspaceSwitched;
 use Doctrine\DBAL\Connection;
 use Symfony\Component\DependencyInjection\Attribute\AsAlias;
@@ -24,8 +25,12 @@ final class DbalLayoutRepository implements LayoutRepository, ResetInterface
     /** @var array<string, list<string>>|null by "<region>/<area>" */
     private ?array $layouts = null;
 
+    /** Written in a transaction still open: what is read now may be rolled back, so it isn't kept. */
+    private bool $unsettled = false;
+
     public function __construct(
         private readonly Connection $connection,
+        private readonly TransactionRunner $transactions,
     ) {
     }
 
@@ -40,7 +45,7 @@ final class DbalLayoutRepository implements LayoutRepository, ResetInterface
             \sprintf('INSERT INTO core.block_layout (workspace_id, region, area, blocks) VALUES (%s, ?, ?, ?) ON CONFLICT (workspace_id, region, area) DO UPDATE SET blocks = EXCLUDED.blocks', WorkspaceScope::CURRENT),
             [$region->value, $area->value, json_encode($blocks, \JSON_THROW_ON_ERROR)],
         );
-        $this->reset();
+        $this->written();
     }
 
     public function delete(Region $region, Area $area): void
@@ -49,19 +54,25 @@ final class DbalLayoutRepository implements LayoutRepository, ResetInterface
             \sprintf('DELETE FROM core.block_layout WHERE workspace_id = %s AND region = ? AND area = ?', WorkspaceScope::CURRENT),
             [$region->value, $area->value],
         );
-        $this->reset();
+        $this->written();
     }
 
     public function deleteAll(): void
     {
         $this->connection->executeStatement(\sprintf('DELETE FROM core.block_layout WHERE workspace_id = %s', WorkspaceScope::CURRENT));
-        $this->reset();
+        $this->written();
     }
 
     #[AsEventListener(event: WorkspaceSwitched::class)]
+    public function forget(): void
+    {
+        $this->layouts = null;
+    }
+
     public function reset(): void
     {
         $this->layouts = null;
+        $this->unsettled = false;
     }
 
     /**
@@ -81,11 +92,23 @@ final class DbalLayoutRepository implements LayoutRepository, ResetInterface
             }
         }
 
-        return $this->layouts = $layouts;
+        if (!$this->unsettled) {
+            $this->layouts = $layouts;
+        }
+
+        return $layouts;
     }
 
     private static function key(Region $region, Area $area): string
     {
         return $region->value.'/'.$area->value;
+    }
+
+    private function written(): void
+    {
+        $this->forget();
+        $this->unsettled = true;
+        // At once when no transaction is open.
+        $this->transactions->whenDone($this->reset(...));
     }
 }

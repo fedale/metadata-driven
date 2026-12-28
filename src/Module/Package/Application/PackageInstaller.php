@@ -4,6 +4,8 @@ declare(strict_types=1);
 
 namespace App\Module\Package\Application;
 
+use App\Module\Block\Contract\Exception\InvalidBlockSource;
+use App\Module\Block\Contract\PackagedBlocksInterface;
 use App\Module\Dashboard\Contract\Dto\DashboardSource;
 use App\Module\Dashboard\Contract\Exception\InvalidDashboardSource;
 use App\Module\Dashboard\Contract\WorkspaceDashboardsInterface;
@@ -55,7 +57,8 @@ use Symfony\Component\Yaml\Yaml;
  * sets; the {t:name} texts, before the layouts placing them; views and forms; the workflows, as
  * drafts (an admin activates them, and their steps then act with that admin's permissions); the
  * roles, whose permissions name the objects and the workflows (assigned to no one: an admin
- * does); the dashboards, seen by roles; the navigation, its sections after the workspace's; the
+ * does); the dashboards, seen by roles; the blocks, which open all of these, but whose names are
+ * taken before the views and forms, whose layouts place them; the navigation, its sections after the workspace's; the
  * other translations, whose keys name the items; the records of the seeds (SeedWriter).
  */
 final class PackageInstaller
@@ -80,6 +83,8 @@ final class PackageInstaller
         private readonly PackageRoles $roles,
         private readonly PackageNavigation $navigation,
         private readonly WorkspaceDashboardsInterface $dashboards,
+        private readonly PackagedBlocksInterface $blocks,
+        private readonly PackageBlocks $blockNames,
         private readonly OperationMonitor $monitor,
         private readonly SampleRecords $samples,
     ) {
@@ -238,6 +243,13 @@ final class PackageInstaller
                 $collisions[] = InstallRefused::located($dashboard->path, 'spec.name', new Message('package.install.dashboard_taken', 'This instance already has a dashboard "%name%".', ['name' => $name]));
             }
         }
+        foreach ($package->documentsOf(DocumentKind::Block) as $block) {
+            $name = self::string($block->spec['name'] ?? null);
+            $prefixes[] = TranslationKey::block($name);
+            if ($this->blocks->isTaken($name)) {
+                $collisions[] = InstallRefused::located($block->path, 'spec.name', new Message('package.install.block_taken', 'This instance already has a block "%name%".', ['name' => $name]));
+            }
+        }
         $sections = array_flip($this->navigation->names());
         foreach ($package->documentsOf(DocumentKind::Navigation) as $navigation) {
             foreach (self::map($navigation->spec['sections'] ?? []) as $i => $section) {
@@ -340,6 +352,14 @@ final class PackageInstaller
         usort($translations, static fn (Document $a, Document $b): int => ($b->spec['locale'] === $default) <=> ($a->spec['locale'] === $default));
         $count = $this->translate($translations, $enabled, static fn (string $key): bool => TranslationKey::isText($key));
 
+        // The blocks, empty: a layout may only place one that is there, and what they open is not yet.
+        $blocks = [];
+        foreach ($package->documentsOf(DocumentKind::Block) as $block) {
+            $name = self::string($block->spec['name'] ?? null);
+            $blocks[$name] = $this->blockStep($block->path, 'spec.name', fn (): string => $this->blocks->reserve($name));
+            $items[] = $this->item($package, ItemKind::Block, $block->id, $blocks[$name]);
+        }
+
         foreach ($package->documentsOf(DocumentKind::View) as $view) {
             $this->monitor->item(ItemKind::View->value, $names->object(self::string($view->spec['object'] ?? null)).'.'.self::string($view->spec['kind'] ?? null).'.'.self::string($view->spec['name'] ?? null), \count($package->documentsOf(DocumentKind::View)));
             $localId = $this->step($view->path, 'spec', fn (): string => $this->metadata->saveView(
@@ -405,6 +425,14 @@ final class PackageInstaller
             $dashboards[] = $name;
         }
 
+        // The blocks, once everything they open exists.
+        $blockNames = $this->blockNames->names($requires, $items);
+        foreach ($package->documentsOf(DocumentKind::Block) as $block) {
+            $name = self::string($block->spec['name'] ?? null);
+            $this->monitor->item(ItemKind::Block->value, $name, \count($blocks));
+            $this->blockStep($block->path, 'spec.definition', fn () => $this->blocks->save($blocks[$name], $blockNames->toNames(self::map($block->spec['definition'] ?? null))));
+        }
+
         // The navigation, once what its sections list exists.
         $targets = $this->navigation->targets($requires, $items);
         $sections = [];
@@ -420,7 +448,7 @@ final class PackageInstaller
             $this->step($navigation->path, 'spec.hidden', fn () => $this->navigation->hide([], $hidden, $targets));
         }
 
-        $count += $this->translate($translations, $enabled, static fn (string $key): bool => !TranslationKey::isText($key));
+        $count += $this->translate($translations, $enabled, static fn (string $key): bool => !TranslationKey::isText($key), $blockNames);
 
         // The records last: their tables, fields and forms all exist by now.
         $keys = $this->required->records($package, $required, $requiredItems);
@@ -468,6 +496,7 @@ final class PackageInstaller
             $this->samples->count($package),
             $samples,
             $refused,
+            array_keys($blocks),
         );
     }
 
@@ -606,11 +635,30 @@ final class PackageInstaller
     }
 
     /**
+     * Runs one step on a block; a refusal of the app is reported on the document.
+     *
+     * @template T
+     *
+     * @param callable(): T $step
+     *
+     * @return T
+     */
+    private function blockStep(string $path, string $at, callable $step): mixed
+    {
+        try {
+            return $step();
+        } catch (InvalidBlockSource $e) {
+            throw InstallRefused::at($path, $at, new MessageList($e->problems, ' '));
+        }
+    }
+
+    /**
      * @param list<Document>         $translations
      * @param list<string>           $enabled
      * @param \Closure(string): bool $which        the keys translated in this pass
+     * @param BlockNames|null        $names        of what the blocks open, which the keys of their items name
      */
-    private function translate(array $translations, array $enabled, \Closure $which): int
+    private function translate(array $translations, array $enabled, \Closure $which, ?BlockNames $names = null): int
     {
         $count = 0;
         foreach ($translations as $document) {
@@ -622,7 +670,7 @@ final class PackageInstaller
                 $key = (string) $key;
                 if ($which($key) && \is_string($text)) {
                     $this->monitor->item('translation', $locale.'.'.$key);
-                    $this->step($document->path, 'spec.entries.'.$key, fn () => $this->metadata->translate($locale, $key, $text));
+                    $this->step($document->path, 'spec.entries.'.$key, fn () => $this->metadata->translate($locale, $names?->keyToName($key) ?? $key, $text));
                     ++$count;
                 }
             }

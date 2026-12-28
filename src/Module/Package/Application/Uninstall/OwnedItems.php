@@ -20,6 +20,7 @@ final readonly class OwnedItems
      * @param list<string>                       $forms      by name
      * @param array<string, string>              $workflows  id here => name
      * @param array<string, string>              $dashboards id here => name
+     * @param array<string, string>              $blocks     id here => name
      * @param array<string, string>              $sections   id here => name
      * @param array<string, string>              $roles      name => id in the package
      */
@@ -30,6 +31,7 @@ final readonly class OwnedItems
         public array $forms,
         public array $workflows,
         public array $dashboards,
+        public array $blocks,
         public array $sections,
         public array $roles,
     ) {

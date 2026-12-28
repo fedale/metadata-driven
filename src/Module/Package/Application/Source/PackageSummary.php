@@ -41,6 +41,8 @@ final readonly class PackageSummary
         public ?string $readme,
         /** The sample records, written only if asked for. */
         public int $samples = 0,
+        /** @var list<string> */
+        public array $blocks = [],
     ) {
     }
 

@@ -275,7 +275,8 @@ A `{block:name}` token places a block, one of yours or `records`, `manage`, `sho
 What a member sees of it is the same as anywhere: a menu shows the links they may open, and a block with nothing
 for them leaves no trace. A form on a portal's page shows no blocks.
 
-A package doesn't carry blocks yet: a form that places one is installed only where a block of that name is.
+A [package](packages.md#blocks) carries your blocks, and the forms that place them. It never changes your layout: after an
+install, the page names the blocks it brought and links to **Layout**, where you place them.
 
 ## Translations — `/admin/translations`
 

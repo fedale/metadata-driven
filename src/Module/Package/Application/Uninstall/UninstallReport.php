@@ -16,6 +16,7 @@ final readonly class UninstallReport
      * @param list<string>                $forms
      * @param list<string>                $workflows
      * @param list<string>                $dashboards
+     * @param list<string>                $blocks
      * @param list<string>                $sections           of the navigation
      * @param array<string, list<string>> $roles              those that go => whom they are assigned to
      * @param list<string>                $keptRoles          those the user changed, left to the workspace
@@ -30,6 +31,7 @@ final readonly class UninstallReport
         public array $forms,
         public array $workflows,
         public array $dashboards,
+        public array $blocks,
         public array $sections,
         public array $roles,
         public array $keptRoles,
@@ -51,6 +53,7 @@ final readonly class UninstallReport
             'forms' => $this->forms,
             'workflows' => $this->workflows,
             'dashboards' => $this->dashboards,
+            'blocks' => $this->blocks,
             'sections' => $this->sections,
             'roles' => array_map(static fn (string $role, array $assignees): array => [$role, $assignees], array_keys($this->roles), $this->roles),
         ];

@@ -4,6 +4,8 @@ declare(strict_types=1);
 
 namespace App\Module\Package\Application\Upgrade;
 
+use App\Module\Block\Contract\Exception\InvalidBlockSource;
+use App\Module\Block\Contract\PackagedBlocksInterface;
 use App\Module\Dashboard\Contract\Exception\InvalidDashboardSource;
 use App\Module\Dashboard\Contract\WorkspaceDashboardsInterface;
 use App\Module\Metadata\Contract\Dto\FieldRestriction;
@@ -14,8 +16,10 @@ use App\Module\Metadata\Contract\Exception\MetadataException;
 use App\Module\Metadata\Contract\MetadataManagerInterface;
 use App\Module\Metadata\Contract\MetadataRegistryInterface;
 use App\Module\Metadata\Contract\MetadataTranslationsInterface;
+use App\Module\Package\Application\BlockNames;
 use App\Module\Package\Application\DashboardReferences;
 use App\Module\Package\Application\OperationMonitor;
+use App\Module\Package\Application\PackageBlocks;
 use App\Module\Package\Application\PackageExporter;
 use App\Module\Package\Application\PackageInstaller;
 use App\Module\Package\Application\PackageNames;
@@ -73,9 +77,10 @@ use Symfony\Component\Yaml\Yaml;
  * The order: renames (an object or a field keeps its table, column and every reference); new
  * objects and fields; changed fields and objects; texts; views and forms; workflows, each new or
  * changed one a draft (the active version keeps running until an admin activates it); roles (what
- * an admin gave one of them that the package can't say is kept, see PackageRoles); dashboards; the
- * navigation; translations; last, what the new version removed: views, forms and dashboards
- * deleted, fields and objects
+ * an admin gave one of them that the package can't say is kept, see PackageRoles); dashboards; blocks,
+ * the new ones there, empty, before the views and forms placing them; the
+ * navigation; translations; last, what the new version removed: views, forms, dashboards and
+ * blocks deleted, fields and objects
  * archived (their data kept), workflows deactivated and roles detached, both left to the instance
  * (a role keeps its permissions and its members: taking them away would lock people out).
  *
@@ -120,6 +125,8 @@ final class PackageUpgrader
         private readonly PackageRoles $roles,
         private readonly PackageNavigation $navigation,
         private readonly WorkspaceDashboardsInterface $dashboards,
+        private readonly PackagedBlocksInterface $blocks,
+        private readonly PackageBlocks $blockNames,
         private readonly OperationMonitor $monitor,
         private readonly SampleRecords $samples,
     ) {
@@ -471,6 +478,17 @@ final class PackageUpgrader
         $enabled = $this->translations->locales();
         $this->translate(array_filter($translations, static fn (Change $change): bool => TranslationKey::isText(self::string($change->state()->extra['key']))), $names, $enabled);
 
+        // New, or back after the instance deleted them: there for the layouts that place them.
+        $blocks = [...$byKind['block']['change'] ?? [], ...$byKind['block']['add'] ?? []];
+        foreach ($blocks as $change) {
+            if (null === $change->mine) {
+                $name = self::string(self::value($change->theirs)['name']);
+                $this->forget($theirs->name(), $this->localId(ItemKind::Block, $change->state()->id, $theirs->name()));
+                $items[] = $this->item($theirs, ItemKind::Block, $change->state()->id, $this->blockStep($change, fn (): string => $this->blocks->reserve($name)));
+                $names->nameBlock($change->state()->id, $name);
+            }
+        }
+
         foreach ([...$byKind['view']['change'] ?? [], ...$byKind['view']['add'] ?? []] as $change) {
             $items = [...$items, ...$this->saveView($change, $theirs, $names)];
         }
@@ -493,17 +511,27 @@ final class PackageUpgrader
         foreach ([...$byKind['dashboard']['change'] ?? [], ...$byKind['dashboard']['add'] ?? []] as $change) {
             $items = [...$items, ...$this->saveDashboard($change, $theirs, $names, $required['items'])];
         }
+        // As the new version names them: its items recorded so far, and those just created or renamed.
+        $blockNames = $this->blockNames->names([...$required['names'], $theirs->name()], $items);
+        foreach ($blocks as $change) {
+            $id = $change->state()->id;
+            $created = array_find($items, static fn (PackageItem $item): bool => ItemKind::Block === $item->getKind() && $id === $item->getItemId());
+            $localId = $created?->getLocalId() ?? $this->localId(ItemKind::Block, $id, $theirs->name()) ?? throw new \LogicException(\sprintf('No block has the id "%s".', $id));
+            $this->blockStep($change, fn () => $this->blocks->save($localId, $blockNames->toNames(self::map(self::value($change->theirs)['definition']))));
+        }
         [$sections, $forgotten] = $this->saveNavigation($byKind['section'] ?? [], $byKind['hidden'] ?? [], $theirs, $names, $required['names'], $items);
         $items = [...$items, ...$sections];
-        $this->translate(array_filter($translations, static fn (Change $change): bool => !TranslationKey::isText(self::string($change->state()->extra['key']))), $names, $enabled);
+        $this->translate(array_filter($translations, static fn (Change $change): bool => !TranslationKey::isText(self::string($change->state()->extra['key']))), $names, $enabled, $blockNames);
 
         // What the new version removed, last: nothing of it may still be in use.
         foreach ($byKind['translation']['remove'] ?? [] as $change) {
             $locale = self::string($change->state()->extra['locale']);
             if (\in_array($locale, $enabled, true)) {
-                $key = $names->translationKey(substr($change->state()->id, \strlen($locale) + 1));
-                // A dashboard's text no longer there took its translations with it.
-                if (!str_starts_with($key, TranslationKey::dashboard('')) || $this->hasText($locale, $key)) {
+                $id = $names->translationKey(substr($change->state()->id, \strlen($locale) + 1));
+                // What a block's item opened may have gone from its names with it.
+                $key = $blockNames->knowsKey($id) ? $blockNames->keyToName($id) : null;
+                // A text of a dashboard or a block no longer there took its translations with it.
+                if (null !== $key && ((!str_starts_with($key, TranslationKey::dashboard('')) && !str_starts_with($key, TranslationKey::block(''))) || $this->hasText($locale, $key))) {
                     $this->step($change, fn () => $this->metadata->translate($locale, $key, null));
                 }
             }
@@ -529,6 +557,16 @@ final class PackageUpgrader
             $this->step($change, fn () => $this->metadata->deleteForm(self::string(self::value($change->mine)['name'])));
             $gone[] = $this->localId(ItemKind::Form, $change->state()->id, $theirs->name());
         }
+        // The layouts that placed them are those of the new version by now.
+        $removed = [];
+        foreach ($byKind['block']['remove'] ?? [] as $change) {
+            $removed[] = $this->localId(ItemKind::Block, $change->state()->id, $theirs->name());
+        }
+        $removed = array_values(array_filter($removed, is_string(...)));
+        if ([] !== $problems = $this->blocks->delete($removed)) {
+            throw new UpgradeRefused($problems);
+        }
+        $gone = [...$gone, ...$removed];
         // The records are written and the forms are those of the new version.
         foreach ($byKind['field']['change'] ?? [] as $change) {
             $this->changeRules($change, $names, adding: true);
@@ -868,6 +906,25 @@ final class PackageUpgrader
         return [$this->item($theirs, ItemKind::Dashboard, $id, $created)];
     }
 
+    /**
+     * Runs one step on a block; a refusal of the app is reported on its item.
+     *
+     * @template T
+     *
+     * @param callable(): T $step
+     *
+     * @return T
+     */
+    private function blockStep(Change $change, callable $step): mixed
+    {
+        $this->monitor->item($change->state()->kind, $change->state()->id);
+        try {
+            return $step();
+        } catch (InvalidBlockSource $e) {
+            throw UpgradeRefused::at($change->state()->document->path, $change->item(), new MessageList($e->problems, ' '));
+        }
+    }
+
     private function hasText(string $locale, string $key): bool
     {
         return array_any($this->translations->entries($locale), static fn (TranslationEntryDto $entry): bool => $key === $entry->key);
@@ -1018,7 +1075,7 @@ final class PackageUpgrader
      * @param array<Change> $changes
      * @param list<string>  $enabled
      */
-    private function translate(array $changes, CurrentNames $names, array $enabled): void
+    private function translate(array $changes, CurrentNames $names, array $enabled, ?BlockNames $blockNames = null): void
     {
         foreach ($changes as $change) {
             $state = $change->state();
@@ -1027,6 +1084,7 @@ final class PackageUpgrader
                 continue;
             }
             $key = $names->translationKey(substr($state->id, \strlen($locale) + 1));
+            $key = $blockNames?->keyToName($key) ?? $key;
             $text = $state->value;
             $this->step($change, fn () => $this->metadata->translate($locale, $key, $text));
         }
@@ -1059,6 +1117,11 @@ final class PackageUpgrader
             if ((ChangeAction::Change === $change->action && null === $change->mine && \in_array($kind, ['object', 'field'], true))
                 || (ChangeAction::Remove !== $change->action && \is_string($object) && !isset($objects[$object]))) {
                 $reasons[] = InstallRefused::located($change->state()->document->path, $change->item(), new Message('package.upgrade.unsupported.archived', 'it, or its object, was archived here: restore it first, or leave it as it was in this version.'));
+                continue;
+            }
+            if ('block' === $kind && ChangeAction::Change === $change->action && null !== $change->mine && self::value($change->theirs)['name'] !== self::value($change->mine)['name']) {
+                // Texts and layouts, the instance's too, place it by its name.
+                $reasons[] = InstallRefused::located($change->state()->document->path, $change->item(), new Message('package.upgrade.block_renamed', 'its name changed: the name of a block is fixed once it exists.'));
                 continue;
             }
             if (ChangeAction::Change !== $change->action || null === $change->mine || !\in_array($kind, ['object', 'field'], true)) {
@@ -1125,6 +1188,9 @@ final class PackageUpgrader
             }
             if ('dashboard' === $state->kind && (ChangeAction::Add === $change->action || $renamed || null === $change->mine) && isset(($localDashboards ??= $this->localDashboards($mine))[$name])) {
                 $reasons[] = InstallRefused::located($state->document->path, $change->item(), new Message('package.upgrade.dashboard_taken', 'this instance already has a dashboard "%name%".', ['name' => $name]));
+            }
+            if ('block' === $state->kind && (ChangeAction::Add === $change->action || null === $change->mine) && $this->blocks->isTaken($name)) {
+                $reasons[] = InstallRefused::located($state->document->path, $change->item(), new Message('package.upgrade.block_taken', 'this instance already has a block "%name%".', ['name' => $name]));
             }
             if ('role' === $state->kind && (ChangeAction::Add === $change->action || $renamed || null === $change->mine) && isset(($localRoles ??= $this->localRoles($mine))[$name])) {
                 $reasons[] = InstallRefused::located($state->document->path, $change->item(), new Message('package.upgrade.role_taken', 'this instance already has a role "%name%".', ['name' => $name]));

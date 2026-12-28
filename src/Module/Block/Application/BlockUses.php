@@ -26,12 +26,14 @@ final readonly class BlockUses
     }
 
     /**
+     * @param list<string> $exceptObjects those whose views don't count
+     *
      * @return list<Message>
      */
-    public function of(string $name): array
+    public function of(string $name, array $exceptObjects = []): array
     {
         $uses = [];
-        foreach ($this->metadata->allObjects() as $object) {
+        foreach (array_diff_key($this->metadata->allObjects(), array_flip($exceptObjects)) as $object) {
             foreach ($object->views as $view) {
                 if (ViewKind::Form === $view->kind && \in_array($name, ViewDefinitionDto::blockTokens($view->source), true)) {
                     $uses[] = new Message('block.in_view', 'form view %object%/%view%', ['object' => $object->name, 'view' => $view->name]);

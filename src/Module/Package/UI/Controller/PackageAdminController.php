@@ -14,6 +14,8 @@ use App\Module\Package\Application\Source\PackageLocator;
 use App\Module\Package\Application\Source\PackageOffer;
 use App\Module\Package\Application\Source\PackageSources;
 use App\Module\Package\Application\Source\PackageSummaries;
+use App\Module\Package\Application\Upgrade\Change;
+use App\Module\Package\Application\Upgrade\ChangeAction;
 use App\Module\Package\Application\Upgrade\ConflictView;
 use App\Module\Package\Application\Upgrade\PackageUpgrader;
 use App\Module\Package\Application\Upgrade\Resolution;
@@ -292,6 +294,7 @@ final class PackageAdminController extends AbstractController
             $this->addFlash('success', $this->translator->trans(\count($reports) > 1 ? 'admin.package_admin.installed_many' : 'admin.package_admin.installed_one', [
                 '%packages%' => implode(', ', array_map(static fn (InstallReport $report): string => $report->name.' '.$report->version, $reports)),
             ]));
+            $this->offerBlocks(array_merge(...array_map(static fn (InstallReport $report): array => $report->blocks, $reports)));
 
             return $this->redirectToRoute('admin_package_index', [], Response::HTTP_SEE_OTHER);
         }
@@ -324,6 +327,7 @@ final class PackageAdminController extends AbstractController
                     $resolution = $this->resolution($choices, $preview->conflicts);
                     $report = LongRequest::run($request, fn (): UpgradeReport => $this->upgrader->upgrade($opened->package, $opened->source, $resolution));
                     $this->addFlash('success', $this->translator->trans('admin.package_admin.upgrade_done', ['%name%' => $report->name, '%from%' => $report->from, '%to%' => $report->to]));
+                    $this->offerBlocks(array_values(array_filter(array_map(static fn (Change $change): ?string => 'block' === $change->state()->kind && ChangeAction::Add === $change->action ? self::nameOf($change) : null, $preview->planned))));
 
                     return $this->redirectToRoute('admin_package_index', [], Response::HTTP_SEE_OTHER);
                 }
@@ -526,6 +530,25 @@ final class PackageAdminController extends AbstractController
         $value = $form->get($field)->getData();
 
         return \is_string($value) ? trim($value) : '';
+    }
+
+    /**
+     * New blocks are placed nowhere: the next page says so, with the way to place them.
+     *
+     * @param list<string> $blocks
+     */
+    private function offerBlocks(array $blocks): void
+    {
+        if ([] !== $blocks) {
+            $this->addFlash('package_blocks', implode(', ', $blocks));
+        }
+    }
+
+    private static function nameOf(Change $change): ?string
+    {
+        $value = $change->theirs?->value;
+
+        return \is_array($value) && \is_string($value['name'] ?? null) ? $value['name'] : null;
     }
 
     private function denyUnlessAdministrator(): void
