@@ -598,6 +598,10 @@ Things that are not obvious from a single file, and that are easy to break.
 
 ### In progress
 
+- **Narrow screens** (asked 2026-12-28; merged on 2026-12-28, branch `compact_menu`; no migration): the
+  compact menu of the top bar (`topbar_menu_controller.js`), fields of 16px on touch screens (one rule in `app.css`).
+  Not done: the grid's `responsive` option (gridview-bundle, off by default), which folds columns by
+  priority; it needs a priority on the columns, 0 (never folded) by default.
 - **Views** (asked 2026-12-27; merged on 2026-12-27, branch `record_views`; no migration): the view of a form
   (`FormController::show()`, `FormViewFactory`; a field missing from `RecordOutput::$values` is one not to show),
   the Views page of Records (`HomePage`), the type of a view chosen first (`admin_view_type`). Views defined on their

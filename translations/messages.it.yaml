@@ -14,6 +14,7 @@ nav:
     api_keys: API
     system_console: Console di sistema
     sign_out: Esci
+    menu: Menu
     theme: Passa dal tema chiaro a quello scuro e viceversa
 console:
     title: Console

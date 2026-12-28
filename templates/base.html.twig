@@ -54,13 +54,22 @@
           {%- if body_tokens is not empty %} style="{% for token, value in body_tokens %}{{ token }}: {{ value }};{{ loop.last ? '' : ' ' }}{% endfor %}"{% endif %}>
         {# A page without navigation (the sign-in) empties it. #}
         {% block header %}
-        <header class="md-topbar">
+        <header class="md-topbar" data-controller="topbar-menu"
+                data-action="keydown.esc->topbar-menu#close turbo:before-cache@document->topbar-menu#close">
+            {# On a narrow screen only: it unfolds the links and the workspaces (app.css, "The compact menu"). #}
+            {% if app.user %}
+                <button type="button" class="md-topbar__toggle" aria-expanded="false" aria-controls="md-topbar-nav"
+                        title="{{ 'nav.menu'|trans }}" aria-label="{{ 'nav.menu'|trans }}"
+                        data-topbar-menu-target="toggle" data-action="topbar-menu#toggle">
+                    <svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><path d="M4 7h16M4 12h16M4 17h16"/></svg>
+                </button>
+            {% endif %}
             {% if app.request.attributes.get('_system_console') %}
                 {# The system console: the system's, no workspace's navigation (whose
                    permission checks would find no RBAC tables). #}
                 <a href="{{ path('console_index') }}" class="md-topbar__brand">{{ 'console.title'|trans }}</a>
                 {% if app.user %}
-                    <nav class="md-topbar__nav">
+                    <nav class="md-topbar__nav" id="md-topbar-nav">
                         <a href="{{ path('console_index') }}">{{ 'console.workspaces'|trans }}</a>
                         <a href="{{ path('console_accounts') }}">{{ 'console.accounts.nav'|trans }}</a>
                         <a href="{{ path('console_indexes') }}">{{ 'console.indexes'|trans }}</a>
@@ -81,7 +90,7 @@
                 <a href="{{ path('app_home') }}" class="md-topbar__brand">Metadata-driven</a>
             {% endif %}
             {% if app.user %}
-                <nav class="md-topbar__nav">
+                <nav class="md-topbar__nav" id="md-topbar-nav">
                     {# Manage (the admin) first; Roles, History and API are in its sidebar (docs/admin.md). #}
                     {% if can('admin.metadata') %}<a href="{{ path('admin_home') }}">{{ 'nav.admin'|trans }}</a>{% endif %}
                     <a href="{{ path('app_home') }}">{{ 'nav.records'|trans }}</a>

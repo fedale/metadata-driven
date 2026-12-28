@@ -373,6 +373,12 @@ body {
 }
 /* The style's typeface reaches the controls too: browsers give them their own font by default. */
 button, input, select, textarea { font-family: inherit; }
+/* On a touch screen, no field is written smaller than 16px: Safari on iOS zooms the page in on one
+   that is, and leaves it so. !important: the grid's, the forms' and the editors' own sizes are set
+   by heavier selectors. The boxes of a code (.md-otp__box) are larger already. */
+@media (pointer: coarse) {
+    :is(input:not([type="checkbox"], [type="radio"], [type="range"], [type="color"], [type="file"], [type="button"], [type="submit"], [type="reset"]), select, textarea):not(.md-otp__box) { font-size: max(16px, 1rem) !important; }
+}
 h1, h2, h3 { font-family: var(--md-font-heading); }
 
 a { color: var(--gv-color-link); }
@@ -481,6 +487,31 @@ a:hover { color: var(--gv-color-link-hover); }
 .md-topbar__nav { display: flex; flex-wrap: wrap; gap: .25rem 1rem; }
 .md-topbar__nav a { text-decoration: none; }
 .md-topbar__user { margin-left: auto; display: flex; align-items: center; gap: .5rem; color: var(--gv-color-text-muted); }
+
+/* The compact menu: on a narrow screen the header is one row, a button before the brand unfolding
+   the links and the workspaces under it (topbar-menu controller: aria-expanded is the state).
+   Without scripting there is no button, and the links wrap. */
+.md-topbar__toggle { display: none; align-items: center; justify-content: center; flex: none; width: 2.75rem; height: 2.75rem; margin-inline-start: -.75rem; padding: 0; border: 0; border-radius: var(--gv-radius); background: transparent; color: inherit; cursor: pointer; }
+.md-topbar__toggle:hover, .md-topbar__toggle[aria-expanded="true"] { background: color-mix(in srgb, currentColor 12%, transparent); }
+@media (max-width: 48rem) {
+    /* The menu of the bell spans the header: under the bell, it would stick out of the window. */
+    .md-topbar { position: relative; }
+    .md-topbar .md-bell { position: static; }
+    .md-topbar .md-bell__menu { inset-inline: var(--md-layout-gutter); width: auto; }
+}
+@media (max-width: 48rem) and (scripting: enabled) {
+    .md-topbar:has(> .md-topbar__toggle) { column-gap: .5rem; }
+    .md-topbar__toggle { display: inline-flex; }
+    .md-topbar__toggle ~ .md-topbar__brand { flex: 1; min-width: 0; overflow-wrap: anywhere; }
+    /* Its buttons stay in the row; the workspaces go under the links. */
+    .md-topbar__toggle ~ .md-topbar__user { display: contents; }
+    .md-topbar__toggle ~ .md-topbar__nav { order: 1; flex: 0 0 100%; flex-direction: column; gap: 0; padding-block-start: .5rem; border-block-start: 1px solid color-mix(in srgb, currentColor 18%, transparent); }
+    .md-topbar__toggle ~ .md-topbar__nav a { padding: .65rem .25rem; }
+    .md-topbar__user > .md-workspaces { order: 2; flex: 0 1 auto; flex-wrap: wrap; margin-block: .25rem .5rem; }
+    .md-topbar__user > .md-workspaces .md-workspaces__option { padding: .5rem .75rem; }
+    .md-topbar__toggle[aria-expanded="false"] ~ .md-topbar__nav,
+    .md-topbar__toggle[aria-expanded="false"] ~ .md-topbar__user > .md-workspaces { display: none; }
+}
 
 /* ── The styles' layouts ───────────────────────────────────────────────
  *

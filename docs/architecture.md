@@ -339,7 +339,12 @@ Two layouts, one template each; a page picks one with `{% extends %}`:
   except inside a `<dialog>`.
 - **Height**: the page is at least as tall as the window, the content taking the height left, so
   the footer stays at the bottom of a short page. The header is `--md-header-height` (4rem) tall
-  at least; on a narrow screen its links wrap.
+  at least.
+- **Header on a narrow screen**: below 48rem it is one row, whose menu button, before the brand,
+  unfolds the links and the workspaces under it (`topbar_menu_controller.js`; Esc folds them); the
+  assistant, the bell and the avatar stay in the row. Without JavaScript the links show, wrapped.
+- **Fields on a touch screen** (`pointer: coarse`): text fields, selects and text areas are at
+  least 16px, whatever their component says: Safari on iOS zooms in on a smaller one.
 - **Sidebar**: `--md-sidebar-width` (14rem) wide, it stays in view as the page scrolls (and
   scrolls on its own when taller than the window); below 48rem it goes above the content. An
   empty `sidebar` block hides it.

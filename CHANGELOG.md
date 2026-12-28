@@ -5,6 +5,10 @@ numbered and released: [docs/releasing.md](docs/releasing.md).
 
 ## Unreleased
 
+- On a phone, the top bar is one row: a menu button unfolds its links and the workspaces
+  ([docs/architecture.md](docs/architecture.md#page-layout)). The notifications no longer stick out of the window.
+- On a touch screen, fields are written at 16px at least, so that Safari on iOS does not zoom in on them.
+
 ## 1.16.0
 
 - **Manage → Packages → Installed** offers **Upgrade to …** beside a package's version when an index has a newer one, as
