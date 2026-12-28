@@ -11,13 +11,16 @@ One migration: `doctrine:migrations:migrate`.
   with **Messages too**, an application only with the new scopes `messages:read` and `messages:write`: those that exist
   don't. An application given these scopes alone reads no record ([docs/api.md](docs/api.md#messages)).
 - A checkbox with a help text has it underneath, where the box was pushed to the right of it.
+
+- In a message, `@` names a member, who is told at once, or an object, a view, a record, a dashboard or a workflow, by a name
+  that shows only to whoever may see it ([docs/messages.md](docs/messages.md)).
+
+## 1.18.1
+
 - **Fold the columns on narrow screens**: a row opened with its **+** stays open, where it closed at once (gridview-bundle
   1.16.2).
 - On a phone, **Leave** and **Remove** on the page of a group of messages are in view, and on a small one the **Add** button of
   Manage → Blocks → Layout is no longer cut.
-
-- In a message, `@` names a member, who is told at once, or an object, a view, a record, a dashboard or a workflow, by a name
-  that shows only to whoever may see it ([docs/messages.md](docs/messages.md)).
 
 ## 1.18.0
 
