@@ -172,6 +172,7 @@ final class PackageAdminControllerTest extends WebTestCase
 
         $this->client->request('GET', '/admin/packages/available/acme/acme/shop');
         self::assertAnySelectorTextContains('.md-facts dt', 'Sample records');
+        self::assertSelectorExists('form[data-busy="install_now"][data-turbo-confirm*="Its sample records are not loaded"]');
 
         $crawler = $this->client->request('GET', '/admin/packages/install?package=acme/shop@1.0.0&repo=acme');
         self::assertSelectorTextContains('main form', 'Load the sample records too (2)');

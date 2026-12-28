@@ -194,10 +194,10 @@ A model packaged to be installed in one go, and upgraded later (see [Packages](p
 - **Available** (`/admin/packages/available`): the newest version of every package the indexes
   offer, with its title, what it is for, how many objects, records and sample records it holds, and the packages it
   requires; then **Details**, and **Try and preview…**, or **Upgrade from …** when an older version is
-  installed. **Details** (`/admin/packages/available/<index>/<vendor>/<name>`) is the package's page,
+  installed. **Details** has **Install now** too. **Details** (`/admin/packages/available/<index>/<vendor>/<name>`) is the package's page,
   read without installing anything: each object with its fields and records, the forms, dashboards,
   workflows, roles, sections and languages, the missing packages installed along with it, about how
-  long the trial and the install take together (from the records; the server decides), and its
+  long the install takes, a trial first doubling it (from the records; the server decides), and its
   author's `README.md`, without its images. An index lists names and versions only: the rest is read
   from the package's archive, downloaded and checked once per version, then kept for 30 days.
   The categories over the list, and the tags under each package, filter it; the choice is in the
@@ -220,9 +220,13 @@ not ticked. If they do not fit this workspace, the page says why, and the packag
 the page lists each, requirements first, with the index it comes from, and the button installs them all together (see
 [Packages requiring packages](packages.md#packages-requiring-packages)).
 
+**Install now**, on a package's **Details**, does without the trial and takes half the time: a confirmation names what comes
+along, then the package is installed. If it cannot be, the page says every reason and nothing is changed. It loads no sample
+records: load them later from **Installed**, or go through the trial. It is not there when a package it requires cannot be had.
+
 While a package is checked, installed or upgraded, a dialog over the page says what is running and
 for how long, the trial first (step 1 of 2: nothing is installed until you confirm on the page it
-opens), then the install: every record of the package is written, twice (the trial, then the install), which
+opens), then the install: every record of the package is written, twice when there is a trial, which
 takes minutes for thousands of them. Keep the page open, the result shows in it. A line says what it is at (`Records of vehicle_model: 3,214 of
 16,499`), and **Details** lists the items it came to, kind by kind. **Cancel** stops it at the
 next record and rolls everything back; an upload cancelled is removed. PHP's limits of a

@@ -826,7 +826,11 @@ Things that are not obvious from a single file, and that are easy to break.
   at, with its details (`OperationMonitor`, through the shared cache pool `package.cache`; `/admin/packages/progress`), the trial told apart from the install. Still in the request: a worker is the next step if proxies cut it.
   The two steps named apart (merged on 2026-12-27, branch `install_labels`; no migration): **Try and preview…**, then
   **Confirm and install**, since both read "Install" and the trial looked like an install to repeat. Texts only: the
-  records are still written twice. Not asked for: installing without the preview, or a lighter trial.
+  records are still written twice. Not asked for: a lighter trial.
+  **Install now** on a package's details, without the trial (merged on 2026-12-28, branch `install_now`; no
+  migration): `PackageInstallForm`, posted where the trial's confirmation is; the trial stays the way with the samples'
+  checkbox. The busy dialog opens on `turbo:submit-start` for a form with `data-turbo-confirm`: on `submit` it would
+  stay open over a confirmation given up. `InstallTime` counts the install alone.
 - **Numbers in the grids' Excel export** (merged on 2026-12-25, branch `gridview_1_14_1`; no
   migration): gridview-bundle 1.14.1 takes a number from its column, not from its text. It exports what a
   `formatter` draws unless the column has `exportRaw()`: `RecordGridFactory` sets it on the number

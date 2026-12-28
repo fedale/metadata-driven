@@ -4,9 +4,11 @@ declare(strict_types=1);
 
 namespace App\Tests\Functional\Module\Package;
 
+use App\Module\Metadata\Contract\MetadataManagerInterface;
 use App\Module\Metadata\Contract\MetadataRegistryInterface;
 use App\Module\Package\Application\PackageInstaller;
 use App\Module\Package\Application\Source\PackageSources;
+use App\Module\Package\Domain\Repository\PackageInstallationRepository;
 use App\Tests\Support\ExamplePackage;
 use App\Tests\Support\FakePackageServer;
 use App\Tests\Support\PublishesPackages;
@@ -104,6 +106,40 @@ final class PackageDetailsControllerTest extends WebTestCase
         self::assertStringContainsString('Logo Site Bad File', $readme->text());
     }
 
+    public function testInstallsAPackageWithoutATrial(): void
+    {
+        $this->publishPlacesAndPeople();
+        $this->addIndex();
+
+        $crawler = $this->client->request('GET', '/admin/packages/available/acme/acme/people');
+        $form = $crawler->filter('form[data-busy="install_now"]');
+        $confirmation = (string) $form->attr('data-turbo-confirm');
+        self::assertStringContainsString('Install acme/people 1.0.0 now', $confirmation);
+        self::assertStringContainsString('It comes with acme/places 1.3.0.', $confirmation);
+        self::assertStringNotContainsString('sample records', $confirmation);
+
+        $this->client->submit($crawler->selectButton('Install now')->form());
+        self::assertResponseRedirects('/admin/packages');
+        $this->client->followRedirect();
+        self::assertSelectorTextContains('.md-flash--success', 'Packages acme/places 1.3.0, acme/people 1.0.0 installed.');
+        self::assertTrue(self::getContainer()->get(MetadataRegistryInterface::class)->hasObject('region'));
+    }
+
+    public function testAnInstallWithoutATrialSaysWhyItIsRefusedAndChangesNothing(): void
+    {
+        $this->publish(['1.0.0' => $this->archive('1.0.0')]);
+        $this->addIndex();
+        self::getContainer()->get(MetadataManagerInterface::class)->createObject('tag', 'Tag', 'Tags');
+
+        $crawler = $this->client->request('GET', self::PAGE);
+        $this->client->submit($crawler->selectButton('Install now')->form());
+
+        self::assertResponseStatusCodeSame(422);
+        self::assertSelectorTextContains('main .md-flash--error', 'This instance already has an object "tag".');
+        self::assertFalse(self::getContainer()->get(MetadataRegistryInterface::class)->hasObject('product'));
+        self::assertNull(self::getContainer()->get(PackageInstallationRepository::class)->findByName('acme/shop'));
+    }
+
     public function testShowsItsCategoryAndTags(): void
     {
         $this->publish(['1.0.0' => $this->archive('1.0.0')]);
@@ -151,6 +187,7 @@ final class PackageDetailsControllerTest extends WebTestCase
         self::assertResponseIsSuccessful();
         self::assertSelectorTextContains('main .md-flash--warning', 'No index offers acme/places');
         self::assertSelectorTextNotContains('main', 'Estimated time');
+        self::assertSelectorNotExists('form[data-busy="install_now"]');
     }
 
     public function testAnInstalledPackageHasNothingToInstall(): void
@@ -163,6 +200,7 @@ final class PackageDetailsControllerTest extends WebTestCase
 
         self::assertResponseIsSuccessful();
         self::assertSelectorNotExists('.md-page__actions a');
+        self::assertSelectorNotExists('form[data-busy="install_now"]');
         self::assertSelectorTextNotContains('main', 'Estimated time');
     }
 

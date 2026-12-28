@@ -24,6 +24,12 @@ export default class extends Controller {
             }
         });
         listen(document, 'submit', (event) => {
+            // One that asks first (data-turbo-confirm) may still be given up: Turbo asks after this event.
+            if (event.target.dataset.busy && !event.target.dataset.turboConfirm) {
+                this.show(event.target.dataset.busy);
+            }
+        });
+        listen(document, 'turbo:submit-start', (event) => {
             if (event.target.dataset.busy) {
                 this.show(event.target.dataset.busy);
             }

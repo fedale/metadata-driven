@@ -2119,12 +2119,17 @@ admin:
             time: Estimated time
             time_seconds: A few seconds.
             time_minutes: '{1}About a minute.|]1,Inf[About %count% minutes.'
-            time_help: 'The trial and the install together; it depends on the server.'
+            time_help: 'For the install; a trial first takes as long again. It depends on the server.'
             creates: What it creates
             readme: From its author
         newest_version: Newest version
         index: Index
         install_link: Try and preview…
+        install_now: Install now
+        install_now_confirm: 'Install %name% %version% now, without trying it first?'
+        install_now_with: 'It comes with %packages%.'
+        install_now_samples: 'Its sample records are not loaded: you can load them later, from the Installed page.'
+        install_now_undo: 'If it cannot be installed, nothing is changed. Once installed, undoing it means uninstalling it.'
         upgrade_link: 'Upgrade from %version%…'
         upgrade_to_link: 'Upgrade to %version%…'
         upgrades_unknown: 'Newer versions may be missing from this list: %reason%'
@@ -2180,6 +2185,7 @@ admin:
         upgrade_done: '%name% upgraded from %from% to %to%.'
         busy_check: 'Step 1 of 2: trying the package…'
         busy_install: 'Step 2 of 2: installing the package…'
+        busy_install_now: 'Installing the package…'
         busy_upgrade: 'Step 2 of 2: upgrading the package…'
         busy_uninstall_check: 'Step 1 of 2: looking at what goes…'
         busy_uninstall: 'Step 2 of 2: uninstalling the package…'
