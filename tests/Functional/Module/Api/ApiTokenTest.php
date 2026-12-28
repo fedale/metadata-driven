@@ -21,6 +21,7 @@ use App\Module\User\Contract\UserManagerInterface;
 use App\Module\User\Infrastructure\Security\UserProvider;
 use App\Tests\Support\SignsIn;
 use Fedale\RbacBundle\Contract\RbacManagerInterface;
+use PHPUnit\Framework\Attributes\TestWith;
 use Symfony\Bundle\FrameworkBundle\Console\Application;
 use Symfony\Bundle\FrameworkBundle\KernelBrowser;
 use Symfony\Bundle\FrameworkBundle\Test\WebTestCase;
@@ -184,6 +185,21 @@ final class ApiTokenTest extends WebTestCase
         self::assertIsArray($document['paths']);
         self::assertIsArray($document['paths']['/objects/employee/records']);
         self::assertSame(['get'], array_keys($document['paths']['/objects/employee/records']));
+    }
+
+    /** The router and the firewall decode the path: a check that did not would let the write through. */
+    #[TestWith(['/%61pi/v1/objects/employee/records'])]
+    #[TestWith(['/api%2Fv1/objects/employee/records'])]
+    #[TestWith(['/%61%70%69%2fv1/objects/employee/records'])]
+    public function testAReadTokenReadsOnlyHoweverThePathIsWritten(string $path): void
+    {
+        $token = $this->issue(ApiKeyScope::Read)->token;
+
+        $this->json('GET', $token, $path);
+        self::assertResponseIsSuccessful();
+        $problem = $this->json('POST', $token, $path, ['values' => ['name' => 'Eve']]);
+        self::assertResponseStatusCodeSame(403);
+        self::assertSame('This token reads only.', $problem['detail']);
     }
 
     public function testATokenStopsWhenItsMemberMayNoLonger(): void

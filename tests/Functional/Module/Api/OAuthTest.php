@@ -257,12 +257,15 @@ final class OAuthTest extends WebTestCase
 
         $this->api('GET', $tokens['access_token'], '/api/v1/objects/employee/records');
         self::assertResponseIsSuccessful();
-        $this->api('POST', $tokens['access_token'], '/api/v1/objects/employee/records', ['values' => ['name' => 'Eve']]);
-        self::assertResponseStatusCodeSame(403);
-        self::assertSame(
-            'Bearer error="insufficient_scope", resource_metadata="http://localhost/.well-known/oauth-protected-resource/api", scope="records:write"',
-            $this->client->getResponse()->headers->get('WWW-Authenticate'),
-        );
+        // Encoded or not: the router takes both.
+        foreach (['/api/v1', '/%61pi/v1'] as $api) {
+            $this->api('POST', $tokens['access_token'], $api.'/objects/employee/records', ['values' => ['name' => 'Eve']]);
+            self::assertResponseStatusCodeSame(403, $api);
+            self::assertSame(
+                'Bearer error="insufficient_scope", resource_metadata="http://localhost/.well-known/oauth-protected-resource/api", scope="records:write"',
+                $this->client->getResponse()->headers->get('WWW-Authenticate'),
+            );
+        }
     }
 
     public function testTheMessagesAreScopesOfTheirOwn(): void
@@ -309,6 +312,23 @@ final class OAuthTest extends WebTestCase
         self::assertResponseIsSuccessful();
         $this->api('POST', $token, '/api/v1/conversations', ['to' => [], 'body' => 'Hello']);
         self::assertResponseStatusCodeSame(422);
+    }
+
+    /** Writing the records is not writing the messages, however the path is written. */
+    public function testTheMessagesTakeTheirOwnScopeOnAnEncodedPathToo(): void
+    {
+        $this->enable();
+        $this->member();
+        self::getContainer()->get(RbacManagerInterface::class)->assign(self::MEMBER, Permissions::MESSAGES);
+        $token = $this->allow($this->register(), 'records:read records:write messages:read')['access_token'];
+
+        foreach (['/api/v1/conversations', '/api/v1/%63onversations', '/api/v1%2Fconversations'] as $path) {
+            $this->api('GET', $token, $path);
+            self::assertResponseIsSuccessful();
+            $this->api('POST', $token, $path, ['to' => [], 'body' => 'Hello']);
+            self::assertResponseStatusCodeSame(403, $path);
+            self::assertStringEndsWith('scope="messages:write"', (string) $this->client->getResponse()->headers->get('WWW-Authenticate'));
+        }
     }
 
     public function testOnlyAMemberWithTheApiPermissionAllows(): void

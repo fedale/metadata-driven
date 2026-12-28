@@ -47,7 +47,7 @@ final class PortalRequestGuard
     public function __invoke(RequestEvent $event): void
     {
         $request = $event->getRequest();
-        if (!$event->isMainRequest() || !str_starts_with($request->getPathInfo(), '/portal')) {
+        if (!$event->isMainRequest() || !str_starts_with(rawurldecode($request->getPathInfo()), '/portal')) {
             return;
         }
         $user = $this->tokens->getToken()?->getUser();

@@ -42,7 +42,7 @@ final readonly class ApiTokenScope
     public function onRequest(RequestEvent $event): void
     {
         $request = $event->getRequest();
-        $path = $request->getPathInfo();
+        $path = rawurldecode($request->getPathInfo());
         $mcp = ApiProblems::MCP_PATH === $path;
         // The other paths' firewall is lazy: asking for its user would load it on every page.
         if (!$event->isMainRequest() || (!$mcp && !str_starts_with($path, ApiProblems::PATH_PREFIX))) {

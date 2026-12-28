@@ -244,6 +244,24 @@ final class ApiKeyTest extends WebTestCase
         self::assertResponseIsSuccessful();
     }
 
+    public function testAnEncodedPathIsCountedAndAnsweredAsAnyOther(): void
+    {
+        $issued = $this->issue();
+        $server = ['HTTP_AUTHORIZATION' => 'Bearer '.$issued->token];
+
+        $this->call($issued->token);
+        self::assertResponseHeaderSame('RateLimit-Remaining', '29');
+        $this->client->request('GET', '/%61pi/v1/me', server: $server);
+        self::assertResponseIsSuccessful();
+        self::assertResponseHeaderSame('RateLimit-Remaining', '28');
+        $this->client->request('GET', '/%6Dcp', server: $server);
+        self::assertResponseHeaderSame('RateLimit-Remaining', '27');
+
+        $this->client->request('GET', '/%61pi/v1/nothing', server: $server);
+        self::assertResponseStatusCodeSame(404);
+        self::assertResponseHeaderSame('Content-Type', 'application/problem+json');
+    }
+
     public function testErrorsAreProblems(): void
     {
         $issued = $this->issue();

@@ -174,6 +174,9 @@ final class MessagingApiTest extends WebTestCase
         $this->call('Reader', 'GET', "/conversations/$id/messages");
         self::assertSame('This token reads only.', $this->call('Reader', 'POST', "/conversations/$id/messages", ['body' => 'Hi'], 403)['detail']);
         $this->call('Reader', 'POST', "/conversations/$id/read", ['position' => 1], 403);
+        // Nor with the path encoded, which the router decodes.
+        self::assertSame('This token was not given the messages.', $this->call('Old', 'GET', '/%63onversations', null, 403)['detail']);
+        self::assertSame('This token reads only.', $this->call('Reader', 'POST', "/%63onversations/$id/messages", ['body' => 'Hi'], 403)['detail']);
 
         $this->tokens['Key'] = self::getContainer()->get(ApiKeyManager::class)->create('Sync', Permissions::SUPER_ADMIN_ROLE, null, null)->token;
         self::assertStringContainsString('not as a person', self::string($this->call('Key', 'GET', '/conversations', null, 403)['detail']));

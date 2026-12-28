@@ -40,7 +40,7 @@ final class RequirePasswordChange
     {
         $request = $event->getRequest();
         if (!$event->isMainRequest() || \in_array($request->attributes->get('_route'), self::ALLOWED_ROUTES, true)
-            || str_starts_with($request->getPathInfo(), '/_') || str_starts_with($request->getPathInfo(), '/assets/')) {
+            || str_starts_with(rawurldecode($request->getPathInfo()), '/_') || str_starts_with(rawurldecode($request->getPathInfo()), '/assets/')) {
             return;
         }
         $token = $this->tokens->getToken();

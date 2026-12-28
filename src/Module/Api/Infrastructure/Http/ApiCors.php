@@ -80,7 +80,7 @@ final class ApiCors
 
     private static function covers(Request $request): bool
     {
-        $path = $request->getPathInfo();
+        $path = rawurldecode($request->getPathInfo());
 
         return str_starts_with($path, ApiProblems::PATH_PREFIX) || \in_array($path, ['/oauth/token', '/oauth/revoke'], true);
     }
