@@ -69,7 +69,7 @@ interface ConversationRepository
     public function addMessage(ChatMessage $message): void;
 
     /**
-     * The new text of a message, or its deletion. The replies to it take its revision too: they
+     * The new text of a message, or its deletion, its reactions with it. The replies to it take its revision too: they
      * quote it.
      */
     public function changeMessage(ChatMessage $message): void;
@@ -92,6 +92,23 @@ interface ConversationRepository
      * @return list<ChatMessage> sent or changed since a revision, by position
      */
     public function changedSince(string $conversationId, int $revision): array;
+
+    /**
+     * Adds a member's reaction to a message, or takes it back.
+     *
+     * @return bool false: it was so already
+     */
+    public function react(string $messageId, string $userId, string $emoji, bool $on): bool;
+
+    /** Something of a message changed but its text: it and its conversation take the revision. */
+    public function touch(ChatMessage $message, int $revision): void;
+
+    /**
+     * @param list<string> $messageIds
+     *
+     * @return array<string, array<string, list<string>>> message id => emoji => user ids, from the first
+     */
+    public function reactions(array $messageIds): array;
 
     /** Read up to a position; never back. */
     public function markRead(string $conversationId, string $userId, int $position): void;

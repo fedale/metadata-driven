@@ -5,7 +5,8 @@
 {% block title %}{{ title }} · {{ 'messaging.title'|trans }}{% endblock %}
 
 {% block messaging %}
-    <div class="md-thread" {% if latest %}data-controller="conversation" data-conversation-url-value="{{ path('messaging_changes', {id: conversation.id}) }}"{% endif %}>
+    {# Only the latest messages ask what changed. #}
+    <div class="md-thread" data-controller="conversation"{% if latest %} data-conversation-url-value="{{ path('messaging_changes', {id: conversation.id}) }}"{% endif %}>
         <header class="md-thread__header">
             <h2>{{ title }}</h2>
             {% if conversation.group %}
@@ -28,5 +29,6 @@
         {% else %}
             <p class="gv-muted">{{ 'messaging.no_readers'|trans }}</p>
         {% endif %}
+        {{ include('messaging/_emoji.html.twig') }}
     </div>
 {% endblock %}

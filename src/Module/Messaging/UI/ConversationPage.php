@@ -17,7 +17,7 @@ use Symfony\Contracts\Translation\TranslatorInterface;
  * What the pages of the messages show, worked out for who reads them. The conversations it is given
  * come from Conversations, which checked they are theirs.
  *
- * @phpstan-type Line array{message: ChatMessage, author: Person|null, mine: bool, html: string, excerpt: string, quote: array{author: Person|null, deleted: bool, excerpt: string, position: int, id: string}|null}
+ * @phpstan-type Line array{message: ChatMessage, author: Person|null, mine: bool, html: string, excerpt: string, reactions: list<array{emoji: string, mine: bool, names: list<string>}>, quote: array{author: Person|null, deleted: bool, excerpt: string, position: int, id: string}|null}
  */
 final readonly class ConversationPage
 {
@@ -87,6 +87,14 @@ final readonly class ConversationPage
     }
 
     /**
+     * @return list<Line> the message alone
+     */
+    public function line(Conversation $conversation, int $position): array
+    {
+        return $this->show($conversation, $this->repository->messages($conversation->id, $position, $position));
+    }
+
+    /**
      * @param list<ChatMessage> $messages
      *
      * @return list<Line>
@@ -95,9 +103,14 @@ final readonly class ConversationPage
     {
         $me = $this->access->me();
         $quoted = $this->repository->messagesById($conversation->id, array_values(array_filter(array_map(static fn (ChatMessage $message): ?string => $message->replyToId, $messages))));
-        $authors = $this->repository->persons(array_values(array_filter(array_map(static fn (ChatMessage $message): ?string => $message->authorId, [...$messages, ...array_values($quoted)]))));
+        $reactions = $this->repository->reactions(array_map(static fn (ChatMessage $message): string => $message->id, $messages));
+        $reacting = array_merge(...array_map(array_values(...), array_values($reactions)));
+        $authors = $this->repository->persons([
+            ...array_values(array_filter(array_map(static fn (ChatMessage $message): ?string => $message->authorId, [...$messages, ...array_values($quoted)]))),
+            ...array_merge(...$reacting),
+        ]);
 
-        return array_map(function (ChatMessage $message) use ($me, $quoted, $authors): array {
+        return array_map(function (ChatMessage $message) use ($me, $quoted, $reactions, $authors): array {
             $quote = $quoted[$message->replyToId ?? ''] ?? null;
 
             return [
@@ -106,6 +119,11 @@ final readonly class ConversationPage
                 'mine' => $me === $message->authorId,
                 'html' => $message->isDeleted() ? '' : $this->markdown->toHtml($message->body),
                 'excerpt' => $message->isDeleted() ? '' : $this->markdown->excerpt($message->body),
+                'reactions' => array_map(static fn (string $emoji, array $userIds): array => [
+                    'emoji' => $emoji,
+                    'mine' => \in_array($me, $userIds, true),
+                    'names' => array_map(static fn (string $userId): string => $authors[$userId]->name ?? '', $userIds),
+                ], array_keys($reactions[$message->id] ?? []), array_values($reactions[$message->id] ?? [])),
                 'quote' => null === $quote || $message->isDeleted() ? null : [
                     'author' => $authors[$quote->authorId ?? ''] ?? null,
                     'deleted' => $quote->isDeleted(),

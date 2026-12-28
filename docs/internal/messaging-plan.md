@@ -1,7 +1,8 @@
 # Plan: messages between members
 
 Status: **approved** on 2026-12-28 with every recommended choice, less the images (see decision 13).
-Phase 1 merged on 2026-12-28, branch `messaging_conversations` (see "Phase 1 as delivered").
+Phase 1 merged on 2026-12-28, branch `messaging_conversations` (see "Phase 1 as delivered"). Phase 2 is done on branch
+`messaging_reactions`, waiting for the user's review (see "Phase 2 as delivered").
 
 Asked on 2026-12-28: members of a workspace write to each other, with replies, reactions, an editor with
 emoji, images attached to a message, references to real objects, views, workflows and records with `@`, all
@@ -232,6 +233,15 @@ As planned, but for:
 - **The list on the left** is renewed when the open conversation changes; another one's messages show in the icon
   within the minute.
 - **`X-Sec-Purpose: prefetch`**: a page Turbo fetches ahead does not mark a conversation read.
+
+## Phase 2 as delivered
+
+As planned, but for:
+
+- **No names and no search** in the emoji list: seven groups under a heading. Screen readers name an emoji by themselves.
+- **A reaction tells nobody**: neither the icon nor the bell. An open page shows it within ten seconds.
+- **Without JavaScript** the six at hand work; the whole list needs it.
+- The list is on the page of a conversation, not on the forms that start one or edit a message.
 
 ## Not in this plan
 

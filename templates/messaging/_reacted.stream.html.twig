@@ -1,0 +1,1 @@
+{% for line in lines %}<turbo-stream action="replace" target="message-{{ line.message.id }}"><template>{{ include('messaging/_message.html.twig') }}</template></turbo-stream>{% endfor %}

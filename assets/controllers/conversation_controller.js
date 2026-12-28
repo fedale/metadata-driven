@@ -6,18 +6,23 @@ import { renderStreamMessage } from '@hotwired/turbo';
  * changed every ten seconds while the page is looked at, the answer being Turbo Streams, and shows
  * the last message, unless one is reading further up. Enter sends, Shift+Enter starts a line; on
  * a touch screen, whose keyboard has no Shift+Enter, Enter starts a line. Reply quotes a message in
- * the composer without leaving the page, which would lose what is written.
+ * the composer without leaving the page, which would lose what is written. The list of emoji, one
+ * for the page, writes in the message or reacts to one. A page of older messages asks nothing: it has
+ * no address to ask.
  */
 const EVERY_MS = 10000;
 /** As far from the bottom, one is still at the bottom. */
 const NEAR_PX = 120;
 
 export default class extends Controller {
-    static targets = ['messages', 'state', 'composer', 'body', 'reply', 'replyAuthor', 'replyText', 'replyTo'];
+    static targets = ['messages', 'state', 'composer', 'body', 'reply', 'replyAuthor', 'replyText', 'replyTo', 'picker', 'emojiButton'];
 
     static values = { url: String };
 
     connect() {
+        if (!this.hasUrlValue) {
+            return;
+        }
         this.ask = this.ask.bind(this);
         this.timer = window.setInterval(this.ask, EVERY_MS);
         document.addEventListener('visibilitychange', this.ask);
@@ -42,6 +47,9 @@ export default class extends Controller {
     }
 
     disconnect() {
+        if (!this.hasUrlValue) {
+            return;
+        }
         window.clearInterval(this.timer);
         document.removeEventListener('visibilitychange', this.ask);
         this.messagesTarget.removeEventListener('scroll', this.scrolled);
@@ -122,5 +130,39 @@ export default class extends Controller {
         this.replyAuthorTarget.textContent = author;
         this.replyTextTarget.textContent = text;
         this.replyTarget.hidden = '' === message;
+    }
+
+    /* What opens the list does nothing without JavaScript: hidden until here. */
+    emojiButtonTargetConnected(button) {
+        button.hidden = 'function' !== typeof this.pickerTarget.showPopover;
+    }
+
+    pickForMessage() {
+        this.picked = (emoji) => {
+            const body = this.bodyTarget;
+            body.setRangeText(emoji, body.selectionStart, body.selectionEnd, 'end');
+            body.focus();
+        };
+        this.pickerTarget.showPopover();
+    }
+
+    pickReaction(event) {
+        const { form } = event.currentTarget;
+        this.picked = (emoji) => {
+            const input = document.createElement('input');
+            input.type = 'hidden';
+            input.name = 'add';
+            input.value = emoji;
+            form.append(input);
+            form.requestSubmit();
+            input.remove();
+        };
+        this.pickerTarget.showPopover();
+    }
+
+    pick(event) {
+        this.pickerTarget.hidePopover();
+        this.picked?.(event.currentTarget.textContent);
+        this.picked = null;
     }
 }

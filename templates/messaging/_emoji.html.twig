@@ -1,0 +1,7 @@
+{# Every emoji, once for the page: for the message being written, or a reaction. #}
+<div class="md-emoji-picker" popover data-conversation-target="picker" aria-label="{{ 'messaging.emoji.title'|trans }}">
+    {% for group, list in emoji_groups() %}
+        <p class="md-emoji-picker__group">{{ ('messaging.emoji.' ~ group)|trans }}</p>
+        <div>{% for emoji in list %}<button type="button" class="md-emoji" data-action="conversation#pick">{{ emoji }}</button>{% endfor %}</div>
+    {% endfor %}
+</div>

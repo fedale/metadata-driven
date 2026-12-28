@@ -17,7 +17,7 @@ use Symfony\Component\DependencyInjection\Attribute\AsAlias;
 use Symfony\Component\Uid\Uuid;
 
 /**
- * core.conversation, core.conversation_participant and core.message. Row-level security keeps every
+ * core.conversation, core.conversation_participant, core.message and core.message_reaction. Row-level security keeps every
  * query in the current workspace. The members are named by their account's id: a change of email
  * changes nothing here, and the database takes a deleted account out.
  */
@@ -179,8 +179,37 @@ final readonly class DbalConversationRepository implements ConversationRepositor
             'edited_at' => $message->editedAt?->format(self::TIME),
             'deleted_at' => $message->deletedAt?->format(self::TIME),
         ], ['id' => $message->id]);
+        if ($message->isDeleted()) {
+            $this->connection->delete('core.message_reaction', ['message_id' => $message->id]);
+        }
         $this->connection->executeStatement('UPDATE core.message SET revision = :revision WHERE id = :id OR reply_to_id = :id', ['revision' => $message->revision, 'id' => $message->id]);
         $this->connection->update('core.conversation', ['revision' => $message->revision], ['id' => $message->conversationId]);
+    }
+
+    public function react(string $messageId, string $userId, string $emoji, bool $on): bool
+    {
+        return 0 < $this->connection->executeStatement(...($on
+            ? [\sprintf('INSERT INTO core.message_reaction (message_id, user_id, emoji, workspace_id, created_at) VALUES (?, ?, ?, %s, ?) ON CONFLICT DO NOTHING', WorkspaceScope::CURRENT), [$messageId, $userId, $emoji, new \DateTimeImmutable()->format(self::EXACT_TIME)]]
+            : ['DELETE FROM core.message_reaction WHERE message_id = ? AND user_id = ? AND emoji = ?', [$messageId, $userId, $emoji]]));
+    }
+
+    public function touch(ChatMessage $message, int $revision): void
+    {
+        $this->connection->update('core.message', ['revision' => $revision], ['id' => $message->id]);
+        $this->connection->update('core.conversation', ['revision' => $revision], ['id' => $message->conversationId]);
+    }
+
+    public function reactions(array $messageIds): array
+    {
+        if ([] === $messageIds) {
+            return [];
+        }
+        $reactions = [];
+        foreach ($this->connection->fetchAllAssociative('SELECT message_id, emoji, user_id FROM core.message_reaction WHERE message_id IN (?) ORDER BY created_at', [$messageIds], [ArrayParameterType::STRING]) as $row) {
+            $reactions[self::text($row['message_id'])][self::text($row['emoji'])][] = self::text($row['user_id']);
+        }
+
+        return $reactions;
     }
 
     public function message(string $conversationId, string $id): ?ChatMessage
