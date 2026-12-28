@@ -5,6 +5,20 @@ numbered and released: [docs/releasing.md](docs/releasing.md).
 
 ## Unreleased
 
+## 1.18.2
+
+Security corrections, no migration: update as soon as you can. The address of a request was checked as it was written, while
+the application opens it decoded, so one written with encoded letters (`/%61pi/` for `/api/`) went past these checks:
+
+- A **read-only token**, or an application without `records:write`, could write records, within the permissions of its
+  member.
+- Someone signed in to a **portal** could open the pages of another portal, and put off a password change asked of them.
+- The **limit of requests** of the API was not counted.
+
+The console's pages were reached on a workspace's host too, where their role still kept everyone out. If you use read-only
+tokens or more than one portal, look in the web server's log for addresses with a `%` in their first part, such as
+`/%61pi/` or `/api%2F`.
+
 ## 1.18.1
 
 - **Fold the columns on narrow screens**: a row opened with its **+** stays open, where it closed at once (gridview-bundle

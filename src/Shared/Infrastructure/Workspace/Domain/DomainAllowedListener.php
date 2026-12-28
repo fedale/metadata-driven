@@ -31,7 +31,7 @@ final class DomainAllowedListener
     public function __invoke(RequestEvent $event): void
     {
         $request = $event->getRequest();
-        if (!$event->isMainRequest() || self::PATH !== $request->getPathInfo()) {
+        if (!$event->isMainRequest() || self::PATH !== rawurldecode($request->getPathInfo())) {
             return;
         }
         if (!\in_array($request->getMethod(), ['GET', 'HEAD'], true)) {

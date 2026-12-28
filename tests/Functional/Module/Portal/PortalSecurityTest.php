@@ -205,6 +205,9 @@ final class PortalSecurityTest extends WebTestCase
         // Signed in to the customers' portal: the employees' sees no one signed in.
         $this->client->request('GET', '/portal/employee');
         self::assertResponseRedirects('/portal/employee/login', 303);
+        // Nor with the path encoded, which the router and the firewall decode.
+        $this->client->request('GET', '/%70ortal/employee');
+        self::assertResponseRedirects('/portal/employee/login', 303);
         $this->client->followRedirect();
         self::assertSelectorTextContains('.md-login__card', 'You are signed in to another portal, Customers');
 
@@ -247,6 +250,8 @@ final class PortalSecurityTest extends WebTestCase
 
         $this->signInToThePortal('mario@example.com', 'a password given');
         $this->client->followRedirect();
+        self::assertResponseRedirects('/portal/customer/password/change', 303);
+        $this->client->request('GET', '/%70ortal/customer');
         self::assertResponseRedirects('/portal/customer/password/change', 303);
         $this->client->followRedirect();
         self::assertSelectorTextContains('h1', 'Choose your password');
