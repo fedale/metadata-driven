@@ -6,10 +6,14 @@ namespace App\Module\Messaging\UI\Controller;
 
 use App\Module\Messaging\Application\Conversations;
 use App\Module\Messaging\Application\MessagingAccess;
+use App\Module\Messaging\Application\References;
+use App\Module\Messaging\Contract\Dto\Reference;
+use App\Module\Messaging\Contract\ReferenceKind;
 use App\Module\Messaging\Domain\Exception\ConversationNotFound;
 use App\Module\Messaging\Domain\Exception\MessagingRefused;
 use App\Module\Messaging\Domain\Model\Conversation;
 use App\Module\Messaging\UI\ConversationPage;
+use App\Module\Messaging\UI\ReferenceText;
 use App\Shared\Message\MessageTranslator;
 use Symfony\Bundle\FrameworkBundle\Controller\AbstractController;
 use Symfony\Component\Form\Extension\Core\Type\ChoiceType;
@@ -109,7 +113,7 @@ final class MessagingController extends AbstractController
         $sent = false;
         if ($form->isSubmitted() && $form->isValid()) {
             try {
-                $this->conversations->send($id, self::text($form, 'body'), self::text($form, 'reply_to'));
+                $this->conversations->send($id, self::body($form), self::text($form, 'reply_to'));
                 $sent = true;
             } catch (MessagingRefused $e) {
                 $this->refuse($form, $e);
@@ -142,18 +146,45 @@ final class MessagingController extends AbstractController
     }
 
     /**
+     * What the "@" menu offers for what is typed after it; "within" an object, its records.
+     */
+    #[Route('/{id}/references', name: 'references', requirements: ['id' => Requirement::UUID], methods: ['GET'])]
+    public function references(string $id, Request $request, References $references): JsonResponse
+    {
+        $conversation = $this->getOr404($id);
+        $within = $request->query->getString('within');
+        $items = [];
+        foreach ($references->search($conversation, mb_substr($request->query->getString('query'), 0, 100), '' === $within ? null : $within) as $reference) {
+            $items[] = [
+                'name' => $reference->name,
+                'detail' => $reference->detail ?? $this->translator->trans('messaging.reference.kind.'.$reference->kind->value),
+                'text' => ReferenceText::typed($reference),
+                'token' => $reference->token(),
+            ];
+            if (ReferenceKind::Object === $reference->kind) {
+                $items[] = $this->recordsOf($reference);
+            }
+        }
+        $response = new JsonResponse(['items' => $items]);
+        $response->setPrivate();
+
+        return $response;
+    }
+
+    /**
      * Changes a message of one's own: in its place, in a Turbo Frame, or on a page of its own.
      */
     #[Route('/{id}/{message}/edit', name: 'edit', requirements: ['id' => Requirement::UUID, 'message' => Requirement::UUID], methods: ['GET', 'POST'])]
-    public function edit(string $id, string $message, Request $request): Response
+    public function edit(string $id, string $message, Request $request, ReferenceText $references): Response
     {
         try {
             $mine = $this->conversations->mine($id, $message);
-            $form = $this->forms->createNamedBuilder('edit_message', data: ['body' => $mine->body], options: ['action' => $this->generateUrl('messaging_edit', ['id' => $id, 'message' => $message])])
+            $form = $this->forms->createNamedBuilder('edit_message', data: $references->toEdit($mine->body), options: ['action' => $this->generateUrl('messaging_edit', ['id' => $id, 'message' => $message])])
                 ->add('body', TextareaType::class, ['label' => 'messaging.edit.text', 'trim' => false, 'attr' => ['rows' => 4, 'maxlength' => Conversations::MAX_TEXT]])
+                ->add('references', HiddenType::class, ['required' => false])
                 ->getForm()->handleRequest($request);
             if ($form->isSubmitted() && $form->isValid()) {
-                $this->conversations->edit($id, $message, self::text($form, 'body'));
+                $this->conversations->edit($id, $message, self::body($form));
 
                 return $this->redirectToMessage($id, $mine->position, $message);
             }
@@ -329,6 +360,7 @@ final class MessagingController extends AbstractController
         return $this->forms->createNamedBuilder('message', data: ['reply_to' => $replyTo], options: ['action' => $this->generateUrl('messaging_send', ['id' => $id])])
             ->add('body', TextareaType::class, ['label' => 'messaging.composer.label', 'trim' => false, 'attr' => ['rows' => 2, 'maxlength' => Conversations::MAX_TEXT, 'placeholder' => 'messaging.composer.placeholder']])
             ->add('reply_to', HiddenType::class, ['required' => false])
+            ->add('references', HiddenType::class, ['required' => false])
             ->getForm();
     }
 
@@ -349,6 +381,16 @@ final class MessagingController extends AbstractController
         $message = $this->conversations->message($conversation, self::text($composer, 'reply_to'));
 
         return null === $message ? null : ($this->page->line($conversation, $message->position)[0] ?? null);
+    }
+
+    /**
+     * The menu's step from an object to one of its records.
+     *
+     * @return array{name: string, detail: string, within: string}
+     */
+    private function recordsOf(Reference $object): array
+    {
+        return ['name' => $object->name.' ›', 'detail' => $this->translator->trans('messaging.reference.a_record'), 'within' => $object->id];
     }
 
     /**
@@ -408,6 +450,16 @@ final class MessagingController extends AbstractController
         $value = $form->get($field)->getData();
 
         return \is_string($value) ? $value : '';
+    }
+
+    /**
+     * The text to keep: each name the menu wrote gives its place to what it stands for.
+     *
+     * @param FormInterface<mixed> $form
+     */
+    private static function body(FormInterface $form): string
+    {
+        return ReferenceText::toKeep(self::text($form, 'body'), self::text($form, 'references'));
     }
 
     /**

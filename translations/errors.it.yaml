@@ -1085,6 +1085,8 @@ messaging:
     no_readers: "Non c'è più nessun altro che possa leggerti."
     nobody: 'Scegli a chi scrivere.'
     emoji_unknown: "Scegli una faccina dell'elenco."
+    too_many_references: 'Un messaggio cita al massimo %max% cose.'
+    mention_unknown: 'Si può menzionare solo chi è nella conversazione.'
     reactions_too_fast: 'Troppe reazioni in un minuto: aspetta un momento.'
     too_fast: 'Troppi messaggi in un minuto: aspetta un momento, poi invialo di nuovo.'
     too_many_people: 'Un gruppo ha al massimo %max% membri.'

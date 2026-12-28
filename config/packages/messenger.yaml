@@ -33,6 +33,8 @@ framework:
             App\Module\Record\Application\Import\Message\RunImport: async
             # The messages between members left unread (docs/messages.md), some minutes after each.
             App\Module\Messaging\Application\Message\NotifyUnread: async
+            # And the members they mention, at once.
+            App\Module\Messaging\Application\Message\NotifyMentions: async
 
 # The tests run the background in the request, as it comes; the runs that wait are kept, for
 # the tests to resume them when they say (messenger.transport.delayed).

@@ -4,7 +4,9 @@ declare(strict_types=1);
 
 namespace App\Module\Messaging\Application;
 
+use App\Module\Messaging\Application\Message\NotifyMentions;
 use App\Module\Messaging\Application\Message\NotifyUnread;
+use App\Module\Messaging\Domain\Model\ReferenceTokens;
 use App\Module\Messaging\Domain\Repository\ConversationRepository;
 use App\Module\Notification\Contract\Dto\NotificationMessage;
 use App\Module\Notification\Contract\NotifierInterface;
@@ -20,7 +22,8 @@ use Symfony\Contracts\Translation\TranslatorInterface;
 /**
  * The bell, and the email for those who chose it, of whoever has not read a message yet: once for
  * each conversation until they read it, however many messages come. It says who wrote, never what:
- * an email outlives a message deleted, and leaves the workspace.
+ * an email outlives a message deleted, and leaves the workspace. A member mentioned is told at once
+ * instead, of each message that mentions them.
  */
 #[AsMessageHandler]
 final readonly class UnreadNotice
@@ -39,7 +42,7 @@ final readonly class UnreadNotice
     ) {
     }
 
-    public function __invoke(NotifyUnread $unread): void
+    public function __invoke(NotifyUnread|NotifyMentions $unread): void
     {
         // Told and notified together: a failure is tried again as if nothing was done.
         $work = fn () => $this->transactions->run(fn () => $this->tell($unread));
@@ -54,13 +57,16 @@ final readonly class UnreadNotice
         }
     }
 
-    private function tell(NotifyUnread $unread): void
+    private function tell(NotifyUnread|NotifyMentions $unread): void
     {
         $message = $this->conversations->message($unread->conversationId, $unread->messageId);
         if (null === $message || $message->isDeleted() || null === $message->authorId) {
             return;
         }
-        $untold = $this->conversations->takeUntold($unread->conversationId, $message->position);
+        $mention = $unread instanceof NotifyMentions;
+        $untold = $mention
+            ? $this->conversations->takeMentioned($unread->conversationId, $message->position, array_values(array_diff(ReferenceTokens::members($message->body), [$message->authorId])))
+            : $this->conversations->takeUntold($unread->conversationId, $message->position);
         if ([] === $untold) {
             return;
         }
@@ -79,8 +85,8 @@ final readonly class UnreadNotice
         foreach ($byLocale as $locale => $emails) {
             $this->notifier->notify($emails, new NotificationMessage(
                 $conversation->isGroup()
-                    ? $this->translator->trans('messaging.notify.group', ['%name%' => $author->name, '%group%' => $conversation->name], null, $locale)
-                    : $this->translator->trans('messaging.notify.direct', ['%name%' => $author->name], null, $locale),
+                    ? $this->translator->trans($mention ? 'messaging.notify.mention_group' : 'messaging.notify.group', ['%name%' => $author->name, '%group%' => $conversation->name], null, $locale)
+                    : $this->translator->trans($mention ? 'messaging.notify.mention_direct' : 'messaging.notify.direct', ['%name%' => $author->name], null, $locale),
                 null,
                 $link,
                 $this->translator->trans('messaging.title', [], null, $locale),

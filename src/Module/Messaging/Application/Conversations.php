@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 namespace App\Module\Messaging\Application;
 
+use App\Module\Messaging\Application\Message\NotifyMentions;
 use App\Module\Messaging\Application\Message\NotifyUnread;
 use App\Module\Messaging\Domain\Exception\ConversationNotFound;
 use App\Module\Messaging\Domain\Exception\MessagingRefused;
@@ -12,6 +13,7 @@ use App\Module\Messaging\Domain\Model\Conversation;
 use App\Module\Messaging\Domain\Model\ConversationSummary;
 use App\Module\Messaging\Domain\Model\Emoji;
 use App\Module\Messaging\Domain\Model\Person;
+use App\Module\Messaging\Domain\Model\ReferenceTokens;
 use App\Module\Messaging\Domain\Repository\ConversationRepository;
 use App\Shared\Message\Message;
 use App\Shared\Transaction\TransactionRunner;
@@ -19,6 +21,7 @@ use App\Shared\Workspace\CurrentWorkspace;
 use Psr\Log\LoggerInterface;
 use Symfony\Component\Messenger\MessageBusInterface;
 use Symfony\Component\Messenger\Stamp\DelayStamp;
+use Symfony\Component\Messenger\Stamp\StampInterface;
 use Symfony\Component\RateLimiter\RateLimiterFactoryInterface;
 use Symfony\Component\Uid\Uuid;
 use Symfony\Contracts\Translation\TranslatorInterface;
@@ -34,6 +37,8 @@ final readonly class Conversations
     public const int MAX_NAME = 100;
     /** The most participants of a group. */
     public const int MAX_PEOPLE = 50;
+    /** What a message may name with "@": each is looked up for whoever reads it. */
+    public const int MAX_REFERENCES = 30;
     /** The conversations of the list. */
     private const int LISTED = 100;
     /** What is left unread this long is told by the bell. */
@@ -171,9 +176,18 @@ final readonly class Conversations
     {
         $text = self::body($text);
 
-        return $this->change($id, $messageId, static fn (ChatMessage $message, int $revision): ChatMessage => $text === $message->body ? $message : new ChatMessage(
-            $message->id, $message->conversationId, $message->authorId, $message->position, $revision, $message->replyToId, $text, $message->createdAt, new \DateTimeImmutable(),
-        ));
+        return $this->change($id, $messageId, function (ChatMessage $message, int $revision, Conversation $conversation) use ($text): ChatMessage {
+            if ($text === $message->body) {
+                return $message;
+            }
+            $this->checkReferences($conversation, $text, $message->body);
+            $edited = new ChatMessage(
+                $message->id, $message->conversationId, $message->authorId, $message->position, $revision, $message->replyToId, $text, $message->createdAt, new \DateTimeImmutable(),
+            );
+            $this->notifyMentioned($edited);
+
+            return $edited;
+        });
     }
 
     /**
@@ -327,17 +341,19 @@ final readonly class Conversations
     /** In a transaction, the conversation locked. */
     private function write(string $me, Conversation $conversation, string $text, ?string $replyTo): ChatMessage
     {
+        $this->checkReferences($conversation, $text);
         $message = new ChatMessage(Uuid::v7()->toRfc4122(), $conversation->id, $me, $conversation->lastPosition + 1, $conversation->revision + 1, $replyTo, $text, new \DateTimeImmutable());
         $this->repository->addMessage($message);
         // Who writes has read what was there.
         $this->repository->markRead($conversation->id, $me, $message->position);
         $this->notifyLater($message);
+        $this->notifyMentioned($message);
 
         return $message;
     }
 
     /**
-     * @param \Closure(ChatMessage, int): ChatMessage $change given the message and the revision of the change
+     * @param \Closure(ChatMessage, int, Conversation): ChatMessage $change given the message, the revision of the change and the conversation
      */
     private function change(string $id, string $messageId, \Closure $change): ChatMessage
     {
@@ -346,7 +362,7 @@ final readonly class Conversations
         return $this->transactions->run(function () use ($me, $id, $messageId, $change): ChatMessage {
             $conversation = $this->lock($me, $id);
             $message = $this->mine($id, $messageId);
-            $changed = $change($message, $conversation->revision + 1);
+            $changed = $change($message, $conversation->revision + 1, $conversation);
             if ($changed !== $message) {
                 $this->repository->changeMessage($changed);
             }
@@ -355,18 +371,50 @@ final readonly class Conversations
         });
     }
 
+    /**
+     * Only who is in the conversation is mentioned: nobody else's name is shown there, nor are they
+     * told. What else a message names is checked for each reader (References), not here.
+     *
+     * @param string $before the text it replaces: who it mentions may have left since
+     */
+    private function checkReferences(Conversation $conversation, string $text, string $before = ''): void
+    {
+        if (array_sum(array_map(\count(...), ReferenceTokens::in($text))) > self::MAX_REFERENCES) {
+            throw new MessagingRefused(new Message('messaging.too_many_references', 'A message names %max% things at most.', ['max' => self::MAX_REFERENCES]));
+        }
+        $new = array_diff(ReferenceTokens::members($text), ReferenceTokens::members($before));
+        if ([] !== $new && [] !== array_diff($new, array_map(static fn (Person $person): string => $person->userId, $this->people($conversation)))) {
+            throw new MessagingRefused(new Message('messaging.mention_unknown', 'Only who is in the conversation can be mentioned.'));
+        }
+    }
+
     private function notifyLater(ChatMessage $message): void
     {
-        $unread = new NotifyUnread($this->workspace->id(), $message->conversationId, $message->id, $this->translator->getLocale());
-        $this->transactions->whenDone(function (bool $committed) use ($unread): void {
+        $this->notify(new NotifyUnread($this->workspace->id(), $message->conversationId, $message->id, $this->translator->getLocale()), [new DelayStamp(self::NOTIFY_AFTER_MS)]);
+    }
+
+    /** At once: those told of the message already, or who have read it, are not told again. */
+    private function notifyMentioned(ChatMessage $message): void
+    {
+        if ([] !== array_diff(ReferenceTokens::members($message->body), [$message->authorId])) {
+            $this->notify(new NotifyMentions($this->workspace->id(), $message->conversationId, $message->id, $this->translator->getLocale()));
+        }
+    }
+
+    /**
+     * @param list<StampInterface> $stamps
+     */
+    private function notify(NotifyUnread|NotifyMentions $notice, array $stamps = []): void
+    {
+        $this->transactions->whenDone(function (bool $committed) use ($notice, $stamps): void {
             if (!$committed) {
                 return;
             }
             try {
-                $this->bus->dispatch($unread, [new DelayStamp(self::NOTIFY_AFTER_MS)]);
+                $this->bus->dispatch($notice, $stamps);
             } catch (\Throwable $e) {
                 // The message is sent, and counted by the icon: a queue down is no reason to say it is not.
-                $this->logger->error('The members were not told of the message {id}: {reason}', ['id' => $unread->messageId, 'reason' => $e->getMessage(), 'exception' => $e]);
+                $this->logger->error('The members were not told of the message {id}: {reason}', ['id' => $notice->messageId, 'reason' => $e->getMessage(), 'exception' => $e]);
             }
         });
     }

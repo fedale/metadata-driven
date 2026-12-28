@@ -269,6 +269,15 @@ final readonly class DbalConversationRepository implements ConversationRepositor
         ));
     }
 
+    public function takeMentioned(string $conversationId, int $position, array $userIds): array
+    {
+        return array_map(self::text(...), $this->connection->fetchFirstColumn(
+            'UPDATE core.conversation_participant SET notified_position = :position WHERE conversation_id = :id AND user_id IN (:users) AND last_read_position < :position AND notified_position < :position RETURNING user_id',
+            ['position' => $position, 'id' => $conversationId, 'users' => $userIds],
+            ['users' => ArrayParameterType::STRING],
+        ));
+    }
+
     public function deleteAloneIn(string $userId): void
     {
         $this->connection->executeStatement(<<<'SQL'

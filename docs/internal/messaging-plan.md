@@ -1,8 +1,9 @@
 # Plan: messages between members
 
 Status: **approved** on 2026-12-28 with every recommended choice, less the images (see decision 13).
-Phase 1 merged on 2026-12-28, branch `messaging_conversations` (see "Phase 1 as delivered"). Phase 2 is done on branch
-`messaging_reactions`, waiting for the user's review (see "Phase 2 as delivered").
+Phase 1 merged on 2026-12-28, branch `messaging_conversations` (see "Phase 1 as delivered"). Phase 2 merged on
+2026-12-28, branch `messaging_reactions` (see "Phase 2 as delivered"). Phase 3 is done on branch `messaging_references`, waiting
+for the user's review (see "Phase 3 as delivered").
 
 Asked on 2026-12-28: members of a workspace write to each other, with replies, reactions, an editor with
 emoji, images attached to a message, references to real objects, views, workflows and records with `@`, all
@@ -242,6 +243,18 @@ As planned, but for:
 - **A reaction tells nobody**: neither the icon nor the bell. An open page shows it within ten seconds.
 - **Without JavaScript** the six at hand work; the whole list needs it.
 - The list is on the page of a conversation, not on the forms that start one or edit a message.
+
+## Phase 3 as delivered
+
+As planned, but for:
+
+- **The text area shows names**, not tokens: a hidden field says what each stands for, and the server puts the tokens in when
+  the form comes back. Editing turns them into names again; what the writer may no longer see stays a token.
+- **Only participants can be mentioned**, checked when a message is sent or edited: a token written by hand names nobody else.
+- **30 references a message** at most.
+- **A mention is told of each message**, even with an earlier one still unread; the notice of the unread then does not repeat it.
+- **Members' own dashboards** can be named too, seen by those they are shared with.
+- The menu is on the page of a conversation and on the form that edits a message, not on the form that starts one.
 
 ## Not in this plan
 
