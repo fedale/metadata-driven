@@ -7,6 +7,9 @@ numbered and released: [docs/releasing.md](docs/releasing.md).
 
 One migration: `doctrine:migrations:migrate`.
 
+- The production stack keeps an **access log**, in the `logs` volume: a line per request, for 7 days, without what follows the
+  `?`, cookies or the secrets of the links. It holds IP addresses: `ACCESS_LOG=` turns it off, `ACCESS_LOG_KEEP` changes how long
+  ([docs/deployment.md](docs/deployment.md#the-access-log)).
 - **A visual editor for your own blocks**, in Manage → Blocks: a menu is made from the list of what the workspace has, dragged
   in order and set in a panel; a text is written in a plain field. The preview shows the block, before it is saved, as a role
   sees it. The YAML stays, in its own tab ([docs/admin.md](docs/admin.md#your-own-blocks)).

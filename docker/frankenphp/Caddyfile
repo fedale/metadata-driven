@@ -30,6 +30,34 @@
 	php_server
 }
 
+# ACCESS_LOG=import access_log: a line per request in var/log/access.log (docs/deployment.md, "The
+# access log"), to look back at who asked for what. The address is as it was asked, encoded letters
+# included, but for what must not be kept: what follows the "?", and the secrets some links carry in
+# their path, which are the only runs of letters that long: a "*" takes their place (AccessLogTest).
+(access_log) {
+	log_append user_agent {http.request.header.User-Agent}
+	log {
+		output file /app/var/log/access.log {
+			mode 0600
+			roll_size 50MiB
+			roll_at 00:00
+			roll_keep 50
+			roll_keep_for {$ACCESS_LOG_KEEP:7d}
+		}
+		format filter {
+			wrap json {
+				time_format rfc3339
+			}
+			fields {
+				request>uri regexp `(\?).*$|[A-Za-z0-9_-]{37,}|[0-9a-f]{32,}` "$1*"
+				request>headers delete
+				request>tls delete
+				resp_headers delete
+			}
+		}
+	}
+}
+
 # SERVER_TLS=import tls_duckdns: the certificates of SERVER_NAME, its wildcard included, from
 # Let's Encrypt through the DNS challenge on DuckDNS (DUCKDNS_API_TOKEN, the account's token). No
 # port needs to be reachable from the Internet.
@@ -44,6 +72,7 @@
 # (import tls_duckdns); empty, Caddy's own local authority for *.localhost.
 {$SERVER_NAME:localhost, *.localhost} {
 	{$SERVER_TLS}
+	{$ACCESS_LOG}
 	import app
 }
 
@@ -52,6 +81,7 @@ https:// {
 	tls {
 		on_demand
 	}
+	{$ACCESS_LOG}
 	import app
 }
 
