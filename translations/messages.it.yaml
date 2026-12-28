@@ -443,6 +443,18 @@ messaging:
     reply: Rispondi
     delete: Elimina
     delete_confirm: 'Eliminare questo messaggio? Il testo sparisce per tutti.'
+    react: Reagisci
+    emoji:
+        title: 'Faccine'
+        more: 'Tutte le faccine'
+        insert: 'Inserisci una faccina'
+        faces: 'Faccine e volti'
+        gestures: 'Mani e persone'
+        hearts: 'Cuori e festa'
+        work: 'Lavoro'
+        nature: 'Natura'
+        food: 'Cibo e bevande'
+        things: 'Tempo libero e viaggi'
     new:
         button: Nuova
         title: 'Nuova conversazione'

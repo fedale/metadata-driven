@@ -1076,6 +1076,8 @@ messaging:
     name_needed: 'Una conversazione tra più membri ha bisogno di un nome.'
     no_readers: "Non c'è più nessun altro che possa leggerti."
     nobody: 'Scegli a chi scrivere.'
+    emoji_unknown: "Scegli una faccina dell'elenco."
+    reactions_too_fast: 'Troppe reazioni in un minuto: aspetta un momento.'
     too_fast: 'Troppi messaggi in un minuto: aspetta un momento, poi invialo di nuovo.'
     too_many_people: 'Un gruppo ha al massimo %max% membri.'
     name_length: 'Un nome ha da 1 a %max% caratteri.'

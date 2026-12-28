@@ -10,6 +10,7 @@
         <div class="md-composer__row">
             {{ form_widget(composer.body, {attr: {'data-conversation-target': 'body', 'data-action': 'keydown->conversation#key'}}) }}
             {{ form_widget(composer.reply_to, {attr: {'data-conversation-target': 'replyTo'}}) }}
+            <button type="button" class="gv-btn" hidden data-conversation-target="emojiButton" data-action="conversation#pickForMessage" aria-label="{{ 'messaging.emoji.insert'|trans }}" title="{{ 'messaging.emoji.insert'|trans }}">🙂</button>
             <button type="submit" class="gv-btn gv-btn-primary">{{ 'messaging.composer.send'|trans }}</button>
         </div>
         <p class="gv-muted md-composer__help">{{ 'messaging.composer.help'|trans }}</p>

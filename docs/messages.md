@@ -43,7 +43,11 @@ The number of members, at the top of a group, opens its page.
 - **Enter** sends and **Shift+Enter** starts a line; on a touch screen Enter starts a line.
 - **Reply** quotes the start of a message, and leads to it.
 - **Edit** and **Delete** are for your own messages, at any time. An edited one says so, without its earlier
-  texts. A deleted one leaves "Message deleted" in its place, and in the replies quoting it: its text is erased.
+  texts. A deleted one leaves "Message deleted" in its place, and in the replies quoting it: its text and its reactions are erased.
+- **React** answers with an emoji: six at hand, all of them behind **…**. Click one already there to add yours, or to take
+  it back; hovering it names who chose it. A reaction counts as nothing unread, and nobody is told of it. 60 a minute at most.
+- The **🙂** button puts an emoji in what you write. The list is the application's, of about 160; the keyboard of your device
+  writes any other, though not as a reaction.
 
 Messages have no expiry. A [reset of the workspace](workspaces.md#resetting-a-workspace) deletes them.
 
@@ -58,20 +62,21 @@ It says who wrote and in which group, never what.
 - **Removed from the workspace, or deactivated**: they read nothing any more. Their messages stay, with their
   name, and they find the conversations again if they come back. With nobody else left to read, a conversation
   can't be written to.
-- **[Account deleted](access.md#deleting-your-account)**: their messages stay, by "Deleted account".
+- **[Account deleted](access.md#deleting-your-account)**: their messages stay, by "Deleted account"; their reactions go.
   Conversations nobody else was in are deleted.
 
 ## Under the hood
 
 | Part | Where |
 |---|---|
-| The tables | `core.conversation`, `core.conversation_participant`, `core.message` (migration `Version20270109100000`), with row-level security like every table of a workspace; members named by the id of their account |
+| The tables | `core.conversation`, `core.conversation_participant`, `core.message` (migration `Version20270109100000`), `core.message_reaction` (`Version20270110100000`), with row-level security like every table of a workspace; members named by the id of their account |
 | Who may read | `Conversations`, in the `Messaging` module: every page goes through it, and it reads a conversation as a participant's |
 | Positions, revisions | A conversation counts its messages (`position`) and its changes (`revision`), given while its row is locked. Unread is one subtraction; an open page asks for what changed since its revision, and gets Turbo Streams (`conversation` Stimulus controller) |
 | The text | `MessageMarkdown`, on `league/commonmark` |
+| The emoji | `Emoji`: the list, and what a reaction may be |
 | Being told | `NotifyUnread`, delayed on the `async` queue with the ids only, handled by `UnreadNotice` through `NotifierInterface`. Without the worker messages are still sent and read; only this waits |
 
 ## Not yet
 
-Reactions and an emoji list; naming records, objects, views, dashboards and workflows with `@`; the API; messages shown
+Naming records, objects, views, dashboards and workflows with `@`; the API; messages shown
 as they are sent, over Mercure: see [the plan](internal/messaging-plan.md). Files and images may come later.

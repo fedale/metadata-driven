@@ -71,6 +71,7 @@ final class WorkspaceScope
         'conversation',
         'conversation_participant',
         'message',
+        'message_reaction',
     ];
 
     /**

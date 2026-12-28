@@ -22,6 +22,7 @@
             {% endif %}
             {# Escaped and checked by MessageMarkdown. #}
             <div class="md-message__body">{{ line.html|raw }}</div>
+            {{ include('messaging/_reactions.html.twig') }}
             <div class="md-message__actions">
                 <a href="{{ path('messaging_show', {id: message.conversationId, reply: message.id, _fragment: 'composer'}) }}" data-turbo-prefetch="false"
                    data-action="conversation#reply" data-message="{{ message.id }}" data-author="{{ author }}" data-text="{{ line.excerpt }}">{{ 'messaging.reply'|trans }}</a>

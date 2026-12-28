@@ -1,0 +1,16 @@
+{# The reactions to a message, each a button that adds or takes back one's own; then those offered. The
+   whole list opens with JavaScript only (the conversation controller). #}
+<form method="post" action="{{ path('messaging_react', {id: message.conversationId, message: message.id}) }}" class="md-reactions">
+    <input type="hidden" name="_token" value="{{ csrf_token('submit') }}" data-controller="csrf-protection">
+    {% for reaction in line.reactions %}
+        <button type="submit" id="reaction-{{ message.id }}-{{ reaction.emoji }}" class="md-reaction" name="{{ reaction.mine ? 'remove' : 'add' }}" value="{{ reaction.emoji }}"
+                aria-pressed="{{ reaction.mine ? 'true' : 'false' }}" title="{{ reaction.names|join(', ') }}">{{ reaction.emoji }} <span>{{ reaction.names|length }}</span><span class="md-visually-hidden">{{ reaction.names|join(', ') }}</span></button>
+    {% endfor %}
+    <details class="md-reactions__add">
+        <summary>{{ 'messaging.react'|trans }}</summary>
+        <span class="md-reactions__offered">
+            {% for emoji in emoji_quick() %}<button type="submit" class="md-emoji" name="add" value="{{ emoji }}">{{ emoji }}</button>{% endfor %}
+            <button type="button" class="md-emoji" hidden data-conversation-target="emojiButton" data-action="conversation#pickReaction" aria-label="{{ 'messaging.emoji.more'|trans }}" title="{{ 'messaging.emoji.more'|trans }}">…</button>
+        </span>
+    </details>
+</form>

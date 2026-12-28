@@ -178,6 +178,31 @@ final class MessagingController extends AbstractController
     }
 
     /**
+     * Adds a reaction to a message ("add"), or takes one's own back ("remove").
+     */
+    #[Route('/{id}/{message}/react', name: 'react', requirements: ['id' => Requirement::UUID, 'message' => Requirement::UUID], methods: ['POST'])]
+    #[IsCsrfTokenValid('submit', tokenKey: '_token')]
+    public function react(string $id, string $message, Request $request): Response
+    {
+        $add = $request->request->getString('add');
+        try {
+            $position = $this->conversations->react($id, $message, '' === $add ? $request->request->getString('remove') : $add, '' !== $add)->position;
+        } catch (ConversationNotFound $e) {
+            throw $this->createNotFoundException('No such message.', $e);
+        } catch (MessagingRefused $e) {
+            $this->addFlash('error', $this->messages->trans($e->reason));
+
+            return $this->redirectToRoute('messaging_show', ['id' => $id], Response::HTTP_SEE_OTHER);
+        }
+        if (TurboBundle::STREAM_FORMAT !== $request->getPreferredFormat()) {
+            return $this->redirectToMessage($id, $position, $message);
+        }
+
+        // The message alone: what else changed comes when the page asks.
+        return $this->render('messaging/_reacted.stream.html.twig', ['lines' => $this->page->line($this->getOr404($id), $position)], new Response(headers: ['Content-Type' => TurboBundle::STREAM_MEDIA_TYPE]));
+    }
+
+    /**
      * The members of a group, and what one may do with it.
      */
     #[Route('/{id}/group', name: 'group', requirements: ['id' => Requirement::UUID], methods: ['GET', 'POST'])]
@@ -317,13 +342,13 @@ final class MessagingController extends AbstractController
      *
      * @param FormInterface<mixed> $composer
      *
-     * @return array{message: mixed, author: mixed, mine: bool, html: string, excerpt: string, quote: mixed}|null
+     * @return array{message: mixed, author: mixed, mine: bool, html: string, excerpt: string, reactions: mixed, quote: mixed}|null
      */
     private function quote(Conversation $conversation, FormInterface $composer): ?array
     {
         $message = $this->conversations->message($conversation, self::text($composer, 'reply_to'));
 
-        return null === $message ? null : ($this->page->lines($conversation, $message->position)[min($message->position, ConversationPage::MESSAGES) - 1] ?? null);
+        return null === $message ? null : ($this->page->line($conversation, $message->position)[0] ?? null);
     }
 
     /**

@@ -107,7 +107,7 @@ final class MessagingTest extends WebTestCase
 
         foreach ([self::CARL, self::ADMIN] as $email) {
             $this->as($email);
-            foreach ([['GET', ''], ['POST', ''], ['GET', '/changes'], ['GET', '/group'], ['GET', "/$message/edit"], ['POST', "/$message/edit"], ['POST', "/$message/delete"], ['POST', '/group/'.$this->ids[self::ADA].'/remove']] as [$method, $path]) {
+            foreach ([['GET', ''], ['POST', ''], ['GET', '/changes'], ['GET', '/group'], ['GET', "/$message/edit"], ['POST', "/$message/edit"], ['POST', "/$message/delete"], ['POST', "/$message/react"], ['POST', '/group/'.$this->ids[self::ADA].'/remove']] as [$method, $path]) {
                 $this->client->request($method, '/messages/'.$id.$path, ['_token' => 'csrf-token']);
                 self::assertResponseStatusCodeSame(404, $email.' '.$method.' '.$path);
             }
@@ -144,7 +144,7 @@ final class MessagingTest extends WebTestCase
         self::assertSelectorTextSame("#message-$message .md-message__body", 'First');
         self::assertSelectorTextContains("#message-$message .md-message__head", 'edited');
 
-        $this->client->submit($crawler->filter("#message-$message form")->form());
+        $this->client->submit($crawler->filter("#message-$message form[action$='/delete']")->form());
         $this->client->followRedirect();
         self::assertSelectorTextContains("#message-$message", 'Message deleted');
         self::assertSelectorTextContains('.md-message__quote', 'Message deleted');
@@ -312,6 +312,46 @@ final class MessagingTest extends WebTestCase
         }
     }
 
+    public function testReactions(): void
+    {
+        $this->as(self::ADA);
+        $id = $this->conversations()->start([$this->ids[self::BOB]], null, 'Lunch?');
+        $message = $this->repository->messages($id, 1, 1)[0]->id;
+        $this->as(self::BOB);
+        $crawler = $this->client->request('GET', '/messages/'.$id);
+        $this->client->submit($crawler->filter('.md-reactions button[name="add"][value="👍"]')->form());
+        self::assertResponseRedirects("/messages/$id?at=1#message-$message", 303);
+        $react = "/messages/$id/$message/react";
+        $stream = ['HTTP_ACCEPT' => 'text/vnd.turbo-stream.html, text/html'];
+        // Twice is once, and changes nothing.
+        $this->client->request('POST', $react, ['_token' => 'csrf-token', 'add' => '👍'], server: $stream);
+        self::assertResponseIsSuccessful();
+        self::assertStringContainsString('target="message-'.$message.'"', (string) $this->client->getResponse()->getContent());
+        self::assertSame(2, $this->conversations()->get($id)->revision);
+
+        $this->as(self::ADA);
+        self::assertSame(['unread' => 0], $this->unread(), 'A reaction is no message.');
+        $this->client->request('GET', "/messages/$id/changes?revision=1&position=1");
+        self::assertStringContainsString('title="Bob Smith"', (string) $this->client->getResponse()->getContent());
+        $this->client->request('POST', $react, ['_token' => 'csrf-token', 'add' => '👍']);
+        $crawler = $this->client->request('GET', '/messages/'.$id);
+        self::assertSame('Bob Smith, Ada Smith', $crawler->filter('.md-reaction[aria-pressed="true"]')->attr('title'));
+        $this->client->submit($crawler->filter('.md-reaction')->form());
+        $crawler = $this->client->followRedirect();
+        self::assertSame('Bob Smith', $crawler->filter('.md-reaction[aria-pressed="false"]')->attr('title'));
+
+        foreach (['<b>', '🏴', ''] as $other) {
+            $this->client->request('POST', $react, ['_token' => 'csrf-token', 'add' => $other]);
+            $this->client->followRedirect();
+            self::assertSelectorTextContains('body', 'Choose an emoji of the list.');
+        }
+        // Gone with the text.
+        $this->conversations()->delete($id, $message);
+        self::assertSame([], $this->repository->reactions([$message]));
+        $this->client->request('POST', $react, ['_token' => 'csrf-token', 'add' => '👍']);
+        self::assertResponseStatusCodeSame(404);
+    }
+
     public function testEarlierMessagesAreAPageAway(): void
     {
         $this->as(self::ADA);
@@ -324,7 +364,7 @@ final class MessagingTest extends WebTestCase
         self::assertSame(['Number 71', 'Number 120'], $this->ends($crawler));
         $crawler = $this->client->clickLink('Earlier messages');
         self::assertSame(['Number 21', 'Number 70'], $this->ends($crawler));
-        self::assertSelectorNotExists('[data-controller="conversation"]');
+        self::assertSelectorNotExists('[data-conversation-url-value]');
         $crawler = $this->client->clickLink('Earlier messages');
         self::assertSame(['Number 1', 'Number 20'], $this->ends($crawler));
         self::assertSelectorNotExists('a:contains("Earlier messages")');

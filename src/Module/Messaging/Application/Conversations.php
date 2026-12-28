@@ -10,6 +10,7 @@ use App\Module\Messaging\Domain\Exception\MessagingRefused;
 use App\Module\Messaging\Domain\Model\ChatMessage;
 use App\Module\Messaging\Domain\Model\Conversation;
 use App\Module\Messaging\Domain\Model\ConversationSummary;
+use App\Module\Messaging\Domain\Model\Emoji;
 use App\Module\Messaging\Domain\Model\Person;
 use App\Module\Messaging\Domain\Repository\ConversationRepository;
 use App\Shared\Message\Message;
@@ -46,6 +47,7 @@ final readonly class Conversations
         private MessageBusInterface $bus,
         // config/packages/rate_limiter.yaml
         private RateLimiterFactoryInterface $messageSendLimiter,
+        private RateLimiterFactoryInterface $messageReactLimiter,
         private TranslatorInterface $translator,
         private LoggerInterface $logger,
     ) {
@@ -187,6 +189,34 @@ final readonly class Conversations
     }
 
     /**
+     * Reacts to a message, or takes one's reaction back. Nobody is told: it is no message.
+     *
+     * @throws ConversationNotFound
+     * @throws MessagingRefused
+     */
+    public function react(string $id, string $messageId, string $emoji, bool $on): ChatMessage
+    {
+        $me = $this->access->me();
+        $this->get($id);
+        if (!Emoji::isOffered($emoji)) {
+            throw new MessagingRefused(new Message('messaging.emoji_unknown', 'Choose an emoji of the list.'));
+        }
+        if (!$this->messageReactLimiter->create($me)->consume()->isAccepted()) {
+            throw new MessagingRefused(new Message('messaging.reactions_too_fast', 'Too many reactions in a minute: wait a moment.'));
+        }
+
+        return $this->transactions->run(function () use ($me, $id, $messageId, $emoji, $on): ChatMessage {
+            $conversation = $this->lock($me, $id);
+            $message = $this->message($conversation, $messageId) ?? throw new ConversationNotFound();
+            if ($this->repository->react($message->id, $me, $emoji, $on)) {
+                $this->repository->touch($message, $conversation->revision + 1);
+            }
+
+            return $message;
+        });
+    }
+
+    /**
      * A message of one's own, to change.
      *
      * @throws ConversationNotFound
@@ -202,7 +232,7 @@ final readonly class Conversations
     }
 
     /**
-     * A message to answer, null when it is not there.
+     * A message to answer, or to react to; null when it is not there, or deleted.
      */
     public function message(Conversation $conversation, string $messageId): ?ChatMessage
     {

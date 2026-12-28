@@ -16,7 +16,7 @@ final readonly class Conversation
         public ?string $name,
         /** The position of its last message: they are counted from 1, a deleted one keeping its place. */
         public int $lastPosition,
-        /** Raised by every change of its messages (sent, edited, deleted). */
+        /** Raised by every change of its messages (sent, edited, deleted, reacted to). */
         public int $revision,
         public \DateTimeImmutable $lastMessageAt,
         public int $lastReadPosition,

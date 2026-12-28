@@ -444,6 +444,18 @@ messaging:
     reply: Reply
     delete: Delete
     delete_confirm: 'Delete this message? Its text goes for everyone.'
+    react: React
+    emoji:
+        title: 'Emoji'
+        more: 'Every emoji'
+        insert: 'Insert an emoji'
+        faces: 'Faces'
+        gestures: 'Hands and people'
+        hearts: 'Hearts and celebration'
+        work: 'Work'
+        nature: 'Nature'
+        food: 'Food and drinks'
+        things: 'Free time and travel'
     new:
         button: New
         title: 'New conversation'
