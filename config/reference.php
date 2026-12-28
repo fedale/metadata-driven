@@ -988,6 +988,7 @@ use Symfony\Component\Config\Loader\ParamConfigurator as Param;
  *     template?: scalar|Param|null, // Default: "fedale"
  *     theme?: scalar|Param|null, // Default: "default"
  *     strict_options?: bool|Param|null, // Default: null
+ *     ui_settings?: list<"page_size"|"page_sizes"|"pagination_mode"|"page_select"|"page_select_from"|"renderer"|"show_thead"|"responsive"|"reorder_columns"|"filters_in_header"|"filter_auto_bar"|"filter_inline_clear"|"filter_clear"|"filter_choices_from"|"show_title"|"show_search"|"show_saved_searches"|"show_columns_menu"|"show_export"|"show_summary"|"show_page_size"|"use_turbo"|"max_query_length"|Param>,
  *     themes?: array<array{ // Default: []
  *         extends?: scalar|Param|null, // Default: null
  *         classes?: list<scalar|Param|null>,
