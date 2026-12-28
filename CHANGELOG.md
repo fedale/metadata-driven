@@ -5,6 +5,13 @@ numbered and released: [docs/releasing.md](docs/releasing.md).
 
 ## Unreleased
 
+- The **Settings** above an object's grid hold 22 options, such as the rows per page, the pagination, the filters and which
+  parts of the grid to show. They are kept once per object and count for all its views; what a view says still wins, and the
+  form names the views that do. A value saved before on a view that is not the default one is no longer read: it is listed,
+  and can be deleted, in `/console/settings/stored` ([docs/settings.md](docs/settings.md#the-grids)).
+- A view with a board chooses how it **opens**: as a board, as a table, or as the settings say.
+- A view can ask for more than 100 rows per page: they were cut to 100.
+
 ## 1.17.0
 
 One migration: `doctrine:migrations:migrate`.

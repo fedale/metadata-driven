@@ -1,7 +1,7 @@
 # Plan: the grids' options, for the app, a workspace and an object
 
 Status: **approved** on 2026-12-28, with the recommended choices. Phase 0 is done
-(gridview-bundle 1.16.0); phase 1 is done on branch `grid_options_object`, not merged yet.
+(gridview-bundle 1.16.0); phase 1 is done.
 
 The aim: the options of gridview-bundle set from the pages, at three levels, the specific one
 winning over the general one. Decided by the user (2026-12-28):
@@ -167,7 +167,7 @@ in `/console/settings/stored`. Look for such values on the test server before th
 - The visual editor asks **Opens as**: the settings, a board, a table.
 - With the title hidden the page keeps an `h1` for screen readers.
 - The cap of 100 rows on a view asking for more was real, and is gone.
-- Before the merge: `composer.json` must require gridview-bundle 1.16.0.
+- Needs gridview-bundle 1.16.0.
 
 ## Phase 2: the workspace and the app
 
