@@ -230,6 +230,16 @@ in `/console/settings/stored`. Look for such values on the test server before th
 - A package whose view has `options` is refused by an older app (unknown key): the package must require
   the app's version. The settings of the other levels are not exported.
 
+### As delivered
+
+- The contract is `GridOptionCatalogInterface`, implemented by `GridOptions` (Record). A view's values are compiled to what
+  a setting stores and pinned on the grid, so names, checks and labels have one source.
+- In YAML a list is a list and the texts are a map, or one text for the default language.
+- `renderer` is among the options: a view may open as cards or a list. Refused with a `default` on the board.
+- An option the application no longer offers is skipped on a view saved before, not an error.
+- The editor's preview stays a plain table of five records: the options do not show there.
+- The metadata snapshot is at v15.
+
 ## Tests
 
 - **Precedence**: one option set at every level, taken away one level at a time; the same for a

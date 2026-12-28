@@ -84,7 +84,7 @@ final class GridViewTest extends KernelTestCase
             YAML);
 
         self::assertSame([
-            '(grid): unknown key "colour" (allowed: columns, sort, page_size, board).',
+            '(grid): unknown key "colour" (allowed: columns, sort, page_size, board, options).',
             'Column #1: object "account" has no field "nickname".',
             'Column #2: "password" is write-only: it cannot be shown.',
             'Column #3: "renderer" must be one of badge, date, truncate.',
@@ -155,6 +155,69 @@ final class GridViewTest extends KernelTestCase
         ], $this->errorsOf('pet', "columns: [name]\nboard: { group_by: breed, total: { field: age, by: name, per: 1 } }"));
         self::assertSame(['"board" must be a map with at least "group_by".'], $this->errorsOf('pet', "columns: [name]\nboard: species"));
         self::assertSame(['"board": "group_by" must be a select or status field of "pet".'], $this->errorsOf('pet', "columns: [name]\nboard: { default: true }"));
+    }
+
+    public function testCompilesTheOptionsOfTheGrid(): void
+    {
+        $this->manager()->saveView('pet', ViewKind::Grid, 'main', <<<'YAML'
+            columns: [name]
+            options:
+              show_export: false
+              page_select_from: 5
+              page_sizes: [10, 50]
+              renderer: card
+              renderers: [table, card]
+              empty_text: No pets
+              caption: { en: Pets, it: Animali }
+            YAML);
+        $grid = self::getContainer()->get(MetadataRegistryInterface::class)->getObject('pet')->view(ViewKind::Grid)?->grid;
+        self::assertSame([
+            'show_export' => false,
+            'page_select_from' => 5,
+            'page_sizes' => '10, 50',
+            'renderer' => 'card',
+            'renderers' => 'table, card',
+            'empty_text' => '{"en":"No pets"}',
+            'caption' => '{"en":"Pets","it":"Animali"}',
+        ], $grid?->options);
+
+        // None is nothing to keep.
+        $this->manager()->saveView('pet', ViewKind::Grid, 'main', "columns: [name]\noptions:");
+        self::assertSame([], self::getContainer()->get(MetadataRegistryInterface::class)->getObject('pet')->view(ViewKind::Grid)?->grid?->options);
+    }
+
+    public function testChecksTheOptionsOfTheGrid(): void
+    {
+        $errors = $this->errorsOf('pet', <<<'YAML'
+            columns: [name]
+            options:
+              page_size: 10
+              colour: red
+              show_export: 0
+              page_select_from: 1
+              pagination_mode: endless
+              page_sizes: [10, 501]
+              renderers: [table, tiles]
+              empty_text: { de: Nichts }
+              caption: [a]
+              responsive:
+            YAML);
+        self::assertSame('"options": "page_size" is a key of the view: write it next to "columns".', $errors[0]);
+        self::assertStringStartsWith('"options": unknown key "colour" (allowed: page_sizes, pagination_mode, ', $errors[1]);
+        self::assertSame([
+            '"options": "show_export": must be true or false.',
+            '"options": "page_select_from": must be an integer from 2 to 1000.',
+            '"options": "pagination_mode": must be one of numeric, infinite.',
+            '"options": "page_sizes": Enter up to 10 numbers between 1 and 500, separated by commas.',
+            '"options": "renderers": Choose among: table, card, list, board.',
+            '"options": "empty_text": Write a text of up to 200 characters per language (en, it).',
+            '"options": "caption": Write a text of up to 200 characters per language (en, it).',
+            '"options": "responsive": must be true or false.',
+        ], \array_slice($errors, 2));
+
+        self::assertSame(['"options" must be a map of settings of the grid.'], $this->errorsOf('pet', "columns: [name]\noptions: [show_export]"));
+        self::assertSame(['"options": "renderer" is a board, and the view has none.'], $this->errorsOf('pet', "columns: [name]\noptions: { renderer: board }"));
+        self::assertSame(['"options": "renderer" and the "default" of "board" both say how the grid opens: keep one.'], $this->errorsOf('pet', "columns: [name]\nboard: { group_by: species, default: false }\noptions: { renderer: board }"));
     }
 
     private function boardOf(string $source): ?GridBoardDto

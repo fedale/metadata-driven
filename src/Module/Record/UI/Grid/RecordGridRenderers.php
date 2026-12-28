@@ -24,11 +24,11 @@ final class RecordGridRenderers
     /**
      * @param array<string, mixed> $options the grid's, with every renderer mapped
      * @param string|null          $scope   of the settings; null to read none
-     * @param string|null          $pinned  the renderer the view opens with, when it says so
+     * @param array<string, mixed> $pinned  the settings the view says itself
      *
      * @return array<string, mixed>
      */
-    public function choose(array $options, ?string $scope, ?string $pinned): array
+    public function choose(array $options, ?string $scope, array $pinned): array
     {
         $display = \is_array($options['display'] ?? null) ? $options['display'] : [];
         $renderer = \is_array($display['renderer'] ?? null) ? $display['renderer'] : [];
@@ -43,9 +43,10 @@ final class RecordGridRenderers
             $chosen = RenderersUiSetting::parse($this->settings->get(UiSettingsResolver::NAMESPACE, RenderersUiSetting::KEY, $chain, $options)?->value);
             $offered = [] === $chosen ? $offered : $chosen;
         }
-        if (null !== $pinned && isset($map[$pinned])) {
-            $default = $pinned;
-        }
+        $chosen = RenderersUiSetting::parse($pinned[RenderersUiSetting::KEY] ?? null);
+        $offered = [] === $chosen ? $offered : $chosen;
+        $opens = $pinned['renderer'] ?? null;
+        $default = \is_string($opens) && isset($map[$opens]) ? $opens : $default;
         $default = \is_string($default) && isset($map[$default]) ? $default : 'table';
 
         $map = array_intersect_key($map, array_flip([...$offered, $default]));

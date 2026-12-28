@@ -90,6 +90,7 @@ final class RecordGridFactory
         private readonly AccessCheckerInterface $access,
         private readonly CsrfTokenManagerInterface $csrf,
         private readonly RecordGridRenderers $offered,
+        private readonly GridOptions $gridOptions,
         /** @var iterable<RecordColumnsInterface> */
         #[AutowireIterator('app.record_columns')]
         private readonly iterable $extraColumns = [],
@@ -117,7 +118,7 @@ final class RecordGridFactory
     /**
      * The UI settings a view says itself: they win over the stored ones, being more specific.
      *
-     * @return array<string, int|string> setting => value
+     * @return array<string, int|string|bool> setting => value
      */
     public static function pinnedSettings(?ViewDefinitionDto $view): array
     {
@@ -130,7 +131,7 @@ final class RecordGridFactory
                 false => 'table',
                 null => null,
             },
-        ], static fn (int|string|null $value): bool => null !== $value);
+        ], static fn (int|string|null $value): bool => null !== $value) + ($grid->options ?? []);
     }
 
     /**
@@ -213,18 +214,18 @@ final class RecordGridFactory
             array_unshift($columns, CheckboxColumn::new());
         }
 
-        $pinned = self::pinnedSettings($view);
+        $pinned = $settings ? $this->gridOptions->offered(self::pinnedSettings($view)) : [];
         $scope = $settings ? self::settingsScope($object) : null;
 
         return $this->builders->createGridviewBuilder()
             ->setId(self::gridId($object, $view))
             ->setUiSettingsScope($scope)
-            ->setPinnedUiSettings($settings ? $pinned : [])
+            ->setPinnedUiSettings($pinned)
             // Must precede setColumns(): column filters are registered on the search model.
             ->setSearchModel($this->searchModel)
             ->setDataProvider($dataProvider)
             ->setColumns($columns)
-            ->setOptions($this->offered->choose($this->options($object, $view, $selectionActions, moves: true), $scope, isset($pinned['renderer']) ? (string) $pinned['renderer'] : null))
+            ->setOptions($this->offered->choose($this->options($object, $view, $selectionActions, moves: true), $scope, $pinned))
             ->renderGridview();
     }
 
@@ -349,7 +350,7 @@ final class RecordGridFactory
         $removed = array_diff(array_map(static fn (GridColumnDto $column): string => $column->key, $grid->columns), array_map(static fn (GridColumnDto $column): string => $column->key, $columns));
         $sort = array_diff_key($grid->sort, $hidden, array_flip($removed));
 
-        return new GridViewDto($columns, $sort, $grid->pageSize, self::readableBoard($grid->board, $hidden));
+        return new GridViewDto($columns, $sort, $grid->pageSize, self::readableBoard($grid->board, $hidden), $grid->options);
     }
 
     /**

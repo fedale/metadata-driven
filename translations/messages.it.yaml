@@ -1611,6 +1611,8 @@ admin:
             priority: 'Riduzione sugli schermi stretti'
             priority_help: 'Più alto è il numero, prima la colonna si riduce; 0 mai. Vuoto, conta la posizione. Solo se le impostazioni delle griglie le riducono.'
             page_size_settings: 'Come dicono le impostazioni delle griglie'
+            option_settings: 'Dalle impostazioni'
+            options_help: 'Quello che questa vista decide da sé, al posto delle impostazioni delle griglie:'
             choose: 'Scegli…'
             failed: 'L''anteprima non si è caricata.'
             failed_change: 'Questo non si può cambiare qui: cambialo nello YAML.'

@@ -208,7 +208,7 @@ one, option by option:
 | **System** | **Grids** on the console's settings (`/console/settings/grids`) | every workspace |
 
 A **view** that gives a value of its own (`page_size`, the `default` of its
-[board](views.md#the-board)) wins over all of them. The window names such views under the field, since a
+[board](views.md#the-board), any other in its [`options`](views.md#options-of-the-grid)) wins over all of them. The window names such views under the field, since a
 value saved there does nothing on them. What a user picks on the grid (the rows per page, the board
 or the table) comes before everything.
 

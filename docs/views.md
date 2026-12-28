@@ -4,8 +4,8 @@ A view is a layout for an object's page, stored with the metadata. There are two
 
 - a **form view** lays out the record form: HTML with a `{field}` token where each field goes;
 - a **grid view** configures the record grid: which columns, in which order, how they are drawn,
-  virtual columns joining several fields, the initial sort, the page size and the
-  [board](#the-board). See
+  virtual columns joining several fields, the initial sort, the page size, the
+  [board](#the-board) and the [options](#options-of-the-grid) of the grid. See
   [Grid views](#grid-views).
 
 A form view decides where each field goes, in groups and columns, instead of one field after
@@ -149,6 +149,7 @@ columns:
 sort: { published_on: desc }                               # optional: the initial order
 page_size: 50                                              # optional: else the grids' settings, else 25
 board: { group_by: status }                                # optional: the records in lanes too
+options: { show_export: false }                            # optional: over the grids' settings
 ```
 
 **From the admin UI:** **Views → Add a view → Grid**: a new view starts with every field of the object,
@@ -168,7 +169,8 @@ The page of a grid view has two tabs on one definition: **Visual**, and the YAML
   makes one that joins several fields.
 - Next to them the settings of the column chosen: heading, **Visible at first** (`hidden`), sorting,
   filter, folding order (`priority`), renderer with its options. **Grid settings** has the initial order, the rows per page and the
-  [board](#the-board); the records on top stay a table.
+  [board](#the-board) and, folded by group, the [options](#options-of-the-grid) this view decides itself; the
+  records on top stay a table, without the options.
 - A change is written in the YAML and leaves the rest of it as it is, comments included. A setting at its
   default is not written. A YAML with an error is corrected in its own tab first.
 
@@ -288,6 +290,34 @@ update the object's records, or not write that field, sees a board to read only.
 - **When someone else moved it first**, the card goes back and the board is read again.
 - The order inside a lane is the view's sort: a card cannot be placed between two others.
 
+### Options of the grid
+
+`options` decides for this view alone what the [grids' settings](settings.md#the-grids) decide for an object, a
+workspace or every one. A view wins over them all, and what it does not say is still theirs.
+
+```yaml
+columns: [title, stage]
+page_size: 100
+options:
+  pagination_mode: infinite
+  show_export: false
+  page_sizes: [50, 100, 200]
+  renderer: card
+  renderers: [table, card]
+  empty_text: { en: Nothing to do, it: Niente da fare }
+```
+
+- The keys are those of the table in [The grids](settings.md#the-grids), with the same values. Yes and no are `true` and
+  `false`, a list is a YAML list, and a text is one for every language or a map of them: a language
+  left out shows the text of the default one.
+- `page_size` is not among them: it stays next to `columns`.
+- `renderer` says how the grid opens. With a board, its `default` says it too: a view has one or the other.
+  `renderer: board` needs a `board`.
+- The settings of the object name, under each field, the views that decide it themselves.
+- Hiding a control is not a permission, here as in the settings.
+- An older version of the application refuses a view with `options`: a package that has one must
+  [require](packages.md) the version that brought them.
+
 ### One grid per view
 
 - `/o/<object>` shows the **default** grid view; `/o/<object>/grid/<name>` any one. The grid's
@@ -319,7 +349,7 @@ Also refused: a field listed twice, a write-only field, a package without tokens
 relation, a `many_to_many` or a `file` field, a `many_to_many` or `file` column marked
 `sortable: true`, unknown keys
 and renderer options, a sort direction other than `asc`/`desc`, a
-`page_size` outside 1–500, a `priority` outside 0–100, a `board` on a field that makes no lanes or has more than 20 values, its `title`
+`page_size` outside 1–500, an `options` key that is no setting of the grids or has a wrong value, a `priority` outside 0–100, a `board` on a field that makes no lanes or has more than 20 values, its `title`
 no column of the grid, its `total` no number.
 
 ## Rules checked on save (form views)
@@ -369,7 +399,7 @@ no longer places it. See [Renaming and archiving](lifecycle.md).
 | Storage | `core.metadata_view`: `object_id` (cascade on delete), `kind`, `name`, `source` (form: the sanitized HTML; grid: the YAML as written), `definition` (grid: the compiled definition, JSONB), `is_default`; unique on `(object_id, kind, name)` |
 | Model | `ViewDefinition`, part of the `ObjectDefinition` aggregate like the fields; `ObjectDefinition::saveView()` checks the tokens and keeps one default per kind |
 | Sanitizing | `SaveViewHandler`, with the `view_layout` sanitizer of `config/packages/html_sanitizer.yaml` |
-| Grid definitions | `GridViewCompiler` (Metadata) checks and compiles them; renderer names and options are checked through `GridRendererCatalogInterface`, implemented by `GridRenderers` (Record) |
+| Grid definitions | `GridViewCompiler` (Metadata) checks and compiles them; renderer names and options are checked through `GridRendererCatalogInterface`, implemented by `GridRenderers` (Record), and the options of the grid through `GridOptionCatalogInterface`, implemented by `GridOptions` (Record), which reads the declared settings |
 | Visual editor of a layout | `form_view_editor_controller.js`, with `assets/form_view/model.js`, which reads the HTML into groups or says it cannot, and `assets/editor/groups.js`, which draws them; both are the forms' editor's too; what it offers comes from `FormViewEditor` (Admin) |
 | Visual editor of a grid | `grid_view_editor_controller.js`, which reads and writes the YAML through `assets/grid_view/model.js`; what it offers comes from `GridViewEditor` (Admin), the preview from `GridViewPreviewController` (Record), which compiles the definition with `MetadataManagerInterface::readGridView()`. The controls are shared with the dashboards' editor (`assets/editor/visual_editor.js`) |
 | Read side | `ObjectDefinitionDto::$views` and `view(ViewKind $kind, ?string $name)`, served from the cached metadata snapshot; a change drops the cache like any metadata change. A grid view carries `ViewDefinitionDto::$grid` (`GridViewDto`, `GridColumnDto`) |

@@ -10,7 +10,9 @@ use App\Module\Metadata\Contract\Dto\FieldDefinitionDto;
 use App\Module\Metadata\Contract\Dto\GridBoardDto;
 use App\Module\Metadata\Contract\Dto\GridViewDto;
 use App\Module\Metadata\Contract\Dto\ObjectDefinitionDto;
+use App\Module\Metadata\Contract\GridOptionCatalogInterface;
 use App\Module\Metadata\Contract\GridRendererCatalogInterface;
+use Symfony\Component\DependencyInjection\Attribute\Autowire;
 use Symfony\Component\Yaml\Yaml;
 use Symfony\Contracts\Translation\TranslatorInterface;
 
@@ -24,7 +26,10 @@ final readonly class GridViewEditor
         private FieldTypeRegistryInterface $fieldTypes,
         private FieldTypeTexts $typeTexts,
         private GridRendererCatalogInterface $renderers,
+        private GridOptionCatalogInterface $options,
         private TranslatorInterface $translator,
+        #[Autowire('%kernel.default_locale%')]
+        private string $defaultLocale,
     ) {
     }
 
@@ -64,10 +69,18 @@ final readonly class GridViewEditor
             $renderers[$name] = ['label' => $this->text('renderers.'.$name, $name), 'options' => $options];
         }
 
+        $groups = [];
+        foreach ($this->options->options() as $option) {
+            $groups[$option->group] ??= ['name' => $option->group, 'label' => $this->translator->trans('record.grid_settings.group.'.$option->group), 'options' => []];
+            $groups[$option->group]['options'][] = get_object_vars($option);
+        }
+
         return [
             // A map even when empty: a list would be read as an array by the editor.
             'fields' => (object) $fields,
             'renderers' => (object) $renderers,
+            'gridOptions' => array_values($groups),
+            'mainLocale' => $this->defaultLocale,
             'sortColumns' => GridViewDto::SYSTEM_SORT_COLUMNS,
             'maxPageSize' => GridViewDto::MAX_PAGE_SIZE,
             'maxPriority' => GridViewDto::MAX_PRIORITY,

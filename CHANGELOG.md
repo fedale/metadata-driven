@@ -29,6 +29,9 @@ Three migrations: `doctrine:migrations:migrate`. Then `workspace:run --all -- ac
 - On narrow screens a grid can **fold its columns** under the row instead of scrolling sideways, the last ones first; a view
   orders them with `priority` on a column ([docs/views.md](docs/views.md#columns)). Off until a setting turns it on.
 - The **text when nothing is found** and an object's **table caption** can be written in each language.
+- A grid view decides any of these options for itself, with **`options`** in its YAML or in the visual editor's grid settings,
+  and wins over its object, the workspace and the system ([docs/views.md](docs/views.md#options-of-the-grid)). A package
+  whose views have `options` needs this version.
 - A view with a board chooses how it **opens**: as a board, as a table, or as the settings say.
 - A view can ask for more than 100 rows per page: they were cut to 100.
 - On a phone, the **Per page** selector under a grid shows its number, which was squeezed out of view (gridview-bundle 1.16.1).

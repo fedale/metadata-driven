@@ -60,7 +60,7 @@ final class GridViewEditorTest extends WebTestCase
         self::assertSame('/admin/objects/pet/grid-preview', $editor->attr('data-grid-view-editor-preview-value'));
         self::assertSelectorExists('button[data-action="form-editor#showVisual grid-view-editor#open"]');
 
-        /** @var array{fields: array<string, array{label: string, sortable: bool, joinable: bool, lanes: bool, numeric: bool, unit: bool, choices: list<array{value: string, label: string}>}>, renderers: array<string, array{label: string, options: list<array<string, mixed>>}>, sortColumns: list<string>} $catalogue */
+        /** @var array{fields: array<string, array{label: string, sortable: bool, joinable: bool, lanes: bool, numeric: bool, unit: bool, choices: list<array{value: string, label: string}>}>, renderers: array<string, array{label: string, options: list<array<string, mixed>>}>, gridOptions: list<array{name: string, label: string, options: list<array{name: string, kind: string, choices: list<array{value: mixed, label: string}>, min: int|null, max: int|null}>}>, sortColumns: list<string>} $catalogue */
         $catalogue = json_decode((string) $editor->attr('data-grid-view-editor-catalogue-value'), true, flags: \JSON_THROW_ON_ERROR);
         self::assertArrayNotHasKey('secret', $catalogue['fields']);
         self::assertSame('Name', $catalogue['fields']['name']['label']);
@@ -76,6 +76,13 @@ final class GridViewEditorTest extends WebTestCase
         self::assertSame('by_value', $catalogue['renderers']['badge']['options'][0]['kind']);
         self::assertSame(['Characters shown', 1000, 80], [$catalogue['renderers']['truncate']['options'][0]['label'], $catalogue['renderers']['truncate']['options'][0]['max'], $catalogue['renderers']['truncate']['options'][0]['default']]);
         self::assertSame(['created_at', 'updated_at'], $catalogue['sortColumns']);
+        self::assertSame(['Rows and pages', 'Appearance', 'Filters', 'Toolbar'], array_column($catalogue['gridOptions'], 'label'));
+        $options = array_column(array_merge(...array_column($catalogue['gridOptions'], 'options')), null, 'name');
+        self::assertArrayNotHasKey('page_size', $options);
+        self::assertSame(['choice', [['value' => true, 'label' => 'Yes'], ['value' => false, 'label' => 'No']]], [$options['show_export']['kind'], $options['show_export']['choices']]);
+        self::assertSame(['integer', 2, 1000], [$options['page_select_from']['kind'], $options['page_select_from']['min'], $options['page_select_from']['max']]);
+        self::assertSame(['numbers', 'names', 'texts'], [$options['page_sizes']['kind'], $options['renderers']['kind'], $options['caption']['kind']]);
+        self::assertSame(['en', 'it'], array_column($options['caption']['choices'], 'value'));
         // A text the editor would show as its key.
         self::assertStringNotContainsString('admin.view.', (string) $editor->attr('data-grid-view-editor-texts-value'));
 
