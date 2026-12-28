@@ -278,6 +278,9 @@ for them leaves no trace. A form on a portal's page shows no blocks.
 A [package](packages.md#blocks) carries your blocks, and the forms that place them. It never changes your layout: after an
 install, the page names the blocks it brought and links to **Layout**, where you place them.
 
+An assistant connected to the workspace makes, tries and changes blocks too ([MCP](mcp.md#changing-the-model-in-place)); placing them is
+yours to do.
+
 ## Translations — `/admin/translations`
 
 **Translations**, in the admin's sidebar, opens to **Everything** and **Custom text** (in the

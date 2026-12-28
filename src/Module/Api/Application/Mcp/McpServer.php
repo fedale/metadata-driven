@@ -399,7 +399,7 @@ final readonly class McpServer
             .'Records are written with create_record, update_record, transition_record and delete_record, and the manual workflows of an object (list_workflows) run with run_workflow; '
             .'every write is kept in the record\'s history. Confirm a delete, or a workflow\'s run, with the person first. '
             .'To build or extend the application itself (objects, fields, statuses, roles), read describe_platform and follow the design_app prompt: the model is written as a draft package (write_draft, validate_draft, preview_draft) and installed with install_draft once the person agrees; its next version starts from export_draft, and goes through preview_upgrade and upgrade_draft. '
-            .'A small change to the model in place (an object, a field, a form, a view, a dashboard, the navigation, a role\'s record permissions) has its own tool: create_object, add_field, update_field, save_view, save_dashboard, change_navigation, save_role and the others; confirm it with the person first.',
+            .'A small change to the model in place (an object, a field, a form, a view, a dashboard, a block of the pages, the navigation, a role\'s record permissions) has its own tool: create_object, add_field, update_field, save_view, save_dashboard, save_block, change_navigation, save_role and the others; confirm it with the person first.',
             $this->workspaceName(),
         );
     }

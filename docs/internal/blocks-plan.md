@@ -6,7 +6,8 @@ Status: **approved** on 2026-12-28, with the recommended choices. Phase 0 (the c
 `blocks_phase_2` (see "Phase 2 as delivered"); phase 3, the YAML, merged on 2026-12-28, branch
 `blocks_phase_3`, and its visual editor, done on branch `blocks_visual_editor`, merged 2026-12-28 (see "Phase 3 as delivered"); phase 4, done on
 branch `blocks_content`, merged 2026-12-28 (see "Phase 4 as delivered"); phase 5, the packages, done on branch
-`blocks_packages`, merged 2026-12-28 (see "Phase 5 as delivered: the packages"), the MCP tools to do.
+`blocks_packages`, merged 2026-12-28 (see "Phase 5 as delivered: the packages"), and the MCP tools done on branch
+`blocks_mcp`, merged 2026-12-28 (see "Phase 5 as delivered: the MCP tools").
 
 Asked on 2026-12-28, after the workspace's common sidebar (branch `common_sidebar`): what the
 sidebar shows should be made of blocks, each saying what it shows and to whom, for the whole block
@@ -277,3 +278,16 @@ format** (`fedale/metadata-driven-package-format`, the kind `Block`), released o
   whoever installed it.
 - **Fixed on the way**: the blocks and the layouts read during a transaction stayed in memory after its rollback, so a trial
   followed by the install in the same process found the names taken.
+
+## Phase 5 as delivered: the MCP tools
+
+Branch `blocks_mcp`; no migration. In `Block/UI/Mcp`, for MCP clients and the assistant of the application alike:
+
+- `list_blocks`, `get_block`, `preview_block`, `save_block`, `delete_block`, on the services of the admin's pages; all for
+  `admin.metadata`, the last two for a connection that may change the model.
+- `preview_block` takes a **role**, as the editor's preview; unlike it, it may be told which block it would replace, so that
+  nesting is checked as on save.
+- **No tool changes the layout**: `save_block` says where the block is and gives the address of the Layout page. To add only if
+  asked, as `change_navigation` does for the home page.
+- `describe_platform` has a `blocks` part (`PlatformGuide::BLOCKS`, held to the module's lists by a test), and `blocks/*.yaml` among
+  the documents of a draft.

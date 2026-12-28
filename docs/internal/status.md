@@ -636,7 +636,7 @@ Things that are not obvious from a single file, and that are easy to break.
   (2026-12-28, branch `blocks_visual_editor`, no migration). Phase 4, blocks inside the content (the type `tile`, `{block:name}` in the texts and in the layouts of
   the forms), is merged (2026-12-28, branch `blocks_content`, no migration). Phase 5 is in two: the packages
   (branch `blocks_packages`, no migration, format 2.15.0) are merged (2026-12-28); the MCP
-  tools are next.
+  tools (`Block/UI/Mcp`, branch `blocks_mcp`, no migration) are merged too (2026-12-28): the plan is complete. Placing a block through MCP: only if asked.
 - **Narrow screens** (asked 2026-12-28; merged on 2026-12-28, branch `compact_menu`; no migration): the
   compact menu of the top bar (`topbar_menu_controller.js`; since branch `single_phone_menu`, it opens the sidebar's
   blocks too, found by `data-block`, and the sidebar's own button is for pages without JavaScript only), fields of 16px on touch screens (one rule in `app.css`).
