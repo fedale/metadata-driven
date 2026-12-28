@@ -3,7 +3,8 @@
 Status: **approved** on 2026-12-28, with the recommended choices. Phase 0 (the common sidebar) merged into
 `main` on 2026-12-28; phase 1 merged on 2026-12-28, branch
 `blocks_phase_1` (see "Phase 1 as delivered"); phase 2 merged on 2026-12-28, branch
-`blocks_phase_2` (see "Phase 2 as delivered").
+`blocks_phase_2` (see "Phase 2 as delivered"); phase 3, the YAML, merged on 2026-12-28, branch
+`blocks_phase_3` (see "Phase 3 as delivered"), its visual editor still to do.
 
 Asked on 2026-12-28, after the workspace's common sidebar (branch `common_sidebar`): what the
 sidebar shows should be made of blocks, each saying what it shows and to whom, for the whole block
@@ -214,3 +215,20 @@ workspace's layouts, but offers to place them.
   workspace's own there, so that a rename doesn't move them.
 - Moved with buttons, no dragging. The layouts are read once a request, all together.
 - `workspace:reset` brings the standard layout back.
+
+## Phase 3 as delivered: the YAML
+
+The first of its two branches; the visual editor (items from a list, roles ticked) and the preview as a role are
+the second. Migration `Version20270108100000`; guides: [../admin.md](../admin.md), "Your own blocks", and
+[../architecture.md](../architecture.md), "Blocks".
+
+- `folds`, not in the plan: folded under its label, as Manage is.
+- An item opens a thing once in a menu: what it opens is the key of its label's translation, which so
+  outlives another place or another wording.
+- `BlockTargetsInterface` returns the links a reader may open (`links()`), many at a time: a menu of
+  dashboards reads them once.
+- **Only objects hold an archiving back.** A form, a view or a dashboard is deleted, not archived, and takes
+  its items away, as in the navigation. None of them is renamed from the admin; a dashboard a package's
+  upgrade renames loses its items.
+- **No `{t:name}` in a block**: its texts are translated themselves.
+- The name of a block is set once, as a dashboard's. The layouts hold its id all the same.

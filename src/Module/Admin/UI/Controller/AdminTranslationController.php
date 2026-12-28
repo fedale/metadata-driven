@@ -294,6 +294,7 @@ final class AdminTranslationController extends AbstractController
             'field', 'option', 'inverse', 'message' => isset($parts[2]) ? $this->generateUrl('admin_field_edit', ['object' => $parts[1], 'field' => $parts[2]]) : null,
             'form', 'section', 'service', 'description' => $this->generateUrl('admin_form_edit', ['form' => $parts[1]]),
             'dashboard' => $this->generateUrl('admin_dashboard_edit', ['name' => $parts[1]]),
+            'block' => $this->generateUrl('admin_block_edit', ['name' => $parts[1]]),
             default => null,
         };
     }

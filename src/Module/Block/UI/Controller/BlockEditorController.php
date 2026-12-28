@@ -1,0 +1,231 @@
+<?php
+
+declare(strict_types=1);
+
+namespace App\Module\Block\UI\Controller;
+
+use App\Module\Access\Contract\AccessCheckerInterface;
+use App\Module\Access\Contract\WorkspaceRolesInterface;
+use App\Module\Block\Application\BlockAdministration;
+use App\Module\Block\Application\BlockTargets;
+use App\Module\Block\Application\Layouts;
+use App\Module\Block\Contract\TargetKind;
+use App\Module\Block\Domain\Exception\InvalidBlock;
+use App\Module\Block\Domain\Model\Block;
+use App\Module\Block\Domain\Model\BlockType;
+use App\Shared\Message\MessageTranslator;
+use Symfony\Bundle\FrameworkBundle\Controller\AbstractController;
+use Symfony\Component\Form\Extension\Core\Type\FormType;
+use Symfony\Component\Form\Extension\Core\Type\TextareaType;
+use Symfony\Component\Form\Extension\Core\Type\TextType;
+use Symfony\Component\Form\FormError;
+use Symfony\Component\Form\FormFactoryInterface;
+use Symfony\Component\Form\FormInterface;
+use Symfony\Component\HttpFoundation\Request;
+use Symfony\Component\HttpFoundation\Response;
+use Symfony\Component\HttpKernel\Attribute\MapQueryParameter;
+use Symfony\Component\Routing\Attribute\Route;
+use Symfony\Contracts\Translation\TranslatorInterface;
+
+/**
+ * The blocks a workspace makes for itself (docs/admin.md, "Blocks"): each a YAML, checked against the
+ * pages and the roles there are when it is saved. Where they go is the layout's (BlockAdminController).
+ */
+#[Route('/admin/blocks', name: 'admin_block_')]
+final class BlockEditorController extends AbstractController
+{
+    /** What a new one starts from, by type. */
+    private const array STARTS = [
+        BlockType::Menu->value => <<<'YAML'
+            type: menu
+            label: Useful links
+            items:
+              - { page: records }
+              - { url: 'https://example.com/help', label: Help }
+
+            YAML,
+        BlockType::Text->value => <<<'YAML'
+            type: text
+            label: Welcome
+            text: |
+              **Welcome!** Ask the office before you delete anything.
+
+            YAML,
+    ];
+
+    private const string EXAMPLE = <<<'YAML'
+        type: menu
+        label: Sales
+        # visible_to: [ROLE_SALES, admin.members]   # optional: whoever holds one of them; every member when omitted
+        # folds: true                               # optional: folded under its label, but on its own pages
+        items:
+          - { object: deal }                        # its label, unless you give another
+          - { view: deal.won, label: Won }          # a grid view: <object>.<view>
+          - { form: order }
+          - { dashboard: sales }
+          - { page: members, visible_to: [admin.members] }
+          - { url: 'https://example.com/help', label: Help }
+
+        # or a text, in Markdown:
+        # type: text
+        # label: Welcome
+        # text: |
+        #   **Welcome!** See the [guide](https://example.com/guide).
+        YAML;
+
+    public function __construct(
+        private readonly BlockAdministration $administration,
+        private readonly BlockTargets $targets,
+        private readonly Layouts $layouts,
+        private readonly WorkspaceRolesInterface $roles,
+        private readonly AccessCheckerInterface $access,
+        private readonly FormFactoryInterface $forms,
+        private readonly MessageTranslator $messages,
+        private readonly TranslatorInterface $translator,
+    ) {
+    }
+
+    #[Route('/new', name: 'new', methods: ['GET', 'POST'])]
+    public function new(Request $request, #[MapQueryParameter] string $type = 'menu'): Response
+    {
+        $this->denyUnlessAdministrator();
+        $start = self::STARTS[$type] ?? throw $this->createNotFoundException('Unknown type of block.');
+        $form = $this->form($start, true)->handleRequest($request);
+        if ($form->isSubmitted() && $form->isValid()) {
+            $name = self::text($form, 'name');
+            if ($this->saved($form, function () use ($name, $form): void {
+                $this->administration->create($name, self::text($form, 'definition'));
+            })) {
+                $this->addFlash('success', $this->translator->trans('admin.blocks.created', ['%name%' => $name]));
+
+                return $this->redirectToRoute('admin_block_edit', ['name' => $name], Response::HTTP_SEE_OTHER);
+            }
+        }
+
+        return $this->render('admin/block_edit.html.twig', ['block' => null, 'form' => $form, 'type' => $type] + $this->offered());
+    }
+
+    // After the pages of BlockAdminController, whose names no block may have.
+    #[Route('/{name}', name: 'edit', requirements: ['name' => Block::NAME], methods: ['GET', 'POST'], priority: -1)]
+    public function edit(string $name, Request $request): Response
+    {
+        $this->denyUnlessAdministrator();
+        $block = $this->blockOr404($name);
+        $form = $this->form($block->source)->handleRequest($request);
+        if ($form->isSubmitted() && $form->isValid() && $this->saved($form, fn () => $this->administration->update($block, self::text($form, 'definition')))) {
+            $this->addFlash('success', $this->translator->trans('admin.blocks.block_saved'));
+
+            return $this->redirectToRoute('admin_block_edit', ['name' => $name], Response::HTTP_SEE_OTHER);
+        }
+
+        return $this->render('admin/block_edit.html.twig', [
+            'block' => $block,
+            'form' => $form,
+            'places' => $this->layouts->placesOf($block->id),
+            'delete_form' => $this->deleteForm($name)->createView(),
+        ] + $this->offered());
+    }
+
+    #[Route('/{name}/delete', name: 'delete', requirements: ['name' => Block::NAME], methods: ['POST'])]
+    public function delete(string $name, Request $request): Response
+    {
+        $this->denyUnlessAdministrator();
+        $block = $this->blockOr404($name);
+        $form = $this->deleteForm($name)->handleRequest($request);
+        if ($form->isSubmitted() && $form->isValid()) {
+            $this->administration->delete($block);
+            $this->addFlash('success', $this->translator->trans('admin.blocks.deleted', ['%name%' => $name]));
+        }
+
+        return $this->redirectToRoute('admin_block_index', [], Response::HTTP_SEE_OTHER);
+    }
+
+    /**
+     * What a block may name, for whoever writes it.
+     *
+     * @return array{targets: array<string, array<string, string>>, holdable: array<string, string|null>, example: string}
+     */
+    private function offered(): array
+    {
+        $targets = [];
+        foreach (TargetKind::cases() as $kind) {
+            if ([] !== $names = $this->targets->names($kind)) {
+                $targets[$kind->value] = $names;
+            }
+        }
+
+        return ['targets' => $targets, 'holdable' => $this->roles->roles() + $this->roles->permissions(), 'example' => self::EXAMPLE];
+    }
+
+    /**
+     * @param bool $named whether to ask its name, set at creation only
+     *
+     * @return FormInterface<mixed>
+     */
+    private function form(string $source, bool $named = false): FormInterface
+    {
+        $builder = $this->forms->createNamedBuilder('block', FormType::class, ['definition' => $source]);
+        if ($named) {
+            $builder->add('name', TextType::class, ['label' => 'admin.machine_name', 'help' => 'admin.blocks.name_help']);
+        }
+
+        return $builder
+            ->add('definition', TextareaType::class, [
+                'label' => 'admin.form.definition',
+                'attr' => ['rows' => 20, 'class' => 'md-code-input', 'spellcheck' => 'false'],
+            ])
+            ->getForm();
+    }
+
+    /**
+     * @return FormInterface<mixed>
+     */
+    private function deleteForm(string $name): FormInterface
+    {
+        return $this->forms->createNamedBuilder('delete_block', FormType::class, null, ['action' => $this->generateUrl('admin_block_delete', ['name' => $name])])->getForm();
+    }
+
+    /**
+     * Whether it could be saved; otherwise the form has the errors.
+     *
+     * @param FormInterface<mixed> $form
+     * @param \Closure(): void     $save
+     */
+    private function saved(FormInterface $form, \Closure $save): bool
+    {
+        try {
+            $save();
+
+            return true;
+        } catch (InvalidBlock $e) {
+            $input = $form->get($e->ofName ? 'name' : 'definition');
+            foreach ($e->problems as $problem) {
+                $input->addError(new FormError($this->messages->trans($problem)));
+            }
+        }
+
+        return false;
+    }
+
+    /**
+     * @param FormInterface<mixed> $form
+     */
+    private static function text(FormInterface $form, string $child): string
+    {
+        $value = $form->get($child)->getData();
+
+        return \is_string($value) ? $value : '';
+    }
+
+    private function blockOr404(string $name): Block
+    {
+        return $this->administration->find($name) ?? throw $this->createNotFoundException(\sprintf('There is no block "%s".', $name));
+    }
+
+    private function denyUnlessAdministrator(): void
+    {
+        if (!$this->access->canAdminister()) {
+            throw $this->createAccessDeniedException('No permission to make blocks.');
+        }
+    }
+}

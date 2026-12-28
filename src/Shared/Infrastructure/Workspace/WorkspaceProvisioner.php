@@ -130,6 +130,7 @@ final class WorkspaceProvisioner implements WorkspaceAdministration
         'workflow_version',
         'workflow',
         'dashboard',
+        'block',
         'block_layout',
         'personal_dashboard_share',
         'personal_dashboard',

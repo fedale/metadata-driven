@@ -18,6 +18,8 @@ final readonly class BlockInfo
         public bool $folds = false,
         /** Next to its label, when it folds: as MenuItem's. */
         public ?string $icon = null,
+        /** Its label is written over it, in the sidebar, when it doesn't fold. */
+        public bool $titled = false,
     ) {
     }
 }

@@ -186,8 +186,52 @@ same block may be in several. The change shows at once, to everyone.
   you. **Return to the standard layout**, there, undoes everything, and so does
   [`blocks:reset`](console.md#blocksreset) from the console.
 
-The sign-in pages, the portals and the system console have no blocks. *Not yet*: blocks of your own, with
-your links and texts.
+The sign-in pages, the portals and the system console have no blocks.
+
+### Your own blocks
+
+**New menu** and **New text**, on the Blocks page, make a block of the workspace: a machine name, set once,
+and its YAML. It is on no page until you place it from **Layout**, like the others.
+
+```yaml
+type: menu
+label: Sales
+visible_to: [ROLE_SALES, admin.members]     # optional: every member when omitted
+folds: true                                 # optional: folded under its label, but on its own pages
+items:
+  - { object: deal }                        # its label, unless you give another
+  - { view: deal.won, label: Won }          # a grid view: <object>.<view>
+  - { form: order }
+  - { dashboard: sales }
+  - { page: members, visible_to: [admin.members] }
+  - { url: 'https://example.com/help', label: Help }
+```
+
+```yaml
+type: text
+label: Welcome                              # for this page and screen readers; not shown
+text: |
+  **Welcome!** See the [guide](https://example.com/guide).
+```
+
+- A menu has 1 to 50 items, each opening one thing, once: an `object`'s records, a grid `view`, a `form`, a
+  `dashboard`, a `page` of the application, or a `url` (`https` only, with its label). **What it may name**,
+  under the editor, lists them all.
+- The `page`s are `records`, `forms`, `views`, `dashboards`, `manage`, `translations`, `packages`, `members`,
+  `roles`, `workflows`, `history`, `api` and `settings`.
+- A text is Markdown, up to 5,000 characters. HTML in it is shown as text, never run.
+- **An item shows only to whoever may open it**: whoever reads the object, may fill the form in, sees the
+  dashboard, holds the page's permission. You repeat none of this in the block.
+- **`visible_to` hides, and never opens**: roles and permissions, one of which is enough, on the block, on an
+  item or on both. The page behind a link keeps its own checks, so hiding the link protects nothing. A
+  menu with no item left isn't shown.
+- An object that a block opens (or a view of it) can't be archived until you take the item out; a renamed
+  object or role is renamed in the blocks too. A view, a form or a dashboard deleted takes its items away; the
+  next time you save the block, the editor asks you to remove them.
+- A deleted role stays in `visible_to`: taken out, the last one would show the block to everyone.
+- The labels and the texts are translated in [Translations](#translations--admintranslations), under
+  *Block <name>*. An item without a label has its target's, already translated.
+- **Delete the block** takes it out of every page.
 
 ## Translations — `/admin/translations`
 

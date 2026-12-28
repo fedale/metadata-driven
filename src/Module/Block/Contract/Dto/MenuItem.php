@@ -5,7 +5,7 @@ declare(strict_types=1);
 namespace App\Module\Block\Contract\Dto;
 
 /**
- * An item of a menu. With a route, a link, whose children are listed under it; without, a group its
+ * An item of a menu. With a route or an address, a link, whose children are listed under it; without, a group its
  * children are folded into, open while the page shown is one of theirs.
  */
 final readonly class MenuItem
@@ -30,6 +30,8 @@ final readonly class MenuItem
         public array $visibleTo = [],
         public array $children = [],
         public bool $special = false,
+        /** An address elsewhere, instead of a route. */
+        public ?string $url = null,
     ) {
     }
 
@@ -38,6 +40,19 @@ final readonly class MenuItem
      */
     public function withChildren(array $children): self
     {
-        return new self($this->label, $this->route, $this->routeParameters, $this->icon, $this->count, $this->current, $this->visibleTo, $children, $this->special);
+        return new self($this->label, $this->route, $this->routeParameters, $this->icon, $this->count, $this->current, $this->visibleTo, $children, $this->special, $this->url);
+    }
+
+    /**
+     * The same link in another menu: under another label, to whoever may see that menu.
+     */
+    public function shownAs(string $label): self
+    {
+        return new self($label, $this->route, $this->routeParameters, $this->icon, $this->count, $this->current, children: $this->children, special: $this->special, url: $this->url);
+    }
+
+    public function isLink(): bool
+    {
+        return null !== $this->route || null !== $this->url;
     }
 }

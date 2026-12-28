@@ -8,6 +8,8 @@
     <div class="md-page__header">
         <h1>{{ 'admin.blocks.title'|trans }}</h1>
         <div class="md-page__actions">
+            <a class="gv-btn" href="{{ path('admin_block_new', {type: 'text'}) }}">{{ 'admin.blocks.new_text'|trans }}</a>
+            <a class="gv-btn" href="{{ path('admin_block_new') }}">{{ 'admin.blocks.new_menu'|trans }}</a>
             <a class="gv-btn gv-btn-primary" href="{{ path('admin_block_layout') }}">{{ 'admin.blocks.arrange'|trans }}</a>
         </div>
     </div>
@@ -16,16 +18,12 @@
     <table class="md-table">
         <thead><tr><th>{{ 'admin.blocks.block'|trans }}</th><th>{{ 'admin.blocks.name'|trans }}</th><th>{{ 'admin.blocks.places'|trans }}</th></tr></thead>
         <tbody>
-            {% for name, block in blocks %}
+            {% for block in blocks %}
                 <tr>
-                    <td>{{ block.label }}</td>
-                    <td><code>{{ name }}</code></td>
+                    <td>{% if block.own %}<a href="{{ path('admin_block_edit', {name: block.name}) }}">{{ block.label }}</a>{% else %}{{ block.label }} <span class="md-badge">{{ 'admin.blocks.built_in'|trans }}</span>{% endif %}</td>
+                    <td><code>{{ block.name }}</code></td>
                     <td>
-                        {% for place in block.places %}
-                            <a href="{{ path('admin_block_layout', place.area == 'every' ? {} : {area: place.area}) }}#region-{{ place.region }}">{{ ('admin.blocks.region.' ~ place.region)|trans }}{% if place.area != 'every' %} ({{ ('admin.blocks.area.' ~ place.area)|trans }}){% endif %}</a>{{ loop.last ? '' : ', ' }}
-                        {% else %}
-                            <span class="gv-muted">{{ 'admin.blocks.nowhere'|trans }}</span>
-                        {% endfor %}
+                        {{ include('admin/_block_places.html.twig', {places: block.places}, with_context: false) }}
                     </td>
                 </tr>
             {% endfor %}

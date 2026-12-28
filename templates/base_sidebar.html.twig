@@ -18,12 +18,12 @@
     {% set _layout_page_adds %}{% block sidebar %}{% endblock %}{% endset %}
     {% set _layout_sidebar = app.user and not app.request.attributes.get('_system_console') ? region_blocks('sidebar') : [null] %}
     {# On one line: a sidebar with nothing in it leaves the aside :empty, which the layout then hides. #}
-    <aside class="md-sidebar">{% block sidebar_blocks %}{% if _layout_sidebar|filter(b => b is not null) is not empty %}<label class="md-sidebar__toggle"><input type="checkbox" class="md-sidebar__toggle-box">{{ 'nav.menu'|trans }}</label>{% endif %}{% for block in _layout_sidebar %}{% if block is null %}{{ _layout_page_adds }}{% else %}{{ include('block/menu.html.twig', {block: block}, with_context: false) }}{% endif %}{% endfor %}{% endblock %}</aside>
+    <aside class="md-sidebar">{% block sidebar_blocks %}{% if _layout_sidebar|filter(b => b is not null) is not empty %}<label class="md-sidebar__toggle"><input type="checkbox" class="md-sidebar__toggle-box">{{ 'nav.menu'|trans }}</label>{% endif %}{% for block in _layout_sidebar %}{% if block is null %}{{ _layout_page_adds }}{% else %}{{ include(block.html is defined ? 'block/text.html.twig' : 'block/menu.html.twig', {block: block}, with_context: false) }}{% endif %}{% endfor %}{% endblock %}</aside>
     {{ parent() }}
 {% endblock %}
 
-{% block content_top %}{% if app.user and not app.request.attributes.get('_system_console') %}{% for block in region_blocks('content_top') %}{{ include('block/bar.html.twig', {block: block}, with_context: false) }}{% endfor %}{% endif %}{% endblock %}
+{% block content_top %}{% if app.user and not app.request.attributes.get('_system_console') %}{% for block in region_blocks('content_top') %}{{ include(block.html is defined ? 'block/text.html.twig' : 'block/bar.html.twig', {block: block}, with_context: false) }}{% endfor %}{% endif %}{% endblock %}
 
-{% block content_bottom %}{% if app.user and not app.request.attributes.get('_system_console') %}{% for block in region_blocks('content_bottom') %}{{ include('block/bar.html.twig', {block: block}, with_context: false) }}{% endfor %}{% endif %}{% endblock %}
+{% block content_bottom %}{% if app.user and not app.request.attributes.get('_system_console') %}{% for block in region_blocks('content_bottom') %}{{ include(block.html is defined ? 'block/text.html.twig' : 'block/bar.html.twig', {block: block}, with_context: false) }}{% endfor %}{% endif %}{% endblock %}
 
-{% block footer_blocks %}{% if app.user and not app.request.attributes.get('_system_console') %}{% for block in region_blocks('footer') %}{{ include('block/bar.html.twig', {block: block}, with_context: false) }}{% endfor %}{% endif %}{% endblock %}
+{% block footer_blocks %}{% if app.user and not app.request.attributes.get('_system_console') %}{% for block in region_blocks('footer') %}{{ include(block.html is defined ? 'block/text.html.twig' : 'block/bar.html.twig', {block: block}, with_context: false) }}{% endfor %}{% endif %}{% endblock %}

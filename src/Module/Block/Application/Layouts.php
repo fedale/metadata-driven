@@ -29,7 +29,7 @@ final readonly class Layouts
     }
 
     /**
-     * @return list<string> the names of the blocks, some of which may no longer exist
+     * @return list<string> the names of the built-in blocks, the ids of the workspace's own, some of which may no longer exist
      */
     public function of(Region $region, Area $area): array
     {
@@ -56,6 +56,37 @@ final readonly class Layouts
     public function remove(Region $region, Area $area, string $block): void
     {
         $this->save($region, $area, array_values(array_diff($this->of($region, $area), [$block])));
+    }
+
+    /**
+     * Where a block is. An area with no layout of its own shows every page's: said once.
+     *
+     * @return list<array{area: string, region: string}>
+     */
+    public function placesOf(string $block): array
+    {
+        $places = [];
+        foreach (Area::cases() as $area) {
+            foreach (Region::cases() as $region) {
+                if ((Area::Every === $area || $this->isChosen($region, $area)) && \in_array($block, $this->of($region, $area), true)) {
+                    $places[] = ['area' => $area->value, 'region' => $region->value];
+                }
+            }
+        }
+
+        return $places;
+    }
+
+    /** From every region of every area that chose it. */
+    public function removeEverywhere(string $block): void
+    {
+        foreach (Region::cases() as $region) {
+            foreach (Area::cases() as $area) {
+                if (\in_array($block, $this->chosen->find($region, $area) ?? [], true)) {
+                    $this->remove($region, $area, $block);
+                }
+            }
+        }
     }
 
     /**

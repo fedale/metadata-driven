@@ -5,6 +5,12 @@ numbered and released: [docs/releasing.md](docs/releasing.md).
 
 ## Unreleased
 
+One migration: `doctrine:migrations:migrate`.
+
+- **Blocks of your own**: a menu, whose items open objects, views, forms, dashboards, pages or outside addresses, or a text in
+  Markdown, written in YAML in Manage → Blocks and placed like the others. An item shows only to whoever may open it, and
+  `visible_to` hides a block or an item from whoever has none of the roles or permissions listed. Their texts are translated
+  with the others ([docs/admin.md](docs/admin.md#your-own-blocks)).
 - On a phone there is **one menu**: the button of the top bar opens the sidebar's blocks too, which had a **Menu** button of
   their own, and no link shows twice ([docs/architecture.md](docs/architecture.md#page-layout)).
 - The **Settings** above an object's grid hold 22 options, such as the rows per page, the pagination, the filters and which

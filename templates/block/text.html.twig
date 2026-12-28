@@ -1,0 +1,5 @@
+{#
+  A text among the blocks around the pages (docs/architecture.md, "Blocks"): block, a TextBlock, its
+  Markdown made HTML by BlockMarkdown, which lets none of its author's through.
+#}
+<section class="md-block-text" data-block="{{ block.info.name }}" aria-label="{{ block.info.label }}">{{ block.html|raw }}</section>

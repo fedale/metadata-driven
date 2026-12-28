@@ -1,0 +1,80 @@
+{% extends 'admin/_layout.html.twig' %}
+
+{#
+  A block of the workspace, or the page of a new one (docs/admin.md, "Blocks"): its YAML in the editor
+  of the forms (admin/_yaml_editor.html.twig), what it may name, where it is, its deletion.
+#}
+
+{% set title = block ? block.name : ('admin.blocks.new_' ~ type)|trans %}
+
+{% block title %}{{ title }} · {{ 'admin.blocks.title'|trans }} · {{ 'admin.title'|trans }}{% endblock %}
+
+{% block body %}
+<div class="md-form-editor" data-controller="form-editor"
+     data-form-editor-valid-value="{{ 'admin.form.yaml_valid'|trans }}"
+     data-form-editor-lines-value="{{ 'admin.form.lines'|trans }}"
+     data-form-editor-cursor-value="{{ 'admin.form.cursor'|trans }}">
+    <header class="md-form-editor__header">
+        <div class="md-page__header">
+            <h1>{{ title }}</h1>
+            <div class="md-page__actions">
+                <button type="submit" form="block-definition" class="gv-btn gv-btn-primary">
+                    {{ 'admin.save'|trans }}
+                    <kbd class="md-kbd" data-form-editor-target="shortcut" hidden>Ctrl S</kbd>
+                </button>
+            </div>
+        </div>
+        {% if block %}
+            <p class="md-form-editor__meta"><span>{{ 'admin.blocks.places'|trans }}: {{ include('admin/_block_places.html.twig', {places: places}, with_context: false) }}</span> <span aria-hidden="true">·</span> <a href="{{ path('admin_block_layout') }}">{{ 'admin.blocks.arrange'|trans }}</a></p>
+        {% endif %}
+    </header>
+
+    {{ form_start(form, {attr: {id: 'block-definition', class: 'md-form-editor__form', novalidate: 'novalidate', 'data-form-editor-target': 'form'}}) }}
+        {{ form_errors(form) }}
+        {% if form.name is defined %}
+            <div class="md-form-editor__name">{{ form_row(form.name) }}</div>
+        {% endif %}
+        {{ include('admin/_yaml_editor.html.twig', {field: form.definition, preview: null}, with_context: false) }}
+    {{ form_end(form) }}
+
+    <section class="md-card md-form-objects" aria-labelledby="block-names">
+        <h2 id="block-names" class="md-card__title">{{ 'admin.blocks.names'|trans }}</h2>
+        <p class="md-card__description">{{ 'admin.blocks.names_help'|trans }}</p>
+        <div class="md-form-objects__list">
+            {% for kind, names in targets %}
+                <details class="md-form-object">
+                    <summary><span class="md-form-object__dot" aria-hidden="true"></span><code>{{ kind }}</code> <span class="md-form-object__count">{{ names|length }}</span></summary>
+                    <div class="md-form-object__fields">
+                        {% for name, label in names %}<code class="md-chip" title="{{ label }}">{{ kind }}: {{ name }}</code>
+                        {% endfor %}
+                    </div>
+                </details>
+            {% endfor %}
+            <details class="md-form-object">
+                <summary><span class="md-form-object__dot" aria-hidden="true"></span><code>visible_to</code> <span class="md-form-object__count">{{ holdable|length }}</span></summary>
+                <div class="md-form-object__fields">
+                    {% for name, description in holdable %}<code class="md-chip"{% if description %} title="{{ description }}"{% endif %}>{{ name }}</code>
+                    {% endfor %}
+                </div>
+            </details>
+        </div>
+    </section>
+
+    <details class="md-card">
+        <summary>{{ 'admin.blocks.example'|trans }}</summary>
+        <pre class="md-code">{{ example }}</pre>
+    </details>
+
+    {% if delete_form is defined %}
+        <section class="md-danger-zone md-form-editor__delete" aria-labelledby="delete-block">
+            <div class="md-danger-zone__text">
+                <h3 id="delete-block">{{ 'admin.blocks.delete'|trans }}</h3>
+                <p>{{ 'admin.blocks.delete_help'|trans }}</p>
+            </div>
+            {{ form_start(delete_form, {attr: {class: 'md-delete-form', 'data-turbo-confirm': 'admin.blocks.delete_confirm'|trans({'%name%': block.name})}}) }}
+                <button type="submit" class="gv-btn gv-btn-danger">{{ 'admin.blocks.delete'|trans }}</button>
+            {{ form_end(delete_form) }}
+        </section>
+    {% endif %}
+</div>
+{% endblock %}
