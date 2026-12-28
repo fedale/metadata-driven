@@ -342,16 +342,18 @@ Two layouts, one template each; a page picks one with `{% extends %}`:
   the footer stays at the bottom of a short page. The header is `--md-header-height` (4rem) tall
   at least.
 - **Header on a narrow screen**: below 48rem it is one row, whose menu button, before the brand,
-  unfolds the header's [blocks](#blocks) and the workspaces under it (`topbar_menu_controller.js`; Esc
-  folds them; no button when there are none); the
-  assistant, the bell and the avatar stay in the row. Without JavaScript the links show, wrapped.
+  unfolds the header's [blocks](#blocks), the workspaces and the sidebar's blocks
+  (`topbar_menu_controller.js`; Esc folds them; no button when there are none); the assistant, the
+  bell and the avatar stay in the row. The block of the shortcuts is left out while the sidebar has
+  Records and Manage, which hold the same links. Without JavaScript the header's links show,
+  wrapped, and the sidebar's blocks have a **Menu** button of their own.
 - **Fields on a touch screen** (`pointer: coarse`): text fields, selects and text areas are at
   least 16px, whatever their component says: Safari on iOS zooms in on a smaller one.
 - **Sidebar**: `--md-sidebar-width` (14rem) wide, it stays in view as the page scrolls (and
   scrolls on its own when taller than the window); below 48rem it goes above the content. It holds
   the same [blocks](#blocks) on every page: the menu of the records (**Objects**, **Forms**,
   **Views**, **Dashboards**, each with how many it holds), then **Manage**, the admin's sections. On
-  a narrow screen they are folded behind a **Menu** button. The console has none: there, a sidebar
+  a narrow screen the header's menu button unfolds them. The console has none: there, a sidebar
   with nothing in it is hidden.
 - **What a page adds to the sidebar**: whatever it writes in the `sidebar` block goes over the
   blocks, as the account's pages and an object's admin pages do: these pages have no other links. A
