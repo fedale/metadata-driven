@@ -909,6 +909,8 @@ Things that are not obvious from a single file, and that are easy to break.
   1.18.2 (security: paths compared before being decoded; no migration): made on 2026-12-28 from `v1.18.1` (branch
   `release_1_18_2`), with the tag `v1.18.2` on its merge. `getPathInfo()` is always read through `rawurldecode()`, as the
   router and the firewall do; `tests/Unit/Shared/DecodedPathTest.php` refuses any other use.
+  1.19.0 (the messages' `@`, API and real time, the visual editor of the blocks, the Grids page of an object; one
+  migration): merged on 2026-12-28 (branch `release_1_19_0`), with the tag `v1.19.0` on that merge.
 - **Categories and tags of the packages** (asked 2026-12-26; branch `package_category_filters`, merged into
   `main` the same day, no migration): Available filters on them (`?category=`, `?tag=`). They are read from the `search.json` beside an index's
   `index.json` (`PackageSources::categories()`, `PackageCategories`): unsigned, for browsing only, and left out

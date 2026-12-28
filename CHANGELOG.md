@@ -5,6 +5,8 @@ numbered and released: [docs/releasing.md](docs/releasing.md).
 
 ## Unreleased
 
+## 1.19.0
+
 One migration: `doctrine:migrations:migrate`.
 
 - **A visual editor for your own blocks**, in Manage → Blocks: a menu is made from the list of what the workspace has, dragged
@@ -12,6 +14,8 @@ One migration: `doctrine:migrations:migrate`.
   sees it. The YAML stays, in its own tab ([docs/admin.md](docs/admin.md#your-own-blocks)).
 - **Grids** among the admin pages of an object, next to its Views: the options of its grids, which only the **Settings** above
   a grid opened ([docs/settings.md](docs/settings.md#the-grids)).
+- **Naming things in a message**: `@` names a member, who is told at once, or an object, a view, a record, a dashboard or a workflow, by a name
+  that shows only to whoever may see it ([docs/messages.md](docs/messages.md)).
 - **Messages over the REST API**: `/api/v1/conversations` and `/api/v1/messages`. A personal token opens them only if made
   with **Messages too**, an application only with the new scopes `messages:read` and `messages:write`: those that exist
   don't. An application given these scopes alone reads no record ([docs/api.md](docs/api.md#messages)).
@@ -19,9 +23,6 @@ One migration: `doctrine:migrations:migrate`.
   an update, with nothing to set: the hub is in the web server's image, which takes longer to build this once
   ([docs/deployment.md](docs/deployment.md#real-time)). Elsewhere the pages ask, as before.
 - A checkbox with a help text has it underneath, where the box was pushed to the right of it.
-
-- In a message, `@` names a member, who is told at once, or an object, a view, a record, a dashboard or a workflow, by a name
-  that shows only to whoever may see it ([docs/messages.md](docs/messages.md)).
 
 ## 1.18.2
 
