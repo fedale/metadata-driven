@@ -1,6 +1,7 @@
 # Plan: the grids' options, for the app, a workspace and an object
 
-Status: **approved** on 2026-12-28, with the recommended choices. Phase 0 in progress.
+Status: **approved** on 2026-12-28, with the recommended choices. Phase 0 is written
+in gridview-bundle (branch `ui_settings_types`), waiting for the user's review.
 
 The aim: the options of gridview-bundle set from the pages, at three levels, the specific one
 winning over the general one. Decided by the user (2026-12-28):
@@ -119,15 +120,26 @@ Notes:
 - **Pagination**: the page sizes go through the settings too, under `pagination.*`.
 - **The settings' scope** of a grid, apart from its id: `setUiSettingsScope(?string $scope)` on the builder.
   Several grids may share one; null opts a grid out. By default the id, as today.
-- **Values over the settings**: `setPinnedOptions(array $options)` on the builder, applied after
-  them. The app gives there what a view declares.
+- **Values over the settings**: pinned on the builder, applied after them. The app gives there what a view declares.
 - The bundle ships the settings that only depend on it. Each one can be turned off by the
   application, so an upgrade does not add fields to a modal that did not ask for them.
 - Its docs (`18_ui-settings.md`, `11_configuration.md`), its tests, a minor release. No break: a
   setting written today keeps working.
 
+### As delivered
+
+- **Pinned settings, not options**: `setPinnedUiSettings(['page_size' => 100])`. A view's values follow
+  the rules of the stored ones, and phase 4 uses the same names. An unknown key is an error.
+- `fedale_gridview.ui_settings` lists the settings offered, `[renderer]` by default. All those of the
+  table are there but `renderers` and the texts (phase 3).
+- `GridDescriptor` takes `hints`, a sentence under a field: for phase 1, which view pins an option.
+- `UiSettingsFormBuilder`, the modal's form as a service, for the pages of phase 2.
+- `filter_clear: chip` adds the chips' token to the layout, which the default one does not have.
+- `use_turbo` off: the modal reloads the page after a save. **Not tried in a browser yet.**
+- The rows-per-page menu lists the size in use even when it is not one of the options.
+
 setting-bundle needs no change if the lists and the texts per language are kept as strings, checked by
-the setting's own `constraints()`. To confirm at the start of the phase.
+the setting's own `constraints()`. Confirmed for the lists.
 
 ## Phase 1: the object
 

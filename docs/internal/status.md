@@ -1430,7 +1430,8 @@ Smaller ones, left as they are by the user's choice (2026-11-12; they may pick t
 
 - **The grids' options, for the app, a workspace and an object**: proposed in
   [grid-options-plan.md](grid-options-plan.md) and approved on 2026-12-28 (branch
-  `grid_options_plan`); phase 0 in progress in gridview-bundle. Decided: every option that can be configured, a view's value wins over its
+  `grid_options_plan`); phase 0 written in gridview-bundle (branch
+  `ui_settings_types`, worktree `../gridview-bundle-ui-settings`), waiting for review. Decided: every option that can be configured, a view's value wins over its
   object's, the app gives defaults only.
 - **The `fedale/crm` package** (2026-12-26): version 1.0.0 written in the catalog's repository, branch
   `crm`, published on 2026-12-27. Its acceptance tests are here, `CrmPackageTest` (skipped without the package:
