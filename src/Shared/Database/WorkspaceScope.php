@@ -64,6 +64,7 @@ final class WorkspaceScope
         'assistant_conversation',
         'assistant_usage',
         'dashboard',
+        'block_layout',
         'personal_dashboard',
         'personal_dashboard_share',
     ];

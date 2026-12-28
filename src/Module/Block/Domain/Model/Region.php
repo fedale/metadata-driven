@@ -1,0 +1,17 @@
+<?php
+
+declare(strict_types=1);
+
+namespace App\Module\Block\Domain\Model;
+
+/**
+ * A place of the page that takes blocks, any of them (docs/architecture.md, "Blocks").
+ */
+enum Region: string
+{
+    case Header = 'header';
+    case Sidebar = 'sidebar';
+    case ContentTop = 'content_top';
+    case ContentBottom = 'content_bottom';
+    case Footer = 'footer';
+}

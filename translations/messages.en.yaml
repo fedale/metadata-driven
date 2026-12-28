@@ -2,6 +2,7 @@
 # metadata are not here: they are translated in the database (see docs/i18n.md).
 nav:
     menu: Menu
+    shortcuts: Shortcuts
     records: Records
     admin: Manage
     members: Members
@@ -1061,6 +1062,44 @@ admin:
         create: Create the group
         cancel: Cancel
         saved: 'Groups saved.'
+    blocks:
+        title: 'Blocks'
+        list: 'Blocks'
+        layout: 'Layout'
+        help: 'What is around the content of the pages is made of blocks. A block belongs to no place: the layout says where each one goes, in as many places as you like.'
+        arrange: 'Arrange the layout'
+        block: 'Block'
+        name: 'Name'
+        places: 'Where it is'
+        nowhere: 'Nowhere'
+        layout_help: 'Put each block where you want it: a change shows at once, to everyone. A member sees only the links they may open, whatever the layout says.'
+        areas: 'Pages'
+        place: 'Add a block'
+        remove: 'Remove'
+        saved: 'Layout saved.'
+        empty: 'No blocks here.'
+        page: 'What the page adds'
+        content: 'The content of the page'
+        gone: '%name% (it no longer exists)'
+        inherited: 'As on every page'
+        as_every: 'Back to every page’s'
+        standard: 'Back to the standard'
+        reset: 'Return to the standard layout'
+        reset_confirm: 'Every region of every page goes back to the standard layout. Go on?'
+        reset_done: 'The standard layout is back.'
+        unreachable: 'Neither Manage nor Shortcuts is on these pages: from them, only the address %url% leads here.'
+        region:
+            header: 'Header'
+            sidebar: 'Sidebar'
+            content_top: 'Above the content'
+            content_bottom: 'Below the content'
+            footer: 'Footer'
+        area:
+            every: 'Every page'
+            records: 'Records'
+            dashboards: 'Dashboards'
+            admin: 'Manage'
+            account: 'My account'
     navigation:
         title: Navigation
         help: 'The sections of the Records page, in their order: each lists objects, grid views, forms and dashboards, shown to whom may open them.'

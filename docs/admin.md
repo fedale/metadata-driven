@@ -7,7 +7,7 @@ console. It needs the `admin.metadata` permission (or `ROLE_SUPER_ADMIN`), see
 
 The admin's sections are in the sidebar of every page, under **Manage** (open on the admin's own
 pages, closed elsewhere), each entry shown to whoever holds its permission: **Objects**
-(**List**, `/admin/objects/list`, the first page `/admin` leads to, and **Groups**, `/admin/objects/groups`), **Forms**, **Views**, **Dashboards**, **Translations**, **Navigation**, **Packages**
+(**List**, `/admin/objects/list`, the first page `/admin` leads to, and **Groups**, `/admin/objects/groups`), **Forms**, **Views**, **Dashboards**, **Translations**, **Navigation**, **Blocks**, **Packages**
 (`admin.metadata`), **Members** (`admin.members`), **Roles** (`admin.roles`), **Workflows**
 (`admin.workflows`), **History** (`admin.history`), **API** (`admin.api`), **Settings**
 (`admin.settings`); the page open is marked.
@@ -157,6 +157,37 @@ every form and **Dashboards** every dashboard. See [the home page](getting-start
 A package can bring sections of its own, and hide its objects: they're yours to change like the
 others, and an upgrade keeps what you did with them where it can (see
 [Packages](packages.md#navigation)).
+
+## Blocks — `/admin/blocks`
+
+What is around the content of the pages, the menus, is made of **blocks**. A block belongs to no place:
+**Blocks** lists those there are, with where each one is, and **Layout** (`/admin/blocks/layout`) says
+where they go.
+
+| Block | What it shows |
+|---|---|
+| Records | Objects, Forms, Views, Dashboards |
+| Manage | The admin's sections, each for whoever holds its permission |
+| Shortcuts | The links of the top bar: Manage, Records, Members, Workflows, Settings |
+
+The Layout page draws the **regions** where they are on a page: the **Header**, the **Sidebar**, **Above**
+and **Below the content**, the **Footer**. In each, add a block, move it up or down, or remove it; the
+same block may be in several. The change shows at once, to everyone.
+
+- **Every page** is the layout of the whole workspace. **Records**, **Dashboards**, **Manage** and **My
+  account** may have their own, region by region: until its first change, a region is *as on every page*;
+  **Back to every page's** undoes it.
+- In the sidebar, **What the page adds** is the place of the entries of the page itself (those of My
+  account, of an object's page here). It moves, but can't be removed: these pages have no other links.
+- **A layout gives no access**: a member sees only the links they may open, and a block with none isn't
+  shown.
+- The brand, the workspaces, the notifications and the account menu are always in the header. If you
+  remove both Manage and Shortcuts, only the address `/admin/blocks/layout` leads here: the page warns
+  you. **Return to the standard layout**, there, undoes everything, and so does
+  [`blocks:reset`](console.md#blocksreset) from the console.
+
+The sign-in pages, the portals and the system console have no blocks. *Not yet*: blocks of your own, with
+your links and texts.
 
 ## Translations — `/admin/translations`
 

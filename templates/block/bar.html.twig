@@ -1,0 +1,20 @@
+{#
+  A menu in a row: a block (MenuBlock) in the header, the content or the footer. Its links alone, no
+  icons nor counts; a group of pages is a link to the first of them. One that folds opens as a menu.
+#}
+<nav class="{{ class|default('md-bar') }}" data-block="{{ block.info.name }}" aria-label="{{ block.info.label }}">
+    {% set links %}
+        {% for item in block.items %}
+            {% set target = item.route ? item : item.children|first %}
+            <a href="{{ path(target.route, target.routeParameters) }}"{% if item.current.name != 'No' %} aria-current="{{ item.current.name == 'Page' ? 'page' : 'true' }}"{% endif %}>{{ item.label }}</a>
+        {% endfor %}
+    {% endset %}
+    {% if block.info.folds %}
+        <details class="md-bar__fold">
+            <summary>{{ block.info.label }}</summary>
+            <div class="md-bar__links">{{ links }}</div>
+        </details>
+    {% else %}
+        {{ links }}
+    {% endif %}
+</nav>
