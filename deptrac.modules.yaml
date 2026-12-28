@@ -201,6 +201,15 @@ deptrac:
       collectors:
         - { type: directory, value: src/Module/Dashboard/Contract/.* }
 
+    - name: Block
+      collectors:
+        - type: bool
+          must: [{ type: directory, value: src/Module/Block/.* }]
+          must_not: [{ type: directory, value: src/Module/Block/Contract/.* }]
+    - name: BlockContract
+      collectors:
+        - { type: directory, value: src/Module/Block/Contract/.* }
+
   ruleset:
     Shared: ~
 
@@ -219,7 +228,7 @@ deptrac:
     Search: [SearchContract, MetadataContract, FieldTypeContract, Shared]
     SearchContract: [MetadataContract, Shared]
 
-    Record: [RecordContract, MetadataContract, FieldTypeContract, ValidationContract, SearchContract, AccessContract, FileContract, UserContract, NotificationContract, PreferenceContract, RuleContract, Shared]
+    Record: [BlockContract, RecordContract, MetadataContract, FieldTypeContract, ValidationContract, SearchContract, AccessContract, FileContract, UserContract, NotificationContract, PreferenceContract, RuleContract, Shared]
     RecordContract: [MetadataContract, RuleContract, Shared]
 
     View: [ViewContract, MetadataContract, FieldTypeContract, RecordContract, SearchContract, AccessContract, Shared]
@@ -245,7 +254,7 @@ deptrac:
 
     # Admin embeds the rule editor, a form type of the Rule module's UI (RuleType): forms take
     # their types by class, and a form type can't live in a Contract, which sees no framework.
-    Admin: [AdminContract, DashboardContract, MetadataContract, FieldTypeContract, SchemaContract, ViewContract, RecordContract, SettingsContract, AccessContract, UserContract, WorkflowContract, PreferenceContract, NotificationContract, RuleContract, Rule, Shared]
+    Admin: [BlockContract, AdminContract, DashboardContract, MetadataContract, FieldTypeContract, SchemaContract, ViewContract, RecordContract, SettingsContract, AccessContract, UserContract, WorkflowContract, PreferenceContract, NotificationContract, RuleContract, Rule, Shared]
     AdminContract: [Shared]
 
     Preference: [PreferenceContract, AccessContract, Shared]
@@ -274,5 +283,10 @@ deptrac:
 
     # The dashboards (docs/dashboards.md): tiles read through the Record module's Contract, with
     # the reader's own permissions.
-    Dashboard: [DashboardContract, MetadataContract, FieldTypeContract, RecordContract, AccessContract, UserContract, NotificationContract, PreferenceContract, RuleContract, Shared]
+    Dashboard: [BlockContract, DashboardContract, MetadataContract, FieldTypeContract, RecordContract, AccessContract, UserContract, NotificationContract, PreferenceContract, RuleContract, Shared]
     DashboardContract: [Shared]
+
+    # The blocks around the pages (docs/architecture.md, "Blocks"): the modules hand theirs over
+    # through its Contract; it knows none of them.
+    Block: [BlockContract, AccessContract, Shared]
+    BlockContract: [Shared]

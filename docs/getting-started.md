@@ -122,7 +122,7 @@ many links it holds:
 
 The sidebar, counts included, is the same on every page of the workspace; under these entries,
 **Manage** opens to the admin's sections, for whoever may use them ([Admin](admin.md)). A page may
-add entries of its own below, as **My account** does.
+add entries of its own above, as **My account** does. On a phone, the **Menu** button opens it.
 
 Each link is a tile: an icon for its kind (object, grid view, form), its label and what it opens;
 an object's tile shows on the right how many records it holds (the deleted ones left out).
