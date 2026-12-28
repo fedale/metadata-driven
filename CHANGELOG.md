@@ -17,6 +17,9 @@ One migration: `doctrine:migrations:migrate`.
 - A wide table no longer makes the whole page scroll sideways on a phone.
 - A package's **Details** has **Install now**, which installs it without the trial, in half the time; **Try and preview…** is
   still there for whoever wants to see first what it brings ([docs/admin.md](docs/admin.md#packages--adminpackages)).
+- On a phone, the top bar is one row: a menu button unfolds its links and the workspaces
+  ([docs/architecture.md](docs/architecture.md#page-layout)). The notifications no longer stick out of the window.
+- On a touch screen, fields are written at 16px at least, so that Safari on iOS does not zoom in on them.
 
 ## 1.16.0
 

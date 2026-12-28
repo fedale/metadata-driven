@@ -128,6 +128,17 @@ final class PageLayoutTest extends WebTestCase
         self::assertSelectorExists('turbo-frame#record-history-0');
     }
 
+    public function testTheTopBarHasTheButtonOfItsCompactMenu(): void
+    {
+        self::signInAsSuperAdmin($this->client);
+        $this->client->request('GET', '/');
+
+        self::assertResponseIsSuccessful();
+        // Before what it unfolds (app.css reaches it from the button's state), folded at first.
+        self::assertSelectorExists('.md-topbar[data-controller="topbar-menu"] > button.md-topbar__toggle[aria-expanded="false"][aria-controls="md-topbar-links"] ~ #md-topbar-links > nav.md-topbar__nav a[href="/"]');
+        self::assertSelectorExists('.md-topbar__toggle ~ .md-topbar__user .md-user-menu');
+    }
+
     public function testTheAccountPageHasItsMenuInTheSidebar(): void
     {
         self::signIn($this->client, 'anna@example.com');

@@ -2,6 +2,7 @@
 # metadata are not here: they are translated in the database (see docs/i18n.md).
 nav:
     menu: Menu
+    header_menu: Menu of the top bar
     shortcuts: Shortcuts
     records: Records
     admin: Manage
