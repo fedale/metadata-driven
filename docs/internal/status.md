@@ -4,7 +4,7 @@ Internal notes for whoever (human or agent) picks the work up, on any machine. R
 starting a task; update it in the same branch whenever a decision is taken, a feature lands or the
 work queue changes. The user-facing documentation is in [../README.md](../README.md).
 
-Last updated: 2026-12-27.
+Last updated: 2026-12-28.
 
 ## Setting up on a new machine
 
@@ -1428,6 +1428,10 @@ Smaller ones, left as they are by the user's choice (2026-11-12; they may pick t
 
 ### Other open items
 
+- **The grids' options, for the app, a workspace and an object**: proposed in
+  [grid-options-plan.md](grid-options-plan.md) and approved on 2026-12-28 (branch
+  `grid_options_plan`); phase 0 in progress in gridview-bundle. Decided: every option that can be configured, a view's value wins over its
+  object's, the app gives defaults only.
 - **The `fedale/crm` package** (2026-12-26): version 1.0.0 written in the catalog's repository, branch
   `crm`, published on 2026-12-27. Its acceptance tests are here, `CrmPackageTest` (skipped without the package:
   `CRM_PACKAGE_DIR` names its directory). What it found missing in the application, none of it done:
