@@ -4,14 +4,19 @@ declare(strict_types=1);
 
 namespace App\Module\Messaging\UI;
 
+use App\Module\Messaging\Contract\Dto\Reference;
+use App\Module\Messaging\UI\Markdown\ReferenceNode;
+use App\Module\Messaging\UI\Markdown\ReferenceParser;
+use App\Module\Messaging\UI\Markdown\ReferenceRenderer;
 use League\CommonMark\Environment\Environment;
 use League\CommonMark\Extension\CommonMark\CommonMarkCoreExtension;
 use League\CommonMark\Extension\CommonMark\Node\Inline\Image;
 use League\CommonMark\Extension\ExternalLink\ExternalLinkExtension;
 use League\CommonMark\Extension\GithubFlavoredMarkdownExtension;
-use League\CommonMark\MarkdownConverter;
 use League\CommonMark\Node\Node;
+use League\CommonMark\Parser\MarkdownParser;
 use League\CommonMark\Renderer\ChildNodeRendererInterface;
+use League\CommonMark\Renderer\HtmlRenderer;
 use League\CommonMark\Renderer\NodeRendererInterface;
 
 /**
@@ -20,11 +25,13 @@ use League\CommonMark\Renderer\NodeRendererInterface;
  *
  * An image is shown as its alternative text, never loaded: its server would learn who reads the
  * message, and when. A link leads anywhere, unlike the assistant's (AssistantMarkdown): a person
- * wrote it.
+ * wrote it. A reference ("@[record:...]") shows what it names for the reader, whom the caller
+ * asked References for.
  */
 final readonly class MessageMarkdown
 {
-    private MarkdownConverter $converter;
+    private MarkdownParser $parser;
+    private HtmlRenderer $renderer;
 
     public function __construct()
     {
@@ -46,22 +53,41 @@ final readonly class MessageMarkdown
                 return $childRenderer->renderNodes($node->children());
             }
         }, 10);
-        $this->converter = new MarkdownConverter($environment);
+        $environment->addInlineParser(new ReferenceParser(), 100);
+        $environment->addRenderer(ReferenceNode::class, new ReferenceRenderer());
+        $this->parser = new MarkdownParser($environment);
+        $this->renderer = new HtmlRenderer($environment);
     }
 
-    public function toHtml(string $markdown): string
+    /**
+     * @param array<string, Reference> $references  what the text names, by token
+     * @param string                   $unavailable shown for one that is not among them
+     */
+    public function toHtml(string $markdown, array $references = [], string $unavailable = ''): string
     {
-        return (string) $this->converter->convert($markdown);
+        $document = $this->parser->parse($markdown);
+        foreach ($document->iterator() as $node) {
+            if ($node instanceof ReferenceNode) {
+                $node->reference = $references[$node->token] ?? null;
+                $node->unavailable = $unavailable;
+            }
+        }
+
+        return (string) $this->renderer->renderDocument($document);
     }
 
     /**
      * The start of a message as plain text, on one line: in the list, in a quote. To be escaped as
      * any text.
+     *
+     * @param array<string, Reference> $references as toHtml()'s
      */
-    public function excerpt(string $markdown, int $length = 120): string
+    public function excerpt(string $markdown, int $length = 120, array $references = [], string $unavailable = ''): string
     {
+        // A reference cut in two would show its ids.
+        $start = preg_replace('/@\[[^\]]*$/', '', mb_substr($markdown, 0, 1000)) ?? '';
         // A tag is a space: "one</p><p>two" is two words.
-        $text = html_entity_decode(strip_tags(str_replace('<', ' <', $this->toHtml(mb_substr($markdown, 0, 1000)))), \ENT_QUOTES | \ENT_HTML5);
+        $text = html_entity_decode(strip_tags(str_replace('<', ' <', $this->toHtml($start, $references, $unavailable))), \ENT_QUOTES | \ENT_HTML5);
         $text = trim(preg_replace('/\s+/u', ' ', $text) ?? $text);
 
         return mb_strlen($text) > $length ? rtrim(mb_substr($text, 0, $length - 1)).'…' : $text;

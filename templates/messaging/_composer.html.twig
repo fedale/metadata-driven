@@ -1,5 +1,5 @@
 {# Where one writes. Enter sends and Shift+Enter starts a line, with a keyboard (the conversation controller). #}
-<div id="composer" class="md-composer" data-conversation-target="composer">
+<div id="composer" class="md-composer" data-conversation-target="composer" data-controller="reference" data-reference-url-value="{{ path('messaging_references', {id: conversation.id}) }}">
     {{ form_start(composer, {attr: {id: 'message-form', novalidate: 'novalidate'}}) }}
         {{ form_errors(composer) }}
         <p class="md-composer__reply" data-conversation-target="reply"{% if not reply %} hidden{% endif %}>
@@ -7,9 +7,12 @@
             <a href="{{ path('messaging_show', {id: conversation.id}) }}" class="gv-btn gv-btn-sm" data-action="conversation#cancelReply">{{ 'messaging.composer.cancel_reply'|trans }}</a>
         </p>
         {{ form_label(composer.body, null, {label_attr: {class: 'md-visually-hidden'}}) }}
+        {{ include('messaging/_references.html.twig') }}
         <div class="md-composer__row">
-            {{ form_widget(composer.body, {attr: {'data-conversation-target': 'body', 'data-action': 'keydown->conversation#key'}}) }}
+            {{ form_widget(composer.body, {attr: {'data-conversation-target': 'body', 'data-reference-target': 'body', 'data-action': 'input->reference#look click->reference#look blur->reference#close keydown->reference#key keydown->conversation#key'}}) }}
             {{ form_widget(composer.reply_to, {attr: {'data-conversation-target': 'replyTo'}}) }}
+            {{ form_widget(composer.references, {attr: {'data-reference-target': 'names'}}) }}
+            <button type="button" class="gv-btn" hidden data-reference-target="button" data-action="reference#start" aria-label="{{ 'messaging.reference.insert'|trans }}" title="{{ 'messaging.reference.insert'|trans }}">@</button>
             <button type="button" class="gv-btn" hidden data-conversation-target="emojiButton" data-action="conversation#pickForMessage" aria-label="{{ 'messaging.emoji.insert'|trans }}" title="{{ 'messaging.emoji.insert'|trans }}">🙂</button>
             <button type="submit" class="gv-btn gv-btn-primary">{{ 'messaging.composer.send'|trans }}</button>
         </div>

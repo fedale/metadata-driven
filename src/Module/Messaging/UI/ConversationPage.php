@@ -6,6 +6,8 @@ namespace App\Module\Messaging\UI;
 
 use App\Module\Messaging\Application\Conversations;
 use App\Module\Messaging\Application\MessagingAccess;
+use App\Module\Messaging\Application\References;
+use App\Module\Messaging\Contract\Dto\Reference;
 use App\Module\Messaging\Domain\Model\ChatMessage;
 use App\Module\Messaging\Domain\Model\Conversation;
 use App\Module\Messaging\Domain\Model\ConversationSummary;
@@ -29,6 +31,7 @@ final readonly class ConversationPage
         private ConversationRepository $repository,
         private MessagingAccess $access,
         private MessageMarkdown $markdown,
+        private References $references,
         private TranslatorInterface $translator,
     ) {
     }
@@ -39,8 +42,10 @@ final readonly class ConversationPage
     public function list(): array
     {
         $me = $this->access->me();
+        $summaries = $this->conversations->all();
+        $names = $this->references->named(...array_map(static fn (ConversationSummary $summary): string => $summary->lastMessage->body ?? '', $summaries));
 
-        return array_map(function (ConversationSummary $summary) use ($me): array {
+        return array_map(function (ConversationSummary $summary) use ($me, $names): array {
             $last = $summary->lastMessage;
 
             return [
@@ -49,9 +54,9 @@ final readonly class ConversationPage
                 'person' => $summary->conversation->isGroup() ? null : array_find($summary->people, static fn (Person $person): bool => $me !== $person->userId),
                 'unread' => $summary->conversation->unread(),
                 'at' => $summary->conversation->lastMessageAt,
-                'last' => null === $last ? null : ($last->isDeleted() ? $this->translator->trans('messaging.deleted') : $this->markdown->excerpt($last->body, 80)),
+                'last' => null === $last ? null : ($last->isDeleted() ? $this->translator->trans('messaging.deleted') : $this->excerpt($last, $names, 80)),
             ];
-        }, $this->conversations->all());
+        }, $summaries);
     }
 
     /**
@@ -110,15 +115,17 @@ final readonly class ConversationPage
             ...array_merge(...$reacting),
         ]);
 
-        return array_map(function (ChatMessage $message) use ($me, $quoted, $reactions, $authors): array {
+        $names = $this->references->named(...array_map(static fn (ChatMessage $message): string => $message->body, [...$messages, ...array_values($quoted)]));
+
+        return array_map(function (ChatMessage $message) use ($me, $quoted, $reactions, $authors, $names): array {
             $quote = $quoted[$message->replyToId ?? ''] ?? null;
 
             return [
                 'message' => $message,
                 'author' => $authors[$message->authorId ?? ''] ?? null,
                 'mine' => $me === $message->authorId,
-                'html' => $message->isDeleted() ? '' : $this->markdown->toHtml($message->body),
-                'excerpt' => $message->isDeleted() ? '' : $this->markdown->excerpt($message->body),
+                'html' => $message->isDeleted() ? '' : $this->markdown->toHtml($message->body, $names, $this->translator->trans('messaging.reference.unavailable')),
+                'excerpt' => $message->isDeleted() ? '' : $this->excerpt($message, $names),
                 'reactions' => array_map(static fn (string $emoji, array $userIds): array => [
                     'emoji' => $emoji,
                     'mine' => \in_array($me, $userIds, true),
@@ -127,11 +134,19 @@ final readonly class ConversationPage
                 'quote' => null === $quote || $message->isDeleted() ? null : [
                     'author' => $authors[$quote->authorId ?? ''] ?? null,
                     'deleted' => $quote->isDeleted(),
-                    'excerpt' => $quote->isDeleted() ? '' : $this->markdown->excerpt($quote->body),
+                    'excerpt' => $quote->isDeleted() ? '' : $this->excerpt($quote, $names),
                     'position' => $quote->position,
                     'id' => $quote->id,
                 ],
             ];
         }, $messages);
+    }
+
+    /**
+     * @param array<string, Reference> $names by token
+     */
+    private function excerpt(ChatMessage $message, array $names, int $length = 120): string
+    {
+        return $this->markdown->excerpt($message->body, $length, $names, $this->translator->trans('messaging.reference.unavailable'));
     }
 }

@@ -612,8 +612,9 @@ Things that are not obvious from a single file, and that are easy to break.
   2026-12-28 without the images: files of any type may come later, if the user asks. Phase 1 (conversations)
   is merged (2026-12-28, branch `messaging_conversations`, worktree `../metadata-driven-messaging`); migration `Version20270109100000`, then `access:sync` in each workspace for `messages.use`. Every read of
   a conversation goes through `Conversations`, which knows participants only. Phase 2, the
-  reactions and the emoji list, is done on branch `messaging_reactions`, waiting for the user's review (migration
-  `Version20270110100000`). Next is phase 3, the references with `@`.
+  reactions and the emoji list, is merged too (2026-12-28, branch `messaging_reactions`, migration
+  `Version20270110100000`). Phase 3, the references with `@` (`ReferenceProviderInterface`, no migration), is done on branch
+  `messaging_references`, waiting for the user's review. Next is phase 4, the API.
 - **Blocks** (asked 2026-12-28): the sidebar, then the header and the content, made of blocks with
   their own permissions, managed by the admin from the interface (the user's choice). Planned in
   [blocks-plan.md](blocks-plan.md), approved on 2026-12-28 with the recommended choices. Phase 0, the

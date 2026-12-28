@@ -4,6 +4,8 @@ declare(strict_types=1);
 
 namespace App\Tests\Unit\Module\Messaging;
 
+use App\Module\Messaging\Contract\Dto\Reference;
+use App\Module\Messaging\Contract\ReferenceKind;
 use App\Module\Messaging\UI\MessageMarkdown;
 use PHPUnit\Framework\Attributes\DataProvider;
 use PHPUnit\Framework\TestCase;
@@ -52,5 +54,24 @@ final class MessageMarkdownTest extends TestCase
 
         self::assertSame('Hi you & <b>', $markdown->excerpt("**Hi**\n\nyou & <b>"));
         self::assertSame('abcdefghi…', $markdown->excerpt('abcdefghijklm', 10));
+    }
+
+    public function testAReferenceShowsWhatItNames(): void
+    {
+        $markdown = new MessageMarkdown();
+        $id = '0192f0c1-0000-7000-8000-000000000001';
+        $token = "@[object:$id]";
+        $names = [$token => new Reference(ReferenceKind::Object, $id, 'Cars & <i>vans</i>', url: '/o/car')];
+
+        self::assertSame("<p>See <a class=\"md-reference md-reference--object\" href=\"/o/car\">Cars &amp; &lt;i&gt;vans&lt;/i&gt;</a></p>\n", $markdown->toHtml("See $token", $names));
+        self::assertSame('See Cars & <i>vans</i>', $markdown->excerpt("See $token", 120, $names));
+        self::assertSame("<p><span class=\"md-reference md-reference--none\">Hidden</span></p>\n", $markdown->toHtml($token, [], 'Hidden'));
+        // No link in a link.
+        self::assertSame(1, substr_count($markdown->toHtml("[to $token](https://example.com)", $names), '<a '));
+        // As it is written: in code, or malformed.
+        self::assertStringContainsString("<code>$token</code>", $markdown->toHtml("`$token`", $names));
+        self::assertStringNotContainsString('md-reference', $markdown->toHtml('@[object:1] @[OBJECT:'.$id.'] @[other:'.$id.']', $names));
+        // Cut before it, not within it.
+        self::assertStringNotContainsString('object:', $markdown->excerpt(str_repeat('a', 990).' '.$token, 2000, $names));
     }
 }

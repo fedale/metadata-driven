@@ -444,6 +444,19 @@ messaging:
     delete: Elimina
     delete_confirm: 'Eliminare questo messaggio? Il testo sparisce per tutti.'
     react: Reagisci
+    reference:
+        unavailable: 'Non disponibile per te'
+        insert: 'Cita un membro, un record, una vista…'
+        menu: 'Cosa citare'
+        none: 'Nessun risultato'
+        a_record: un record
+        kind:
+            member: Membro
+            object: Oggetto
+            view: Vista
+            record: Record
+            dashboard: Dashboard
+            workflow: Workflow
     emoji:
         title: 'Faccine'
         more: 'Tutte le faccine'
@@ -494,6 +507,8 @@ messaging:
     notify:
         direct: '%name% ti ha scritto'
         group: '%name% ha scritto in "%group%"'
+        mention_direct: '%name% ti ha menzionato'
+        mention_group: '%name% ti ha menzionato in "%group%"'
 login:
     title: Accedi
     email: Email

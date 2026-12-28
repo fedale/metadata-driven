@@ -49,6 +49,30 @@ The number of members, at the top of a group, opens its page.
 - The **🙂** button puts an emoji in what you write. The list is the application's, of about 160; the keyboard of your device
   writes any other, though not as a reaction.
 
+## Naming things with `@`
+
+Type `@` in a message, or use the **@** button, and go on typing: a menu offers what matches. The arrows move, Enter or
+Tab chooses, Escape closes. It works while editing a message too, not on the form that starts a conversation.
+
+| Kind | Whom its name shows to | Where it leads |
+|---|---|---|
+| Member | Everyone in the conversation, the only ones that can be mentioned | Nowhere: they are [told at once](#being-told) |
+| Object | Whoever may read its records | Its records |
+| Grid view | The same | The view |
+| Record | Whoever may read it, [record policies](access.md) included | Its page |
+| Dashboard | Whoever may open it | The dashboard |
+| Workflow | Whoever manages the workflows, or may run it | Its admin page, for whoever manages them |
+
+A record is found in two steps: choose its object with **›**, then look for it by name.
+
+**Each reader sees names by their own permissions.** The message keeps what it names, not the name: a thing renamed shows its
+new name, and one that a reader may not see shows as "Not available to you", as does one that was deleted. So naming a record tells
+nothing about it to who may not read it. What you type by hand, though, is text for everyone.
+
+A message names 30 things at most.
+
+## How long they are kept
+
 Messages have no expiry. A [reset of the workspace](workspaces.md#resetting-a-workspace) deletes them.
 
 ## Being told
@@ -56,6 +80,8 @@ Messages have no expiry. A [reset of the workspace](workspaces.md#resetting-a-wo
 The icon counts what is unread. What is still unread **five minutes** after it was written also reaches the
 [bell](notifications.md), and the email of those who chose it: once for each conversation, until you read it.
 It says who wrote and in which group, never what.
+
+A member **mentioned** with `@` is told at once instead, of each message that mentions them, unless they have read it already.
 
 ## When someone leaves
 
@@ -73,10 +99,11 @@ It says who wrote and in which group, never what.
 | Who may read | `Conversations`, in the `Messaging` module: every page goes through it, and it reads a conversation as a participant's |
 | Positions, revisions | A conversation counts its messages (`position`) and its changes (`revision`), given while its row is locked. Unread is one subtraction; an open page asks for what changed since its revision, and gets Turbo Streams (`conversation` Stimulus controller) |
 | The text | `MessageMarkdown`, on `league/commonmark` |
+| The references | In the text as `@[record:<object id>:<record id>]` (`ReferenceTokens`): ids, never names. `References` asks each module once for a page of messages, through `ReferenceProviderInterface` (tag `app.message_reference`): `ObjectReferences`, `ViewReferences` and `RecordReferences` in Record, `DashboardReferences`, `WorkflowReferences`. In the text area they are names, their tokens in a hidden field (`ReferenceText`, the `reference` Stimulus controller) |
 | The emoji | `Emoji`: the list, and what a reaction may be |
-| Being told | `NotifyUnread`, delayed on the `async` queue with the ids only, handled by `UnreadNotice` through `NotifierInterface`. Without the worker messages are still sent and read; only this waits |
+| Being told | `NotifyUnread`, delayed on the `async` queue with the ids only, handled by `UnreadNotice` through `NotifierInterface`. `NotifyMentions`, not delayed, is for who is mentioned. Without the worker messages are still sent and read; only these wait |
 
 ## Not yet
 
-Naming records, objects, views, dashboards and workflows with `@`; the API; messages shown
+The API; messages shown
 as they are sent, over Mercure: see [the plan](internal/messaging-plan.md). Files and images may come later.

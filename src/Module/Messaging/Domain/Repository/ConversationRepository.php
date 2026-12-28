@@ -125,6 +125,17 @@ interface ConversationRepository
     public function takeUntold(string $conversationId, int $position): array;
 
     /**
+     * Those of the members mentioned in a message to tell of it: the participants who have not
+     * read up to it, nor were told of it or of a later one; told of an earlier one, they are told
+     * again. They count as told from here on.
+     *
+     * @param list<string> $userIds
+     *
+     * @return list<string> user ids
+     */
+    public function takeMentioned(string $conversationId, int $position, array $userIds): array;
+
+    /**
      * Before an account goes: the conversations it is alone in, in every workspace the session sees.
      */
     public function deleteAloneIn(string $userId): void;

@@ -445,6 +445,19 @@ messaging:
     delete: Delete
     delete_confirm: 'Delete this message? Its text goes for everyone.'
     react: React
+    reference:
+        unavailable: 'Not available to you'
+        insert: 'Name a member, a record, a view…'
+        menu: 'What to name'
+        none: 'Nothing found'
+        a_record: a record
+        kind:
+            member: Member
+            object: Object
+            view: View
+            record: Record
+            dashboard: Dashboard
+            workflow: Workflow
     emoji:
         title: 'Emoji'
         more: 'Every emoji'
@@ -495,6 +508,8 @@ messaging:
     notify:
         direct: '%name% wrote to you'
         group: '%name% wrote in "%group%"'
+        mention_direct: '%name% mentioned you'
+        mention_group: '%name% mentioned you in "%group%"'
 login:
     title: Sign in
     email: Email
