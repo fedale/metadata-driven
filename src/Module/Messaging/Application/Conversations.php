@@ -15,6 +15,8 @@ use App\Module\Messaging\Domain\Model\Emoji;
 use App\Module\Messaging\Domain\Model\Person;
 use App\Module\Messaging\Domain\Model\ReferenceTokens;
 use App\Module\Messaging\Domain\Repository\ConversationRepository;
+use App\Module\Realtime\Contract\RealtimeInterface;
+use App\Module\Realtime\Contract\RealtimeSignal;
 use App\Shared\Message\Message;
 use App\Shared\Transaction\TransactionRunner;
 use App\Shared\Workspace\CurrentWorkspace;
@@ -55,6 +57,7 @@ final readonly class Conversations
         private RateLimiterFactoryInterface $messageReactLimiter,
         private TranslatorInterface $translator,
         private LoggerInterface $logger,
+        private RealtimeInterface $realtime,
     ) {
     }
 
@@ -145,12 +148,15 @@ final readonly class Conversations
         }
         $this->throttle($me);
 
-        return $this->transactions->run(function () use ($me, $others, $name, $text): string {
+        $id = $this->transactions->run(function () use ($me, $others, $name, $text): string {
             $id = null === $name ? $this->repository->direct($me, $others[0]) : $this->repository->addGroup($name, [$me, ...$others]);
             $this->write($me, $this->lock($me, $id), $text, null);
 
             return $id;
         });
+        $this->signal($id);
+
+        return $id;
     }
 
     /**
@@ -167,13 +173,16 @@ final readonly class Conversations
         }
         $this->throttle($me);
 
-        return $this->transactions->run(function () use ($me, $id, $text, $replyTo): ChatMessage {
+        $message = $this->transactions->run(function () use ($me, $id, $text, $replyTo): ChatMessage {
             $conversation = $this->lock($me, $id);
             $quoted = null === $replyTo || '' === $replyTo ? null : $this->repository->message($id, $replyTo);
 
             // One deleted, or of another conversation, meanwhile: the message goes as no reply.
             return $this->write($me, $conversation, $text, null === $quoted || $quoted->isDeleted() ? null : $quoted->id);
         });
+        $this->signal($id);
+
+        return $message;
     }
 
     /**
@@ -229,7 +238,7 @@ final readonly class Conversations
             throw new MessagingRefused(new Message('messaging.reactions_too_fast', 'Too many reactions in a minute: wait a moment.'), true);
         }
 
-        return $this->transactions->run(function () use ($me, $id, $messageId, $emoji, $on): ChatMessage {
+        $message = $this->transactions->run(function () use ($me, $id, $messageId, $emoji, $on): ChatMessage {
             $conversation = $this->lock($me, $id);
             $message = $this->message($conversation, $messageId) ?? throw new ConversationNotFound();
             if ($this->repository->react($message->id, $me, $emoji, $on)) {
@@ -238,6 +247,9 @@ final readonly class Conversations
 
             return $message;
         });
+        $this->signal($id);
+
+        return $message;
     }
 
     /**
@@ -298,6 +310,7 @@ final readonly class Conversations
                 $this->notifyLater($last);
             }
         });
+        $this->signal($id);
     }
 
     /**
@@ -310,6 +323,7 @@ final readonly class Conversations
             throw new ConversationNotFound();
         }
         $this->repository->leave($id, $userId);
+        $this->signal($id, $userId);
     }
 
     /**
@@ -319,6 +333,7 @@ final readonly class Conversations
     {
         $this->group($id);
         $this->repository->leave($id, $this->access->me());
+        $this->signal($id, $this->access->me());
     }
 
     /**
@@ -329,6 +344,23 @@ final readonly class Conversations
     {
         $this->managed($id);
         $this->repository->rename($id, self::name(trim($name)));
+        $this->signal($id);
+    }
+
+    /**
+     * Tells the open pages of the participants, and of who was one until now: which conversation
+     * and how far it goes, nothing of what is in it.
+     */
+    private function signal(string $id, ?string $gone = null): void
+    {
+        if (!$this->realtime->isAvailable()) {
+            return;
+        }
+        $userIds = array_map(static fn (Person $person): string => $person->userId, $this->repository->people($id));
+        if (null !== $gone) {
+            $userIds[] = $gone;
+        }
+        $this->realtime->signal($userIds, RealtimeSignal::Conversation, ['id' => $id, 'revision' => $this->repository->find($this->access->me(), $id)->revision ?? 0]);
     }
 
     private function group(string $id): Conversation
@@ -372,7 +404,7 @@ final readonly class Conversations
     {
         $me = $this->access->me();
 
-        return $this->transactions->run(function () use ($me, $id, $messageId, $change): ChatMessage {
+        $message = $this->transactions->run(function () use ($me, $id, $messageId, $change): ChatMessage {
             $conversation = $this->lock($me, $id);
             $message = $this->mine($id, $messageId);
             $changed = $change($message, $conversation->revision + 1, $conversation);
@@ -382,6 +414,9 @@ final readonly class Conversations
 
             return $changed;
         });
+        $this->signal($id);
+
+        return $message;
     }
 
     /**

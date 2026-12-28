@@ -72,6 +72,7 @@ ASSISTANT_DSN=
 | `DEFAULT_URI` | `https://localhost` | The address in the links of the emails |
 | `WORKSPACE_BASE_HOST` | `localhost` | The base host: the workspaces are its subdomains. Changing it later makes the accounts' [passkeys](access.md#passkeys) useless |
 | `MESSENGER_TRANSPORT_DSN`, `LOCK_DSN`, `SESSION_DSN`, `SHARED_CACHE_DSN` | the stack's Redis | The queue, the locks, the sessions and the caches of roles and permissions and of the settings, shared by the containers: a role changed in one (by a workflow in the worker, say), a setting changed on the web server, is seen at once by the others |
+| `MERCURE_URL`, `MERCURE_JWT_SECRET` | the stack's hub, its key made from `APP_SECRET` | See [Real time](#real-time) |
 | `HTTP_PORT`, `HTTPS_PORT` | `80`, `443` | The ports published on the host |
 | `CERTS_DIR` | `./docker/certs` | The host directory mounted at `/etc/caddy/certs` |
 | `DUCKDNS_API_TOKEN` | empty | The DuckDNS token, for `SERVER_TLS=import tls_duckdns` |
@@ -266,6 +267,24 @@ so that nothing one request worked out for its user or its workspace reaches the
 
 Each thread holds its own copy of the application: a setting or a role changed by one request is
 seen by the other threads on their next request, through the database and the shared cache.
+
+## Real time
+
+Messages and notifications show on the open pages as they arrive. The web server tells the pages through a
+[Mercure](https://mercure.rocks) hub of its own, built into the image: there is no container to add and nothing to set.
+What passes through it is never a text, only that something changed (see [Architecture](architecture.md#real-time)).
+
+| Variable | Default | Meaning |
+|---|---|---|
+| `MERCURE_URL` | `http://php:8082/.well-known/mercure` | Where the application's containers publish. Empty, real time is off: an open conversation asks every ten seconds, the icons every minute |
+| `MERCURE_JWT_SECRET` | made from `APP_SECRET` | The key that signs the tokens of the hub, 32 characters at least |
+
+- The browsers listen on `/.well-known/mercure`, on the host of their workspace, its own domain included. Publishing is
+  refused there: it takes port 8082, which the stack does not publish on the host.
+- Each open tab holds one connection. A proxy in front of the web server must neither buffer that address nor
+  close it after a short silence.
+- While the hub can't be reached, messages are sent and read all the same, and show within the minute. The
+  application's log has the error.
 
 ## The data
 

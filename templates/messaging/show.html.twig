@@ -6,7 +6,7 @@
 
 {% block messaging %}
     {# Only the latest messages ask what changed. #}
-    <div class="md-thread" data-controller="conversation"{% if latest %} data-conversation-url-value="{{ path('messaging_changes', {id: conversation.id}) }}"{% endif %}>
+    <div class="md-thread" data-controller="conversation"{% if latest %} data-conversation-url-value="{{ path('messaging_changes', {id: conversation.id}) }}" data-conversation-id-value="{{ conversation.id }}"{% endif %}>
         <header class="md-thread__header">
             <h2>{{ title }}</h2>
             {% if conversation.group %}

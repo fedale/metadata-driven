@@ -156,6 +156,15 @@ deptrac:
       collectors:
         - { type: directory, value: src/Module/Notification/Contract/.* }
 
+    - name: Realtime
+      collectors:
+        - type: bool
+          must: [{ type: directory, value: src/Module/Realtime/.* }]
+          must_not: [{ type: directory, value: src/Module/Realtime/Contract/.* }]
+    - name: RealtimeContract
+      collectors:
+        - { type: directory, value: src/Module/Realtime/Contract/.* }
+
     - name: Messaging
       collectors:
         - type: bool
@@ -269,12 +278,16 @@ deptrac:
     Preference: [PreferenceContract, AccessContract, Shared]
     PreferenceContract: [Shared]
 
-    Notification: [NotificationContract, UserContract, Shared]
+    # Tells the open pages that something changed (docs/architecture.md, "Real time").
+    Realtime: [RealtimeContract, UserContract, Shared]
+    RealtimeContract: [Shared]
+
+    Notification: [NotificationContract, RealtimeContract, UserContract, Shared]
     NotificationContract: [Shared]
 
     # The messages between members (docs/messages.md). What a message names comes from the modules
     # that implement its Contract: it knows none of them.
-    Messaging: [MessagingContract, UserContract, AccessContract, NotificationContract, Shared]
+    Messaging: [MessagingContract, UserContract, AccessContract, NotificationContract, RealtimeContract, Shared]
     MessagingContract: [Shared]
 
     Api: [ApiContract, AccessContract, UserContract, PortalContract, Shared]

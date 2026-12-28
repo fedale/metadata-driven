@@ -616,7 +616,9 @@ Things that are not obvious from a single file, and that are easy to break.
   `Version20270110100000`). Phase 3, the references with `@` (`ReferenceProviderInterface`, no migration), is
   merged (2026-12-28, branch `messaging_references`). Phase 4, the API (`messages` on `core.api_key`, scopes `messages:read` and
   `messages:write`, migration `Version20270111100000`), is merged (2026-12-28, branch `messaging_api`).
-  Next is phase 5, Mercure.
+  Phase 5, real time (module `Realtime`, `symfony/mercure` without its bundle, the hub built into the FrankenPHP
+  image, no migration), is merged (2026-12-28, branch `messaging_realtime`). Phase 6
+  (a workflow step, MCP tools) only if asked.
 - **Blocks** (asked 2026-12-28): the sidebar, then the header and the content, made of blocks with
   their own permissions, managed by the admin from the interface (the user's choice). Planned in
   [blocks-plan.md](blocks-plan.md), approved on 2026-12-28 with the recommended choices. Phase 0, the
@@ -754,7 +756,7 @@ Things that are not obvious from a single file, and that are easy to break.
   not available from outside), so Let's Encrypt's HTTP and TLS-ALPN challenges are out. The user
   chose DuckDNS (No-IP's ddns.net has no API for TXT records nor subdomains). The `Dockerfile`
   builds FrankenPHP again with xcaddy (stage `frankenphp-builder`, build argument
-  `CADDY_MODULES`, DuckDNS's module by default; Mercure and Vulcain dropped, cbrotli kept for
+  `CADDY_MODULES`, DuckDNS's module by default; Mercure (back since 2026-12-28, for the messages) and Vulcain dropped, cbrotli kept for
   `encode br`); the Caddyfile has the snippet `tls_duckdns` (`SERVER_TLS=import tls_duckdns`,
   `DUCKDNS_API_TOKEN`): a Caddyfile block can't sit on the one line of an env variable.
   deployment.md, "TLS" and "Behind a home router". Workspaces' own domains still need 80/443.

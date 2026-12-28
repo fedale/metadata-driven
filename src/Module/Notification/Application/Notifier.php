@@ -7,6 +7,8 @@ namespace App\Module\Notification\Application;
 use App\Module\Notification\Contract\Dto\NotificationMessage;
 use App\Module\Notification\Contract\Dto\Notified;
 use App\Module\Notification\Contract\NotifierInterface;
+use App\Module\Realtime\Contract\RealtimeInterface;
+use App\Module\Realtime\Contract\RealtimeSignal;
 use App\Module\User\Contract\Dto\Member;
 use App\Module\User\Contract\UserManagerInterface;
 use App\Shared\Workspace\CurrentWorkspace;
@@ -23,6 +25,7 @@ final class Notifier implements NotifierInterface
         private readonly UserManagerInterface $users,
         private readonly CurrentWorkspace $workspace,
         private readonly SymfonyNotifier $notifier,
+        private readonly RealtimeInterface $realtime,
     ) {
     }
 
@@ -38,6 +41,7 @@ final class Notifier implements NotifierInterface
         $notified = 0;
         $leftOut = 0;
         $emailed = 0;
+        $userIds = [];
         foreach (array_unique(array_map(static fn (string $email): string => mb_strtolower(trim($email)), $emails)) as $email) {
             $member = $members[$email] ?? null;
             if (null === $member) {
@@ -47,8 +51,13 @@ final class Notifier implements NotifierInterface
             $email = $byEmail && $member->notifyByEmail;
             $this->notifier->send(new WorkspaceNotification($message, $email, $member->locale), new Recipient($member->email));
             ++$notified;
+            if (null !== $member->userId) {
+                $userIds[] = $member->userId;
+            }
             $emailed += (int) $email;
         }
+
+        $this->realtime->signal($userIds, RealtimeSignal::Notification);
 
         return new Notified($notified, $leftOut, $emailed);
     }

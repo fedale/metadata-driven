@@ -37,6 +37,10 @@ x-app: &app
     # The caches of roles and permissions and of the settings: a role a workflow changes in the
     # worker, a setting changed on the web server, is seen at once by the other containers.
     SHARED_CACHE_DSN: ${SHARED_CACHE_DSN:-redis://redis:6379}
+    # The Mercure hub, in the web server (docker/frankenphp/Caddyfile): what a workflow or an import
+    # does in the worker reaches the open pages too. Empty, there is none: the pages ask.
+    MERCURE_URL: ${MERCURE_URL-http://php:8082/.well-known/mercure}
+    MERCURE_JWT_SECRET: ${MERCURE_JWT_SECRET:-}
   volumes:
     # The uploaded files, the photos and the branding: back them up with the database.
     - storage:/app/var/storage
