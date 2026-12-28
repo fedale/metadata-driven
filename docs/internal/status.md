@@ -923,6 +923,8 @@ Things that are not obvious from a single file, and that are easy to break.
   router and the firewall do; `tests/Unit/Shared/DecodedPathTest.php` refuses any other use.
   1.19.0 (the messages' `@`, API and real time, the visual editor of the blocks, the Grids page of an object; one
   migration): merged on 2026-12-28 (branch `release_1_19_0`), with the tag `v1.19.0` on that merge.
+  1.20.0 (messages from the workflows and for the MCP server, blocks inside the content and in the packages, the access log;
+  one migration): merged on 2026-12-28 (branch `release_1_20_0`), with the tag `v1.20.0` on that merge.
 - **Categories and tags of the packages** (asked 2026-12-26; branch `package_category_filters`, merged into
   `main` the same day, no migration): Available filters on them (`?category=`, `?tag=`). They are read from the `search.json` beside an index's
   `index.json` (`PackageSources::categories()`, `PackageCategories`): unsigned, for browsing only, and left out

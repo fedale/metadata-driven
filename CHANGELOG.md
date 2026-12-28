@@ -5,6 +5,8 @@ numbered and released: [docs/releasing.md](docs/releasing.md).
 
 ## Unreleased
 
+## 1.20.0
+
 One migration: `doctrine:migrations:migrate`.
 
 - **Blocks inside the content**: a tile of a dashboard as a block, in any region but the header, for whoever may see it;
