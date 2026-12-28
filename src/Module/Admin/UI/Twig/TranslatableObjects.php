@@ -10,7 +10,7 @@ use Twig\Attribute\AsTwigFunction;
 
 /**
  * The objects whose texts the admin translates, for the Translations entry of the admin's
- * sidebar (templates/admin/_layout.html.twig): name => plural label in the user's language,
+ * sidebar (templates/admin/_sidebar.html.twig): name => plural label in the user's language,
  * in the order of the labels.
  */
 final class TranslatableObjects

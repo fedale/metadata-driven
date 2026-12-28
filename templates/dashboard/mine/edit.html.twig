@@ -6,10 +6,6 @@
 
 {% block title %}{{ title }} · {{ 'dashboard.title'|trans }}{% endblock %}
 
-{% block sidebar %}
-    {{ include('record/_sidebar.html.twig', {current: 'dashboards', dashboard: id}, with_context: false) }}
-{% endblock %}
-
 {% block body %}
     {{ include('dashboard/_editor.html.twig', {
         title: title,

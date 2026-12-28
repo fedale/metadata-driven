@@ -4,7 +4,7 @@ Internal notes for whoever (human or agent) picks the work up, on any machine. R
 starting a task; update it in the same branch whenever a decision is taken, a feature lands or the
 work queue changes. The user-facing documentation is in [../README.md](../README.md).
 
-Last updated: 2026-12-27.
+Last updated: 2026-12-28.
 
 ## Setting up on a new machine
 
@@ -594,10 +594,24 @@ Things that are not obvious from a single file, and that are easy to break.
   `Version20261128100000`: run `make db`, `make db-test`), with the security review's findings
   fixed (a confirmation left behind after Cancel, session fixation).
 
+- **One sidebar for the whole workspace** (asked 2026-12-28; merged on 2026-12-28, branch `common_sidebar`):
+  every page of a workspace has the same menu, `templates/_sidebar.html.twig` (Objects, Forms, Views,
+  Dashboards, then **Manage**, `admin/_sidebar.html.twig`, folded outside the admin), put there by
+  `base_sidebar.html.twig`; the grids, records, forms, imports, notifications and the admin's editors
+  moved to it (the user's choices: Records and Manage, on every page). A page adds its own entries in
+  the `sidebar` block, under the menu (architecture.md, "Page layout"); `md-side-nav--page` marks such a
+  menu. The current entry comes from the route. Sign-in, portals and console keep `base.html.twig`. The
+  entries replace what "Records sidebar" and "Admin sidebar" above say of one sidebar per area.
+
 ## Open
 
 ### In progress
 
+- **Blocks** (asked 2026-12-28): the sidebar, then the header and the content, made of blocks with
+  their own permissions, managed by the admin from the interface (the user's choice). Planned in
+  [blocks-plan.md](blocks-plan.md), approved on 2026-12-28 with the recommended choices. Phase 0, the
+  common sidebar, is merged; next is phase 1, the built-in blocks, with two defects of the sidebar to
+  fix (listed there).
 - **Views** (asked 2026-12-27; merged on 2026-12-27, branch `record_views`; no migration): the view of a form
   (`FormController::show()`, `FormViewFactory`; a field missing from `RecordOutput::$values` is one not to show),
   the Views page of Records (`HomePage`), the type of a view chosen first (`admin_view_type`). Views defined on their

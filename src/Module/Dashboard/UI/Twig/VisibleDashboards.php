@@ -12,7 +12,7 @@ use Twig\Attribute\AsTwigFunction;
 
 /**
  * The dashboards one may see, the workspace's, one's own, then those shared with one, for the sidebar
- * of the Records pages.
+ * every page of the workspace has (templates/_sidebar.html.twig).
  */
 final readonly class VisibleDashboards
 {

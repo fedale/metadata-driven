@@ -1,5 +1,6 @@
 # The texts of the application itself, in Italian (see messages.en.yaml).
 nav:
+    workspace: Menu dello spazio di lavoro
     records: Dati
     admin: Gestione
     members: Membri

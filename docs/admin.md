@@ -5,7 +5,8 @@ Every change takes effect at once, in one transaction with the DDL it triggers, 
 console. It needs the `admin.metadata` permission (or `ROLE_SUPER_ADMIN`), see
 [Users and permissions](access.md).
 
-The admin's pages share a sidebar, each entry shown to whoever holds its permission: **Objects**
+The admin's sections are in the sidebar of every page, under **Manage** (open on the admin's own
+pages, closed elsewhere), each entry shown to whoever holds its permission: **Objects**
 (**List**, `/admin/objects/list`, the first page `/admin` leads to, and **Groups**, `/admin/objects/groups`), **Forms**, **Views**, **Dashboards**, **Translations**, **Navigation**, **Packages**
 (`admin.metadata`), **Members** (`admin.members`), **Roles** (`admin.roles`), **Workflows**
 (`admin.workflows`), **History** (`admin.history`), **API** (`admin.api`), **Settings**

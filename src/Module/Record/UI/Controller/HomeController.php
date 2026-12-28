@@ -48,14 +48,12 @@ final class HomeController extends AbstractController
     private function page(string $current): Response
     {
         $pages = $this->home->build();
-        $counts = array_map(HomePage::countLinks(...), $pages);
 
         return $this->render('record/home.html.twig', [
             'current' => $current,
             'sections' => $pages[$current],
-            'counts' => $counts,
             // More than the workspace's threshold: a search box over them.
-            'search' => $counts[$current] > $this->branding->current()->searchThreshold(),
+            'search' => HomePage::countLinks($pages[$current]) > $this->branding->current()->searchThreshold(),
             'can_administer' => $this->access->canAdminister(),
         ]);
     }
