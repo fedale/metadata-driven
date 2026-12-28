@@ -1,4 +1,5 @@
-import { ICONS, VisualEditor, h } from '../editor/visual_editor.js';
+import { ListEditor } from '../editor/list_editor.js';
+import { ICONS, h } from '../editor/visual_editor.js';
 import { GridViewModel } from '../grid_view/model.js';
 
 /* stimulusFetch: 'lazy' */
@@ -6,62 +7,47 @@ import { GridViewModel } from '../grid_view/model.js';
  * The visual editor of a grid view (templates/admin/_grid_visual.html.twig). The YAML in the textarea
  * is all there is: this reads it into columns (grid_view/model.js) and writes each change back in it
  * through form-editor, which posts it.
- * - The columns are a list, in the order of the grid: dragged by their grip, or moved with the
- *   buttons of the one chosen, with the keyboard or on a touch screen.
+ * - The columns are a list, in the order of the grid, and the preview is the first records
+ *   (editor/list_editor.js).
  * - The panel has the settings of the column chosen or, with none, of the grid. It is drawn again
  *   when a choice changes what else there is to choose, never while a text is being typed.
- * - The preview is the first records, asked to the server a moment after the last change.
  * - What it offers comes from the catalogue (GridViewEditor). A value it does not know is kept and
  *   shown as written: only the server says what is wrong.
  */
-export default class extends VisualEditor {
-    static targets = ['add', 'virtual', 'broken', 'area', 'list', 'empty', 'panel', 'preview'];
-    static values = { catalogue: Object, texts: Object, preview: String };
+export default class extends ListEditor {
+    static targets = ['add', 'virtual'];
 
     connect() {
-        this.selected = null;
-        this.dragged = null;
         // The groups of settings unfolded by hand: the panel is drawn again at each choice.
         this.unfolded = new Set();
-        this.startHistory();
-        this.load(this.textarea.value);
+        super.connect();
     }
 
-    disconnect() {
-        clearTimeout(this.timer);
-        this.request?.abort();
-        this.asked = null;
+    read(text) {
+        return new GridViewModel(text);
     }
 
     get columns() {
         return this.content.columns ?? [];
     }
 
-    load(text) {
-        this.source = text;
-        this.model = new GridViewModel(text);
-        const { valid } = this.model;
-        this.brokenTarget.hidden = valid;
-        this.areaTarget.hidden = !valid;
-        this.content = valid ? this.model.data : {};
-        if (null !== this.selected && this.selected >= this.columns.length) {
-            this.selected = null;
-        }
-        this.draw();
-        this.drawPanel();
+    get items() {
+        return this.columns;
+    }
+
+    moveItem(model, from, to) {
+        model.moveColumn(from, to);
+    }
+
+    removeItem(model, index) {
+        model.removeColumn(index);
     }
 
     // The columns.
 
     draw() {
         const { valid } = this.model;
-        const focused = this.listTarget.contains(document.activeElement) ? this.rows?.findIndex((row) => row.contains(document.activeElement)) : -1;
-        this.rows = this.columns.map((column, index) => this.columnRow(column, index));
-        this.listTarget.replaceChildren(...this.rows);
-        if (focused >= 0) {
-            this.focusColumn(focused);
-        }
-        this.emptyTarget.hidden = !valid || this.columns.length > 0;
+        this.drawList();
 
         const left = Object.entries(this.catalogueValue.fields).filter(([name]) => !this.columns.some((column) => column.field === name));
         this.addTarget.replaceChildren(
@@ -72,51 +58,17 @@ export default class extends VisualEditor {
         this.refresh();
     }
 
-    columnRow(column, index) {
-        const chosen = index === this.selected;
-        const notes = [
+    itemRow(column, index) {
+        return this.listRow(index, this.name(column), [
             column.field ? this.catalogueValue.fields[column.field]?.type : this.t('virtual'),
             true === column.hidden ? this.t('hidden_note') : null,
             this.catalogueValue.renderers[column.renderer]?.label ?? column.renderer,
-        ].filter(Boolean);
-        const row = h('li', { class: `md-visual__column${chosen ? ' md-visual__column--chosen' : ''}` },
-            h('span', {
-                class: 'md-visual__grip', draggable: 'true', title: this.t('drag'), 'aria-hidden': 'true', html: ICONS.grip,
-                ondragstart: (event) => {
-                    this.dragged = index;
-                    event.dataTransfer.effectAllowed = 'move';
-                    event.dataTransfer.setData('text/plain', this.name(column));
-                    event.dataTransfer.setDragImage(row, 12, 12);
-                    row.classList.add('md-visual__tile--dragged');
-                },
-                ondragend: () => {
-                    this.dragged = null;
-                    row.classList.remove('md-visual__tile--dragged');
-                    this.mark(null);
-                },
-            }),
-            h('button', { type: 'button', class: 'md-visual__choose', 'aria-pressed': String(chosen), onclick: () => this.choose(index) },
-                h('strong', {}, this.name(column)),
-                h('small', { class: 'gv-muted' }, notes.join(' · '))),
-            this.removeButton(null, this.name(column), () => this.removeColumn(index)));
-
-        return row;
+        ]);
     }
 
     /** Of its label, else of its field's; a virtual one has its name. */
     name(column) {
         return String(column.label || (this.catalogueValue.fields[column.field]?.label ?? column.field ?? column.name ?? this.t('column')));
-    }
-
-    focusColumn(index) {
-        this.rows[Math.min(index, this.rows.length - 1)]?.querySelector('.md-visual__choose').focus();
-    }
-
-    choose(index) {
-        this.selected = index;
-        this.last = { key: null, at: 0 };
-        this.draw();
-        this.drawPanel();
     }
 
     chooseGrid() {
@@ -147,91 +99,11 @@ export default class extends VisualEditor {
         }
     }
 
-    removeColumn(index) {
-        if (this.selected === index) {
-            this.selected = null;
-        } else if (this.selected > index) {
-            this.selected -= 1;
-        }
-        if (this.change((model) => model.removeColumn(index))) {
-            this.say(this.t('removed'));
-            if (this.rows.length > 0) {
-                this.focusColumn(index);
-            } else {
-                this.addTarget.focus();
-            }
-        }
-    }
-
-    move(from, to) {
-        if (to < 0 || to >= this.columns.length || from === to) {
-            return;
-        }
-        if (this.selected === from) {
-            this.selected = to;
-        } else if (null !== this.selected) {
-            this.selected += (from < this.selected && to >= this.selected ? -1 : 0) + (from > this.selected && to <= this.selected ? 1 : 0);
-        }
-        if (this.change((model) => model.moveColumn(from, to))) {
-            this.say(this.t('moved', { place: to + 1 }));
-        }
-    }
-
-    // Dragging: where the column would go is above or below the one under the pointer.
-
-    dragOver(event) {
-        if (null !== this.dragged) {
-            event.preventDefault();
-            event.dataTransfer.dropEffect = 'move';
-            this.mark(this.placeAt(event));
-        }
-    }
-
-    drop(event) {
-        if (null === this.dragged) {
-            return;
-        }
-        event.preventDefault();
-        const place = this.placeAt(event);
-        const from = this.dragged;
-        this.dragged = null;
-        this.mark(null);
-        if (null !== place) {
-            this.move(from, place > from ? place - 1 : place);
-        }
-    }
-
-    /** The position it would be put before, the number of columns for the end. */
-    placeAt(event) {
-        const below = this.rows.findIndex((row) => {
-            const box = row.getBoundingClientRect();
-
-            return event.clientY < box.top + box.height / 2;
-        });
-
-        return below < 0 ? this.rows.length : below;
-    }
-
-    mark(place) {
-        this.rows.forEach((row, index) => {
-            row.classList.toggle('md-visual__column--before', index === place);
-            row.classList.toggle('md-visual__column--after', index === this.rows.length - 1 && place === this.rows.length);
-        });
-    }
-
     // The panel.
 
     drawPanel() {
-        const focused = this.panelTarget.contains(document.activeElement) ? document.activeElement.dataset.key : null;
         const column = null === this.selected ? null : this.columns[this.selected];
-        this.panelTarget.replaceChildren(...(this.model.valid ? (column ? this.columnPanel(column, this.selected) : this.gridPanel()) : []));
-        if (focused) {
-            [...this.panelTarget.querySelectorAll('[data-key]')].find((control) => control.dataset.key === focused)?.focus();
-        }
-    }
-
-    focusPanel() {
-        this.panelTarget.querySelector('.md-visual__settings input, .md-visual__settings select')?.focus();
+        this.showPanel(...(this.model.valid ? (column ? this.columnPanel(column, this.selected) : this.gridPanel()) : []));
     }
 
     columnPanel(column, index) {
@@ -239,11 +111,6 @@ export default class extends VisualEditor {
         const field = fields[column.field];
         const name = this.name(column);
         const set = (key, value, options) => this.change((model) => model.setColumn(index, [key], value), options);
-        const tool = (action, icon, run, disabled) => {
-            const label = this.t(action, { tile: name });
-
-            return h('button', { type: 'button', class: 'gv-btn md-icon-btn', title: label, 'aria-label': label, disabled, 'data-key': action, html: ICONS[icon], onclick: run });
-        };
         // A flag at its default is not written.
         const flag = (key, standard, label, value = column[key] ?? standard) => h('label', { class: 'md-visual__check' },
             h('input', { type: 'checkbox', 'data-key': key, checked: value, onchange: ({ target }) => set(key, target.checked === standard ? undefined : target.checked) }), ` ${label}`);
@@ -251,14 +118,7 @@ export default class extends VisualEditor {
 
         return [
             h('div', { class: 'md-visual__panel-head' }, h('h2', {}, name)),
-            h('div', { class: 'md-visual__panel-tools' },
-                tool('earlier', 'up', () => this.move(index, index - 1), 0 === index),
-                tool('later', 'down', () => this.move(index, index + 1), index === this.columns.length - 1),
-                tool('remove', 'remove', () => this.removeColumn(index), false),
-                h('button', { type: 'button', class: 'md-text-btn', 'data-key': 'done', onclick: () => {
-                    this.choose(null);
-                    this.focusColumn(index);
-                } }, this.t('done'))),
+            this.itemTools(index, name),
             h('div', { class: 'md-visual__settings' },
                 this.entry('label', this.t('label'), column.label, (value) => set('label', '' === value.trim() ? undefined : value, { key: `label-${index}`, panel: false }), { maxlength: maxLabel, placeholder: field?.label ?? column.field ?? column.name ?? '' }),
                 ...(column.field ? [] : this.virtualRows(column, index)),
@@ -469,49 +329,5 @@ export default class extends VisualEditor {
     /** The fields the template of a virtual column may place. */
     joinable() {
         return Object.entries(this.catalogueValue.fields).filter(([, field]) => field.joinable).map(([name]) => name);
-    }
-
-    // The preview.
-
-    refresh() {
-        if (!this.model.valid || this.source === this.asked) {
-            return;
-        }
-        clearTimeout(this.timer);
-        this.timer = setTimeout(() => this.fetch(), undefined === this.asked ? 0 : 400);
-    }
-
-    async fetch() {
-        // An answer to what the grid was before must not come after the last one.
-        this.request?.abort();
-        const request = new AbortController();
-        this.request = request;
-        this.asked = this.source;
-        this.previewTarget.setAttribute('aria-busy', 'true');
-        let answer = null;
-        try {
-            const response = await fetch(this.previewValue, {
-                method: 'POST',
-                body: new URLSearchParams({ definition: this.source }),
-                signal: request.signal,
-            });
-            // Signed out, the answer would be the login page.
-            if ((response.ok || 422 === response.status) && !response.redirected) {
-                answer = await response.text();
-            }
-        } catch (error) {
-            if (!request.signal.aborted) {
-                console.error(error);
-            }
-        }
-        if (request.signal.aborted) {
-            return;
-        }
-        this.previewTarget.removeAttribute('aria-busy');
-        if (null === answer) {
-            this.previewTarget.replaceChildren(h('p', { class: 'gv-muted' }, this.t('failed')));
-        } else {
-            this.previewTarget.innerHTML = answer;
-        }
     }
 }

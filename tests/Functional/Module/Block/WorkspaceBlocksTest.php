@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 namespace App\Tests\Functional\Module\Block;
 
+use App\Module\Access\Contract\AccessSetupInterface;
 use App\Module\Access\Contract\Permissions;
 use App\Module\Access\Contract\RecordAction;
 use App\Module\Access\Contract\WorkspaceRolesInterface;
@@ -114,6 +115,80 @@ final class WorkspaceBlocksTest extends WebTestCase
         }
     }
 
+    public function testThePreviewIsWhatAMemberOfTheRoleSees(): void
+    {
+        self::getContainer()->get(AccessSetupInterface::class)->syncAll();
+        $roles = self::getContainer()->get(WorkspaceRolesInterface::class);
+        $roles->setPermissions('ROLE_TEAM', [Permissions::record('deal', RecordAction::Read)]);
+        $roles->setPermissions('ROLE_BOSS', [Permissions::MEMBERS]);
+        // Through the roles it contains, too.
+        $roles->createRole('ROLE_CHIEF', null, []);
+        $roles->setChildRoles('ROLE_CHIEF', ['ROLE_BOSS', 'ROLE_TEAM']);
+        $this->placed('block_1', self::EVERYTHING);
+
+        $seen = [
+            'ROLE_TEAM' => ['Deals', 'Won deals', 'Numbers', 'Help'],
+            'ROLE_BOSS' => ['Members', 'Help', 'For the boss'],
+            'ROLE_CHIEF' => ['Deals', 'Won deals', 'Numbers', 'Members', 'Help', 'For the boss'],
+        ];
+        foreach ($seen as $role => $links) {
+            self::signIn($this->client, strtolower($role).'@example.com', [$role]);
+            $this->client->request('GET', '/account');
+            self::assertSame($links, $this->links(), $role);
+        }
+        self::signInAsSuperAdmin($this->client);
+        foreach ($seen as $role => $links) {
+            self::assertSame($links, $this->previewed(self::EVERYTHING, $role), $role);
+        }
+        self::assertSelectorTextContains('.gv-muted', '6 of 7 items');
+        // The admin is themselves again, in the same request and in the next.
+        self::assertCount(7, $this->previewed(self::EVERYTHING));
+        self::assertSelectorNotExists('.gv-muted');
+
+        self::assertSame([], $this->previewed("type: text\nlabel: Hi\nvisible_to: [ROLE_BOSS]\ntext: Hello\n", 'ROLE_TEAM'));
+        self::assertSelectorTextContains('.gv-muted', 'Not shown');
+        // Folded on the pages, open here.
+        $this->previewed("type: menu\nlabel: Hi\nfolds: true\nitems: [{ page: records }]\n");
+        self::assertSelectorExists('details[open]');
+    }
+
+    public function testOnlyAnAdminPreviewsAndOnlyAsARoleOfTheWorkspace(): void
+    {
+        self::signInAsSuperAdmin($this->client);
+        $this->client->request('POST', '/admin/blocks/preview', ['definition' => "type: menu\nlabel: A\nitems: [{ object: moon }]\n", 'role' => 'ROLE_BOSS']);
+        self::assertResponseStatusCodeSame(422);
+        self::assertSelectorTextContains('.md-visual__problems', 'there is no "moon"');
+        // A permission is no role, nor is one that isn't there.
+        foreach (['ROLE_NOBODY', Permissions::MEMBERS] as $role) {
+            $this->client->request('POST', '/admin/blocks/preview', ['definition' => self::EVERYTHING, 'role' => $role]);
+            self::assertResponseStatusCodeSame(404);
+        }
+        self::signIn($this->client, 'boss@example.com', ['ROLE_BOSS']);
+        $this->client->request('POST', '/admin/blocks/preview', ['definition' => self::EVERYTHING, 'role' => 'ROLE_BOSS']);
+        self::assertResponseStatusCodeSame(403);
+    }
+
+    public function testTheVisualEditorOffersWhatABlockMayName(): void
+    {
+        self::signInAsSuperAdmin($this->client);
+        $crawler = $this->client->request('GET', '/admin/blocks/new');
+        $catalogue = json_decode((string) $crawler->filter('[data-block-editor-catalogue-value]')->attr('data-block-editor-catalogue-value'), true, flags: \JSON_THROW_ON_ERROR);
+        self::assertIsArray($catalogue);
+        ['targets' => $targets, 'roles' => $roles, 'permissions' => $permissions] = $catalogue;
+        self::assertIsArray($targets);
+        self::assertIsArray($roles);
+        self::assertIsArray($permissions);
+        self::assertSame(['deal' => 'Deals'], $targets['object']);
+        self::assertSame(['numbers' => 'Numbers'], $targets['dashboard']);
+        self::assertArrayHasKey('ROLE_BOSS', $roles);
+        self::assertArrayHasKey(Permissions::MEMBERS, $permissions);
+        self::assertSelectorExists('#block-preview-role option[value="ROLE_BOSS"]');
+        self::assertSelectorNotExists('#block-preview-role[name]');
+        // Each text the editor may ask for is there, translated.
+        $texts = (string) $crawler->filter('[data-block-editor-texts-value]')->attr('data-block-editor-texts-value');
+        self::assertStringNotContainsString('admin.', $texts);
+    }
+
     public function testVisibleToHidesButGivesNothing(): void
     {
         $this->placed('block_1', "type: menu\nlabel: Deals\nvisible_to: [ROLE_BOSS, ROLE_TEAM]\nitems:\n  - { object: deal }\n");
@@ -159,7 +234,7 @@ final class WorkspaceBlocksTest extends WebTestCase
         foreach (['visible_to: there is no role or permission "ROLE_NOBODY"', 'items.1.object: there is no "moon"', 'items.2.view: there is no "deal.lost"', 'items.3.page: there is no "admin_index"'] as $problem) {
             self::assertSelectorTextContains('.md-form-editor__form', $problem);
         }
-        foreach (['records', 'layout', 'new', 'page', 'Bad name'] as $name) {
+        foreach (['records', 'layout', 'new', 'preview', 'page', 'Bad name'] as $name) {
             $this->client->request('GET', '/admin/blocks/new?type=text');
             $this->client->submitForm('Save', ['block[name]' => $name]);
             self::assertResponseStatusCodeSame(422, $name);
@@ -257,6 +332,17 @@ final class WorkspaceBlocksTest extends WebTestCase
     private function links(): array
     {
         return $this->client->getCrawler()->filter('.md-sidebar nav[data-block="block_1"] a')->each(static fn (Crawler $link): string => trim($link->text()));
+    }
+
+    /**
+     * @return list<string> the links of the block being written, as the role sees it
+     */
+    private function previewed(string $definition, string $role = ''): array
+    {
+        $crawler = $this->client->request('POST', '/admin/blocks/preview', ['definition' => $definition, 'role' => $role]);
+        self::assertResponseIsSuccessful();
+
+        return $crawler->filter('nav a')->each(static fn (Crawler $link): string => trim($link->text()));
     }
 
     /**

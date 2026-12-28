@@ -7,6 +7,9 @@ numbered and released: [docs/releasing.md](docs/releasing.md).
 
 One migration: `doctrine:migrations:migrate`.
 
+- **A visual editor for your own blocks**, in Manage → Blocks: a menu is made from the list of what the workspace has, dragged
+  in order and set in a panel; a text is written in a plain field. The preview shows the block, before it is saved, as a role
+  sees it. The YAML stays, in its own tab ([docs/admin.md](docs/admin.md#your-own-blocks)).
 - **Grids** among the admin pages of an object, next to its Views: the options of its grids, which only the **Settings** above
   a grid opened ([docs/settings.md](docs/settings.md#the-grids)).
 - **Messages over the REST API**: `/api/v1/conversations` and `/api/v1/messages`. A personal token opens them only if made

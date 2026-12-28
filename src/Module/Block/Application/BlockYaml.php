@@ -22,9 +22,9 @@ use Symfony\Component\Yaml\Yaml;
 final class BlockYaml
 {
     public const int MAX_ITEMS = 50;
-    private const int MAX_LABEL_LENGTH = 100;
-    private const int MAX_TEXT_LENGTH = 5000;
-    private const int MAX_ADDRESS_LENGTH = 2000;
+    public const int MAX_LABEL_LENGTH = 100;
+    public const int MAX_TEXT_LENGTH = 5000;
+    public const int MAX_ADDRESS_LENGTH = 2000;
     private const int MAX_VISIBLE_TO = 20;
 
     /** @var list<Message> */

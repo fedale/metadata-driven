@@ -625,7 +625,8 @@ Things that are not obvious from a single file, and that are easy to break.
   admin arranges in every region (migration `Version20270107100000`), is merged too (2026-12-28, branch `blocks_phase_2`).
   A block belongs to no region (the user's clarification); phase 3, the
   admin's own (`core.block`, migration `Version20270108100000`), is merged in YAML
-  (2026-12-28, branch `blocks_phase_3`); next, on a branch of its own, the visual editor and the preview as a role.
+  (2026-12-28, branch `blocks_phase_3`); its visual editor, with the preview as a role (`ActingRoleInterface`), is merged too
+  (2026-12-28, branch `blocks_visual_editor`, no migration). Next is phase 4, blocks inside the content.
 - **Narrow screens** (asked 2026-12-28; merged on 2026-12-28, branch `compact_menu`; no migration): the
   compact menu of the top bar (`topbar_menu_controller.js`; since branch `single_phone_menu`, it opens the sidebar's
   blocks too, found by `data-block`, and the sidebar's own button is for pages without JavaScript only), fields of 16px on touch screens (one rule in `app.css`).

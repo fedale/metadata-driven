@@ -1,0 +1,16 @@
+{#
+  A block being written (BlockEditorController::preview()), as whoever it is shown as meets it, or why
+  there is nothing.
+#}
+{% if problems is not empty %}
+    <ul class="md-visual__problems">
+        {% for problem in problems %}<li>{{ problem }}</li>{% endfor %}
+    </ul>
+{% elseif block is null %}
+    <p class="gv-muted">{{ 'admin.blocks.editor.not_shown'|trans }}</p>
+{% else %}
+    {{ include(block.html is defined ? 'block/text.html.twig' : 'block/menu.html.twig', {block: block}, with_context: false) }}
+    {% if block.items is defined and block.items|length < items %}
+        <p class="gv-muted">{{ 'admin.blocks.editor.some_shown'|trans({'%shown%': block.items|length, '%items%': items}) }}</p>
+    {% endif %}
+{% endif %}

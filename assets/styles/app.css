@@ -1066,6 +1066,8 @@ td > .md-empty { margin: 0; border: 0; }
 .md-visual__broken { margin: 0; }
 .md-visual button:disabled { opacity: .4; cursor: default; }
 .md-visual__area { display: grid; grid-template-columns: minmax(0, 1fr) 19rem; align-items: start; gap: 1.25rem; }
+.md-visual__area--alone { grid-template-columns: minmax(0, 1fr); }
+.md-visual__area--alone .md-visual__panel { position: static; max-height: none; }
 .md-visual__canvas { margin-top: 0; }
 .md-visual__canvas .md-visual__tile { position: relative; grid-column: span var(--span, 6); display: flex; flex-direction: column; gap: .75rem; padding: .75rem 1rem; cursor: pointer; }
 .md-visual__tile .md-dashboard__head { justify-content: flex-start; }
@@ -1108,6 +1110,15 @@ td > .md-empty { margin: 0; border: 0; }
 /* The one of a grid view: its first records, then its columns, a row each, to drag up and down. */
 .md-visual__preview h2 { margin: 0 0 .5rem; font-size: 1rem; }
 .md-visual__preview h2 small { font-weight: 400; }
+.md-visual__preview-head { display: flex; flex-wrap: wrap; align-items: baseline; gap: .25rem .75rem; margin-bottom: .5rem; }
+.md-visual__preview-head h2 { margin: 0 auto 0 0; }
+.md-visual__as { display: flex; align-items: baseline; gap: .5rem; max-width: 100%; }
+.md-visual__as label { flex: none; }
+.md-visual__as select.gv-form-control { width: auto; min-width: 0; }
+/* A block (admin/_block_preview.html.twig) as wide as the sidebar would make it, and never folded. */
+.md-visual__block { max-width: 20rem; padding: .75rem; border: 1px solid var(--gv-color-border); border-radius: calc(var(--gv-radius) * 2); }
+.md-visual__block .md-side-nav { flex-flow: column; margin: 0; padding: 0; border: 0; }
+.md-visual__block .md-visual__problems, .md-visual__block p.gv-muted { margin-block: 0; }
 .md-visual__table { overflow-x: auto; }
 .md-visual__table td { min-width: 7rem; max-width: 20rem; overflow-wrap: anywhere; }
 .md-visual__bar .md-visual__add { flex: 0 1 16rem; width: auto; min-width: 0; }

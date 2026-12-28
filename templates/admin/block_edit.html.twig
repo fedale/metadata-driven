@@ -2,7 +2,8 @@
 
 {#
   A block of the workspace, or the page of a new one (docs/admin.md, "Blocks"): its YAML in the editor
-  of the forms (admin/_yaml_editor.html.twig), what it may name, where it is, its deletion.
+  of the forms (admin/_yaml_editor.html.twig), with a visual editor of it in the first tab, which shows
+  it as a role would see it; what it may name, where it is, its deletion.
 #}
 
 {% set title = block ? block.name : ('admin.blocks.new_' ~ type)|trans %}
@@ -10,7 +11,21 @@
 {% block title %}{{ title }} · {{ 'admin.blocks.title'|trans }} · {{ 'admin.title'|trans }}{% endblock %}
 
 {% block body %}
-<div class="md-form-editor" data-controller="form-editor"
+{% set texts = {} %}
+{% for key in ['drag', 'earlier', 'later', 'remove', 'removed', 'moved', 'added', 'done', 'choose', 'failed', 'failed_change'] %}
+    {% set texts = texts|merge({(key): ('admin.view.editor.' ~ key)|trans}) %}
+{% endfor %}
+{% for key in ['add', 'item', 'gone', 'limited', 'new_address', 'address', 'address_help', 'opens', 'label', 'label_help', 'address_label_help', 'block', 'title', 'title_help', 'text', 'text_help', 'folds', 'visible_to', 'everyone', 'everyone_able', 'visible_add', 'visible_help', 'roles', 'permissions', 'kind.page', 'kind.url', 'kinds.page'] %}
+    {% set texts = texts|merge({(key): ('admin.blocks.editor.' ~ key)|trans}) %}
+{% endfor %}
+{% for kind in ['object', 'view', 'form', 'dashboard'] %}
+    {% set texts = texts|merge({('kind.' ~ kind): ('admin.navigation.kind.' ~ kind)|trans, ('kinds.' ~ kind): ('admin.navigation.kinds.' ~ kind)|trans}) %}
+{% endfor %}
+<div class="md-form-editor" data-controller="form-editor block-editor"
+     data-action="block-editor:write->form-editor#write"
+     data-block-editor-catalogue-value="{{ catalogue|json_encode }}"
+     data-block-editor-texts-value="{{ texts|json_encode }}"
+     data-block-editor-preview-value="{{ path('admin_block_preview') }}"
      data-form-editor-valid-value="{{ 'admin.form.yaml_valid'|trans }}"
      data-form-editor-lines-value="{{ 'admin.form.lines'|trans }}"
      data-form-editor-cursor-value="{{ 'admin.form.cursor'|trans }}">
@@ -34,7 +49,12 @@
         {% if form.name is defined %}
             <div class="md-form-editor__name">{{ form_row(form.name) }}</div>
         {% endif %}
-        {{ include('admin/_yaml_editor.html.twig', {field: form.definition, preview: null}, with_context: false) }}
+        {{ include('admin/_yaml_editor.html.twig', {
+            field: form.definition,
+            visual: include('admin/_block_visual.html.twig', {roles: roles}, with_context: false),
+            visual_controller: 'block-editor',
+            preview: null,
+        }, with_context: false) }}
     {{ form_end(form) }}
 
     <section class="md-card md-form-objects" aria-labelledby="block-names">

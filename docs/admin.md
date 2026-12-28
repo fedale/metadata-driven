@@ -194,7 +194,18 @@ The sign-in pages, the portals and the system console have no blocks.
 ### Your own blocks
 
 **New menu** and **New text**, on the Blocks page, make a block of the workspace: a machine name, set once,
-and its YAML. It is on no page until you place it from **Layout**, like the others.
+and what it holds. It is on no page until you place it from **Layout**, like the others.
+
+The **Visual** tab writes it for you:
+
+- **Add an item** lists what a menu may open; **Add a web address** adds a link elsewhere. Drag the items by
+  their grip, or move the one chosen with its arrows.
+- The panel has the settings of the item chosen: what it opens, its label, **Who sees it**. **Block settings**
+  has those of the block. A text has its title and its Markdown there.
+- **Preview** shows the block before you save it. **As it is shown to** picks a role: you see what a member with
+  that role alone would, its links and what is hidden from them.
+
+The **YAML** tab has the same block as text; a change in one shows in the other:
 
 ```yaml
 type: menu

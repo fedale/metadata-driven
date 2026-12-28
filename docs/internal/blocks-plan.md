@@ -4,7 +4,7 @@ Status: **approved** on 2026-12-28, with the recommended choices. Phase 0 (the c
 `main` on 2026-12-28; phase 1 merged on 2026-12-28, branch
 `blocks_phase_1` (see "Phase 1 as delivered"); phase 2 merged on 2026-12-28, branch
 `blocks_phase_2` (see "Phase 2 as delivered"); phase 3, the YAML, merged on 2026-12-28, branch
-`blocks_phase_3` (see "Phase 3 as delivered"), its visual editor still to do.
+`blocks_phase_3`, and its visual editor, done on branch `blocks_visual_editor`, merged 2026-12-28 (see "Phase 3 as delivered").
 
 Asked on 2026-12-28, after the workspace's common sidebar (branch `common_sidebar`): what the
 sidebar shows should be made of blocks, each saying what it shows and to whom, for the whole block
@@ -232,3 +232,13 @@ the second. Migration `Version20270108100000`; guides: [../admin.md](../admin.md
   upgrade renames loses its items.
 - **No `{t:name}` in a block**: its texts are translated themselves.
 - The name of a block is set once, as a dashboard's. The layouts hold its id all the same.
+
+## Phase 3 as delivered: the visual editor
+
+The second branch, `blocks_visual_editor`; no migration.
+
+- `block_editor_controller.js` on `assets/block/model.js`: the items as a list, the panel of the one chosen, a text's
+  Markdown. The list and the preview were the grid views' editor's: now both have them from `assets/editor/list_editor.js`.
+- The preview as a role is for **one role** and those it contains, not for a member: someone with two roles may see
+  more. `ActingRoleInterface` swaps the security token, so nothing about visibility is written twice.
+- `preview` is a name no block may have any more, as `new` and `layout`: its address is the preview's.
