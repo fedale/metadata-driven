@@ -1,0 +1,86 @@
+<?php
+
+declare(strict_types=1);
+
+namespace App\Module\Messaging\Application;
+
+use App\Module\Access\Contract\AccessCheckerInterface;
+use App\Module\Access\Contract\Permissions;
+use App\Module\User\Contract\Dto\Member;
+use App\Module\User\Contract\UserManagerInterface;
+use App\Shared\Api\ApiCaller;
+use App\Shared\Workspace\CurrentWorkspace;
+use Symfony\Bundle\SecurityBundle\Security;
+use Symfony\Component\Security\Core\Exception\AccessDeniedException;
+use Symfony\Contracts\Service\ResetInterface;
+
+/**
+ * Who writes to whom: the members holding messages.use, signed in to the pages. A call of the API is
+ * refused, whoever it acts as (docs/internal/messaging-plan.md, decision 11).
+ */
+final class MessagingAccess implements ResetInterface
+{
+    /** @var array<string, string> email => user id, for the request: asked by every query */
+    private array $ids = [];
+
+    public function __construct(
+        private readonly AccessCheckerInterface $access,
+        private readonly UserManagerInterface $users,
+        private readonly CurrentWorkspace $workspace,
+        private readonly Security $security,
+    ) {
+    }
+
+    public function available(): bool
+    {
+        $user = $this->security->getUser();
+
+        return null !== $user && !$user instanceof ApiCaller && $this->workspace->isSelected() && $this->access->holds(Permissions::MESSAGES);
+    }
+
+    /**
+     * The id of who is signed in.
+     *
+     * @throws AccessDeniedException they may not use the messages
+     */
+    public function me(): string
+    {
+        $user = $this->security->getUser();
+        if (null === $user || !$this->available()) {
+            throw new AccessDeniedException('The messages take the permission messages.use.');
+        }
+
+        $email = $user->getUserIdentifier();
+
+        return $this->ids[$email] ??= $this->users->profile($email)->userId ?? throw new AccessDeniedException('No account is signed in.');
+    }
+
+    public function reset(): void
+    {
+        $this->ids = [];
+    }
+
+    /**
+     * Whom one may write to: the other members holding messages.use, their accounts active.
+     *
+     * @return array<string, Member> by user id, by name
+     */
+    public function others(): array
+    {
+        $me = $this->me();
+        $others = [];
+        foreach ($this->users->members($this->workspace->id()) as $member) {
+            if (null !== $member->userId && $me !== $member->userId && $member->active && $this->takesPart($member->email)) {
+                $others[$member->userId] = $member;
+            }
+        }
+
+        return $others;
+    }
+
+    /** Whether a member may read the messages sent to them. */
+    public function takesPart(string $email): bool
+    {
+        return $this->access->userHolds($email, Permissions::MESSAGES);
+    }
+}

@@ -1,0 +1,17 @@
+{# Where one writes. Enter sends and Shift+Enter starts a line, with a keyboard (the conversation controller). #}
+<div id="composer" class="md-composer" data-conversation-target="composer">
+    {{ form_start(composer, {attr: {id: 'message-form', novalidate: 'novalidate'}}) }}
+        {{ form_errors(composer) }}
+        <p class="md-composer__reply" data-conversation-target="reply"{% if not reply %} hidden{% endif %}>
+            <span><strong data-conversation-target="replyAuthor">{{ reply ? (reply.author ? reply.author.name : 'messaging.deleted_account'|trans) }}</strong> <span data-conversation-target="replyText">{{ reply ? reply.excerpt }}</span></span>
+            <a href="{{ path('messaging_show', {id: conversation.id}) }}" class="gv-btn gv-btn-sm" data-action="conversation#cancelReply">{{ 'messaging.composer.cancel_reply'|trans }}</a>
+        </p>
+        {{ form_label(composer.body, null, {label_attr: {class: 'md-visually-hidden'}}) }}
+        <div class="md-composer__row">
+            {{ form_widget(composer.body, {attr: {'data-conversation-target': 'body', 'data-action': 'keydown->conversation#key'}}) }}
+            {{ form_widget(composer.reply_to, {attr: {'data-conversation-target': 'replyTo'}}) }}
+            <button type="submit" class="gv-btn gv-btn-primary">{{ 'messaging.composer.send'|trans }}</button>
+        </div>
+        <p class="gv-muted md-composer__help">{{ 'messaging.composer.help'|trans }}</p>
+    {{ form_end(composer) }}
+</div>

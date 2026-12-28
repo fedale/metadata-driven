@@ -79,6 +79,7 @@ code, the commands, the admin UI and the documentation.
 | **System admin** | A user allowed into the system console. A system admin has no power inside a workspace unless they are a member there, with a role |
 | **User** | One account (email, password, **profile**) shared by every workspace it belongs to |
 | **Membership** | What lets a user sign in to a workspace; the user is then a **member** of it |
+| **Conversation** | Messages between two members, or in a named group, read by its participants only (see [Messages](messages.md)) |
 | **Invitation** | A link that makes someone a member of a workspace |
 | **Permission** | The right to do one thing, such as `record.<object>.update` (see [Users and permissions](access.md)) |
 | **Role** | A named set of permissions given to members of a workspace (`fedale/rbac-bundle`); `ROLE_SUPER_ADMIN` holds them all |

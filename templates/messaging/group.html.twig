@@ -1,0 +1,45 @@
+{% extends 'messaging/_layout.html.twig' %}
+
+{% set current = conversation.id %}
+
+{% block title %}{{ conversation.name }} · {{ 'messaging.title'|trans }}{% endblock %}
+
+{% block messaging %}
+    <h2>{{ conversation.name }}</h2>
+    <p><a href="{{ path('messaging_show', {id: conversation.id}) }}">{{ 'messaging.group.back'|trans }}</a></p>
+    <div class="md-table-scroll">
+        <table class="md-table">
+            <thead><tr><th scope="col">{{ 'messaging.group.member'|trans }}</th><th scope="col"></th></tr></thead>
+            <tbody>
+                {% for person in people %}
+                    <tr>
+                        <td><span class="md-member__name">{{ include('account/_avatar.html.twig', {user_id: person.userId, photo: person.photo, name: person.name, size: 'small'}) }}{{ person.name }}</span>
+                            {% if manager and person.userId == manager.userId %}<span class="gv-muted">{{ 'messaging.group.manager'|trans }}</span>{% endif %}
+                            {% if not person.active %}<span class="gv-muted">{{ 'messaging.group.gone'|trans }}</span>{% endif %}</td>
+                        <td>
+                            {% if person.userId == me or (manager and manager.userId == me) %}
+                                <form method="post" action="{{ path('messaging_remove', {id: conversation.id, user: person.userId}) }}" class="md-inline-form"
+                                      data-turbo-confirm="{{ (person.userId == me ? 'messaging.group.leave_confirm' : 'messaging.group.remove_confirm')|trans({'%name%': person.name}) }}">
+                                    <input type="hidden" name="_token" value="{{ csrf_token('submit') }}" data-controller="csrf-protection">
+                                    <button type="submit" class="gv-btn gv-btn-sm">{{ (person.userId == me ? 'messaging.group.leave' : 'messaging.group.remove')|trans }}</button>
+                                </form>
+                            {% endif %}
+                        </td>
+                    </tr>
+                {% endfor %}
+            </tbody>
+        </table>
+    </div>
+    <div class="md-form">
+        {% for form, submit in {add: 'messaging.group.add', rename: 'messaging.group.rename'} %}
+            {% set view = 'add' == form ? add : rename %}
+            {% if view %}
+                {{ form_start(view, {attr: {novalidate: 'novalidate'}}) }}
+                    {{ form_errors(view) }}
+                    {{ form_rest(view) }}
+                    <button type="submit" class="gv-btn">{{ submit|trans }}</button>
+                {{ form_end(view) }}
+            {% endif %}
+        {% endfor %}
+    </div>
+{% endblock %}

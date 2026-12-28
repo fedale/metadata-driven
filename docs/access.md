@@ -94,7 +94,8 @@ session left open on a shared computer is not enough).
   email. The [API keys](api.md#a-key-follows-its-makers-rights) it made are revoked, still listed
   on the keys page. The session is signed out, on the login page; an email tells the
   address, in the account's language.
-- **Kept**: the records it created (their `created_by` keeps its id, which no page shows yet), and
+- **Kept**: its [messages](messages.md#when-someone-leaves) in the conversations others are in, by "Deleted
+  account"; the records it created (their `created_by` keeps its id, which no page shows yet), and
   its email as text where the workspace's history holds it (the workflows it made, the imports it
   ran, the invitations it sent).
 - The same address may sign up, or be invited, again: it starts with nothing of the account before.
@@ -444,6 +445,7 @@ The application checks these RBAC items:
 | `admin.api` | permission | The API keys page, `/admin/api-keys`: making keys for the REST API, each acting as a role you may give, and revoking them, the members' personal tokens too (see [The REST API](api.md#api-keys--adminapi-keys)); the applications page, `/admin/api-apps`: turning OAuth applications on, registering and revoking them (see [Applications](api.md#applications-oauth-2--adminapi-apps)), and turning the [MCP server](mcp.md) on |
 | `assistant.use` | permission | Talking to the [assistant in the application](assistant.md), once an admin turned it on: it acts as you, each change allowed by you first |
 | `dashboards.personal` | permission | Making [dashboards of one's own](dashboards.md#dashboards-of-ones-own), on what one may read, seen by nobody else but whom one shares them with |
+| `messages.use` | permission | Writing to the other members who hold it, and reading them, on `/messages` (see [Messages](messages.md)); a conversation is read by its participants only, whatever else one holds |
 | `api.tokens` | permission | Your own personal tokens for the REST API, `/account/api-tokens`, each acting as you (see [Personal tokens](api.md#personal-tokens--accountapi-tokens)); allowing applications such as claude.ai to act for you (see [Applications](api.md#applications-oauth-2--adminapi-apps)) |
 | `field.<object>.<field>.read` | permission | Reading a field restricted for reading, on top of `record.<object>.read`; made when the field is restricted, removed when its restriction is lifted (see [Restricting a field](#restricting-a-field)) |
 | `field.<object>.<field>.write` | permission | Writing a restricted field, on top of `record.<object>.create` or `update` (and its `read`, when it is restricted for reading) |

@@ -1,0 +1,38 @@
+{#
+  A message. Its frame takes the form that edits it; every other link in it leads the whole page.
+#}
+{% set message = line.message %}
+{% set author = line.author ? line.author.name : 'messaging.deleted_account'|trans %}
+<li id="message-{{ message.id }}" class="md-message{{ line.mine ? ' md-message--mine' }}">
+    {{ include('account/_avatar.html.twig', {user_id: line.author ? line.author.userId, photo: line.author ? line.author.photo, name: author, size: 'small'}) }}
+    <turbo-frame id="message-frame-{{ message.id }}" class="md-message__content" target="_top">
+        <p class="md-message__head">
+            <strong>{{ author }}</strong>
+            <a class="md-message__time" href="{{ path('messaging_show', {id: message.conversationId, at: message.position, _fragment: 'message-' ~ message.id}) }}"><time datetime="{{ message.createdAt|date('c') }}">{{ message.createdAt|md_datetime }}</time></a>
+            {% if message.editedAt and not message.deleted %}<span class="gv-muted">{{ 'messaging.edited'|trans }}</span>{% endif %}
+        </p>
+        {% if message.deleted %}
+            <p class="gv-muted">{{ 'messaging.deleted'|trans }}</p>
+        {% else %}
+            {% if line.quote %}
+                <a class="md-message__quote" href="{{ path('messaging_show', {id: message.conversationId, at: line.quote.position, _fragment: 'message-' ~ line.quote.id}) }}">
+                    <strong>{{ line.quote.author ? line.quote.author.name : 'messaging.deleted_account'|trans }}</strong>
+                    {{ line.quote.deleted ? 'messaging.deleted'|trans : line.quote.excerpt }}
+                </a>
+            {% endif %}
+            {# Escaped and checked by MessageMarkdown. #}
+            <div class="md-message__body">{{ line.html|raw }}</div>
+            <div class="md-message__actions">
+                <a href="{{ path('messaging_show', {id: message.conversationId, reply: message.id, _fragment: 'composer'}) }}" data-turbo-prefetch="false"
+                   data-action="conversation#reply" data-message="{{ message.id }}" data-author="{{ author }}" data-text="{{ line.excerpt }}">{{ 'messaging.reply'|trans }}</a>
+                {% if line.mine %}
+                    <a href="{{ path('messaging_edit', {id: message.conversationId, message: message.id}) }}" data-turbo-frame="message-frame-{{ message.id }}">{{ 'messaging.edit.link'|trans }}</a>
+                    <form method="post" action="{{ path('messaging_delete', {id: message.conversationId, message: message.id}) }}" class="md-inline-form" data-turbo-confirm="{{ 'messaging.delete_confirm'|trans }}">
+                        <input type="hidden" name="_token" value="{{ csrf_token('submit') }}" data-controller="csrf-protection">
+                        <button type="submit" class="md-message__delete">{{ 'messaging.delete'|trans }}</button>
+                    </form>
+                {% endif %}
+            </div>
+        {% endif %}
+    </turbo-frame>
+</li>

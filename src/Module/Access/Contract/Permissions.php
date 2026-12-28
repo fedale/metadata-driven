@@ -42,6 +42,9 @@ final class Permissions
     /** Making dashboards of one's own, seen by nobody else (docs/dashboards.md). */
     public const string PERSONAL_DASHBOARDS = 'dashboards.personal';
 
+    /** Writing to the other members who hold it, and reading them (docs/messages.md). */
+    public const string MESSAGES = 'messages.use';
+
     /** Short-circuits every check (fedale_rbac.super_admin_role). */
     public const string SUPER_ADMIN_ROLE = 'ROLE_SUPER_ADMIN';
 

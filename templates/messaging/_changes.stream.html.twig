@@ -1,0 +1,9 @@
+{% for line in lines %}
+{# One changed on a page of older messages is not shown here: Turbo then has nothing to replace. #}
+{% if line.message.position > position %}<turbo-stream action="append" target="messages"><template>{{ include('messaging/_message.html.twig') }}</template></turbo-stream>
+{% else %}<turbo-stream action="replace" target="message-{{ line.message.id }}"><template>{{ include('messaging/_message.html.twig') }}</template></turbo-stream>
+{% endif %}
+{% endfor %}
+<turbo-stream action="replace" target="conversation-state"><template>{{ include('messaging/_state.html.twig') }}</template></turbo-stream>
+<turbo-stream action="replace" target="conversation-list"><template>{{ include('messaging/_list.html.twig', {current: conversation.id}) }}</template></turbo-stream>
+{% if composer %}<turbo-stream action="replace" target="composer"><template>{{ include('messaging/_composer.html.twig') }}</template></turbo-stream>{% endif %}

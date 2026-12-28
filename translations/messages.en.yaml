@@ -430,6 +430,59 @@ notifications:
     page: 'Page %page% of %pages%'
     newer: Newer
     older: Older
+messaging:
+    title: Messages
+    empty: 'No conversations yet.'
+    back: 'All conversations'
+    unread: '%count% unread'
+    earlier: 'Earlier messages'
+    latest: 'Go to the latest messages'
+    edited: edited
+    deleted: 'Message deleted'
+    deleted_account: 'Deleted account'
+    no_readers: 'Nobody else is here to read you any more.'
+    reply: Reply
+    delete: Delete
+    delete_confirm: 'Delete this message? Its text goes for everyone.'
+    new:
+        button: New
+        title: 'New conversation'
+        to: To
+        name: 'Name of the group'
+        name_help: 'Needed with several members. With one member and no name, the message goes to the conversation you already have.'
+        message: Message
+    composer:
+        label: 'Your message'
+        placeholder: 'Write a message'
+        send: Send
+        help: 'Enter sends, Shift+Enter starts a new line. Markdown: **bold**, *italic*, - list, `code`.'
+        cancel_reply: 'No reply'
+    edit:
+        link: Edit
+        title: 'Edit the message'
+        text: 'Your message'
+        save: Save
+        cancel: Cancel
+    group:
+        people: '%count% members'
+        back: 'Back to the messages'
+        member: Member
+        manager: manages the group
+        gone: 'no longer in the workspace'
+        add: Add
+        add_label: 'Add members'
+        add_help: 'They will read every message of the group, the earlier ones too.'
+        name: Name
+        rename: Rename
+        remove: Remove
+        remove_confirm: 'Take %name% out of the group?'
+        leave: Leave
+        leave_confirm: 'Leave the group? You will no longer read its messages, unless someone adds you again.'
+        saved: 'The group is changed.'
+        left: 'You left the group.'
+    notify:
+        direct: '%name% wrote to you'
+        group: '%name% wrote in "%group%"'
 login:
     title: Sign in
     email: Email
@@ -1058,6 +1111,7 @@ admin:
             api_tokens: 'Personal API tokens'
             assistant_use: 'The assistant in the application'
             dashboards_personal: 'Personal dashboards'
+            messages_use: 'Messages between members'
     object_groups:
         nav: Groups
         list: List

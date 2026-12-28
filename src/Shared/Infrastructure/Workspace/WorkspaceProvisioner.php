@@ -137,6 +137,9 @@ final class WorkspaceProvisioner implements WorkspaceAdministration
         'record_activity',
         'record_import',
         'notification',
+        'message',
+        'conversation_participant',
+        'conversation',
         'file',
     ];
 

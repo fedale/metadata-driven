@@ -1,0 +1,24 @@
+{# The conversations, the latest first. Never fetched ahead on hover: each is a page of messages. #}
+<div id="conversation-list">
+    {% if conversations is empty %}
+        <p class="gv-muted">{{ 'messaging.empty'|trans }}</p>
+    {% else %}
+        <ul class="md-conversations">
+            {% for item in conversations %}
+                <li class="md-conversation{{ item.unread ? ' md-conversation--unread' }}">
+                    <a class="md-conversation__link" href="{{ path('messaging_show', {id: item.id}) }}" data-turbo-prefetch="false"{% if item.id == current %} aria-current="page"{% endif %}>
+                        {{ include('account/_avatar.html.twig', {user_id: item.person ? item.person.userId, photo: item.person ? item.person.photo, name: item.title, size: 'small'}) }}
+                        <span class="md-conversation__text">
+                            <span class="md-conversation__title">{{ item.title }}</span>
+                            <span class="md-conversation__last">{{ item.last }}</span>
+                        </span>
+                        <span class="md-conversation__side">
+                            <time datetime="{{ item.at|date('c') }}">{{ item.at|md_datetime }}</time>
+                            {% if item.unread %}<span class="md-conversation__unread"><span aria-hidden="true">{{ item.unread }}</span><span class="md-visually-hidden">{{ 'messaging.unread'|trans({'%count%': item.unread}) }}</span></span>{% endif %}
+                        </span>
+                    </a>
+                </li>
+            {% endfor %}
+        </ul>
+    {% endif %}
+</div>

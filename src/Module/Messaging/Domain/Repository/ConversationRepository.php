@@ -1,0 +1,114 @@
+<?php
+
+declare(strict_types=1);
+
+namespace App\Module\Messaging\Domain\Repository;
+
+use App\Module\Messaging\Domain\Model\ChatMessage;
+use App\Module\Messaging\Domain\Model\Conversation;
+use App\Module\Messaging\Domain\Model\ConversationSummary;
+use App\Module\Messaging\Domain\Model\Person;
+
+/**
+ * The current workspace's conversations. A conversation is read as one of its participants only:
+ * find() and lock() give none to anyone else, and what takes a conversation's id alone is called
+ * with one they gave.
+ */
+interface ConversationRepository
+{
+    /**
+     * @return list<ConversationSummary> the latest first
+     */
+    public function ofMember(string $userId, int $limit): array;
+
+    public function find(string $userId, string $id): ?Conversation;
+
+    /**
+     * find(), the conversation kept from changing until the end of the transaction: the positions
+     * and the revisions are given one at a time.
+     */
+    public function lock(string $userId, string $id): ?Conversation;
+
+    /**
+     * The conversation between two members, made if there is none: one for both, even when each
+     * opens it at the same moment.
+     */
+    public function direct(string $userId, string $otherId): string;
+
+    /**
+     * @param list<string> $userIds the participants, who makes it first
+     */
+    public function addGroup(string $name, array $userIds): string;
+
+    public function rename(string $id, string $name): void;
+
+    /**
+     * The participants, from the longest standing.
+     *
+     * @return list<Person>
+     */
+    public function people(string $id): array;
+
+    /**
+     * @param list<string> $userIds
+     *
+     * @return array<string, Person> by user id, those whose account is there
+     */
+    public function persons(array $userIds): array;
+
+    /**
+     * @param list<string> $userIds already in: left as they are
+     */
+    public function join(string $id, array $userIds, int $lastReadPosition): void;
+
+    /**
+     * Takes a participant away, and the conversation with the last one.
+     */
+    public function leave(string $id, string $userId): void;
+
+    public function addMessage(ChatMessage $message): void;
+
+    /**
+     * The new text of a message, or its deletion. The replies to it take its revision too: they
+     * quote it.
+     */
+    public function changeMessage(ChatMessage $message): void;
+
+    public function message(string $conversationId, string $id): ?ChatMessage;
+
+    /**
+     * @param list<string> $ids
+     *
+     * @return array<string, ChatMessage> by id
+     */
+    public function messagesById(string $conversationId, array $ids): array;
+
+    /**
+     * @return list<ChatMessage> the oldest first, both ends included
+     */
+    public function messages(string $conversationId, int $from, int $to): array;
+
+    /**
+     * @return list<ChatMessage> sent or changed since a revision, by position
+     */
+    public function changedSince(string $conversationId, int $revision): array;
+
+    /** Read up to a position; never back. */
+    public function markRead(string $conversationId, string $userId, int $position): void;
+
+    /** The messages not read yet, in every conversation of a member. */
+    public function unreadCount(string $userId): int;
+
+    /**
+     * The participants to tell of a message: who has not read up to it, and was told of nothing
+     * since they last read. They count as told from here on.
+     *
+     * @return list<string> user ids
+     */
+    public function takeUntold(string $conversationId, int $position): array;
+
+    /**
+     * Before an account goes: the conversations it is alone in, in every workspace the session sees.
+     */
+    public function deleteAloneIn(string $userId): void;
+}

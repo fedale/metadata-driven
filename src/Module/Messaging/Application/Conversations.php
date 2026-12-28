@@ -1,0 +1,390 @@
+<?php
+
+declare(strict_types=1);
+
+namespace App\Module\Messaging\Application;
+
+use App\Module\Messaging\Application\Message\NotifyUnread;
+use App\Module\Messaging\Domain\Exception\ConversationNotFound;
+use App\Module\Messaging\Domain\Exception\MessagingRefused;
+use App\Module\Messaging\Domain\Model\ChatMessage;
+use App\Module\Messaging\Domain\Model\Conversation;
+use App\Module\Messaging\Domain\Model\ConversationSummary;
+use App\Module\Messaging\Domain\Model\Person;
+use App\Module\Messaging\Domain\Repository\ConversationRepository;
+use App\Shared\Message\Message;
+use App\Shared\Transaction\TransactionRunner;
+use App\Shared\Workspace\CurrentWorkspace;
+use Psr\Log\LoggerInterface;
+use Symfony\Component\Messenger\MessageBusInterface;
+use Symfony\Component\Messenger\Stamp\DelayStamp;
+use Symfony\Component\RateLimiter\RateLimiterFactoryInterface;
+use Symfony\Component\Uid\Uuid;
+use Symfony\Contracts\Translation\TranslatorInterface;
+
+/**
+ * The conversations of who is signed in (docs/messages.md). The one place where "a participant
+ * only" is checked: every method reads the conversation as theirs, and someone else's, an admin's
+ * included, is not found.
+ */
+final readonly class Conversations
+{
+    public const int MAX_TEXT = 5000;
+    public const int MAX_NAME = 100;
+    /** The most participants of a group. */
+    public const int MAX_PEOPLE = 50;
+    /** The conversations of the list. */
+    private const int LISTED = 100;
+    /** What is left unread this long is told by the bell. */
+    private const int NOTIFY_AFTER_MS = 5 * 60_000;
+
+    public function __construct(
+        private ConversationRepository $repository,
+        private MessagingAccess $access,
+        private TransactionRunner $transactions,
+        private CurrentWorkspace $workspace,
+        private MessageBusInterface $bus,
+        // config/packages/rate_limiter.yaml
+        private RateLimiterFactoryInterface $messageSendLimiter,
+        private TranslatorInterface $translator,
+        private LoggerInterface $logger,
+    ) {
+    }
+
+    /**
+     * @return list<ConversationSummary> the latest first
+     */
+    public function all(): array
+    {
+        return $this->repository->ofMember($this->access->me(), self::LISTED);
+    }
+
+    public function unreadCount(): int
+    {
+        return $this->repository->unreadCount($this->access->me());
+    }
+
+    /**
+     * @throws ConversationNotFound
+     */
+    public function get(string $id): Conversation
+    {
+        return $this->repository->find($this->access->me(), $id) ?? throw new ConversationNotFound();
+    }
+
+    /**
+     * @return list<Person> the participants, from the longest standing
+     */
+    public function people(Conversation $conversation): array
+    {
+        return $this->repository->people($conversation->id);
+    }
+
+    /**
+     * Who renames a group and takes others out of it: who made it, or, once they are gone, the
+     * participant of longest standing who may still sign in. Null for a direct conversation.
+     *
+     * @param list<Person> $people the conversation's
+     */
+    public function manager(Conversation $conversation, array $people): ?Person
+    {
+        return $conversation->isGroup() ? array_find($people, static fn (Person $person): bool => $person->active) : null;
+    }
+
+    /**
+     * Whether someone else is there to read: a member, holding messages.use.
+     *
+     * @param list<Person> $people the conversation's
+     */
+    public function hasReaders(array $people): bool
+    {
+        $me = $this->access->me();
+
+        return array_any($people, fn (Person $person): bool => $me !== $person->userId && $person->active && $this->access->takesPart($person->email));
+    }
+
+    /**
+     * Writes the first message to other members: one, with no name, in the conversation held with
+     * them already, if any; or a new group.
+     *
+     * @param list<string> $userIds
+     *
+     * @return string the conversation's id
+     *
+     * @throws MessagingRefused
+     */
+    public function start(array $userIds, ?string $name, string $text): string
+    {
+        $me = $this->access->me();
+        $others = $this->others($userIds);
+        $text = self::body($text);
+        $name = trim($name ?? '');
+        if ('' === $name && \count($others) > 1) {
+            throw new MessagingRefused(new Message('messaging.name_needed', 'A conversation of several members needs a name.'));
+        }
+        $name = '' === $name ? null : self::name($name);
+        if (\count($others) >= self::MAX_PEOPLE) {
+            throw self::tooMany();
+        }
+        $this->throttle($me);
+
+        return $this->transactions->run(function () use ($me, $others, $name, $text): string {
+            $id = null === $name ? $this->repository->direct($me, $others[0]) : $this->repository->addGroup($name, [$me, ...$others]);
+            $this->write($me, $this->lock($me, $id), $text, null);
+
+            return $id;
+        });
+    }
+
+    /**
+     * @throws ConversationNotFound
+     * @throws MessagingRefused
+     */
+    public function send(string $id, string $text, ?string $replyTo = null): ChatMessage
+    {
+        $me = $this->access->me();
+        $people = $this->people($this->get($id));
+        $text = self::body($text);
+        if (!$this->hasReaders($people)) {
+            throw new MessagingRefused(new Message('messaging.no_readers', 'Nobody else is here to read you any more.'));
+        }
+        $this->throttle($me);
+
+        return $this->transactions->run(function () use ($me, $id, $text, $replyTo): ChatMessage {
+            $conversation = $this->lock($me, $id);
+            $quoted = null === $replyTo || '' === $replyTo ? null : $this->repository->message($id, $replyTo);
+
+            // One deleted, or of another conversation, meanwhile: the message goes as no reply.
+            return $this->write($me, $conversation, $text, null === $quoted || $quoted->isDeleted() ? null : $quoted->id);
+        });
+    }
+
+    /**
+     * Changes a message of one's own.
+     *
+     * @throws ConversationNotFound
+     * @throws MessagingRefused
+     */
+    public function edit(string $id, string $messageId, string $text): ChatMessage
+    {
+        $text = self::body($text);
+
+        return $this->change($id, $messageId, static fn (ChatMessage $message, int $revision): ChatMessage => $text === $message->body ? $message : new ChatMessage(
+            $message->id, $message->conversationId, $message->authorId, $message->position, $revision, $message->replyToId, $text, $message->createdAt, new \DateTimeImmutable(),
+        ));
+    }
+
+    /**
+     * Deletes a message of one's own: its text goes, its place stays.
+     *
+     * @throws ConversationNotFound
+     */
+    public function delete(string $id, string $messageId): ChatMessage
+    {
+        return $this->change($id, $messageId, static fn (ChatMessage $message, int $revision): ChatMessage => new ChatMessage(
+            $message->id, $message->conversationId, $message->authorId, $message->position, $revision, $message->replyToId, '', $message->createdAt, $message->editedAt, new \DateTimeImmutable(),
+        ));
+    }
+
+    /**
+     * A message of one's own, to change.
+     *
+     * @throws ConversationNotFound
+     */
+    public function mine(string $id, string $messageId): ChatMessage
+    {
+        $message = $this->repository->message($this->get($id)->id, $messageId);
+        if (null === $message || $message->isDeleted() || $message->authorId !== $this->access->me()) {
+            throw new ConversationNotFound();
+        }
+
+        return $message;
+    }
+
+    /**
+     * A message to answer, null when it is not there.
+     */
+    public function message(Conversation $conversation, string $messageId): ?ChatMessage
+    {
+        $message = $this->repository->message($conversation->id, $messageId);
+
+        return true === $message?->isDeleted() ? null : $message;
+    }
+
+    public function read(Conversation $conversation): void
+    {
+        $this->repository->markRead($conversation->id, $this->access->me(), $conversation->lastPosition);
+    }
+
+    /**
+     * @param list<string> $userIds
+     *
+     * @throws ConversationNotFound
+     * @throws MessagingRefused
+     */
+    public function add(string $id, array $userIds): void
+    {
+        $me = $this->access->me();
+        $this->group($id);
+        $others = $this->others($userIds);
+        $this->transactions->run(function () use ($me, $id, $others): void {
+            $conversation = $this->lock($me, $id);
+            $in = array_map(static fn (Person $person): string => $person->userId, $this->people($conversation));
+            $new = array_values(array_diff($others, $in));
+            if (\count($in) + \count($new) > self::MAX_PEOPLE) {
+                throw self::tooMany();
+            }
+            // The last message unread: the group shows as new to them, and the bell tells them of it.
+            $this->repository->join($id, $new, max(0, $conversation->lastPosition - 1));
+            $last = $this->repository->messages($id, $conversation->lastPosition, $conversation->lastPosition)[0] ?? null;
+            if (null !== $last && [] !== $new) {
+                $this->notifyLater($last);
+            }
+        });
+    }
+
+    /**
+     * @throws ConversationNotFound also when one does not manage the group
+     */
+    public function remove(string $id, string $userId): void
+    {
+        $this->managed($id);
+        if ($userId === $this->access->me()) {
+            throw new ConversationNotFound();
+        }
+        $this->repository->leave($id, $userId);
+    }
+
+    /**
+     * @throws ConversationNotFound
+     */
+    public function leave(string $id): void
+    {
+        $this->group($id);
+        $this->repository->leave($id, $this->access->me());
+    }
+
+    /**
+     * @throws ConversationNotFound also when one does not manage the group
+     * @throws MessagingRefused
+     */
+    public function rename(string $id, string $name): void
+    {
+        $this->managed($id);
+        $this->repository->rename($id, self::name(trim($name)));
+    }
+
+    private function group(string $id): Conversation
+    {
+        $conversation = $this->get($id);
+
+        return $conversation->isGroup() ? $conversation : throw new ConversationNotFound();
+    }
+
+    private function managed(string $id): void
+    {
+        $conversation = $this->group($id);
+        if ($this->manager($conversation, $this->people($conversation))?->userId !== $this->access->me()) {
+            throw new ConversationNotFound();
+        }
+    }
+
+    private function lock(string $me, string $id): Conversation
+    {
+        return $this->repository->lock($me, $id) ?? throw new ConversationNotFound();
+    }
+
+    /** In a transaction, the conversation locked. */
+    private function write(string $me, Conversation $conversation, string $text, ?string $replyTo): ChatMessage
+    {
+        $message = new ChatMessage(Uuid::v7()->toRfc4122(), $conversation->id, $me, $conversation->lastPosition + 1, $conversation->revision + 1, $replyTo, $text, new \DateTimeImmutable());
+        $this->repository->addMessage($message);
+        // Who writes has read what was there.
+        $this->repository->markRead($conversation->id, $me, $message->position);
+        $this->notifyLater($message);
+
+        return $message;
+    }
+
+    /**
+     * @param \Closure(ChatMessage, int): ChatMessage $change given the message and the revision of the change
+     */
+    private function change(string $id, string $messageId, \Closure $change): ChatMessage
+    {
+        $me = $this->access->me();
+
+        return $this->transactions->run(function () use ($me, $id, $messageId, $change): ChatMessage {
+            $conversation = $this->lock($me, $id);
+            $message = $this->mine($id, $messageId);
+            $changed = $change($message, $conversation->revision + 1);
+            if ($changed !== $message) {
+                $this->repository->changeMessage($changed);
+            }
+
+            return $changed;
+        });
+    }
+
+    private function notifyLater(ChatMessage $message): void
+    {
+        $unread = new NotifyUnread($this->workspace->id(), $message->conversationId, $message->id, $this->translator->getLocale());
+        $this->transactions->whenDone(function (bool $committed) use ($unread): void {
+            if (!$committed) {
+                return;
+            }
+            try {
+                $this->bus->dispatch($unread, [new DelayStamp(self::NOTIFY_AFTER_MS)]);
+            } catch (\Throwable $e) {
+                // The message is sent, and counted by the icon: a queue down is no reason to say it is not.
+                $this->logger->error('The members were not told of the message {id}: {reason}', ['id' => $unread->messageId, 'reason' => $e->getMessage(), 'exception' => $e]);
+            }
+        });
+    }
+
+    /**
+     * @param list<string> $userIds
+     *
+     * @return non-empty-list<string> those one may write to
+     */
+    private function others(array $userIds): array
+    {
+        $others = array_values(array_intersect(array_unique($userIds), array_keys($this->access->others())));
+
+        return [] === $others ? throw new MessagingRefused(new Message('messaging.nobody', 'Choose who to write to.')) : $others;
+    }
+
+    private function throttle(string $me): void
+    {
+        if (!$this->messageSendLimiter->create($me)->consume()->isAccepted()) {
+            throw new MessagingRefused(new Message('messaging.too_fast', 'Too many messages in a minute: wait a moment, then send it again.'));
+        }
+    }
+
+    private static function tooMany(): MessagingRefused
+    {
+        return new MessagingRefused(new Message('messaging.too_many_people', 'A group has %max% members at most.', ['max' => self::MAX_PEOPLE]));
+    }
+
+    private static function name(string $name): string
+    {
+        if ('' === $name || !mb_check_encoding($name, 'UTF-8') || mb_strlen($name) > self::MAX_NAME) {
+            throw new MessagingRefused(new Message('messaging.name_length', 'A name has 1 to %max% characters.', ['max' => self::MAX_NAME]));
+        }
+
+        return str_replace("\0", '', $name);
+    }
+
+    private static function body(string $text): string
+    {
+        // PostgreSQL takes no NUL in a text.
+        $text = trim(str_replace(["\r\n", "\r", "\0"], ["\n", "\n", ''], $text));
+        if ('' === $text || !mb_check_encoding($text, 'UTF-8')) {
+            throw new MessagingRefused(new Message('messaging.empty', 'Write a message first.'));
+        }
+        if (mb_strlen($text) > self::MAX_TEXT) {
+            throw new MessagingRefused(new Message('messaging.too_long', 'A message has %max% characters at most.', ['max' => self::MAX_TEXT]));
+        }
+
+        return $text;
+    }
+}
