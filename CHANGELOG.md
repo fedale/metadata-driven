@@ -31,6 +31,7 @@ Two migrations: `doctrine:migrations:migrate`. Then `workspace:run --all -- acce
 - The **text when nothing is found** and an object's **table caption** can be written in each language.
 - A view with a board chooses how it **opens**: as a board, as a table, or as the settings say.
 - A view can ask for more than 100 rows per page: they were cut to 100.
+- On a phone, the **Per page** selector under a grid shows its number, which was squeezed out of view (gridview-bundle 1.16.1).
 
 ## 1.17.0
 
