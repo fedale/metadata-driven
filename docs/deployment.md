@@ -76,6 +76,7 @@ ASSISTANT_DSN=
 | `HTTP_PORT`, `HTTPS_PORT` | `80`, `443` | The ports published on the host |
 | `CERTS_DIR` | `./docker/certs` | The host directory mounted at `/etc/caddy/certs` |
 | `DUCKDNS_API_TOKEN` | empty | The DuckDNS token, for `SERVER_TLS=import tls_duckdns` |
+| `ACCESS_LOG`, `ACCESS_LOG_KEEP` | on, 7 days | See [The access log](#the-access-log) |
 | `FRANKENPHP_CONFIG`, `FRANKENPHP_LOOP_MAX` | worker mode on | See [Worker mode](#worker-mode) |
 | `STACK_NAME` | `metadata-driven-stack` | The Compose project's name |
 | `IMAGE_NAME`, `IMAGE_TAG` | `metadata-driven`, `latest` | The image built |
@@ -293,7 +294,7 @@ What passes through it is never a text, only that something changed (see [Archit
 | `database_data` | The database |
 | `storage` | `var/storage`: the records' files, the accounts' photos, the branding |
 | `imports` | `var/imports`: the CSV files waiting between the import wizard's steps, and for the worker |
-| `logs` | `var/log`: the system admins' log, `system_admin-YYYY-MM-DD.log`. The rest of the log goes to the containers' output (`make stack-logs`) |
+| `logs` | `var/log`: the system admins' log, `system_admin-YYYY-MM-DD.log`, and the web server's, [`access.log`](#the-access-log). The rest of the log goes to the containers' output (`make stack-logs`) |
 | `redis_data` | The queue, the sessions, the caches of roles and permissions and of the settings |
 | `caddy_data`, `caddy_config` | The certificates, Caddy's state |
 
@@ -342,6 +343,35 @@ make stack-up
 
 The files stored after the backup stay in the volume. `make stack-up` runs the migrations newer
 than the backup.
+
+## The access log
+
+The web server writes a line of JSON per request in `var/log/access.log`, in the `logs` volume, so that it outlives the
+containers, which an update replaces. It answers "who asked for what, and when": the time, the IP address, the host, the
+method, the address, the status, the duration and the browser.
+
+- The address is kept **as it was asked**: `/%61pi/v1/objects` stays so, where the application reads `/api/v1/objects`.
+- **Left out**: what follows the `?` (searches, codes), the headers (cookies, tokens), and the secrets in the path of some
+  links (a password reset, an invitation, a webhook). A `*` takes their place.
+- A new file starts every night at midnight, or at 50 MB, and the old ones are compressed. They are deleted after
+  `ACCESS_LOG_KEEP`.
+
+| Variable | Default | Meaning |
+|---|---|---|
+| `ACCESS_LOG` | `import access_log` | Empty (`ACCESS_LOG=`), no access log |
+| `ACCESS_LOG_KEEP` | `7d` | How long the closed files are kept: `3d`, `720h` |
+
+An IP address is **personal data**: say in your privacy notice that you keep it, why and for how long, and keep it no longer
+than you need. `make stack-backup` does not copy these files.
+
+The addresses with an encoded letter in their path, in all the files:
+
+```bash
+docker compose -p metadata-driven-stack exec php \
+    sh -c 'zcat -f var/log/access*.log* | grep -E "\"uri\":\"[^\"]*%[0-9A-Fa-f]{2}"'
+```
+
+Many are innocent: a space or an accent is encoded too. A letter or a digit (`%61`, `%2F` in the first part) has no reason to be.
 
 ## The database role
 

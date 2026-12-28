@@ -607,6 +607,11 @@ Things that are not obvious from a single file, and that are easy to break.
 
 ### In progress
 
+- **The access log of the web server** (merged on 2026-12-28, branch `access_log`): the snippet `access_log` of the Caddyfile,
+  `var/log/access.log` in the `logs` volume, 7 days, on by default in `compose.prod.yaml` (`ACCESS_LOG`, `ACCESS_LOG_KEEP`);
+  [deployment.md](../deployment.md), "The access log". Asked for after 1.18.2: an update lost the containers' logs, so nobody
+  could tell who had asked for encoded addresses. `AccessLogTest` runs the masking expression in PHP; the Caddyfile was
+  tried on 2026-12-28 in a throwaway container of the 1.18.2 image: valid with the log on and off, secrets masked, file rolled.
 - **Messages between members** (asked 2026-12-28): conversations and groups, replies, reactions, references
   with `@`, the API, real time through Mercure. Planned in [messaging-plan.md](messaging-plan.md), approved on
   2026-12-28 without the images: files of any type may come later, if the user asks. Phase 1 (conversations)
