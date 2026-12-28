@@ -203,12 +203,12 @@ one, option by option:
 
 | Level | Set | Applies to |
 |---|---|---|
-| **Object** | **Settings** above a grid of the object | every grid view of the object |
+| **Object** | **Settings** above a grid of the object, or **Grids** (`/admin/objects/<object>/grids`) among its admin pages | every grid view of the object |
 | **Workspace** | **Grids** (`/admin/settings/grids`), under Settings in the admin's sidebar | every object of the workspace |
 | **System** | **Grids** on the console's settings (`/console/settings/grids`) | every workspace |
 
 A **view** that gives a value of its own (`page_size`, the `default` of its
-[board](views.md#the-board), any other in its [`options`](views.md#options-of-the-grid)) wins over all of them. The window names such views under the field, since a
+[board](views.md#the-board), any other in its [`options`](views.md#options-of-the-grid)) wins over all of them. The object's settings name such views under the field, since a
 value saved there does nothing on them. What a user picks on the grid (the rows per page, the board
 or the table) comes before everything.
 

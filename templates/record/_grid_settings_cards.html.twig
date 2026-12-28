@@ -1,0 +1,34 @@
+{#
+  The form of a level's grid settings (GridSettingsForm), a card per group: on the page of the workspace, of
+  the system (record/grid_settings.html.twig) and of an object (record/object_grid_settings.html.twig).
+#}
+{{ form_start(form, {attr: {class: 'md-settings-page', novalidate: 'novalidate'}}) }}
+    {{ form_errors(form) }}
+    {% for group, names in groups %}
+        <section class="md-account__section" id="{{ group }}" aria-labelledby="{{ group }}-title">
+            <h2 id="{{ group }}-title">{{ ('record.grid_settings.group.' ~ group)|trans }}</h2>
+            <div class="md-account__card">
+                {% for name in names|filter(n => form[n] is defined) %}
+                    {% set field = form[name] %}
+                    <div class="md-setting" id="grids-{{ name }}">
+                        {# Translated already, as the bundle's settings are. #}
+                        <div class="md-setting__label">
+                            <label class="md-setting__title" for="{{ field.vars.id }}">{{ field.vars.label }}</label>
+                            {% if field.vars.help %}<p class="md-setting__description">{{ field.vars.help }}</p>{% endif %}
+                        </div>
+                        <div class="md-setting__controls">
+                            {{ form_widget(field) }}
+                            {{ form_errors(field) }}
+                        </div>
+                    </div>
+                {% endfor %}
+                {% if loop.last %}
+                    {{ form_rest(form) }}
+                    <div class="md-account__card-footer">
+                        <button type="submit" class="gv-btn gv-btn-primary">{{ 'preference.save'|trans }}</button>
+                    </div>
+                {% endif %}
+            </div>
+        </section>
+    {% endfor %}
+{{ form_end(form) }}

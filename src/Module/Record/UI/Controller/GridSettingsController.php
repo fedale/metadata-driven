@@ -6,7 +6,7 @@ namespace App\Module\Record\UI\Controller;
 
 use App\Module\Access\Contract\AccessCheckerInterface;
 use App\Module\Access\Contract\Permissions;
-use App\Module\Access\Contract\RecordAction;
+use App\Module\Metadata\Contract\Dto\ObjectDefinitionDto;
 use App\Module\Metadata\Contract\Exception\ObjectDefinitionNotFound;
 use App\Module\Metadata\Contract\MetadataRegistryInterface;
 use App\Module\Record\UI\Grid\GridSettingsForm;
@@ -22,7 +22,7 @@ use Symfony\Contracts\Translation\TranslatorInterface;
 
 /**
  * The options of the record grids, a page per level (docs/settings.md, "The grids"): an object's,
- * in the window above its grids; the workspace's, under Settings in the admin's sidebar; the
+ * in the window above its grids and among its admin pages; the workspace's, under Settings in the admin's sidebar; the
  * system's, on the console.
  */
 final class GridSettingsController extends AbstractController
@@ -31,6 +31,9 @@ final class GridSettingsController extends AbstractController
         private readonly GridSettingsForm $form,
         private readonly AccessCheckerInterface $access,
         private readonly TranslatorInterface $translator,
+        // The labels in the user's language.
+        #[Target('localizedMetadata')]
+        private readonly MetadataRegistryInterface $metadata,
     ) {
     }
 
@@ -41,17 +44,8 @@ final class GridSettingsController extends AbstractController
     public function object(
         string $object,
         Request $request,
-        #[Target('localizedMetadata')]
-        MetadataRegistryInterface $metadata,
     ): Response {
-        if (!$this->access->holds(Permissions::ADMINISTER)) {
-            throw $this->createAccessDeniedException('No permission to change the settings of the grids of an object.');
-        }
-        try {
-            $definition = $metadata->getObject($object);
-        } catch (ObjectDefinitionNotFound $e) {
-            throw $this->createNotFoundException($e->getMessage(), $e);
-        }
+        $definition = $this->definition($object);
         $form = $this->form->handle($request, $this->generateUrl('record_grid_settings', ['object' => $object]), $definition);
         if ($form->isSubmitted() && $form->isValid()) {
             return $this->redirectToRoute('record_grid_settings', ['object' => $object, 'saved' => 1], Response::HTTP_SEE_OTHER);
@@ -62,6 +56,26 @@ final class GridSettingsController extends AbstractController
             'form' => $this->form->view($form, $definition),
             'groups' => GridSettingsForm::GROUPS,
             'saved' => $request->query->getBoolean('saved'),
+        ], self::response($form));
+    }
+
+    /**
+     * The same, as a page of the object's admin.
+     */
+    #[Route('/admin/objects/{object}/grids', name: 'admin_object_grids', methods: ['GET', 'POST'])]
+    public function objectPage(string $object, Request $request): Response
+    {
+        $definition = $this->definition($object);
+        $form = $this->form->handle($request, $this->generateUrl('admin_object_grids', ['object' => $object]), $definition);
+        if ($form->isSubmitted() && $form->isValid()) {
+            return $this->saved('admin_object_grids', ['object' => $object]);
+        }
+
+        return $this->render('record/object_grid_settings.html.twig', [
+            'object' => $definition,
+            'current' => 'grids',
+            'form' => $this->form->view($form, $definition),
+            'groups' => GridSettingsForm::GROUPS,
         ], self::response($form));
     }
 
@@ -78,7 +92,7 @@ final class GridSettingsController extends AbstractController
 
         return $this->page('workspace', $form, array_map(fn (array $own): array => $own + [
             // Where its own are: a link for whoever may open it.
-            'open' => $this->access->holds(Permissions::ADMINISTER) && $this->access->canRecords($own['object']->name, RecordAction::Read),
+            'open' => $this->access->holds(Permissions::ADMINISTER),
         ], $objects->all()));
     }
 
@@ -102,11 +116,26 @@ final class GridSettingsController extends AbstractController
         return $this->page('system', $form);
     }
 
-    private function saved(string $route): Response
+    private function definition(string $object): ObjectDefinitionDto
+    {
+        if (!$this->access->holds(Permissions::ADMINISTER)) {
+            throw $this->createAccessDeniedException('No permission to change the settings of the grids of an object.');
+        }
+        try {
+            return $this->metadata->getObject($object);
+        } catch (ObjectDefinitionNotFound $e) {
+            throw $this->createNotFoundException($e->getMessage(), $e);
+        }
+    }
+
+    /**
+     * @param array<string, string> $parameters
+     */
+    private function saved(string $route, array $parameters = []): Response
     {
         $this->addFlash('success', $this->translator->trans('preference.saved'));
 
-        return $this->redirectToRoute($route, [], Response::HTTP_SEE_OTHER);
+        return $this->redirectToRoute($route, $parameters, Response::HTTP_SEE_OTHER);
     }
 
     /**

@@ -1,0 +1,9 @@
+{% extends 'admin/object/_layout.html.twig' %}
+
+{# The options of an object's grids, the same as in the window above them. #}
+
+{% block section %}
+    <h2 id="object-page-title">{{ 'record.grid_settings.title'|trans }}</h2>
+    <p class="gv-muted">{{ 'record.grid_settings.object_intro'|trans({'%objects%': object.labelPlural}) }}</p>
+    {{ include('record/_grid_settings_cards.html.twig', {form: form, groups: groups}, with_context: false) }}
+{% endblock %}
