@@ -6,7 +6,7 @@ Status: **approved** on 2026-12-28, with the recommended choices. Phase 0 (the c
 `blocks_phase_2` (see "Phase 2 as delivered"); phase 3, the YAML, merged on 2026-12-28, branch
 `blocks_phase_3`, and its visual editor, done on branch `blocks_visual_editor`, merged 2026-12-28 (see "Phase 3 as delivered"); phase 4, done on
 branch `blocks_content`, merged 2026-12-28 (see "Phase 4 as delivered"); phase 5, the packages, done on branch
-`blocks_packages`, waiting for review (see "Phase 5 as delivered: the packages"), the MCP tools to do.
+`blocks_packages`, merged 2026-12-28 (see "Phase 5 as delivered: the packages"), the MCP tools to do.
 
 Asked on 2026-12-28, after the workspace's common sidebar (branch `common_sidebar`): what the
 sidebar shows should be made of blocks, each saying what it shows and to whom, for the whole block
@@ -265,8 +265,7 @@ Branch `blocks_content`; no migration.
 ## Phase 5 as delivered: the packages
 
 Branch `blocks_packages`; no migration. Split in two, as phase 3: the packages, then the MCP tools. It needs **2.15.0 of the
-format** (`fedale/metadata-driven-package-format`, branch `blocks`: the kind `Block`), released before this is merged, then
-`composer.json` at `^2.15`.
+format** (`fedale/metadata-driven-package-format`, the kind `Block`), released on 2026-12-28.
 
 - **No layout in a package**, as planned. "Offers to place them" is a notice after an install or an upgrade, with a link
   to the Layout page: no region is proposed, since a package can't know what the workspace has where.
