@@ -607,6 +607,10 @@ Things that are not obvious from a single file, and that are easy to break.
 
 ### In progress
 
+- **Messages between members** (asked 2026-12-28): conversations and groups, replies, reactions, references
+  with `@`, the API, real time through Mercure. Planned in [messaging-plan.md](messaging-plan.md), approved on
+  2026-12-28 without the images: files of any type may come later, if the user asks. Phase 1 (conversations) is
+  in progress on branch `messaging_conversations`, worktree `../metadata-driven-messaging`.
 - **Blocks** (asked 2026-12-28): the sidebar, then the header and the content, made of blocks with
   their own permissions, managed by the admin from the interface (the user's choice). Planned in
   [blocks-plan.md](blocks-plan.md), approved on 2026-12-28 with the recommended choices. Phase 0, the
