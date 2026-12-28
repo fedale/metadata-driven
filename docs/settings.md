@@ -218,9 +218,13 @@ or the table) comes before everything.
 | Page sizes to choose from | `page_sizes` | up to 10 numbers: `10, 25, 50` |
 | Pagination | `pagination_mode` | `numeric`, `infinite` (on the table only) |
 | Jump to a page from a list, from how many pages | `page_select`, `page_select_from` | yes or no; 2 to 1000 |
-| Default view | `renderer` | `table`, or `board` where a view has one |
+| Default view | `renderer` | `table`, `card`, `list`, or `board` where a view has one |
+| Views to switch between | `renderers` | any of `table`, `card`, `list`, `board`: `table,card` |
 | Show the column headers | `show_thead` | yes or no |
+| Fold the columns on narrow screens | `responsive` | yes or no |
 | Drag columns to reorder them | `reorder_columns` | yes or no |
+| Text when nothing is found | `empty_text` | a text per language, up to 200 characters |
+| Caption of the table | `caption` | the same; an object's only |
 | Filters in the column headers | `filters_in_header` | yes or no |
 | Filter bar | `filter_auto_bar` | `auto`, `on`, `off` |
 | Clear button inside each filter | `filter_inline_clear` | yes or no |
@@ -240,7 +244,15 @@ or the table) comes before everything.
   export's address.
 - An object's take `admin.metadata`; the workspace's `admin.settings`; the system's are for the system
   admins, and a change is written in their log with the old and the new value.
-- The **Default view** is set per object only: a board belongs to a view.
+- **Views to switch between** are the buttons above the grid, shown when there are two or more. The default view is
+  always one of them, ticked or not. With no level saying anything they are the table and the board, so an object
+  without a board has no buttons. **Board** does nothing on a view without one.
+- **Cards** are headed by the first visible column. Cards and the list have no column headers: their filters are
+  in a bar above them, and **Show the column headers**, **Fold the columns** and the caption act on the table only.
+- **Fold the columns**: those that do not fit go under the row, behind a **+**. The last ones fold first and the
+  first never; a view decides otherwise with the [`priority`](views.md#columns) of a column.
+- **The texts** are kept together, all the languages of a level at once: a language left empty shows the
+  text of the default one, not that of the level above.
 - They do not touch the grids that are not of records: the history, the console's log.
 
 ## Every stored setting

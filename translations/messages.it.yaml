@@ -601,6 +601,7 @@ record:
             system: 'L''aspetto e il comportamento delle griglie in ogni spazio di lavoro che non dice nulla. Vengono prima le impostazioni di uno spazio di lavoro, poi di un oggetto, poi di una vista.'
         object_intro: '%objects%: per tutte le viste dell''oggetto. Un campo vuoto segue lo spazio di lavoro.'
         own: Oggetti con impostazioni proprie
+        none_ticked: 'Senza nessuna spunta: %inherited%.'
         own_intro: 'Vincono su quelle qui sotto.'
         group:
             rows: Righe e pagine
@@ -1541,6 +1542,8 @@ admin:
             board_default_settings: 'Come dicono le impostazioni delle griglie'
             board_default_board: 'Bacheca'
             board_default_table: 'Tabella'
+            priority: 'Riduzione sugli schermi stretti'
+            priority_help: 'Più alto è il numero, prima la colonna si riduce; 0 mai. Vuoto, conta la posizione. Solo se le impostazioni delle griglie le riducono.'
             page_size_settings: 'Come dicono le impostazioni delle griglie'
             choose: 'Scegli…'
             failed: 'L''anteprima non si è caricata.'

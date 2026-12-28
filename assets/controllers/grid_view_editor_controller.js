@@ -233,7 +233,7 @@ export default class extends VisualEditor {
     }
 
     columnPanel(column, index) {
-        const { fields, renderers, maxLabel } = this.catalogueValue;
+        const { fields, renderers, maxLabel, maxPriority } = this.catalogueValue;
         const field = fields[column.field];
         const name = this.name(column);
         const set = (key, value, options) => this.change((model) => model.setColumn(index, [key], value), options);
@@ -267,6 +267,7 @@ export default class extends VisualEditor {
                     // A field with no order of its own never sorts: nothing to choose.
                     column.field && field && !field.sortable ? null : flag('sortable', true, this.t('sortable')),
                     flag('filter', true, this.t('filter'))),
+                this.entry('priority', this.t('priority'), column.priority, (text) => set('priority', '' === text ? undefined : Number(text), { key: `priority-${index}`, panel: false }), { type: 'number', min: 0, max: maxPriority, step: 1, placeholder: index }, this.t('priority_help')),
                 this.select('renderer', this.t('renderer'), Object.entries(renderers).map(([value, { label }]) => ({ value, label })), column.renderer, (value) => this.change((model) => {
                     // The options are those of the renderer they were written for.
                     model.setColumn(index, ['options'], undefined);

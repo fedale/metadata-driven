@@ -144,6 +144,7 @@ final class MetadataTranslator
                 $column->hidden,
                 $column->sortable,
                 $column->filter,
+                $column->priority,
             ), $grid->columns),
             $grid->sort,
             $grid->pageSize,

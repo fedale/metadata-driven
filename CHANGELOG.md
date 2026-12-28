@@ -13,7 +13,7 @@ One migration: `doctrine:migrations:migrate`.
   with the others ([docs/admin.md](docs/admin.md#your-own-blocks)).
 - On a phone there is **one menu**: the button of the top bar opens the sidebar's blocks too, which had a **Menu** button of
   their own, and no link shows twice ([docs/architecture.md](docs/architecture.md#page-layout)).
-- The **Settings** above an object's grid hold 22 options, such as the rows per page, the pagination, the filters and which
+- The **Settings** above an object's grid hold 26 options, such as the rows per page, the pagination, the filters and which
   parts of the grid to show. They are kept once per object and count for all its views; what a view says still wins, and the
   form names the views that do. A value saved before on a view that is not the default one is no longer read: it is listed,
   and can be deleted, in `/console/settings/stored` ([docs/settings.md](docs/settings.md#the-grids)).
@@ -21,6 +21,11 @@ One migration: `doctrine:migrations:migrate`.
   `admin.settings`), and for every workspace, on the console (`/console/settings/grids`). An empty field names what it
   inherits and from where; the workspace's page lists the objects with settings of their own. The window above a grid no
   longer has **All grids**: `admin.metadata` alone changes one object at a time.
+- Record grids can also show **cards** and a **list**, not only the table and the board: the settings choose which ones to
+  switch between, and which one opens. Nothing changes until they do.
+- On narrow screens a grid can **fold its columns** under the row instead of scrolling sideways, the last ones first; a view
+  orders them with `priority` on a column ([docs/views.md](docs/views.md#columns)). Off until a setting turns it on.
+- The **text when nothing is found** and an object's **table caption** can be written in each language.
 - A view with a board chooses how it **opens**: as a board, as a table, or as the settings say.
 - A view can ask for more than 100 rows per page: they were cut to 100.
 

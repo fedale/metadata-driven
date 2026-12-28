@@ -5,3 +5,6 @@ password_reset:
     mismatch: 'Le due password sono diverse.'
 record:
     required: 'Il valore è obbligatorio.'
+# Le impostazioni delle griglie dei record (App\Module\Record\UI\Grid\Setting).
+'Choose among: {{ choices }}.': 'Scegli tra: {{ choices }}.'
+'Write a text of up to {{ max }} characters per language ({{ locales }}).': 'Scrivi un testo di al massimo {{ max }} caratteri per lingua ({{ locales }}).'

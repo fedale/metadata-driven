@@ -19,6 +19,7 @@ final readonly class GridColumnDto
      * @param string|null          $renderer the name of a cell renderer; null: the rendering of the field type
      * @param array<string, mixed> $options  the options of the renderer
      * @param bool                 $hidden   off until the user turns it on (the grid's "Columns" menu)
+     * @param int|null             $priority on a narrow screen, the higher folds first and 0 never; null: by its position
      */
     public function __construct(
         public string $key,
@@ -31,6 +32,7 @@ final readonly class GridColumnDto
         public bool $hidden,
         public bool $sortable,
         public bool $filter,
+        public ?int $priority = null,
     ) {
     }
 

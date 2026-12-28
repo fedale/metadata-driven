@@ -1,0 +1,10 @@
+# The settings of the record grids that are the application's own (App\Module\Record\UI\Grid\Setting),
+# in the domain where the bundle looks for the texts of a setting.
+ui_settings.renderers.label: "Viste tra cui passare"
+ui_settings.renderers.help: "I pulsanti sopra la griglia; la vista predefinita c'è sempre. La bacheca, solo dove una vista ce l'ha."
+ui_settings.empty_text.label: "Testo quando non si trova nulla"
+ui_settings.empty_text.help: "Una lingua lasciata vuota mostra il testo di quella principale."
+ui_settings.caption.label: "Didascalia della tabella"
+ui_settings.caption.help: "Una riga insieme alla tabella, non alle altre viste. Una lingua lasciata vuota mostra il testo di quella principale."
+# The bundle calls it "Lista" here, and "Elenco" on the button above the grid.
+ui_settings.renderer.list: "Elenco"

@@ -267,6 +267,7 @@ metadata:
         options_invalid: '%path%: "options" deve essere una mappa.'
         options_without_renderer: '%path%: "options" va con un "renderer".'
         page_size_invalid: '"page_size" deve essere un numero intero da 1 a %max%.'
+        priority_invalid: '%path%: "priority" deve essere un numero intero da 0 a %max%.'
         renderer_invalid: '%path%: "renderer" deve essere uno tra %renderers%.'
         renderer_option_unknown: 'opzione sconosciuta "%option%" del renderer %renderer% (ammesse: %allowed%).'
         sort_column_invalid: '"sort": "%column%" non è una colonna ordinabile della griglia (né created_at, updated_at).'

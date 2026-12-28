@@ -18,6 +18,7 @@ use Fedale\SettingBundle\Scoped\ScopedSettingsWriter;
 use PHPUnit\Framework\Attributes\DataProvider;
 use Symfony\Bundle\FrameworkBundle\KernelBrowser;
 use Symfony\Bundle\FrameworkBundle\Test\WebTestCase;
+use Symfony\Component\DomCrawler\Field\ChoiceFormField;
 
 /**
  * The options of the record grids, set for the app, a workspace or an object, under what a view
@@ -222,12 +223,118 @@ final class GridSettingsTest extends WebTestCase
     public function testEverySettingHasAGroup(): void
     {
         $crawler = $this->client->request('GET', '/o/deal/grid-settings');
-        self::assertCount(21, $crawler->filter('form[name="gv_ui_settings"] fieldset :is(input, select)'));
+        $labels = $crawler->filter('form[name="gv_ui_settings"] fieldset.md-grid-settings__group')->each(static fn ($group): int => $group->children('.gv-form-row, fieldset, div')->count());
+        self::assertSame([5, 7, 7, 7], $labels);
 
-        // The board is a view's: chosen per object, never for them all.
+        // The caption is of one object's table.
         $crawler = $this->client->request('GET', '/admin/settings/grids');
-        self::assertCount(21, $crawler->filter('form[name="gv_ui_settings"] .md-setting :is(input, select)'));
-        self::assertSelectorNotExists('[name="gv_ui_settings[renderer]"]');
+        self::assertCount(25, $crawler->filter('form[name="gv_ui_settings"] .md-setting'));
+        self::assertSelectorNotExists('[name="gv_ui_settings[caption][en]"]');
+    }
+
+    public function testAnObjectOpensAsCardsOrAsAList(): void
+    {
+        $crawler = $this->client->request('GET', '/o/deal');
+        self::assertSelectorNotExists('.gv-view-switcher');
+        self::assertSelectorNotExists('.gv-cards');
+
+        // For every object, and the table stays to switch to.
+        $this->save(null, ['renderer' => 'card']);
+        $crawler = $this->client->request('GET', '/o/deal');
+        self::assertCount(6, $crawler->filter('.gv-cards .gv-card'));
+        self::assertSame('Alpha', trim($crawler->filter('.gv-card__title')->last()->text()));
+        self::assertSame(['Table', 'Cards'], $this->switcher());
+        $this->client->clickLink('Table');
+        self::assertSelectorExists(self::HEADING.'[data-col-key="name"]');
+
+        $this->save('deal', ['renderer' => 'list']);
+        $crawler = $this->client->request('GET', '/o/deal');
+        self::assertCount(6, $crawler->filter('.gv-list .gv-list-item'));
+        self::assertSame(['Table', 'List'], $this->switcher());
+    }
+
+    public function testTheSettingsSayWhatToSwitchTo(): void
+    {
+        $this->metadata()->saveView('deal', ViewKind::Grid, 'main', 'columns: [name]');
+        $this->metadata()->saveView('deal', ViewKind::Grid, 'lanes', self::BOARD);
+        $this->client->request('GET', '/o/deal/grid/lanes');
+        self::assertSame(['Table', 'Board'], $this->switcher());
+
+        $this->offer(null, ['table', 'card', 'list']);
+        $this->client->request('GET', '/o/deal');
+        self::assertSame(['Table', 'Cards', 'List'], $this->switcher());
+        $this->client->request('GET', '/o/deal/grid/lanes');
+        self::assertSame(['Table', 'Cards', 'List'], $this->switcher(), 'the board is not among them');
+        $crawler = $this->client->request('GET', '/o/deal/grid-settings');
+        self::assertStringContainsString("With none ticked: Workspace's · Table, Cards, List.", $crawler->filter('form')->text());
+
+        // Cards alone: nothing to switch to, and still something to sort and filter with.
+        $this->offer('deal', ['card']);
+        $this->save('deal', ['renderer' => 'card']);
+        $this->client->request('GET', '/o/deal');
+        self::assertSelectorNotExists('.gv-view-switcher');
+        self::assertSelectorExists('.gv-cards');
+        self::assertSelectorExists('main .gv-sort');
+        self::assertSelectorExists('main [name^="fedaleForm[name]"]');
+        // What is not offered is not opened by its address either.
+        $this->client->request('GET', '/o/deal?view=list');
+        self::assertSelectorNotExists('.gv-list');
+        // What the view says is always there.
+        $this->metadata()->saveView('deal', ViewKind::Grid, 'lanes', str_replace(' }', ', default: true }', self::BOARD));
+        $this->client->request('GET', '/o/deal/grid/lanes');
+        self::assertSelectorExists('.gv-board');
+        self::assertSame(['Cards', 'Board'], $this->switcher());
+    }
+
+    public function testTheColumnsFoldByPositionUnlessTheViewSays(): void
+    {
+        $this->metadata()->createField('deal', 'owner', 'text', 'Owner');
+        $this->metadata()->createField('deal', 'notes', 'text', 'Notes');
+        $this->metadata()->saveView('deal', ViewKind::Grid, 'main', "columns:\n  - name\n  - stage\n  - { field: owner, priority: 0 }\n  - { field: notes, priority: 50 }");
+        $crawler = $this->client->request('GET', '/o/deal');
+        self::assertSelectorNotExists('[data-controller~="gridview-responsive"]');
+
+        $this->save(null, ['responsive' => '1']);
+        $crawler = $this->client->request('GET', '/o/deal');
+        self::assertSelectorExists('[data-controller~="gridview-responsive"]');
+        $priorities = [];
+        foreach (['name', 'stage', 'owner', 'notes'] as $column) {
+            $priorities[$column] = $crawler->filter(self::HEADING.\sprintf('[data-col-key="%s"]', $column))->attr('data-priority');
+        }
+        self::assertSame(['name' => '0', 'stage' => '1', 'owner' => '0', 'notes' => '50'], $priorities);
+    }
+
+    public function testTheTextsAreInTheReadersLanguage(): void
+    {
+        $nothing = '/o/deal?fedaleForm%5Bname%5D=nobody';
+        self::assertSame('Default · No records found', $this->client->request('GET', '/admin/settings/grids')->filter('[name="gv_ui_settings[empty_text][en]"]')->attr('placeholder'));
+
+        $this->save(null, ['empty_text][en' => 'Nothing here', 'empty_text][it' => 'Qui niente']);
+        $this->save('deal', ['caption][en' => 'Deals <b>of the year</b>']);
+        $this->client->request('GET', $nothing);
+        self::assertSelectorTextContains('main tbody', 'Nothing here');
+        self::assertSelectorTextSame('main table caption', 'Deals <b>of the year</b>');
+        self::assertSame("Workspace's · Qui niente", $this->client->request('GET', '/o/deal/grid-settings')->filter('[name="gv_ui_settings[empty_text][it]"]')->attr('placeholder'));
+
+        self::getContainer()->get(UserManagerInterface::class)->changeLocale('admin@example.com', 'it');
+        $this->client->request('GET', $nothing);
+        self::assertSelectorTextContains('main tbody', 'Qui niente');
+        // Not written in Italian: the main language's.
+        self::assertSelectorTextSame('main table caption', 'Deals <b>of the year</b>');
+
+        // An object's texts are its own, the languages it lacks included.
+        $this->save('deal', ['empty_text][en' => 'No deals']);
+        $this->client->request('GET', $nothing);
+        self::assertSelectorTextContains('main tbody', 'No deals');
+
+        // Emptied, it inherits.
+        $this->save('deal', ['empty_text][en' => '', 'caption][en' => '']);
+        $this->client->request('GET', $nothing);
+        self::assertSelectorTextContains('main tbody', 'Qui niente');
+        self::assertSelectorNotExists('main table caption');
+
+        $this->submit('deal', ['caption][en' => str_repeat('a', 201)]);
+        self::assertResponseStatusCodeSame(422);
     }
 
     public function testTheWorkspacesPageListsTheObjectsWithTheirOwn(): void
@@ -344,6 +451,29 @@ final class GridSettingsTest extends WebTestCase
             $fields[\sprintf('gv_ui_settings[%s]', $key)] = $value;
         }
         $this->client->submit($crawler->filter('form[name="gv_ui_settings"]')->form($fields));
+    }
+
+    /**
+     * @param list<string> $renderers
+     */
+    private function offer(?string $object, array $renderers): void
+    {
+        $form = $this->client->request('GET', null === $object ? '/admin/settings/grids' : \sprintf('/o/%s/grid-settings', $object))->filter('form[name="gv_ui_settings"]')->form();
+        foreach (['table', 'card', 'list', 'board'] as $i => $name) {
+            $box = $form[\sprintf('gv_ui_settings[renderers][%d]', $i)];
+            self::assertInstanceOf(ChoiceFormField::class, $box);
+            \in_array($name, $renderers, true) ? $box->tick() : $box->untick();
+        }
+        $this->client->submit($form);
+        self::assertResponseStatusCodeSame(303);
+    }
+
+    /**
+     * @return list<string> the labels of the buttons
+     */
+    private function switcher(): array
+    {
+        return $this->client->getCrawler()->filter('.gv-view-switcher__btn')->each(static fn ($button): string => trim($button->text()));
     }
 
     /** What an empty field says it inherits. */

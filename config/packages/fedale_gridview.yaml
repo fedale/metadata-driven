@@ -11,7 +11,7 @@ fedale_gridview:
         default: '%kernel.default_locale%'
 
     # What may be set for the app, a workspace or an object (docs/settings.md), in the order of
-    # the form.
+    # the form; the application adds its own (App\Module\Record\UI\Grid\Setting).
     ui_settings:
         - page_size
         - page_sizes
@@ -20,6 +20,7 @@ fedale_gridview:
         - page_select_from
         - renderer
         - show_thead
+        - responsive
         - reorder_columns
         - filters_in_header
         - filter_auto_bar
