@@ -136,6 +136,13 @@ export default class extends Controller {
         }
     }
 
+    /* The form that edits a message, taller than the message was: its buttons in view too. */
+    editing({ target }) {
+        const form = target.querySelector('form:has(textarea)');
+        form?.scrollIntoView({ block: 'nearest' });
+        form?.querySelector('[type="submit"]').scrollIntoView({ block: 'nearest' });
+    }
+
     /* The composer is a new one after each message: the focus stays in it. */
     bodyTargetConnected(body) {
         if (this.sending) {

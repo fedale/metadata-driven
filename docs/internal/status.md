@@ -642,6 +642,8 @@ Things that are not obvious from a single file, and that are easy to break.
   narrow screens** is on ([grid-options-plan.md](grid-options-plan.md), phase 3). Checked at 390 and 320 px on
   2026-12-28: the messages, the blocks, the grids' settings, the cards and the list; what was out of view there is
   fixed (branch `phone_check`). A folded row needs gridview-bundle 1.16.2: with 1.16.1 it closed as soon as it opened.
+  The pages of 1.19.0 were checked in the same way on 2026-12-28 (Chrome, 390 and 320 pixels); the menu of `@`, the width of the
+  composer and the form that edits a message were corrected (branch `messages_on_a_phone`). A real phone is still untried.
 - **Views** (asked 2026-12-27; merged on 2026-12-27, branch `record_views`; no migration): the view of a form
   (`FormController::show()`, `FormViewFactory`; a field missing from `RecordOutput::$values` is one not to show),
   the Views page of Records (`HomePage`), the type of a view chosen first (`admin_view_type`). Views defined on their

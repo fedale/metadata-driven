@@ -16,7 +16,7 @@
         {% if first > 1 %}
             <p class="md-thread__more"><a href="{{ path('messaging_show', {id: conversation.id, before: first}) }}">{{ 'messaging.earlier'|trans }}</a></p>
         {% endif %}
-        <ol class="md-thread__messages" id="messages" data-conversation-target="messages" aria-live="{{ latest ? 'polite' : 'off' }}">
+        <ol class="md-thread__messages" id="messages" data-conversation-target="messages" data-action="turbo:frame-load->conversation#editing" aria-live="{{ latest ? 'polite' : 'off' }}">
             {% for line in lines %}{{ include('messaging/_message.html.twig') }}{% endfor %}
         </ol>
         {% if latest %}

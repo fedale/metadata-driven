@@ -11,6 +11,8 @@ numbered and released: [docs/releasing.md](docs/releasing.md).
 - The production stack keeps an **access log**, in the `logs` volume: a line per request, for 7 days, without what follows the
   `?`, cookies or the secrets of the links. It holds IP addresses: `ACCESS_LOG=` turns it off, `ACCESS_LOG_KEEP` changes how long
   ([docs/deployment.md](docs/deployment.md#the-access-log)).
+- In a short conversation the menu of `@` keeps within the page, under the text if there is more room: its first names were out
+  of reach. On a phone the text of a message has the whole width, and the form that edits one opens with its buttons in view.
 
 ## 1.19.0
 
