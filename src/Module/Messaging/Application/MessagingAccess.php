@@ -86,6 +86,20 @@ final class MessagingAccess implements ResetInterface
         return $others;
     }
 
+    /**
+     * How members are called in a list: by name, with the email of those who share it.
+     *
+     * @param array<string, Member> $members
+     *
+     * @return array<string, string> the same keys => name
+     */
+    public static function names(array $members): array
+    {
+        $same = array_count_values(array_map(static fn (Member $member): string => $member->displayName, $members));
+
+        return array_map(static fn (Member $member): string => $member->displayName.($same[$member->displayName] > 1 ? ' ('.$member->email.')' : ''), $members);
+    }
+
     /** Whether a member may read the messages sent to them. */
     public function takesPart(string $email): bool
     {

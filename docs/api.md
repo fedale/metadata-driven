@@ -621,6 +621,7 @@ A message:
     ],
     "replyTo": null,
     "reactions": [{ "emoji": "👍", "mine": true, "members": [{ "id": "0193f1d7-…", "name": "Bob Smith" }] }],
+    "workflow": null,
     "createdAt": "2026-12-28T10:12:03+00:00",
     "editedAt": null,
     "deleted": false
@@ -632,6 +633,7 @@ A message:
 - **`references`** gives the name and address of each for **you**: null when you may not see it, or it is
   no more.
 - **`author`** is null once their account is deleted.
+- **`workflow`** is the name of the [workflow](workflows.md#messages) that sent it in the author's name, or null.
 
 **Pages.** `GET …/messages` gives the last 50 messages, the oldest first; `limit` takes 1 to 100. `meta.next`
 is the `before` of the page of earlier ones, null at the first message.

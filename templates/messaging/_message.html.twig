@@ -9,6 +9,7 @@
         <p class="md-message__head">
             <strong>{{ author }}</strong>
             <a class="md-message__time" href="{{ path('messaging_show', {id: message.conversationId, at: message.position, _fragment: 'message-' ~ message.id}) }}"><time datetime="{{ message.createdAt|date('c') }}">{{ message.createdAt|md_datetime }}</time></a>
+            {% if message.workflow %}<span class="gv-muted">{{ 'messaging.by_workflow'|trans({'%workflow%': message.workflow}) }}</span>{% endif %}
             {% if message.editedAt and not message.deleted %}<span class="gv-muted">{{ 'messaging.edited'|trans }}</span>{% endif %}
         </p>
         {% if message.deleted %}

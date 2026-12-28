@@ -22,9 +22,9 @@ use Symfony\Component\Yaml\Yaml;
  */
 final class EditorModel
 {
-    private const array STEP_OPTIONS = ['object' => '', 'id' => '', 'match' => '', 'message' => '', 'act_as' => '', 'emit_events' => false, 'items' => '', 'sort' => '', 'direction' => '', 'limit' => '', 'package' => '', 'repo' => '', 'email' => '', 'role' => '', 'for' => '', 'until' => '', 'url' => '', 'method' => '', 'timeout' => '', 'retries' => '', 'headers' => '', 'body' => '', 'fail_on_error' => true, 'field' => '', 'name' => '', 'workflow' => '', 'subject' => '', 'title' => '', 'text' => '', 'link_object' => '', 'link_id' => ''];
+    private const array STEP_OPTIONS = ['object' => '', 'id' => '', 'match' => '', 'message' => '', 'act_as' => '', 'emit_events' => false, 'items' => '', 'sort' => '', 'direction' => '', 'limit' => '', 'package' => '', 'repo' => '', 'email' => '', 'role' => '', 'for' => '', 'until' => '', 'url' => '', 'method' => '', 'timeout' => '', 'retries' => '', 'headers' => '', 'body' => '', 'fail_on_error' => true, 'field' => '', 'name' => '', 'workflow' => '', 'subject' => '', 'title' => '', 'text' => '', 'link_object' => '', 'link_id' => '', 'group' => ''];
 
-    /** Who a send_email or a notify may name. */
+    /** Who a send_email, a notify or a send_message may name. */
     public const array RECIPIENT_KINDS = ['role', 'member', 'field'];
 
     /**
@@ -119,7 +119,7 @@ final class EditorModel
             'values' => [],
             'input' => [],
             'where' => [],
-            'to' => \in_array($type, [StepType::SendEmail, StepType::Notify], true) ? [self::newRecipient()] : [],
+            'to' => \in_array($type, [StepType::SendEmail, StepType::Notify, StepType::SendMessage], true) ? [self::newRecipient()] : [],
             'when' => StepType::Filter === $type ? self::newCondition() : null,
             'branches' => StepType::If === $type ? [['when' => self::newCondition(), 'steps' => []], ['when' => null, 'steps' => []]] : [],
             'steps' => [],
@@ -127,7 +127,7 @@ final class EditorModel
     }
 
     /**
-     * A new recipient of a send_email or a notify: a member, by a path or an email.
+     * A new recipient of a send_email, a notify or a send_message: a member, by a path or an email.
      *
      * @return array{kind: string, value: string}
      */
@@ -273,7 +273,7 @@ final class EditorModel
                 $kind = \is_array($entry) ? (string) array_key_first($entry) : '';
                 $to[] = \in_array($kind, self::RECIPIENT_KINDS, true) ? ['kind' => $kind, 'value' => self::text($entry[$kind] ?? '')] : self::newRecipient();
             }
-            // A notification's record: its object and id, two fields of the page.
+            // The record of a notification or a message: its object and id, two fields of the page.
             $link = \is_array($step['link'] ?? null) ? $step['link'] : [];
             $options['link_object'] = self::text($link['object'] ?? '');
             $options['link_id'] = self::text($link['id'] ?? '');
@@ -346,7 +346,8 @@ final class EditorModel
                         ? ('' === self::text($step['body'] ?? '') ? $out : $out + ['body' => self::text($step['body'] ?? '')])
                         : ('' === trim(self::text($step['body'] ?? '')) ? $out : $out + ['body' => self::yamlOrText(self::text($step['body'] ?? ''))]),
                     'headers' => '' === trim(self::text($step['headers'] ?? '')) ? $out : $out + ['headers' => self::yamlOrText(self::text($step['headers'] ?? ''))],
-                    'to' => $out + ['to' => self::recipientsTo($step['to'] ?? [])],
+                    // A message goes to members or to a group: the one not chosen is not written.
+                    'to' => StepType::SendMessage === $type && [] === self::recipientsTo($step['to'] ?? []) ? $out : $out + ['to' => self::recipientsTo($step['to'] ?? [])],
                     'link' => '' === self::text($step['link_object'] ?? '') ? $out : $out + ['link' => ['object' => self::text($step['link_object'] ?? ''), 'id' => self::text($step['link_id'] ?? '')]],
                     'fail_on_error' => false === ($step['fail_on_error'] ?? true) ? $out + ['fail_on_error' => false] : $out,
                     default => '' === self::text($step[$option] ?? '') ? $out : $out + [$option => self::text($step[$option] ?? '')],
@@ -359,7 +360,7 @@ final class EditorModel
     }
 
     /**
-     * The rows of a send_email's or a notify's to, those with a value.
+     * The rows of a send_email's, a notify's or a send_message's to, those with a value.
      *
      * @return list<array<string, string>>
      */

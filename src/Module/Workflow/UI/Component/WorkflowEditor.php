@@ -7,6 +7,7 @@ namespace App\Module\Workflow\UI\Component;
 use App\Module\Access\Contract\AccessCheckerInterface;
 use App\Module\Access\Contract\WorkspaceRolesInterface;
 use App\Module\FieldType\Contract\Dto\StatusMachine;
+use App\Module\Messaging\Contract\WorkflowMessagesInterface;
 use App\Module\Metadata\Contract\Dto\ObjectDefinitionDto;
 use App\Module\Metadata\Contract\MetadataRegistryInterface;
 use App\Module\Record\Contract\Dto\RecordLabel;
@@ -97,7 +98,7 @@ final class WorkflowEditor extends AbstractController
     private const array GROUPS = [
         'logic' => [StepType::If, StepType::Filter, StepType::Iterator, StepType::Wait, StepType::Refuse, StepType::Return],
         'record' => [StepType::CreateRecord, StepType::UpdateRecord, StepType::UpsertRecord, StepType::DeleteRecord, StepType::SearchRecords, StepType::SetValues],
-        'communication' => [StepType::SendEmail, StepType::Notify, StepType::HttpRequest],
+        'communication' => [StepType::SendEmail, StepType::Notify, StepType::SendMessage, StepType::HttpRequest],
         'flow' => [StepType::Transition, StepType::RunWorkflow],
         'platform' => [StepType::InstallPackage, StepType::AssignRole],
     ];
@@ -123,6 +124,7 @@ final class WorkflowEditor extends AbstractController
         private readonly MessageTranslator $messages,
         private readonly RequestStack $requests,
         private readonly ActiveWorkflows $active,
+        private readonly WorkflowMessagesInterface $workflowMessages,
     ) {
     }
 
@@ -349,7 +351,7 @@ final class WorkflowEditor extends AbstractController
     }
 
     /**
-     * $at: a send_email or a notify, "steps.0".
+     * $at: a send_email, a notify or a send_message, "steps.0".
      */
     #[LiveAction]
     public function addRecipient(#[LiveArg] string $at): void
@@ -553,6 +555,16 @@ final class WorkflowEditor extends AbstractController
     public function getRoles(): array
     {
         return $this->console ? [] : array_map(strval(...), array_keys($this->roles->roles()));
+    }
+
+    /**
+     * The groups a send_message may write to, if whoever edits is who activates it.
+     *
+     * @return array<string, string> id => name
+     */
+    public function getGroups(): array
+    {
+        return $this->console ? [] : $this->workflowMessages->groups();
     }
 
     /**

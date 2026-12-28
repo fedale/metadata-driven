@@ -205,6 +205,28 @@ The caller must hold the workflow's permission (`workflow.<id>.run`, given to th
 member) and read the records, as on the page. A token or an application allowed to read only runs
 none.
 
+### Messages
+
+The [messages between members](messages.md), as the member who connected.
+
+| Tool | Arguments | Gives |
+|---|---|---|
+| `list_message_recipients` | none | The `members` the person may write to and the `groups` they are in, each with `id` and `name`. Reads only |
+| `list_conversations` | optionally `unread` | Their `conversations`, the latest first, each with its last message, and how many are `unread`. Reads only |
+| `read_conversation` | `conversation` (an id, or a group's name), then optionally `before` and `limit` (1–100, 30 by default) | Its `messages`, the oldest first, and `next`, the `before` of the earlier page. Reads only |
+| `send_message` | `text`, and either `to` (members by name; with `group_name`, a new group) or `conversation` | Sends it in the person's name: the `conversation` and its `url`. Not marked destructive |
+
+- **They take the member's say-so**: a [personal token](api.md#personal-tokens--accountapi-tokens) made with **Messages too**
+  (a read-only one only reads), or an application allowed `messages:read` or `messages:write`, besides the
+  `records:read` every connection needs. The member holds `messages.use`. A workspace key has no messages.
+- **An application has to ask for these scopes itself**: the server doesn't suggest them, and claude.ai asks only
+  for those suggested. To an assistant that takes a token, such as Claude Code, give one made with **Messages too**.
+- The tools are listed to everyone; without the say-so they answer why they are refused.
+- Reading marks nothing as read. The limit is the pages': 30 messages a minute for each member.
+- What others wrote reaches the assistant's model. A message could also try to instruct it, as any
+  text from others: keep the confirmation of the tools that write.
+- The [assistant in the application](assistant.md) has `list_message_recipients` and `send_message` only.
+
 ## Building the model
 
 Say to the assistant "Create a CRM with metadata-driven", or pick the **design_app** prompt. The

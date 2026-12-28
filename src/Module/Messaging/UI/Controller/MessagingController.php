@@ -435,12 +435,12 @@ final class MessagingController extends AbstractController
     private function peopleOptions(array $without = []): array
     {
         $others = array_diff_key($this->access->others(), array_flip($without));
-        $names = array_count_values(array_map(static fn ($member): string => $member->displayName, $others));
+        $names = MessagingAccess::names($others);
 
         return [
             'choices' => array_keys($others),
             // The email only where a name is not enough: the members need not know each other's.
-            'choice_label' => static fn (string $id): string => $others[$id]->displayName.($names[$others[$id]->displayName] > 1 ? ' ('.$others[$id]->email.')' : ''),
+            'choice_label' => static fn (string $id): string => $names[$id],
             'choice_translation_domain' => false,
             'multiple' => true,
             'autocomplete' => true,

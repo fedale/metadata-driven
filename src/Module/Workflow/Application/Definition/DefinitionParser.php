@@ -7,6 +7,7 @@ namespace App\Module\Workflow\Application\Definition;
 use App\Module\Workflow\Domain\Exception\InvalidWorkflowDefinition;
 use App\Shared\Message\Message;
 use Cron\CronExpression;
+use Symfony\Component\Uid\Uuid;
 use Symfony\Component\Yaml\Exception\ParseException;
 use Symfony\Component\Yaml\Yaml;
 
@@ -380,6 +381,7 @@ final class DefinitionParser
                 'body' => $options[$option] = StepType::SendEmail === $type ? $this->text($value, $at) : $this->body($value, $at),
                 'subject', 'title' => $options[$option] = $this->line($value, $at),
                 'text' => $options[$option] = $this->text($value, $at),
+                'group' => $options[$option] = \is_string($value) && Uuid::isValid($value) ? strtolower($value) : $this->error($at, new Message('workflow.definition.group_invalid', 'The id of a group: the end of the address of its page.')),
                 'to' => $options[$option] = $this->recipients($value, $at, $type),
                 'link' => $options[$option] = $this->link($value, $at),
                 'timeout' => $options[$option] = \is_int($value) && $value >= 1 && $value <= 30 ? $value : $this->error($at, new Message('workflow.definition.timeout_invalid', 'Seconds, from 1 to 30.')),
@@ -397,6 +399,10 @@ final class DefinitionParser
                 'input' => $options[$option] = $this->inputs($value, $at),
                 default => null,
             };
+        }
+
+        if (StepType::SendMessage === $type && \array_key_exists('to', $step) === \array_key_exists('group', $step)) {
+            $this->error($path.'.to', new Message('workflow.definition.message_recipients', 'Either to, a list of members, or group, one of yours.'));
         }
 
         return null === $key ? null : new Step($key, $type, array_filter($options, static fn (mixed $value): bool => null !== $value), $branches, $when, $steps);
@@ -688,7 +694,7 @@ final class DefinitionParser
     }
 
     /**
-     * Who a send_email or a notify is for: the workspace's members holding a role, a member by
+     * Who a send_email, a notify or a send_message is for: the workspace's members holding a role, a member by
      * their email, or (an email only) the address an email field of a record holds. Never an
      * address as written: a member is checked when it is sent, a field's type on activation.
      *
@@ -727,7 +733,7 @@ final class DefinitionParser
     }
 
     /**
-     * A notification's page: a record of an object.
+     * The record a notification leads to, or a message names.
      *
      * @return array{object: string, id: string}|null
      */

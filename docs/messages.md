@@ -81,6 +81,15 @@ say-so each time: **Messages too** when making a [personal token](api.md#persona
 `messages:read` and `messages:write` when allowing an [application](api.md#scopes). A token or an application allowed for the
 records opens no message, and a workspace key never does. The others see a message sent this way like any other.
 
+An assistant connected to the [MCP server](mcp.md#messages) with the same say-so reads and writes them too. The
+[assistant in the application](assistant.md) only sends, once you allow the text and whom it goes to: it reads no conversation.
+
+## From a workflow
+
+A [workflow](workflows.md#messages) sends messages with its `send_message` step, in the name of the member who activated
+it. Next to its time such a message says "sent by the workflow" and which one. Otherwise it is theirs like any other: they can edit or
+delete it, and the answers reach them.
+
 ## How long they are kept
 
 Messages have no expiry. A [reset of the workspace](workspaces.md#resetting-a-workspace) deletes them.
@@ -111,6 +120,8 @@ A member **mentioned** with `@` is told at once instead, of each message that me
 | The text | `MessageMarkdown`, on `league/commonmark` |
 | The references | In the text as `@[record:<object id>:<record id>]` (`ReferenceTokens`): ids, never names. `References` asks each module once for a page of messages, through `ReferenceProviderInterface` (tag `app.message_reference`): `ObjectReferences`, `ViewReferences` and `RecordReferences` in Record, `DashboardReferences`, `WorkflowReferences`. In the text area they are names, their tokens in a hidden field (`ReferenceText`, the `reference` Stimulus controller) |
 | The API | `Messaging/UI/Api`: `ConversationApiController` and `MessageApiController`, through `Conversations` like the pages; `MessageJson`; `MessagingOpenApi`, their part of the OpenAPI document (`OpenApiPathsInterface`, tag `app.openapi_paths`). `ApiTokenScope` asks the scope by path, `MessagingAccess` checks the caller again |
+| The MCP tools | `Messaging/UI/Mcp`, through `Conversations` too; `McpMessages` checks what the connection was given. Those that read are `NotForAssistant` |
+| The workflows | `WorkflowMessages` (the contract's `WorkflowMessagesInterface`); `core.message.workflow` keeps the workflow's name (`Version20270112100000`) |
 | The emoji | `Emoji`: the list, and what a reaction may be |
 | Real time | After each change `Conversations` signals the participants "this conversation is at revision N", never a text (`RealtimeInterface`, see [Real time](architecture.md#real-time)). The open page then asks for what changed, `/messages/list` gives the list again, `/messages/count` the icon's count: each checks the reader as always |
 | Being told | `NotifyUnread`, delayed on the `async` queue with the ids only, handled by `UnreadNotice` through `NotifierInterface`. `NotifyMentions`, not delayed, is for who is mentioned. Without the worker messages are still sent and read; only these wait |

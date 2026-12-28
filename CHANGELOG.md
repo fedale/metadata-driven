@@ -5,6 +5,8 @@ numbered and released: [docs/releasing.md](docs/releasing.md).
 
 ## Unreleased
 
+One migration: `doctrine:migrations:migrate`.
+
 - **Blocks inside the content**: a tile of a dashboard as a block, in any region but the header, for whoever may see it;
   and `{block:name}`, which places a block in a text or in the layout of a form or of a form view
   ([docs/admin.md](docs/admin.md#blocks-inside-the-content)).
@@ -16,6 +18,11 @@ numbered and released: [docs/releasing.md](docs/releasing.md).
   ([docs/deployment.md](docs/deployment.md#the-access-log)).
 - In a short conversation the menu of `@` keeps within the page, under the text if there is more room: its first names were out
   of reach. On a phone the text of a message has the whole width, and the form that edits one opens with its buttons in view.
+- **Messages from a workflow**: the new step `send_message` writes to members, roles or a group in the name of whoever activated
+  the workflow, and says so on the message ([docs/workflows.md](docs/workflows.md#messages)).
+- **Messages for assistants**: four tools of the MCP server read and send them, for a token made with **Messages too** or an
+  application given the messages' scopes ([docs/mcp.md](docs/mcp.md#messages)). The assistant in the application can send one, after your
+  yes, and reads none.
 
 ## 1.19.0
 

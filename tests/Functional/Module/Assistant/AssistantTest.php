@@ -14,11 +14,13 @@ use App\Module\Assistant\Domain\UsageStore;
 use App\Module\Metadata\Contract\MetadataManagerInterface;
 use App\Module\Record\Contract\RecordFinderInterface;
 use App\Module\User\Application\Deletion\AccountDeletion;
+use App\Module\User\Contract\UserManagerInterface;
 use App\Module\User\Infrastructure\Security\UserProvider;
 use App\Shared\Workspace\CurrentWorkspace;
 use App\Tests\Support\ScriptedModel;
 use App\Tests\Support\SignsIn;
 use Doctrine\DBAL\Connection;
+use Fedale\RbacBundle\Contract\RbacManagerInterface;
 use Symfony\Bundle\FrameworkBundle\KernelBrowser;
 use Symfony\Bundle\FrameworkBundle\Test\WebTestCase;
 
@@ -158,6 +160,33 @@ final class AssistantTest extends WebTestCase
         // Nothing waits any more.
         $this->client->request('POST', '/assistant/conversations/'.$id.'/decision', server: $this->headers(), content: '{"allowed": true}');
         self::assertResponseStatusCodeSame(409);
+    }
+
+    /** It writes to other members once allowed, who it goes to shown by name; it reads none of their messages. */
+    public function testItSendsMessagesAndReadsNone(): void
+    {
+        $rbac = self::getContainer()->get(RbacManagerInterface::class);
+        $rbac->assign(self::MEMBER, Permissions::MESSAGES);
+        self::getContainer()->get(UserManagerInterface::class)->createUser('bob@example.com', self::PASSWORD, 'Bob', 'Smith');
+        $rbac->assign('bob@example.com', Permissions::MESSAGES);
+
+        $this->model->calls([['list_message_recipients', new \stdClass()]])->calls([['send_message', ['to' => ['Bob Smith'], 'text' => 'Apollo starts today']]]);
+        $events = $this->post('/assistant/conversations', ['text' => 'Tell Bob that Apollo starts today']);
+        $id = (string) self::scalar($events[0][1]['id']);
+        $tools = array_column($this->model->requests[0]['tools'], 'name');
+        self::assertContains('send_message', $tools);
+        self::assertNotContains('list_conversations', $tools);
+        self::assertNotContains('read_conversation', $tools);
+        $confirm = array_values(array_filter($events, static fn (array $event): bool => 'confirm' === $event[0]))[0][1];
+        self::assertStringContainsString('"Bob Smith"', (string) self::scalar(self::list($confirm['calls'])[0]['arguments']));
+        $messages = static fn (): mixed => self::getContainer()->get(Connection::class)->fetchFirstColumn('SELECT body FROM core.message');
+        self::assertSame([], $messages());
+
+        // Asked for by name all the same, there is no such tool.
+        $this->model->calls([['list_conversations', new \stdClass()]])->says('Sent.');
+        $this->post('/assistant/conversations/'.$id.'/decision', ['allowed' => true]);
+        self::assertSame(['Apollo starts today'], $messages());
+        self::assertStringNotContainsString('lastMessage', json_encode($this->lastMessages(), \JSON_THROW_ON_ERROR));
     }
 
     public function testADeclinedCallDoesNotRun(): void

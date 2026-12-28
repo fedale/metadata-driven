@@ -71,6 +71,16 @@ final readonly class DbalConversationRepository implements ConversationRepositor
         ), $conversations);
     }
 
+    public function groupsOf(string $userId): array
+    {
+        $groups = [];
+        foreach ($this->connection->fetchAllAssociative('SELECT c.id, c.name FROM '.self::MINE.' AND c.kind = :kind ORDER BY c.last_message_at DESC, c.id DESC', ['user' => $userId, 'kind' => ConversationKind::Group->value]) as $row) {
+            $groups[self::text($row['id'])] = self::text($row['name']);
+        }
+
+        return $groups;
+    }
+
     public function conversationOf(string $userId, string $messageId): ?string
     {
         $id = $this->connection->fetchOne('SELECT c.id FROM '.self::MINE.' AND EXISTS (SELECT 1 FROM core.message m WHERE m.conversation_id = c.id AND m.id = :message)', ['user' => $userId, 'message' => $messageId]);
@@ -170,6 +180,7 @@ final readonly class DbalConversationRepository implements ConversationRepositor
             'revision' => $message->revision,
             'reply_to_id' => $message->replyToId,
             'body' => $message->body,
+            'workflow' => $message->workflow,
             'created_at' => $message->createdAt->format(self::TIME),
         ]);
         $this->connection->update('core.conversation', [
@@ -355,6 +366,7 @@ final readonly class DbalConversationRepository implements ConversationRepositor
             new \DateTimeImmutable(self::text($row['created_at'])),
             null === $row['edited_at'] ? null : new \DateTimeImmutable(self::text($row['edited_at'])),
             null === $row['deleted_at'] ? null : new \DateTimeImmutable(self::text($row['deleted_at'])),
+            null === $row['workflow'] ? null : self::text($row['workflow']),
         );
     }
 

@@ -75,7 +75,7 @@ final readonly class Step
     }
 
     /**
-     * A send_email's or a notify's recipients, as written: each { role }, { member } or { field }.
+     * A send_email's, a notify's or a send_message's recipients, as written: each { role }, { member } or { field }.
      *
      * @return list<array{kind: string, value: string}>
      */
@@ -92,7 +92,7 @@ final readonly class Step
     }
 
     /**
-     * A notify's page, as written.
+     * The record a notify leads to, or a send_message names, as written.
      *
      * @return array{object: string, id: string}|null
      */

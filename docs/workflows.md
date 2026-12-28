@@ -122,6 +122,7 @@ the step's output), a `type`, and its options.
 | `return` | `values` (optional) | A called workflow's end: gives the values back to its caller |
 | `send_email` | `to` (roles, members, email fields of a record), `subject`, `body` | Emails them once the run's writes are kept (see [Email and notifications](#email-and-notifications)) |
 | `notify` | `to` (roles, members), `title`, `text`, `link` (a record) | Notifies them: the bell, and their email if they chose it (see [Email and notifications](#email-and-notifications)) |
+| `send_message` | `to` (roles, members) or `group` (a group's id), `text`, `link` (a record) | Writes to them on `/messages`, in the name of whoever activated the workflow (see [Messages](#messages)) |
 
 The four steps that write records also take `act_as` (see [Permissions](#permissions)) and
 `emit_events`: `false` by default, so that the records a workflow writes start no workflow; `true`
@@ -473,6 +474,44 @@ nothing. Emails need email set up and the worker running (see
 [Getting started](getting-started.md#email)); one that can't be sent is written to the
 application's log.
 
+### Messages
+
+```yaml
+# A deal is won: the sales team hears it from whoever activated the workflow.
+trigger: { on: updated, object: deal, when: after, fields: [stage] }
+steps:
+  - { key: won, type: filter, when: { field: $trigger.record.stage, op: eq, value: won } }
+  - key: tell
+    type: send_message
+    to: [{ role: ROLE_SALES }]
+    text: '**{{ $trigger.record.name }}** is won: thank you all.'
+    link: { object: deal, id: '{{ $trigger.record.id }}' }
+```
+
+`send_message` writes a [message](messages.md) **in the name of whoever activated the workflow**, marked
+"sent by the workflow" with its name. The answers go to them.
+
+- **To whom**: either `to`, roles and members as above, each written to in the conversation the two have; or
+  `group`, the id of a group the activator is in. The editor lists the groups; over the API,
+  `GET /api/v1/conversations` gives their ids. The activator is never written to.
+- **`text`** is Markdown, of 5,000 characters at most: a longer one is cut. The values put in it with
+  `{{ … }}` are written **as text**: a record can't add a format, mention someone, or hide an address behind
+  other words. A bare address in one is still a link, to the address it shows.
+- **`link`** (optional: `{ object, id }`) names the record at the end. Each reader sees its name only if they
+  may read it, as with [`@`](messages.md#naming-things-with-). What `text` takes from a record, instead, all
+  of them read: choose the recipients for it.
+
+**The activator must be able to write it**, on activation and at each run: they are a member, hold
+`messages.use` and, for a `group`, are still in it with someone to read. Otherwise the activation is refused,
+or the step fails. If they are to leave, have someone else activate the workflow again.
+
+It leaves once the run's writes are kept, as an email does, and outputs `recipients`, `left_out` (no members, or
+members without `messages.use`) and `sent`. The run's log keeps the text. The limit of 30 messages a minute
+is for what members write, not for workflows. The notice of a message still unread, which may be an email, is not
+one of the [plan's emails](#runs-and-limits).
+
+A group belongs to one workspace, so a workflow meant for a [package](#in-packages) uses `to`.
+
 ## Permissions
 
 No way to more power, as the members and roles pages hold to:
@@ -598,7 +637,7 @@ its writes and its requests are done already.
 A package carries workflows (`metadata:package:export --workflow=<name>`), installed and upgraded
 as **drafts**: an admin activates them here, and their steps act with that admin's permissions.
 A new version of a package changes a workflow's draft; its active version runs on until the
-draft is activated. There, the object a `notify` step links to is an id, as the other objects.
+draft is activated. There, the object a `notify` or a `send_message` step links to is an id, as the other objects.
 See [Packages](packages.md#workflows).
 
 ## The system admin's workflows
@@ -677,6 +716,7 @@ these triggers or steps, and the console defines no workflow on a record's.
 | The definition | `DefinitionParser` (structure, every problem by its path), `DefinitionValidator` (objects, fields, paths, roles, on activation), stored compiled as JSON (`core.workflow_version.definition`) next to the YAML as written (`source`), read by `WorkflowYaml` (unquoted dates kept as text); `DefinitionNames` finds and renames the objects and fields it names, for the metadata's archive and rename (`MetadataInWorkflows`, the Metadata contract's `MetadataDependentInterface`) |
 | Secrets | `core.workflow_secret` (DBAL, row-level security; migration `Version20261116140000`), `WorkflowSecrets` (`DbalWorkflowSecrets`), sealed by `SecretBox` (libsodium's secret box, `WORKFLOW_SECRETS_KEY`, `workflow:secrets:key`); read on a copy of the run's data for the request only, masked in its log |
 | Email and notifications | `WorkflowMessages` (who a `send_email` or a `notify` reaches, sent once the run's transaction committed with `TransactionRunner::whenDone()`): the shared `Mailer` (`templates/email/workflow_email.*`), the Notification contract's `NotifierInterface`; the emails taken in the run's transaction (`WorkflowQuota::reserveEmails()`, today's row of `core.workflow_usage.emails` locked until it ends; migration `Version20261119120000`), those that could not be sent given back |
+| Messages | The same `WorkflowMessages`, through the Messaging contract's `WorkflowMessagesInterface`: it signs the activator in for the time it takes (`ActingUserInterface`) and writes through `Conversations`, as the pages do; the workflow's name is in `core.message.workflow` (migration `Version20270112100000`) |
 | HTTP | `WorkflowHttp`: Symfony's `HttpClient` through `NoPrivateNetworkHttpClient` (`app.workflow.allow_private_networks`, true in the tests only), the retries and the 1 MB cap |
 | Packages | The Workflow contract's `PackagedWorkflowsInterface` (`PackagedWorkflows`: every workflow with its current definition, a definition as the app writes it, a new workflow or a draft, never activated); the Package module's `WorkflowReferences` turns objects and called workflows into ids and back; items of kind `workflow` in `core.package_item` |
 | Plans | `WorkflowQuota` (the Workflow contract's `WorkflowUsageInterface`): the month's steps from `core.workflow_usage` (`RunStore::stepsThisMonth()`), the plan from Shared's `Plans` (`ConfiguredPlans`, `config/packages/plans.yaml`); checked where each run starts |

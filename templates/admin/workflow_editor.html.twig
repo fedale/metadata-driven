@@ -353,7 +353,7 @@
                     <label class="md-wf-field md-wf-field--wide md-wf-field--check">
                         <input type="checkbox" data-model="model.{{ path }}.fail_on_error" {{ step.fail_on_error ? 'checked' }}> {{ 'admin.workflow.http_fail_on_error'|trans }}
                     </label>
-                {% elseif step.type in ['send_email', 'notify'] %}
+                {% elseif step.type in ['send_email', 'notify', 'send_message'] %}
                     {# Who it reaches: a role's members, a member, or (an email) an email field of a record. #}
                     <div class="md-wf-field">
                         <span class="md-wf-field__label">{{ 'admin.workflow.recipients'|trans }}</span>
@@ -390,10 +390,23 @@
                             <textarea data-model="model.{{ path }}.body" rows="5">{{ step.body }}</textarea>
                         </label>
                     {% else %}
-                        <label class="md-wf-field md-wf-field--wide">
-                            <span class="md-wf-field__label">{{ 'admin.workflow.title'|trans }}</span>
-                            <input type="text" data-model="model.{{ path }}.title" value="{{ step.title }}">
-                        </label>
+                        {% if step.type == 'notify' %}
+                            <label class="md-wf-field md-wf-field--wide">
+                                <span class="md-wf-field__label">{{ 'admin.workflow.title'|trans }}</span>
+                                <input type="text" data-model="model.{{ path }}.title" value="{{ step.title }}">
+                            </label>
+                        {% else %}
+                            {# To members, or to a group: of whoever edits, and of whoever wrote it when it is another's. #}
+                            <label class="md-wf-field">
+                                <span class="md-wf-field__label">{{ 'admin.workflow.message_group'|trans }}</span>
+                                <select data-model="model.{{ path }}.group">
+                                    <option value="">—</option>
+                                    {% for id, name in this.groups %}<option value="{{ id }}" {{ step.group == id ? 'selected' }}>{{ name }}</option>{% endfor %}
+                                    {% if step.group and this.groups[step.group] is not defined %}<option value="{{ step.group }}" selected>{{ step.group }}</option>{% endif %}
+                                </select>
+                            </label>
+                            <p class="gv-muted md-wf-field--wide">{{ 'admin.workflow.message_help'|trans }}</p>
+                        {% endif %}
                         <label class="md-wf-field md-wf-field--wide">
                             <span class="md-wf-field__label">{{ 'admin.workflow.text'|trans }}</span>
                             <textarea data-model="model.{{ path }}.text" rows="3">{{ step.text }}</textarea>

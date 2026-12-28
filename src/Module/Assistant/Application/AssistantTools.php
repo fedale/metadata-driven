@@ -9,6 +9,7 @@ use App\Shared\Mcp\McpArguments;
 use App\Shared\Mcp\McpCallers;
 use App\Shared\Mcp\McpTool;
 use App\Shared\Mcp\McpToolFailed;
+use App\Shared\Mcp\NotForAssistant;
 use Psr\Log\LoggerInterface;
 use Symfony\Component\DependencyInjection\Attribute\AutowireIterator;
 
@@ -155,7 +156,9 @@ final class AssistantTools
         if (null === $this->tools) {
             $tools = [];
             foreach ($this->all as $tool) {
-                $tools[$tool->name()] = $tool;
+                if (!$tool instanceof NotForAssistant) {
+                    $tools[$tool->name()] = $tool;
+                }
             }
             ksort($tools);
             $this->tools = $tools;

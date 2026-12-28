@@ -39,10 +39,12 @@ final class SecurityMcpCallers implements McpCallers
                 false,
                 $user->apiKeyId(),
                 $user->apiKeyName(),
+                $user->readsMessages(),
+                $user->writesMessages(),
             );
         }
         if (null !== $this->conversation && null !== $user) {
-            return new McpCaller(true, true, $user->getUserIdentifier(), true, $this->conversation, $this->label);
+            return new McpCaller(true, true, $user->getUserIdentifier(), true, $this->conversation, $this->label, false, true);
         }
 
         return null;

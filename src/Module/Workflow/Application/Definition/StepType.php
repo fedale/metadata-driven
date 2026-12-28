@@ -29,6 +29,8 @@ enum StepType: string
     case SendEmail = 'send_email';
     /** A notification to members (the bell, and their email if they chose it), once the run's writes are kept. */
     case Notify = 'notify';
+    /** A message of whoever activated the workflow, to members or to a group of theirs, once the run's writes are kept. */
+    case SendMessage = 'send_message';
 
     /**
      * Whether the step is the platform's: only a system workflow takes it, and takes no other
@@ -101,6 +103,7 @@ enum StepType: string
             self::Return => ['values' => false],
             self::SendEmail => ['to' => true, 'subject' => true, 'body' => true],
             self::Notify => ['to' => true, 'title' => true, 'text' => false, 'link' => false],
+            self::SendMessage => ['to' => false, 'group' => false, 'text' => true, 'link' => false],
             self::HttpRequest => ['url' => true, 'method' => false, 'headers' => false, 'body' => false, 'timeout' => false, 'retries' => false, 'fail_on_error' => false],
         };
     }

@@ -21,6 +21,11 @@ interface ConversationRepository
      */
     public function ofMember(string $userId, int $limit): array;
 
+    /**
+     * @return array<string, string> the groups they are in, id => name, the latest first
+     */
+    public function groupsOf(string $userId): array;
+
     public function find(string $userId, string $id): ?Conversation;
 
     /** The id of the conversation a message is in, when it is one of the member's. */

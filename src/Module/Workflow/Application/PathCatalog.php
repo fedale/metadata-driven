@@ -95,7 +95,7 @@ final class PathCatalog
                 StepType::DeleteRecord => [$key.'.id'],
                 StepType::Wait => [$key.'.until'],
                 StepType::HttpRequest => [$key.'.status', $key.'.body', $key.'.headers'],
-                StepType::SendEmail, StepType::Notify => [$key.'.recipients', $key.'.left_out', $key.'.sent'],
+                StepType::SendEmail, StepType::Notify, StepType::SendMessage => [$key.'.recipients', $key.'.left_out', $key.'.sent'],
                 StepType::SearchRecords => [
                     $key.'.records', $key.'.count', $key.'.total', $key.'.first.id',
                     ...array_map(static fn (string $field): string => $key.'.first.'.$field, $this->fields((string) $step->string('object'))),

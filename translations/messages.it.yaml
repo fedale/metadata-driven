@@ -440,6 +440,7 @@ messaging:
     earlier: 'Messaggi precedenti'
     latest: 'Vai agli ultimi messaggi'
     edited: modificato
+    by_workflow: 'inviato dal workflow %workflow%'
     deleted: 'Messaggio eliminato'
     deleted_account: 'Account eliminato'
     no_readers: "Non c'è più nessun altro che possa leggerti."
@@ -2110,6 +2111,9 @@ admin:
         http_fail_on_error: 'uno stato da 400 in su fa fallire lo step'
         type_send_email: 'Invia email'
         type_notify: 'Notifica'
+        type_send_message: 'Invia un messaggio'
+        message_group: 'Oppure in un tuo gruppo'
+        message_help: 'Arriva da chi attiva il workflow, con il nome del workflow: a ogni membro nella conversazione a due, oppure nel gruppo. Il testo accetta Markdown.'
         to: 'A'
         to_kind: 'Tipo di destinatario'
         to_role: 'membri con il ruolo'

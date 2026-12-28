@@ -622,8 +622,10 @@ Things that are not obvious from a single file, and that are easy to break.
   merged (2026-12-28, branch `messaging_references`). Phase 4, the API (`messages` on `core.api_key`, scopes `messages:read` and
   `messages:write`, migration `Version20270111100000`), is merged (2026-12-28, branch `messaging_api`).
   Phase 5, real time (module `Realtime`, `symfony/mercure` without its bundle, the hub built into the FrankenPHP
-  image, no migration), is merged (2026-12-28, branch `messaging_realtime`). Phase 6
-  (a workflow step, MCP tools) only if asked.
+  image, no migration), is merged (2026-12-28, branch `messaging_realtime`). Phase 6,
+  the workflow step `send_message` (in the name of whoever activated the workflow, the user's choice) and four MCP
+  tools (the assistant in the application only sends, the user's choice too), is merged too (2026-12-28, branch `messaging_workflows`,
+  migration `Version20270112100000`). The plan is complete.
 - **Blocks** (asked 2026-12-28): the sidebar, then the header and the content, made of blocks with
   their own permissions, managed by the admin from the interface (the user's choice). Planned in
   [blocks-plan.md](blocks-plan.md), approved on 2026-12-28 with the recommended choices. Phase 0, the

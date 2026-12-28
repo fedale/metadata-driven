@@ -139,6 +139,24 @@ final class EditorModelTest extends TestCase
         self::assertEquals((new DefinitionParser())->parse("trigger: { on: called }\nsteps: [{ key: r, type: return }]"), $parser->parse(EditorModel::toSource(EditorModel::fromSource("trigger: { on: called }\nsteps: [{ key: r, type: return }]") ?? [])));
     }
 
+    public function testAMessageToMembersOrToAGroup(): void
+    {
+        $parser = new DefinitionParser();
+        $source = <<<'YAML'
+            trigger: { on: created, object: person, when: after }
+            steps:
+              - { key: a, type: send_message, to: [{ role: ROLE_CLERK }], text: 'Hi **all**', link: { object: person, id: '{{ $trigger.record.id }}' } }
+              - { key: b, type: send_message, group: 0193f1d6-0000-7000-8000-000000000000, text: Hi }
+            YAML;
+        $model = EditorModel::fromSource($source);
+        self::assertNotNull($model);
+        self::assertEquals($parser->parse($source), $parser->parse(EditorModel::toSource($model)));
+        // A new one has an empty recipient: with a group chosen, it is not written.
+        $step = ['key' => 'c', 'group' => '0193f1d6-0000-7000-8000-000000000000', 'text' => 'Hi'] + EditorModel::newStep(StepType::SendMessage, []);
+        $model['steps'] = [$step];
+        self::assertStringNotContainsString('to:', EditorModel::toSource($model));
+    }
+
     public function testValuesKeepTheirTypeThroughTheEditor(): void
     {
         $source = <<<'YAML'
