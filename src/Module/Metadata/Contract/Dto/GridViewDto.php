@@ -6,7 +6,7 @@ namespace App\Module\Metadata\Contract\Dto;
 
 /**
  * The compiled definition of a grid view: which columns the record grid shows, in order,
- * its initial sort, its page size and its board.
+ * its initial sort, its page size, its board and the settings it decides itself.
  */
 final readonly class GridViewDto
 {
@@ -19,16 +19,18 @@ final readonly class GridViewDto
     public const int MAX_TEMPLATE_LENGTH = 200;
 
     /**
-     * @param list<GridColumnDto>         $columns
-     * @param array<string, 'asc'|'desc'> $sort     column key (or created_at, updated_at) => direction
-     * @param int|null                    $pageSize null: the grid's default
-     * @param GridBoardDto|null           $board    null: a table only
+     * @param list<GridColumnDto>            $columns
+     * @param array<string, 'asc'|'desc'>    $sort     column key (or created_at, updated_at) => direction
+     * @param int|null                       $pageSize null: the grid's default
+     * @param GridBoardDto|null              $board    null: a table only
+     * @param array<string, int|string|bool> $options  settings of the grid that win over the stored ones, as GridOptionCatalogInterface compiles them
      */
     public function __construct(
         public array $columns,
         public array $sort,
         public ?int $pageSize,
         public ?GridBoardDto $board = null,
+        public array $options = [],
     ) {
     }
 
@@ -65,7 +67,14 @@ final readonly class GridViewDto
             }
         }
 
-        return new self($columns, $sort, \is_int($definition['pageSize'] ?? null) ? $definition['pageSize'] : null, GridBoardDto::fromCompiled($definition['board'] ?? null));
+        $options = [];
+        foreach (\is_array($definition['options'] ?? null) ? $definition['options'] : [] as $name => $value) {
+            if (\is_string($name) && (\is_int($value) || \is_string($value) || \is_bool($value))) {
+                $options[$name] = $value;
+            }
+        }
+
+        return new self($columns, $sort, \is_int($definition['pageSize'] ?? null) ? $definition['pageSize'] : null, GridBoardDto::fromCompiled($definition['board'] ?? null), $options);
     }
 
     public function column(string $key): ?GridColumnDto

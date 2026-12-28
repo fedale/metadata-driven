@@ -1031,6 +1031,9 @@ td > .md-empty { margin: 0; border: 0; }
 .md-visual__settings legend { padding: 0 0 .25rem; }
 .md-visual__settings .md-text-btn { justify-self: start; }
 .md-visual__item { display: flex; gap: .25rem; }
+.md-visual__options { padding: .5rem .6rem; border: 1px solid var(--gv-color-border); border-radius: var(--gv-radius); }
+.md-visual__options > summary { cursor: pointer; font-size: .875rem; font-weight: 600; }
+.md-visual__options > .md-visual__settings { margin-top: .75rem; }
 .md-visual__check { display: flex; align-items: baseline; gap: .35rem; font-size: .875rem; overflow-wrap: anywhere; }
 .md-visual__settings .md-visual__filter { padding: .6rem; border: 1px solid var(--gv-color-border); border-radius: var(--gv-radius); background: var(--gv-color-bg); }
 .md-visual__filter > .md-icon-btn { justify-self: end; }

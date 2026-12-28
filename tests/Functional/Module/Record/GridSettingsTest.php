@@ -337,6 +337,46 @@ final class GridSettingsTest extends WebTestCase
         self::assertResponseStatusCodeSame(422);
     }
 
+    public function testAViewsOptionsWinOverItsObjects(): void
+    {
+        $this->save('deal', ['show_export' => '1', 'show_search' => '0', 'renderer' => 'list', 'empty_text][en' => 'No deals']);
+        $this->offer('deal', ['table', 'list']);
+        $this->metadata()->saveView('deal', ViewKind::Grid, 'main', 'columns: [name]');
+        $this->metadata()->saveView('deal', ViewKind::Grid, 'own', <<<'YAML'
+            columns: [name]
+            options: { show_export: false, renderer: card, renderers: [table, card], empty_text: Mine }
+            YAML);
+
+        $this->client->request('GET', '/o/deal');
+        self::assertSelectorExists('.gv-list');
+        self::assertSelectorExists('main .gv-export');
+        self::assertSame(['Table', 'List'], $this->switcher());
+
+        $this->client->request('GET', '/o/deal/grid/own');
+        self::assertSelectorExists('.gv-card');
+        self::assertSelectorNotExists('main .gv-export');
+        self::assertSame(['Table', 'Cards'], $this->switcher());
+        // What it does not say is still its object's.
+        self::assertSelectorNotExists('main .gv-global-search');
+        $this->client->request('GET', '/o/deal/grid/own?view=table&fedaleForm%5Bname%5D=nobody');
+        self::assertSelectorTextContains('main tbody', 'Mine');
+
+        // The window says which views a value does nothing on, under the fields of the app's own too.
+        $crawler = $this->client->request('GET', '/o/deal/grid-settings');
+        foreach (['show_export', 'renderer', 'renderers', 'empty_text'] as $setting) {
+            self::assertStringContainsString('ignore this: Own.', $crawler->filter(\sprintf('#gv_ui_settings_%s', $setting))->ancestors()->first()->text(), $setting);
+        }
+    }
+
+    public function testAViewOpensAsItsBoardFromItsOptions(): void
+    {
+        $this->metadata()->saveView('deal', ViewKind::Grid, 'main', self::BOARD."\noptions: { renderer: board }");
+        $this->client->request('GET', '/o/deal');
+        self::assertSelectorExists('.gv-board');
+        $this->client->request('GET', '/o/deal?view=table');
+        self::assertSelectorNotExists('.gv-board');
+    }
+
     public function testTheWorkspacesPageListsTheObjectsWithTheirOwn(): void
     {
         $this->client->request('GET', '/admin/settings/grids');

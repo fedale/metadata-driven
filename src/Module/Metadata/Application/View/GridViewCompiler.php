@@ -11,6 +11,7 @@ use App\Module\Metadata\Contract\Dto\ObjectDefinitionDto;
 use App\Module\Metadata\Contract\Dto\ViewDefinitionDto;
 use App\Module\Metadata\Contract\Exception\MetadataInputInvalid;
 use App\Module\Metadata\Contract\FieldTypeCatalogInterface;
+use App\Module\Metadata\Contract\GridOptionCatalogInterface;
 use App\Module\Metadata\Contract\GridRendererCatalogInterface;
 use App\Module\Metadata\Domain\Model\MachineName;
 use App\Shared\Message\Message;
@@ -35,6 +36,7 @@ use Symfony\Component\Yaml\Yaml;
  *       title: lastname                          # optional: the column heading a card
  *       total: { field: amount, by: currency }   # optional: a total per lane (and currency)
  *       default: true                            # optional: opens as a board (false: as a table)
+ *     options: { show_export: false }            # optional: the settings of this grid alone
  *
  * Every error is collected and reported at once under the "source" input, as a Message to show
  * in the user's language.
@@ -42,7 +44,7 @@ use Symfony\Component\Yaml\Yaml;
 final class GridViewCompiler
 {
     public const string INPUT = 'source';
-    private const array ROOT_KEYS = ['columns', 'sort', 'page_size', 'board'];
+    private const array ROOT_KEYS = ['columns', 'sort', 'page_size', 'board', 'options'];
     private const array BOARD_KEYS = ['group_by', 'title', 'total', 'default'];
     /** The path that prefixes the errors of the board. */
     private const string BOARD = '"board"';
@@ -54,12 +56,13 @@ final class GridViewCompiler
     public function __construct(
         private readonly FieldTypeCatalogInterface $fieldTypes,
         private readonly GridRendererCatalogInterface $renderers,
+        private readonly GridOptionCatalogInterface $options,
         private readonly DefinedTexts $texts,
     ) {
     }
 
     /**
-     * @return array{columns: list<array<string, mixed>>, sort: array<string, string>, pageSize: int|null, board?: array{groupBy: string, title: string|null, totalField: string|null, totalBy: string|null, opensAs: 'board'|'table'|null}}
+     * @return array{columns: list<array<string, mixed>>, sort: array<string, string>, pageSize: int|null, board?: array{groupBy: string, title: string|null, totalField: string|null, totalBy: string|null, opensAs: 'board'|'table'|null}, options?: array<string, int|string|bool>}
      *
      * @throws MetadataInputInvalid
      */
@@ -104,6 +107,10 @@ final class GridViewCompiler
         $board = isset($definition['board']) ? $this->board($object, $definition['board'], $columns) : null;
         if (null !== $board) {
             $compiled['board'] = $board;
+        }
+        $options = isset($definition['options']) ? $this->options($definition['options'], $definition['board'] ?? null) : [];
+        if ([] !== $options) {
+            $compiled['options'] = $options;
         }
         if ([] !== $this->errors) {
             throw new MetadataInputInvalid([self::INPUT => $this->errors]);
@@ -308,6 +315,49 @@ final class GridViewCompiler
         }
 
         return $pageSize;
+    }
+
+    /**
+     * The settings of the grid the view decides itself, named and checked as they are.
+     *
+     * @param mixed $board as written: it has a say in how the grid opens
+     *
+     * @return array<string, int|string|bool>
+     */
+    private function options(mixed $options, mixed $board): array
+    {
+        $path = '"options"';
+        if (!\is_array($options) || ([] !== $options && array_is_list($options))) {
+            $this->errors[] = new Message('metadata.grid_view.grid_options_invalid', '"options" must be a map of settings of the grid.');
+
+            return [];
+        }
+        if (\array_key_exists('page_size', $options)) {
+            $this->errors[] = new Message('metadata.grid_view.grid_option_page_size', '"options": "page_size" is a key of the view: write it next to "columns".');
+            unset($options['page_size']);
+        }
+        $names = $this->options->names();
+        $this->unknownKeys($path, $options, $names);
+
+        $compiled = [];
+        foreach (array_intersect_key($options, array_flip($names)) as $name => $value) {
+            $name = (string) $name;
+            $errors = $this->options->errors($name, $value);
+            foreach ($errors as $error) {
+                $this->errors[] = new Message('metadata.grid_view.grid_option_invalid', '"options": "%option%": %error%', ['option' => $name, 'error' => $error]);
+            }
+            if ([] === $errors) {
+                $compiled[$name] = $this->options->compile($name, $value);
+            }
+        }
+        $opens = $compiled[GridOptionCatalogInterface::RENDERER] ?? null;
+        if (null !== $opens && \is_array($board) && isset($board['default'])) {
+            $this->errors[] = new Message('metadata.grid_view.grid_option_renderer_twice', '"options": "renderer" and the "default" of "board" both say how the grid opens: keep one.');
+        } elseif ('board' === $opens && null === $board) {
+            $this->errors[] = new Message('metadata.grid_view.grid_option_renderer_board', '"options": "renderer" is a board, and the view has none.');
+        }
+
+        return $compiled;
     }
 
     /**

@@ -67,7 +67,7 @@ final class GridSettingsForm
         $scope = $grid->id ?? UiSettingsResolver::GLOBAL_SCOPE;
         $settings = $this->settings->settingsFor($grid);
         $form = $this->forms->build(self::NAME, $action, $settings, array_intersect_key($this->settings->values($scope), $settings), [], $grid);
-        $this->ownFields($form, $settings);
+        $this->ownFields($form, $settings, $grid);
         $form->handleRequest($request);
 
         if ($form->isSubmitted() && $form->isValid()) {
@@ -160,12 +160,16 @@ final class GridSettingsForm
      * @param FormInterface<mixed>              $form
      * @param array<string, UiSettingInterface> $settings
      */
-    private function ownFields(FormInterface $form, array $settings): void
+    private function ownFields(FormInterface $form, array $settings, ?GridDescriptor $grid): void
     {
         foreach ($settings as $key => $setting) {
             $options = [
                 'label' => $this->translator->trans($setting->label(), [], 'GridviewBundle'),
-                'help' => null === $setting->help() ? null : $this->translator->trans($setting->help(), [], 'GridviewBundle'),
+                'help' => implode(' ', array_filter([
+                    null === $setting->help() ? null : $this->translator->trans($setting->help(), [], 'GridviewBundle'),
+                    // The views that set it themselves, as the bundle's form tells on the others.
+                    $grid->hints[$key] ?? null,
+                ])),
                 'translation_domain' => false,
                 'required' => false,
             ];

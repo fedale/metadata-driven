@@ -26,6 +26,7 @@ test('reads the columns, the sort and the page size', () => {
         sort: [{ key: 'author', direction: 'desc' }, { key: 'created_at', direction: 'asc' }],
         pageSize: 50,
         board: null,
+        options: {},
     });
 });
 
@@ -102,12 +103,36 @@ test('the title of the board follows its column', () => {
     assert.equal(changed(source, (model) => model.removeColumn(0)).match(/^board.*$/m)[0], 'board: { group_by: stage, title: author } # the pipeline');
 });
 
+test('sets the options of the grid, and takes them away with the last', () => {
+    const full = changed('columns: [ name ]\n', (model) => {
+        model.setOption('show_export', false);
+        model.setOption('page_sizes', [10, 50]);
+    });
+    assert.equal(full, 'columns: [ name ]\noptions:\n  show_export: false\n  page_sizes: [ 10, 50 ]\n');
+    assert.deepEqual(new GridViewModel(full).data.options, { show_export: false, page_sizes: [10, 50] });
+    assert.equal(changed(full, (model) => {
+        model.setOption('show_export', undefined);
+        model.setOption('page_sizes', undefined);
+    }), 'columns: [ name ]\n');
+    const board = 'columns: [ name ]\nboard: { group_by: stage }\noptions: { renderer: board }\n';
+    assert.equal(changed(board, (model) => model.setBoard(['group_by'], undefined)), 'columns: [ name ]\n');
+});
+
+test('a text of the grid is a map of the languages', () => {
+    const one = changed('columns: [ name ]\n', (model) => model.setText('empty_text', 'it', 'Niente', 'en'));
+    assert.equal(one, 'columns: [ name ]\noptions:\n  empty_text: { it: Niente }\n');
+    assert.equal(changed(one, (model) => model.setText('empty_text', 'it', undefined, 'en')), 'columns: [ name ]\n');
+    const plain = 'columns: [ name ]\noptions: { empty_text: Nothing }\n';
+    assert.equal(changed(plain, (model) => model.setText('empty_text', 'it', 'Niente', 'en')), 'columns: [ name ]\noptions: { empty_text: { en: Nothing, it: Niente } }\n');
+    assert.equal(changed(plain, (model) => model.setText('empty_text', 'en', undefined, 'en')), 'columns: [ name ]\n');
+});
+
 test('quotes a text the server would read as something else', () => {
     assert.equal(changed('columns:\n  - a\n', (model) => model.setColumn(0, ['label'], '2026-01-01')), "columns:\n  - { field: a, label: '2026-01-01' }\n");
 });
 
 test('tells what it cannot edit', () => {
-    for (const source of ['columns: [a', 'columns: a', 'columns: [[a]]', '- a', 'columns: [1]', 'sort: name', 'board: stage', 'board: { group_by: a, total: b }', 'columns: [&x a, *x]']) {
+    for (const source of ['columns: [a', 'columns: a', 'columns: [[a]]', '- a', 'columns: [1]', 'sort: name', 'board: stage', 'options: a', 'board: { group_by: a, total: b }', 'columns: [&x a, *x]']) {
         assert.equal(new GridViewModel(source).valid, false, source);
     }
     for (const source of ['', '# nothing\n', 'columns:\n', 'columns: [a]\nother: 1\n', 'columns: [a]\nboard:\n']) {

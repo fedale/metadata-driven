@@ -1549,6 +1549,8 @@ admin:
             priority: 'Folding on a narrow screen'
             priority_help: 'The higher the number, the sooner the column folds; 0 never does. Empty, it goes by position. Only when the settings of the grids fold them.'
             page_size_settings: 'As the settings of the grids say'
+            option_settings: 'From the settings'
+            options_help: 'What this view decides itself, over the settings of the grids:'
             choose: 'Choose…'
             failed: 'The preview could not be loaded.'
             failed_change: 'This can''t be changed here: change it in the YAML.'

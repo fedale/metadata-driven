@@ -17,21 +17,24 @@ export class GridViewModel extends YamlModel {
         const columns = this.node('columns');
         const sort = this.node('sort');
         const board = this.node('board');
+        const options = this.node('options');
 
         return (isNull(columns) || (isSeq(columns) && columns.items.every((column) => isMap(column) || (isScalar(column) && 'string' === typeof column.value))))
             && (isNull(sort) || isMap(sort))
+            && (isNull(options) || isMap(options))
             && (isNull(board) || (isMap(board) && (isNull(board.get('total', true) ?? null) || isMap(board.get('total', true)))));
     }
 
     /** All of it as plain data, a column always as a map and the sort as a list. */
     get data() {
-        const { columns, sort, page_size: pageSize, board } = this.document.toJS() ?? {};
+        const { columns, sort, page_size: pageSize, board, options } = this.document.toJS() ?? {};
 
         return {
             columns: (columns ?? []).map((column) => ('string' === typeof column ? { field: column } : column)),
             sort: Object.entries(sort ?? {}).map(([key, direction]) => ({ key, direction })),
             pageSize,
             board: board ?? null,
+            options: options ?? {},
         };
     }
 
@@ -160,6 +163,48 @@ export class GridViewModel extends YamlModel {
         }
     }
 
+    /**
+     * Sets a setting of this grid alone; a list is written on its line. Undefined takes it away, and
+     * the options with the last of them.
+     */
+    setOption(name, value) {
+        this.map();
+        let options = this.node('options');
+        if (!isMap(options)) {
+            if (undefined === value) {
+                return;
+            }
+            options = this.document.createNode({});
+            this.document.set('options', options);
+        }
+        this.put(options, name, undefined === value ? undefined : Array.isArray(value) ? this.document.createNode(value, { flow: true }) : this.scalar(value));
+        if (0 === options.items.length) {
+            this.document.delete('options');
+        }
+    }
+
+    /** One language of a text of the grid. Written as a plain text, it is that of the main language. */
+    setText(name, locale, value, main) {
+        const given = this.pair(this.node('options'), name)?.value;
+        if (isMap(given)) {
+            this.put(given, locale, undefined === value ? undefined : this.scalar(value));
+            if (0 === given.items.length) {
+                this.setOption(name, undefined);
+            }
+
+            return;
+        }
+        const texts = { ...(isScalar(given) && null !== given.value ? { [main]: String(given.value) } : {}), [locale]: value };
+        const written = Object.fromEntries(Object.entries(texts).filter(([, text]) => undefined !== text));
+        if (0 === Object.keys(written).length) {
+            this.setOption(name, undefined);
+
+            return;
+        }
+        this.setOption(name, '');
+        this.put(this.node('options'), name, this.flow(written));
+    }
+
     get boardTitle() {
         const board = this.node('board');
 
@@ -177,6 +222,10 @@ export class GridViewModel extends YamlModel {
         if (undefined === value && ('group_by' === key || !isMap(board))) {
             if ('group_by' === key) {
                 this.document.delete('board');
+                // No longer there to open with.
+                if ('board' === this.data.options.renderer) {
+                    this.setOption('renderer', undefined);
+                }
             }
 
             return;

@@ -21,6 +21,8 @@ export default class extends VisualEditor {
     connect() {
         this.selected = null;
         this.dragged = null;
+        // The groups of settings unfolded by hand: the panel is drawn again at each choice.
+        this.unfolded = new Set();
         this.startHistory();
         this.load(this.textarea.value);
     }
@@ -368,13 +370,14 @@ export default class extends VisualEditor {
                         ? this.select('sort-add', this.t('sort_add'), others(null), '', (chosen) => this.change((model) => model.addSort(chosen)), this.t('sort_add'), true)
                         : null),
                 this.entry('page-size', this.t('page_size'), pageSize, (text) => this.change((model) => model.setPageSize('' === text ? undefined : Number(text)), { key: 'page-size', panel: false }), { type: 'number', min: 1, max: maxPageSize, step: 1, placeholder: this.t('page_size_settings') }),
-                this.boardGroup()),
+                this.boardGroup(),
+                ...this.optionGroups()),
         ];
     }
 
     /** The records in lanes: what makes them, then the rest once something does. */
     boardGroup() {
-        const { board } = this.content;
+        const { board, options } = this.content;
         const having = (trait) => Object.entries(this.catalogueValue.fields).filter(([, field]) => field[trait]).map(([value, { label }]) => ({ value, label }));
         const lanes = having('lanes');
         if (!board && 0 === lanes.length) {
@@ -394,11 +397,73 @@ export default class extends VisualEditor {
                 // Without it, amounts of several currencies would be one total.
                 total ? this.select('board-total-by', this.t('board_total_by'), having('unit'), total.by, set('total', 'by'), this.t('board_total_by_none')) : null,
                 // Three answers: "a table" is not the same as saying nothing, which leaves it to the settings.
-                this.select('board-default', this.t('board_default'), [
+                undefined !== options.renderer && undefined === board.default ? null : this.select('board-default', this.t('board_default'), [
                     { value: 'board', label: this.t('board_default_board') },
                     { value: 'table', label: this.t('board_default_table') },
                 ], { true: 'board', false: 'table' }[board.default], (chosen) => this.change((model) => model.setBoard(['default'], '' === chosen ? undefined : 'board' === chosen)), this.t('board_default_settings')),
             ]));
+    }
+
+    /** The settings this grid decides itself, folded: with none, they are those of its object. */
+    optionGroups() {
+        const { options, board } = this.content;
+        // With a board that says how it opens, there is no second answer to give.
+        const offered = ({ name }) => 'renderer' !== name || undefined === board?.default || undefined !== options.renderer;
+
+        return [
+            h('p', { class: 'gv-muted' }, this.t('options_help')),
+            ...this.catalogueValue.gridOptions.map((group) => {
+                const chosen = group.options.filter(({ name }) => undefined !== options[name]).length;
+                const details = h('details', { class: 'md-visual__options' },
+                    // On the click, a key's too: "toggle" comes later, when a quick choice has drawn the panel again.
+                    h('summary', { 'data-key': `options-${group.name}`, onclick: () => this.unfolded[details.open ? 'delete' : 'add'](group.name) }, group.label, chosen > 0 ? h('span', { class: 'gv-muted' }, ` (${chosen})`) : null),
+                    h('div', { class: 'md-visual__settings' }, ...group.options.filter(offered).map((option) => this.gridOption(option, options[option.name]))));
+                details.open = this.unfolded.has(group.name);
+
+                return details;
+            }),
+        ];
+    }
+
+    gridOption({ name, label, help, kind, choices, min, max }, value) {
+        const key = `grid-${name}`;
+        const set = (one, options) => this.change((model) => model.setOption(name, one), options);
+        const typing = { key, panel: false };
+        const inherits = this.t('option_settings');
+        if ('integer' === kind) {
+            return this.entry(key, label, value, (text) => set('' === text ? undefined : Number(text), typing), { type: 'number', min, max, step: 1, placeholder: inherits }, help);
+        }
+        if ('numbers' === kind) {
+            // What is no number is kept as typed, for the server to refuse.
+            const read = (text) => text.split(',').map((one) => one.trim()).filter((one) => '' !== one).map((one) => (/^\d+$/.test(one) ? Number(one) : one));
+
+            return this.entry(key, label, Array.isArray(value) ? value.join(', ') : value, (text) => set('' === text.trim() ? undefined : read(text), typing), { placeholder: inherits }, help);
+        }
+        if ('names' === kind) {
+            // A board only where there is one, unless it is written already.
+            const names = choices.filter((choice) => 'board' !== choice.value || this.content.board || value?.includes?.('board'));
+
+            return this.fieldset(label, help, this.checks(key, names, Array.isArray(value) ? value : [], (chosen) => set(chosen.length > 0 ? chosen : undefined)));
+        }
+        if ('texts' === kind) {
+            const { mainLocale } = this.catalogueValue;
+            const texts = value && 'object' === typeof value ? value : { [mainLocale]: value };
+
+            return this.fieldset(label, help, choices.map((locale) => this.entry(`${key}-${locale.value}`, locale.label, texts[locale.value],
+                (text) => this.change((model) => model.setText(name, locale.value, '' === text.trim() ? undefined : text, mainLocale), { key: `${key}-${locale.value}`, panel: false }), { maxlength: max, lang: locale.value })));
+        }
+        const options = choices.filter((choice) => 'renderer' !== name || 'board' !== choice.value || this.content.board);
+        const control = this.select(key, label, options.map((choice) => ({ value: String(choice.value), label: choice.label })), undefined === value ? undefined : String(value),
+            (chosen) => set('' === chosen ? undefined : options.find((choice) => String(choice.value) === chosen)?.value ?? chosen), inherits);
+        if (help) {
+            control.append(h('small', { class: 'gv-muted' }, help));
+        }
+
+        return control;
+    }
+
+    fieldset(label, help, controls) {
+        return h('fieldset', { class: 'md-visual__group' }, h('legend', { class: 'gv-form-label' }, label), ...controls, help ? h('p', { class: 'gv-muted' }, help) : null);
     }
 
     /** The fields the template of a virtual column may place. */
