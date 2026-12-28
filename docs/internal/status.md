@@ -627,8 +627,10 @@ Things that are not obvious from a single file, and that are easy to break.
 - **Narrow screens** (asked 2026-12-28; merged on 2026-12-28, branch `compact_menu`; no migration): the
   compact menu of the top bar (`topbar_menu_controller.js`; since branch `single_phone_menu`, it opens the sidebar's
   blocks too, found by `data-block`, and the sidebar's own button is for pages without JavaScript only), fields of 16px on touch screens (one rule in `app.css`).
-  Not done: the grid's `responsive` option (gridview-bundle, off by default), which folds columns by
-  priority; it needs a priority on the columns, 0 (never folded) by default.
+  The columns that do not fit fold under the row since branch `grid_options_renderers`, where **Fold the columns on
+  narrow screens** is on ([grid-options-plan.md](grid-options-plan.md), phase 3). Checked at 390 and 320 px on
+  2026-12-28: the messages, the blocks, the grids' settings, the cards and the list; what was out of view there is
+  fixed (branch `phone_check`). A folded row needs gridview-bundle 1.16.2: with 1.16.1 it closed as soon as it opened.
 - **Views** (asked 2026-12-27; merged on 2026-12-27, branch `record_views`; no migration): the view of a form
   (`FormController::show()`, `FormViewFactory`; a field missing from `RecordOutput::$values` is one not to show),
   the Views page of Records (`HomePage`), the type of a view chosen first (`admin_view_type`). Views defined on their
