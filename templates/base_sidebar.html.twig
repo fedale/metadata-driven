@@ -3,16 +3,20 @@
 {#
   The second page layout: header, a sidebar next to the content, footer (docs/architecture.md,
   "Page layout"). A page extends this template instead of base.html.twig; the body block stays the
-  content. The sidebar holds the workspace's menu, the same on every page (_sidebar.html.twig; not
-  on the system console, nor before signing in), then what the page adds in the sidebar block (a
-  menu of its sections, filters...), if anything. The sidebar is --md-sidebar-width wide and stays
-  in view as the page scrolls; on a narrow screen it goes above the content.
+  content. The sidebar holds the blocks of its region, the same on every page (docs/architecture.md,
+  "Blocks"; none on the system console, nor before signing in), and in the place the region's layout
+  gives it, first, what the page adds in the sidebar block (a menu of its sections, filters...), if
+  anything. The sidebar is --md-sidebar-width wide and stays in view as the page scrolls; on a
+  narrow screen it goes above the content, the blocks folded behind a Menu button (a checkbox: it
+  works without JavaScript, and is folded again on the next page).
 #}
 
 {% block layout_class %} md-layout--sidebar{% endblock %}
 
 {% block layout %}
+    {% set page_sidebar %}{% block sidebar %}{% endblock %}{% endset %}
+    {% set blocks = app.user and not app.request.attributes.get('_system_console') ? region_blocks('sidebar') : [null] %}
     {# On one line: a sidebar with nothing in it leaves the aside :empty, which the layout then hides. #}
-    <aside class="md-sidebar">{% block sidebar_common %}{% if app.user and not app.request.attributes.get('_system_console') %}{{ include('_sidebar.html.twig', with_context: false) }}{% endif %}{% endblock %}{% block sidebar %}{% endblock %}</aside>
+    <aside class="md-sidebar">{% block sidebar_blocks %}{% if blocks|filter(b => b is not null) is not empty %}<label class="md-sidebar__toggle"><input type="checkbox" class="md-sidebar__toggle-box">{{ 'nav.menu'|trans }}</label>{% endif %}{% for block in blocks %}{% if block is null %}{{ page_sidebar }}{% else %}{{ include('block/menu.html.twig', {block: block}, with_context: false) }}{% endif %}{% endfor %}{% endblock %}</aside>
     {{ parent() }}
 {% endblock %}

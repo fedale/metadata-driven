@@ -378,7 +378,7 @@ final class AdminControllerTest extends WebTestCase
         self::assertSame(['city', 'full_name'], array_map(static fn ($column): string => $column->key, $this->registry()->getObject('author')->view(ViewKind::Grid)->grid->columns ?? []));
 
         $crawler = $this->client->request('GET', '/admin/objects/author/views/grid/list');
-        self::assertSelectorTextContains('label', 'Grid definition (YAML)');
+        self::assertSelectorTextContains('main label', 'Grid definition (YAML)');
         self::assertSame($definition, $crawler->filter('textarea[name="view[source]"]')->text(null, false));
         self::assertSame('/o/author/grid/list', $crawler->filter('.md-facts a')->attr('href'));
     }

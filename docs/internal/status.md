@@ -595,11 +595,11 @@ Things that are not obvious from a single file, and that are easy to break.
   fixed (a confirmation left behind after Cancel, session fixation).
 
 - **One sidebar for the whole workspace** (asked 2026-12-28; merged on 2026-12-28, branch `common_sidebar`):
-  every page of a workspace has the same menu, `templates/_sidebar.html.twig` (Objects, Forms, Views,
-  Dashboards, then **Manage**, `admin/_sidebar.html.twig`, folded outside the admin), put there by
+  every page of a workspace has the same menu (Objects, Forms, Views, Dashboards, then **Manage**,
+  folded outside the admin; blocks since `blocks_phase_1`, see "Blocks" under Open), put there by
   `base_sidebar.html.twig`; the grids, records, forms, imports, notifications and the admin's editors
   moved to it (the user's choices: Records and Manage, on every page). A page adds its own entries in
-  the `sidebar` block, under the menu (architecture.md, "Page layout"); `md-side-nav--page` marks such a
+  the `sidebar` block, over the menu (architecture.md, "Page layout"); `md-side-nav--page` marks such a
   menu. The current entry comes from the route. Sign-in, portals and console keep `base.html.twig`. The
   entries replace what "Records sidebar" and "Admin sidebar" above say of one sidebar per area.
 
@@ -610,8 +610,8 @@ Things that are not obvious from a single file, and that are easy to break.
 - **Blocks** (asked 2026-12-28): the sidebar, then the header and the content, made of blocks with
   their own permissions, managed by the admin from the interface (the user's choice). Planned in
   [blocks-plan.md](blocks-plan.md), approved on 2026-12-28 with the recommended choices. Phase 0, the
-  common sidebar, is merged; next is phase 1, the built-in blocks, with two defects of the sidebar to
-  fix (listed there).
+  common sidebar, is merged. Phase 1, the built-in blocks (module `Block`, no migration), is merged
+  too (2026-12-28, branch `blocks_phase_1`); next is phase 2, the layouts the admin arranges.
 - **Views** (asked 2026-12-27; merged on 2026-12-27, branch `record_views`; no migration): the view of a form
   (`FormController::show()`, `FormViewFactory`; a field missing from `RecordOutput::$values` is one not to show),
   the Views page of Records (`HomePage`), the type of a view chosen first (`admin_view_type`). Views defined on their

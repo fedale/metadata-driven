@@ -169,6 +169,10 @@ services:
             tags: ['app.navigation_targets']
         App\Module\Metadata\Contract\TranslatableTextsInterface:
             tags: ['app.translatable_texts']
+        App\Module\Block\Contract\BlockProviderInterface:
+            tags: ['app.block']
+        App\Module\Block\Contract\MenuExtensionInterface:
+            tags: ['app.menu_extension']
 
     # makes classes in src/ available to be used as services
     # this creates a service per class whose id is the fully-qualified class name

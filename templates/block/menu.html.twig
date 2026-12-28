@@ -1,0 +1,20 @@
+{#
+  A menu among the blocks around the pages (docs/architecture.md, "Blocks"): block, a MenuBlock,
+  holding only what its reader may see. Folded under its label when it folds, but on its own pages.
+#}
+<nav class="md-side-nav md-side-nav--block" data-block="{{ block.info.name }}" aria-label="{{ block.info.label }}">
+    {% if block.info.folds %}
+        <details class="md-side-nav__section"{% if block.current %} open{% endif %}>
+            <summary class="md-side-nav__item">
+                {% if block.info.icon %}<svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">{{ block.info.icon|raw }}</svg>{% endif %}
+                <span class="md-side-nav__label">{{ block.info.label }}</span>
+                <svg class="md-side-nav__chevron" viewBox="0 0 24 24" width="14" height="14" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M9 6l6 6-6 6"/></svg>
+            </summary>
+            <div class="md-side-nav__section-body">
+                {% for item in block.items %}{{ include('block/_menu_item.html.twig', {item: item}, with_context: false) }}{% endfor %}
+            </div>
+        </details>
+    {% else %}
+        {% for item in block.items %}{{ include('block/_menu_item.html.twig', {item: item}, with_context: false) }}{% endfor %}
+    {% endif %}
+</nav>

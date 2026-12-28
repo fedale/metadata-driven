@@ -1,7 +1,8 @@
 # Plan: blocks
 
 Status: **approved** on 2026-12-28, with the recommended choices. Phase 0 (the common sidebar) merged into
-`main` on 2026-12-28; phase 1 is next.
+`main` on 2026-12-28; phase 1 merged on 2026-12-28, branch
+`blocks_phase_1` (see "Phase 1 as delivered"); phase 2 is next.
 
 Asked on 2026-12-28, after the workspace's common sidebar (branch `common_sidebar`): what the
 sidebar shows should be made of blocks, each saying what it shows and to whom, for the whole block
@@ -187,3 +188,17 @@ workspace's layouts, but offers to place them.
   in phase 1; counts could then load apart.
 - On a phone the sidebar is above the content: many blocks push the page down. Phase 1 looks at folding it.
 - The portals, the sign-in pages and the system console have no blocks.
+
+## Phase 1 as delivered
+
+- Module `Block`: `Regions` (the layout of each region, what each reader sees), `BlockProviderInterface`,
+  and `MenuExtensionInterface`, not in the plan: the Dashboards entry is in the records' menu, and the
+  Record module can't know of the dashboards. Guide: [../architecture.md](../architecture.md), "Blocks".
+- Blocks `records` (Record, extended by Dashboard) and `manage` (Admin). **Not blocks**, unlike the plan's
+  table: the account's menu and an object's admin pages. They stay what the page adds: the first is on the
+  console too, which has no blocks, the second needs the object of its page.
+- `BlockTargetsInterface` waits for phase 3, whose items need it.
+- The two defects: `page` comes first. The sideways scroll on a phone was there before the sidebar: a
+  visually hidden heading, positioned, left the content's box, now `position: relative`.
+- On a phone the blocks are folded behind a **Menu** button, a checkbox, so without JavaScript.
+- Cost: about 2 ms a page (medians of 24 requests in the test environment, a model of one object).
