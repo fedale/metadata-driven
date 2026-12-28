@@ -7,10 +7,12 @@ namespace App\Module\Block\UI\Controller;
 use App\Module\Access\Contract\AccessCheckerInterface;
 use App\Module\Block\Application\BlockAdministration;
 use App\Module\Block\Application\Blocks;
+use App\Module\Block\Application\BlockUses;
 use App\Module\Block\Application\Layouts;
 use App\Module\Block\Application\WorkspaceBlocks;
 use App\Module\Block\Domain\Model\Area;
 use App\Module\Block\Domain\Model\Region;
+use App\Shared\Message\MessageTranslator;
 use Symfony\Bundle\FrameworkBundle\Controller\AbstractController;
 use Symfony\Component\HttpFoundation\Request;
 use Symfony\Component\HttpFoundation\Response;
@@ -33,6 +35,8 @@ final class BlockAdminController extends AbstractController
         private readonly Blocks $blocks,
         private readonly BlockAdministration $administration,
         private readonly WorkspaceBlocks $own,
+        private readonly BlockUses $uses,
+        private readonly MessageTranslator $messages,
         private readonly Layouts $layouts,
         private readonly AccessCheckerInterface $access,
         private readonly TranslatorInterface $translator,
@@ -51,6 +55,7 @@ final class BlockAdminController extends AbstractController
                 'name' => isset($own[$key]) ? $own[$key]->name : $key,
                 'own' => isset($own[$key]),
                 'places' => $this->layouts->placesOf($key),
+                'uses' => $this->messages->transAll($this->uses->of(isset($own[$key]) ? $own[$key]->name : $key)),
             ];
         }
 
@@ -63,6 +68,7 @@ final class BlockAdminController extends AbstractController
         $this->denyUnlessAdministrator();
         $area = Area::tryFrom($request->query->getString('area', Area::Every->value)) ?? throw $this->createNotFoundException('Unknown area.');
         $labels = $this->labels();
+        $tiles = $this->own->tiles();
         $regions = [];
         $reachable = false;
         foreach (Region::cases() as $region) {
@@ -70,7 +76,7 @@ final class BlockAdminController extends AbstractController
             $reachable = $reachable || [] !== array_intersect(self::WAYS_HERE, $placed);
             $regions[$region->value] = [
                 'placed' => $placed,
-                'available' => array_diff_key($labels, array_flip($placed)),
+                'available' => array_diff_key($labels, array_flip([...$placed, ...$region->hasRoom() ? [] : $tiles])),
                 'chosen' => $this->layouts->isChosen($region, $area),
             ];
         }
@@ -108,7 +114,7 @@ final class BlockAdminController extends AbstractController
         $region = Region::tryFrom($input->getString('region')) ?? throw $this->createNotFoundException('Unknown region.');
         $block = $input->getString('block');
         match ($input->getString('action')) {
-            'place' => $this->layouts->place($region, $area, isset($this->labels()[$block]) ? $block : throw $this->createNotFoundException('Unknown block.')),
+            'place' => $this->layouts->place($region, $area, isset($this->labels()[$block]) && ($region->hasRoom() || !\in_array($block, $this->own->tiles(), true)) ? $block : throw $this->createNotFoundException('Unknown block.')),
             'remove' => $this->layouts->remove($region, $area, $block),
             'up' => $this->layouts->move($region, $area, $block, -1),
             'down' => $this->layouts->move($region, $area, $block, 1),

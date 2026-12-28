@@ -5,6 +5,10 @@ numbered and released: [docs/releasing.md](docs/releasing.md).
 
 ## Unreleased
 
+- **Blocks inside the content**: a tile of a dashboard as a block, in any region but the header, for whoever may see it;
+  and `{block:name}`, which places a block in a text or in the layout of a form or of a form view
+  ([docs/admin.md](docs/admin.md#blocks-inside-the-content)).
+
 ## 1.19.0
 
 One migration: `doctrine:migrations:migrate`.

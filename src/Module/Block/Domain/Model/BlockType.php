@@ -11,4 +11,6 @@ enum BlockType: string
 {
     case Menu = 'menu';
     case Text = 'text';
+    /** A tile of a dashboard. */
+    case Tile = 'tile';
 }

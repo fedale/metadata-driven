@@ -36,7 +36,7 @@ code, the commands, the admin UI and the documentation.
 | **Grid** | The list of the records of an object, with filters, search, sort and export (`fedale/gridview-bundle`) |
 | **Virtual column** | A grid column joining several fields, with no column of its own in the table. Its text, with a `{field}` token per field, is its `template` (`template: '{first_name} {last_name}'`): the one place where "template" stays, by choice |
 | **Renderer** | How a grid cell is drawn (a link, a badge, a thumbnail...) |
-| **Token** | A placeholder in a layout: `{field}` for a field, `{section}` for a section of a form, `{t:name}` for a translated text |
+| **Token** | A placeholder in a layout: `{field}` for a field, `{section}` for a section of a form, `{t:name}` for a translated text, `{block:name}` for a [block](admin.md#blocks--adminblocks) |
 | **Form** | One page writing a record **and the records related to it** in one transaction, defined in YAML (see [Forms](forms.md)). Opened at `/f/<form>` |
 | **Dashboard** | One page of **tiles**, each showing the records of an object: a number, a chart, a table of counts and sums, or a list, defined in YAML (see [Dashboards](dashboards.md)). Opened at `/d/<dashboard>` |
 | **Root** | The record a form is about, and the part of the form writing it |

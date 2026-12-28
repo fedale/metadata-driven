@@ -6,6 +6,7 @@ namespace App\Module\Admin\UI;
 
 use App\Module\FieldType\Contract\FieldTypeRegistryInterface;
 use App\Module\Metadata\Contract\Dto\ObjectDefinitionDto;
+use App\Module\Metadata\Contract\LayoutBlocksInterface;
 
 /**
  * What the visual editor of a form view offers to place, and what a new view starts with. Only to
@@ -16,6 +17,7 @@ final readonly class FormViewEditor
     public function __construct(
         private FieldTypeRegistryInterface $fieldTypes,
         private FieldTypeTexts $typeTexts,
+        private LayoutBlocksInterface $blocks,
     ) {
     }
 
@@ -36,7 +38,7 @@ final readonly class FormViewEditor
     }
 
     /**
-     * @return array{fields: object} by name, in the order of the form
+     * @return array{fields: object, blocks: object} by name, the fields in the order of the form
      */
     public function catalogue(ObjectDefinitionDto $object): array
     {
@@ -46,6 +48,6 @@ final readonly class FormViewEditor
         }
 
         // A map even when empty: a list would be read as an array by the editor.
-        return ['fields' => (object) $fields];
+        return ['fields' => (object) $fields, 'blocks' => (object) $this->blocks->placeable()];
     }
 }

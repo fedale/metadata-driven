@@ -15,7 +15,7 @@
 {% for key in ['drag', 'earlier', 'later', 'remove', 'removed', 'moved', 'added', 'done', 'choose', 'failed', 'failed_change'] %}
     {% set texts = texts|merge({(key): ('admin.view.editor.' ~ key)|trans}) %}
 {% endfor %}
-{% for key in ['add', 'item', 'gone', 'limited', 'new_address', 'address', 'address_help', 'opens', 'label', 'label_help', 'address_label_help', 'block', 'title', 'title_help', 'text', 'text_help', 'folds', 'visible_to', 'everyone', 'everyone_able', 'visible_add', 'visible_help', 'roles', 'permissions', 'kind.page', 'kind.url', 'kinds.page'] %}
+{% for key in ['add', 'item', 'gone', 'limited', 'new_address', 'address', 'address_help', 'opens', 'label', 'label_help', 'address_label_help', 'block', 'title', 'title_help', 'text', 'text_help', 'place', 'place_choose', 'tile', 'folds', 'visible_to', 'everyone', 'everyone_able', 'visible_add', 'visible_help', 'roles', 'permissions', 'kind.page', 'kind.url', 'kinds.page'] %}
     {% set texts = texts|merge({(key): ('admin.blocks.editor.' ~ key)|trans}) %}
 {% endfor %}
 {% for kind in ['object', 'view', 'form', 'dashboard'] %}
@@ -40,7 +40,7 @@
             </div>
         </div>
         {% if block %}
-            <p class="md-form-editor__meta"><span>{{ 'admin.blocks.places'|trans }}: {{ include('admin/_block_places.html.twig', {places: places}, with_context: false) }}</span> <span aria-hidden="true">·</span> <a href="{{ path('admin_block_layout') }}">{{ 'admin.blocks.arrange'|trans }}</a></p>
+            <p class="md-form-editor__meta"><span>{{ 'admin.blocks.places'|trans }}: {{ include('admin/_block_places.html.twig', {places: places, uses: uses}, with_context: false) }}</span> <span aria-hidden="true">·</span> <a href="{{ path('admin_block_layout') }}">{{ 'admin.blocks.arrange'|trans }}</a></p>
         {% endif %}
     </header>
 
@@ -70,6 +70,22 @@
                     </div>
                 </details>
             {% endfor %}
+            {% if tiles is not empty %}
+                <details class="md-form-object">
+                    <summary><span class="md-form-object__dot" aria-hidden="true"></span><code>tile</code> <span class="md-form-object__count">{{ tiles|reduce((sum, one) => sum + one.tiles|length, 0) }}</span></summary>
+                    <div class="md-form-object__fields">
+                        {% for name, one in tiles %}{% for tile in one.tiles %}<code class="md-chip" title="{{ one.label }}">dashboard: {{ name }}, tile: {{ tile }}</code>
+                        {% endfor %}{% endfor %}
+                    </div>
+                </details>
+            {% endif %}
+            <details class="md-form-object">
+                <summary><span class="md-form-object__dot" aria-hidden="true"></span><code>block</code> <span class="md-form-object__count">{{ placeable|length }}</span></summary>
+                <div class="md-form-object__fields">
+                    {% for name, label in placeable %}<code class="md-chip" title="{{ label }}">{{ '{block:' ~ name ~ '}' }}</code>
+                    {% endfor %}
+                </div>
+            </details>
             <details class="md-form-object">
                 <summary><span class="md-form-object__dot" aria-hidden="true"></span><code>visible_to</code> <span class="md-form-object__count">{{ holdable|length }}</span></summary>
                 <div class="md-form-object__fields">

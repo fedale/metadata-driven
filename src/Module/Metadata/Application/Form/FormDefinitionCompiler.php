@@ -68,6 +68,7 @@ final class FormDefinitionCompiler
         #[Target('view_layout')]
         private readonly HtmlSanitizerInterface $sanitizer,
         private readonly DefinedTexts $texts,
+        private readonly PlacedBlocks $blocks,
     ) {
     }
 
@@ -188,7 +189,7 @@ final class FormDefinitionCompiler
                     'field' => null === $fields ? array_values(array_diff(array_keys($object->ownFields()), [$via])) : $fields,
                     'service field' => array_column($compiled['service'], 'name'),
                     'section' => null === $parent ? [] : $sectionNames,
-                ]);
+                ], null === $parent);
             }
         }
 
@@ -199,11 +200,13 @@ final class FormDefinitionCompiler
      * Sanitizes the layout of a node and checks its tokens: each names a field, service field or
      * section of the node, once, in the text (not inside a tag).
      *
-     * @param array<string, list<string>> $names the names a token may use, by what they name
+     * @param array<string, list<string>> $names  the names a token may use, by what they name
+     * @param bool                        $isRoot whether it is the root's, which alone may place blocks: a
+     *                                            section may have any number of rows
      *
      * @return string|null the sanitized layout; null when invalid
      */
-    private function layout(string $path, mixed $layout, array $names): ?string
+    private function layout(string $path, mixed $layout, array $names, bool $isRoot): ?string
     {
         if (!\is_string($layout) || '' === trim($layout) || mb_strlen($layout) > self::MAX_LAYOUT_LENGTH) {
             $this->errors[] = new Message('metadata.form.layout_invalid', '%path%: "layout" must be an HTML text of 1 to %max% characters.', ['path' => $path, 'max' => self::MAX_LAYOUT_LENGTH]);
@@ -242,6 +245,14 @@ final class FormDefinitionCompiler
             $valid = false;
         }
         if (null !== $error = $this->texts->errorFor($path, $layout)) {
+            $this->errors[] = $error;
+            $valid = false;
+        }
+        $blocks = !$isRoot && [] !== ViewDefinitionDto::blockTokens($layout)
+            ? [new Message('metadata.form.block_in_section', '%path%: only the layout of the form itself places blocks, not that of a section.', ['path' => $path])]
+            : $this->blocks->errorsFor($path, $layout);
+
+        foreach ($blocks as $error) {
             $this->errors[] = $error;
             $valid = false;
         }

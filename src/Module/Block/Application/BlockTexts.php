@@ -58,6 +58,8 @@ final readonly class BlockTexts
             $definition->folds,
             array_map(fn (BlockItem $item): BlockItem => null === $item->label ? $item : new BlockItem($item->kind, $item->target, $this->texts->text(self::itemKey($name, $item), $item->label), $item->visibleTo), $definition->items),
             '' === $definition->text ? '' : $this->texts->text(TranslationKey::block($name, 'text'), $definition->text),
+            $definition->dashboard,
+            $definition->tile,
         );
     }
 }

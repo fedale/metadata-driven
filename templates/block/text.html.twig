@@ -1,5 +1,6 @@
 {#
   A text among the blocks around the pages (docs/architecture.md, "Blocks"): block, a TextBlock, its
-  Markdown made HTML by BlockMarkdown, which lets none of its author's through.
+  Markdown made HTML by BlockMarkdown, which lets none of its author's through, and the blocks it
+  places, a menu in a column when "column".
 #}
-<section class="md-block-text" data-block="{{ block.info.name }}" aria-label="{{ block.info.label }}">{{ block.html|raw }}</section>
+<section class="md-block-text" data-block="{{ block.info.name }}" aria-label="{{ block.info.label }}">{% for part in block.parts %}{% if part.info is defined %}{{ include('block/_block.html.twig', {block: part, column: column|default(false)}, with_context: false) }}{% else %}{{ part|raw }}{% endif %}{% endfor %}</section>

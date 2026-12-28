@@ -91,7 +91,11 @@ final class DashboardController extends AbstractController
             $reason = $e->reason;
         }
 
+        $frame = $request->headers->get('Turbo-Frame', '');
+
         return $this->render('dashboard/tile.html.twig', [
+            // A block's, on any page, or the dashboard's own.
+            'frame' => 1 === preg_match('/^block-tile-[a-z0-9-]+$/D', $frame) ? $frame : 'tile-'.$number,
             'name' => $name,
             'number' => $number,
             'tile' => $tile,

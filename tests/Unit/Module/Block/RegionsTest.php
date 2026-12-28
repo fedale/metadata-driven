@@ -13,8 +13,10 @@ use App\Module\Block\Application\Layouts;
 use App\Module\Block\Application\MenuBlock;
 use App\Module\Block\Application\Regions;
 use App\Module\Block\Application\TextBlock;
+use App\Module\Block\Application\TileBlock;
 use App\Module\Block\Application\WorkspaceBlocks;
 use App\Module\Block\Contract\BlockProviderInterface;
+use App\Module\Block\Contract\BlockTilesInterface;
 use App\Module\Block\Contract\Dto\BlockInfo;
 use App\Module\Block\Contract\Dto\Current;
 use App\Module\Block\Contract\Dto\MenuItem;
@@ -33,7 +35,7 @@ final class RegionsTest extends TestCase
     {
         $regions = $this->regions(['b', 'page', 'a', 'unknown'], [self::block('a', [new MenuItem('A', 'a')]), self::block('b', [new MenuItem('B', 'b')])]);
 
-        self::assertSame(['b', null, 'a'], array_map(static fn (MenuBlock|TextBlock|null $block): ?string => $block?->info->name, $regions->blocks(Region::Sidebar, new PageContext('home'))));
+        self::assertSame(['b', null, 'a'], array_map(static fn (MenuBlock|TextBlock|TileBlock|null $block): ?string => $block?->info->name, $regions->blocks(Region::Sidebar, new PageContext('home'))));
     }
 
     public function testAnItemShowsToWhoeverHoldsOneOfItsRolesOrPermissions(): void
@@ -89,10 +91,10 @@ final class RegionsTest extends TestCase
         foreach (Region::cases() as $region) {
             $chosen->save($region, Area::Every, ['a']);
         }
-        $regions = new Regions(new Blocks([self::block('a', [new MenuItem('A', 'a')])]), $layouts, $this->noneOfItsOwn($access = $this->createStub(AccessCheckerInterface::class)), [], $access);
+        $regions = new Regions($blocks = new Blocks([self::block('a', [new MenuItem('A', 'a')])], [], $access = $this->createStub(AccessCheckerInterface::class)), $layouts, $this->noneOfItsOwn($blocks, $access));
 
         foreach (Region::cases() as $region) {
-            $names = array_map(static fn (MenuBlock|TextBlock|null $block): ?string => $block?->info->name, $regions->blocks($region, new PageContext('home')));
+            $names = array_map(static fn (MenuBlock|TextBlock|TileBlock|null $block): ?string => $block?->info->name, $regions->blocks($region, new PageContext('home')));
             self::assertSame(Region::Sidebar === $region ? [null, 'a'] : ['a'], $names, $region->value);
         }
     }
@@ -111,12 +113,14 @@ final class RegionsTest extends TestCase
         $chosen = new ChosenLayouts();
         $chosen->save(Region::Sidebar, Area::Every, $layout);
 
-        return new Regions(new Blocks($providers), new Layouts($chosen), $this->noneOfItsOwn($access), $extensions, $access);
+        $blocks = new Blocks($providers, $extensions, $access);
+
+        return new Regions($blocks, new Layouts($chosen), $this->noneOfItsOwn($blocks, $access));
     }
 
-    private function noneOfItsOwn(AccessCheckerInterface $access): WorkspaceBlocks
+    private function noneOfItsOwn(Blocks $blocks, AccessCheckerInterface $access): WorkspaceBlocks
     {
-        return new WorkspaceBlocks($this->createStub(BlockRepository::class), new BlockTargets([]), new BlockTexts($this->createStub(LocalizedTextsInterface::class)), new BlockMarkdown(), $access, new NullLogger());
+        return new WorkspaceBlocks($this->createStub(BlockRepository::class), new BlockTargets([]), new BlockTexts($this->createStub(LocalizedTextsInterface::class)), new BlockMarkdown(), $blocks, $this->createStub(BlockTilesInterface::class), $access, new NullLogger());
     }
 
     /**

@@ -5,6 +5,7 @@ declare(strict_types=1);
 namespace App\Module\Metadata\Application\Handler;
 
 use App\Module\Metadata\Application\Command\SaveViewCommand;
+use App\Module\Metadata\Application\Form\PlacedBlocks;
 use App\Module\Metadata\Application\Translation\DefinedTexts;
 use App\Module\Metadata\Application\View\GridViewCompiler;
 use App\Module\Metadata\Contract\Dto\ViewKind;
@@ -33,6 +34,7 @@ final class SaveViewHandler
         private readonly HtmlSanitizerInterface $sanitizer,
         private readonly GridViewCompiler $grids,
         private readonly DefinedTexts $texts,
+        private readonly PlacedBlocks $blocks,
         private readonly MetadataRegistryInterface $metadata,
         private readonly EventDispatcherInterface $events,
         private readonly TransactionRunner $transactions,
@@ -53,8 +55,11 @@ final class SaveViewHandler
             $definition = $this->grids->compile($this->metadata->getObject($command->objectName), $source);
         } else {
             $source = $this->sanitizer->sanitize($source);
-            if (null !== $error = $this->texts->errorFor(new Message('metadata.view_named', 'View "%view%"', ['view' => $command->name]), $source)) {
-                throw new MetadataInputInvalid([GridViewCompiler::INPUT => [$error]]);
+            $where = new Message('metadata.view_named', 'View "%view%"', ['view' => $command->name]);
+            $text = $this->texts->errorFor($where, $source);
+            $errors = [...(null === $text ? [] : [$text]), ...$this->blocks->errorsFor($where, $source)];
+            if ([] !== $errors) {
+                throw new MetadataInputInvalid([GridViewCompiler::INPUT => $errors]);
             }
         }
 

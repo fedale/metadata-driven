@@ -9,8 +9,9 @@
 {% elseif block is null %}
     <p class="gv-muted">{{ 'admin.blocks.editor.not_shown'|trans }}</p>
 {% else %}
-    {{ include(block.html is defined ? 'block/text.html.twig' : 'block/menu.html.twig', {block: block}, with_context: false) }}
+    {{ include('block/_block.html.twig', {block: block, column: true}, with_context: false) }}
     {% if block.items is defined and block.items|length < items %}
         <p class="gv-muted">{{ 'admin.blocks.editor.some_shown'|trans({'%shown%': block.items|length, '%items%': items}) }}</p>
     {% endif %}
+    {% if own_figures %}<p class="gv-muted">{{ 'admin.blocks.editor.own_figures'|trans }}</p>{% endif %}
 {% endif %}

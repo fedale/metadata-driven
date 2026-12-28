@@ -1,4 +1,4 @@
-import { chipsOf, groupBox, groupName, groupPanel, groupRows, markGroups, positionAt } from '../editor/groups.js';
+import { blockOf, blocksLeft, chipsOf, groupBox, groupName, groupPanel, groupRows, markGroups, positionAt } from '../editor/groups.js';
 import { ICONS, VisualEditor, h } from '../editor/visual_editor.js';
 import { FormModel } from '../form/model.js';
 import { FormViewModel } from '../form_view/model.js';
@@ -110,6 +110,10 @@ export default class extends VisualEditor {
         const service = named(node.service_fields);
         if (service) {
             return { label: service.label || name, note: this.t('service'), required: true === service.required };
+        }
+        const block = blockOf(name);
+        if (null !== block) {
+            return { label: this.catalogueValue.blocks[block] ?? block, note: this.g('block') };
         }
         const section = named(node.sections);
 
@@ -384,7 +388,7 @@ export default class extends VisualEditor {
     unplace(path, name) {
         const node = this.node(path);
         if (this.regroup(path, (all) => all.unplace(name), this.anchor(path, this.groups(node), name))) {
-            this.say(this.g('unplaced', { tile: this.thing(node, name).label }));
+            this.say(null === blockOf(name) ? this.g('unplaced', { tile: this.thing(node, name).label }) : this.t('removed'));
         }
     }
 
@@ -518,6 +522,8 @@ export default class extends VisualEditor {
             groups,
             index,
             left: this.left(node, path),
+            // Those of a section may have any number of rows: the server refuses a block there.
+            blocks: 0 === path.length ? blocksLeft(this.catalogueValue.blocks, groups, this.g('blocks')) : [],
             label: (name) => this.thing(node, name).label,
             t: (key) => this.g(key),
             // Without a frame nor a field there would be nothing to write.

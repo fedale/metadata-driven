@@ -4,7 +4,8 @@ Status: **approved** on 2026-12-28, with the recommended choices. Phase 0 (the c
 `main` on 2026-12-28; phase 1 merged on 2026-12-28, branch
 `blocks_phase_1` (see "Phase 1 as delivered"); phase 2 merged on 2026-12-28, branch
 `blocks_phase_2` (see "Phase 2 as delivered"); phase 3, the YAML, merged on 2026-12-28, branch
-`blocks_phase_3`, and its visual editor, done on branch `blocks_visual_editor`, merged 2026-12-28 (see "Phase 3 as delivered").
+`blocks_phase_3`, and its visual editor, done on branch `blocks_visual_editor`, merged 2026-12-28 (see "Phase 3 as delivered"); phase 4, done on
+branch `blocks_content`, merged 2026-12-28 (see "Phase 4 as delivered").
 
 Asked on 2026-12-28, after the workspace's common sidebar (branch `common_sidebar`): what the
 sidebar shows should be made of blocks, each saying what it shows and to whom, for the whole block
@@ -242,3 +243,20 @@ The second branch, `blocks_visual_editor`; no migration.
 - The preview as a role is for **one role** and those it contains, not for a member: someone with two roles may see
   more. `ActingRoleInterface` swaps the security token, so nothing about visibility is written twice.
 - `preview` is a name no block may have any more, as `new` and `layout`: its address is the preview's.
+
+## Phase 4 as delivered
+
+Branch `blocks_content`; no migration.
+
+- **The tile by its title**, not its number: a tile moves more often than it is renamed, and a number would then show
+  another one without a word. A title changed in its place is followed, as its translations are; so is a dashboard's
+  name, menus included (what phase 3 left out).
+- `Block` doesn't see `DashboardContract`, unlike planned: `BlockTilesInterface` and `DashboardNamesInterface` are ports of
+  its own, as the others.
+- **Not in the header**: a tile isn't offered there, and a text placed there shows without its tiles.
+- **A token is refused** where it would do harm or nothing: inside a tag, in a sentence, in a section of a form, twice in a
+  layout, for a block that isn't there. A block a token places can't be deleted, as a `{t:name}` text.
+- The built-in blocks may be placed too. The portals' forms leave the tokens out.
+- The preview as a role shows whether the tile is seen, with the admin's figures: the frame is asked by the browser, as
+  the admin. The page says so.
+- For phase 5: a package with a form that places a block is refused where that block isn't.

@@ -193,7 +193,7 @@ The sign-in pages, the portals and the system console have no blocks.
 
 ### Your own blocks
 
-**New menu** and **New text**, on the Blocks page, make a block of the workspace: a machine name, set once,
+**New menu**, **New text** and **New tile of a dashboard**, on the Blocks page, make a block of the workspace: a machine name, set once,
 and what it holds. It is on no page until you place it from **Layout**, like the others.
 
 The **Visual** tab writes it for you:
@@ -201,9 +201,9 @@ The **Visual** tab writes it for you:
 - **Add an item** lists what a menu may open; **Add a web address** adds a link elsewhere. Drag the items by
   their grip, or move the one chosen with its arrows.
 - The panel has the settings of the item chosen: what it opens, its label, **Who sees it**. **Block settings**
-  has those of the block. A text has its title and its Markdown there.
+  has those of the block. A text has its title and its Markdown there, a tile the list of those there are.
 - **Preview** shows the block before you save it. **As it is shown to** picks a role: you see what a member with
-  that role alone would, its links and what is hidden from them.
+  that role alone would, its links and what is hidden from them. The figures of a tile stay those you see.
 
 The **YAML** tab has the same block as text; a change in one shows in the other:
 
@@ -226,6 +226,15 @@ type: text
 label: Welcome                              # for this page and screen readers; not shown
 text: |
   **Welcome!** See the [guide](https://example.com/guide).
+
+  {block:sales_menu}                        # another block: see "Blocks inside the content"
+```
+
+```yaml
+type: tile
+label: Open deals                           # as a text's; the page shows the title of the tile
+dashboard: sales
+tile: Open deals                            # its title, as written in the dashboard
 ```
 
 - A menu has 1 to 50 items, each opening one thing, once: an `object`'s records, a grid `view`, a `form`, a
@@ -236,6 +245,11 @@ text: |
 - A text is Markdown, up to 5,000 characters. HTML in it is shown as text, never run.
 - **An item shows only to whoever may open it**: whoever reads the object, may fill the form in, sees the
   dashboard, holds the page's permission. You repeat none of this in the block.
+- **A tile shows to whoever may open its dashboard and read its records**, and to no one else; each sees the
+  figures of the records they may read. It has the tile's title, its download and its links, not the filters of
+  the dashboard. It goes in every region but the header, which has no room for it.
+- A dashboard's tile has no name of its own but its title: change it in the dashboard, and the block follows,
+  wherever the tile moves. Of two tiles with the same title, the block shows the first.
 - **`visible_to` hides, and never opens**: roles and permissions, one of which is enough, on the block, on an
   item or on both. The page behind a link keeps its own checks, so hiding the link protects nothing. A
   menu with no item left isn't shown.
@@ -245,7 +259,23 @@ text: |
 - A deleted role stays in `visible_to`: taken out, the last one would show the block to everyone.
 - The labels and the texts are translated in [Translations](#translations--admintranslations), under
   *Block <name>*. An item without a label has its target's, already translated.
-- **Delete the block** takes it out of every page.
+- **Delete the block** takes it out of every region. While a text or a form places it, it is refused, and says
+  which: take the token out first.
+
+### Blocks inside the content
+
+A `{block:name}` token places a block, one of yours or `records`, `manage`, `shortcuts`:
+
+- **In a text block**, on a line of its own, with an empty line before and after. **Place a block in the text**,
+  in the visual editor, writes it. A block that places others can't be placed in a text.
+- **In the layout of a form view** ([Views](views.md#tokens)) **or of a form**
+  ([Forms](forms.md#layouts)), once, outside the tags. Their visual editors have the blocks in
+  **Add a field…**, for a group. In a form, only its own layout places blocks, not that of a section.
+
+What a member sees of it is the same as anywhere: a menu shows the links they may open, and a block with nothing
+for them leaves no trace. A form on a portal's page shows no blocks.
+
+A package doesn't carry blocks yet: a form that places one is installed only where a block of that name is.
 
 ## Translations — `/admin/translations`
 

@@ -3,10 +3,10 @@
   - form, object, view (null for a new one); catalogue: what the visual editor offers (FormViewEditor); example.
 #}
 {% set texts = {} %}
-{% for key in ['drag', 'earlier', 'later', 'remove', 'moved', 'done', 'choose', 'failed_change'] %}
+{% for key in ['drag', 'earlier', 'later', 'remove', 'removed', 'moved', 'done', 'choose', 'failed_change'] %}
     {% set texts = texts|merge({(key): ('admin.view.editor.' ~ key)|trans}) %}
 {% endfor %}
-{% for key in ['new_group', 'untitled', 'bare', 'drop', 'required', 'group_removed', 'placed', 'unplaced', 'hint', 'title', 'title_help', 'framed', 'beside', 'columns', 'fields', 'add_field'] %}
+{% for key in ['new_group', 'untitled', 'bare', 'drop', 'required', 'group_removed', 'placed', 'unplaced', 'hint', 'title', 'title_help', 'framed', 'beside', 'columns', 'fields', 'add_field', 'block', 'blocks'] %}
     {% set texts = texts|merge({(key): ('admin.view.form_editor.' ~ key)|trans}) %}
 {% endfor %}
 {{ include('admin/_view_editor.html.twig', {

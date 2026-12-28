@@ -79,6 +79,8 @@ The page of a form view has two tabs on one layout: **Visual**, and the HTML as 
 - A `{t:name}` token is not a field: it shows the text `text.<name>` in the user's language
   (`<legend>{t:sale}</legend>`). Define the text before saving the view; see
   [Languages](i18n.md#texts-in-layouts-tname).
+- A `{block:name}` token shows a [block](admin.md#blocks-inside-the-content), a menu, a text or a tile of a
+  dashboard, to whoever may see it: `{block:help}`. The block must be there when the view is saved.
 
 ### HTML
 

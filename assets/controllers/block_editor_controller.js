@@ -8,7 +8,7 @@ import { h } from '../editor/visual_editor.js';
  * textarea is all there is: this reads it (block/model.js) and writes each change back in it through
  * form-editor, which posts it.
  * - The items of a menu are a list, in its order, and the preview is the block as the admin sees it,
- *   or as a member of the role chosen would (editor/list_editor.js). A text has no list.
+ *   or as a member of the role chosen would (editor/list_editor.js). A text or a tile has no list.
  * - The panel has the settings of the item chosen or, with none, of the block.
  * - What it offers comes from the catalogue (BlockEditorController). A name it does not know is kept
  *   and shown as written: only the server says what is wrong.
@@ -137,18 +137,57 @@ export default class extends ListEditor {
     }
 
     blockPanel() {
-        const { type, label, folds, text, visibleTo } = this.content;
-        const { maxLabel, maxText } = this.catalogueValue;
-        const isText = 'text' === type;
+        const { type, label, folds, visibleTo } = this.content;
+        const { maxLabel } = this.catalogueValue;
+        const isMenu = 'menu' === type;
 
         return [
             h('div', { class: 'md-visual__panel-head' }, h('h2', {}, this.t('block'))),
             h('div', { class: 'md-visual__settings' },
-                this.entry('label', this.t('title'), label, (value) => this.change((model) => model.set('label', value), { key: 'label', panel: false }), { maxlength: maxLabel }, isText ? this.t('title_help') : null),
-                isText ? this.row('text', this.t('text'), this.textBox(text, maxText), this.t('text_help')) : h('label', { class: 'md-visual__check' },
+                this.entry('label', this.t('title'), label, (value) => this.change((model) => model.set('label', value), { key: 'label', panel: false }), { maxlength: maxLabel }, isMenu ? null : this.t('title_help')),
+                ...('text' === type ? this.textRows() : []),
+                'tile' === type ? this.tileRow() : null,
+                !isMenu ? null : h('label', { class: 'md-visual__check' },
                     h('input', { type: 'checkbox', 'data-key': 'folds', checked: folds, onchange: ({ target }) => this.change((model) => model.set('folds', target.checked ? true : undefined)) }), ` ${this.t('folds')}`),
                 this.audience(visibleTo, null)),
         ];
+    }
+
+    /** The Markdown, and the other blocks it may place: each on a line of its own, where the caret is. */
+    textRows() {
+        const { blocks, maxText } = this.catalogueValue;
+        const box = this.textBox(this.content.text, maxText);
+        const options = Object.entries(blocks).map(([value, label]) => ({ value, label }));
+
+        return [
+            this.row('text', this.t('text'), box, this.t('text_help')),
+            0 === options.length ? null : this.select('place', this.t('place'), options, '', (name) => {
+                const caret = box.selectionStart;
+                const [before, after] = [box.value.slice(0, caret).trimEnd(), box.value.slice(box.selectionEnd).trimStart()];
+                const text = [before, `{block:${name}}`, after].filter(Boolean).join('\n\n');
+                if (this.change((model) => model.setText(text))) {
+                    this.say(this.t('added', { tile: blocks[name] }));
+                }
+            }, this.t('place_choose'), true),
+        ];
+    }
+
+    tileRow() {
+        const { tiles } = this.catalogueValue;
+        const { dashboard, tile, label: title } = this.content;
+        const options = Object.entries(tiles).flatMap(([name, { label, tiles: labels }]) => labels.map((one) => ({ value: `${name} ${one}`, label: one, group: label })));
+
+        return this.select('tile', this.t('tile'), options, dashboard && tile ? `${dashboard} ${tile}` : '', (value) => {
+            const [name, one] = opened(value);
+            this.change((model) => {
+                model.set('dashboard', name);
+                model.set('tile', one);
+                // The title it had from the tile goes with it.
+                if (title === tile) {
+                    model.set('label', one);
+                }
+            });
+        });
     }
 
     textBox(text, max) {
@@ -177,7 +216,7 @@ export default class extends ListEditor {
     }
 }
 
-/** The kind and the name of a choice; a name has no space. */
+/** The kind and the name of a choice, or a dashboard and its tile: the first of them has no space. */
 function opened(value) {
     const [kind, ...name] = value.split(' ');
 

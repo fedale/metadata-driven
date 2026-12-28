@@ -1,0 +1,11 @@
+{#
+  A tile of a dashboard as a block (TileBlock): as on the dashboard's page, a frame that loads on its own
+  as it comes into view. The same block may be on a page more than once, so the frame's id is its own.
+#}
+{% set frame = 'block-tile-' ~ random(1000000000) %}
+<section class="md-dashboard__tile md-dashboard__tile--{{ block.tile.kind }} md-block-tile" data-block="{{ block.info.name }}" aria-labelledby="{{ frame }}-title">
+    <turbo-frame id="{{ frame }}" src="{{ path(block.tile.route, block.tile.parameters) }}" loading="lazy">
+        <h2 id="{{ frame }}-title" class="md-dashboard__title">{{ block.tile.label }}</h2>
+        <p class="gv-muted">{{ 'dashboard.loading'|trans }}</p>
+    </turbo-frame>
+</section>

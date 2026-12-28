@@ -22,7 +22,7 @@ function changed(source, change) {
 
 test('reads a menu and its items', () => {
     assert.deepEqual(new BlockModel(MENU).data, {
-        type: 'menu', label: 'Sales', folds: false, text: undefined, visibleTo: [],
+        type: 'menu', label: 'Sales', folds: false, text: undefined, dashboard: undefined, tile: undefined, visibleTo: [],
         items: [
             { kind: 'object', target: 'deal', label: undefined, visibleTo: [] },
             { kind: 'view', target: 'deal.won', label: 'Won', visibleTo: [] },
@@ -32,7 +32,7 @@ test('reads a menu and its items', () => {
 });
 
 test('is not edited by its parts without the shape of a block', () => {
-    for (const source of ['', '- a', 'type: tile', 'type: menu\nitems: deal', 'type: menu\nitems: [deal]', 'type: menu\nvisible_to: ROLE_BOSS', 'type: [']) {
+    for (const source of ['', '- a', 'type: hologram', 'type: menu\nitems: deal', 'type: menu\nitems: [deal]', 'type: menu\nvisible_to: ROLE_BOSS', 'type: [']) {
         assert.equal(new BlockModel(source).valid, false, source);
     }
     assert.equal(new BlockModel('type: menu').valid, true);
@@ -73,4 +73,13 @@ test('writes a text of several lines under a bar', () => {
     const source = 'type: text\nlabel: Welcome\ntext: Hello\n';
     assert.equal(changed(source, (model) => model.setText('**Hi**\n\n- one: 1')), 'type: text\nlabel: Welcome\ntext: |\n  **Hi**\n\n  - one: 1\n');
     assert.equal(changed(source, (model) => model.setText('Bye')), 'type: text\nlabel: Welcome\ntext: Bye\n');
+});
+
+test('changes the tile it shows, the keys in their order', () => {
+    const tile = 'type: tile\nlabel: Deals\n';
+    assert.equal(changed(tile, (model) => {
+        model.set('tile', 'Open: now');
+        model.set('dashboard', 'sales');
+    }), 'type: tile\nlabel: Deals\ndashboard: sales\ntile: "Open: now"\n');
+    assert.equal(new BlockModel(`${tile}dashboard: sales\ntile: Won\n`).data.tile, 'Won');
 });

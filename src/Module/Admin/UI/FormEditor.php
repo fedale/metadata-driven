@@ -11,6 +11,7 @@ use App\Module\Metadata\Contract\Dto\FormNodeDto;
 use App\Module\Metadata\Contract\Dto\ManyToManySettings;
 use App\Module\Metadata\Contract\Dto\RelationSettings;
 use App\Module\Metadata\Contract\Dto\RollupSettings;
+use App\Module\Metadata\Contract\LayoutBlocksInterface;
 use App\Module\Metadata\Contract\MetadataRegistryInterface;
 
 /**
@@ -27,6 +28,7 @@ final readonly class FormEditor
         private MetadataRegistryInterface $metadata,
         private FieldTypeRegistryInterface $fieldTypes,
         private FieldTypeTexts $typeTexts,
+        private LayoutBlocksInterface $blocks,
     ) {
     }
 
@@ -62,6 +64,7 @@ final readonly class FormEditor
         return [
             'objects' => (object) $objects,
             'serviceTypes' => $types,
+            'blocks' => (object) $this->blocks->placeable(),
             'maxLevels' => FormNodeDto::MAX_SECTION_LEVELS,
             'maxColumns' => FormNodeDto::MAX_COLUMNS,
             'maxLabel' => FormNodeDto::MAX_LABEL_LENGTH,
