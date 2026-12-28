@@ -745,8 +745,9 @@ a:hover { color: var(--gv-color-link-hover); }
 .md-composer { position: relative; }
 .md-references { max-height: 40vh; margin: .25rem 0; padding: .25rem; overflow-y: auto; list-style: none; border: 1px solid var(--gv-color-border); border-radius: var(--gv-radius); background: var(--gv-color-bg); color: var(--gv-color-text); box-shadow: 0 6px 18px rgb(0 0 0 / .12); }
 .md-references[hidden] { display: none; }
-/* Above the composer, at the bottom of the page. */
-.md-composer .md-references { position: absolute; inset-block-end: 100%; z-index: 5; width: min(28rem, 100%); }
+/* Above the composer, at the bottom of the page; under it in a short conversation (reference_controller.js). */
+.md-composer .md-references { position: absolute; inset-block-end: 100%; z-index: 5; box-sizing: border-box; width: min(28rem, 100%); }
+.md-composer .md-references--under { inset-block: 100% auto; }
 .md-references__item { display: flex; justify-content: space-between; gap: 1rem; padding: .3rem .5rem; border-radius: var(--gv-radius); cursor: pointer; }
 .md-references__item[aria-selected="true"], .md-references__item:hover { background: var(--gv-color-bg-hover); }
 .md-references__name { min-width: 0; overflow-wrap: anywhere; }
@@ -758,6 +759,12 @@ a:hover { color: var(--gv-color-link-hover); }
 .md-composer__reply { display: flex; align-items: center; justify-content: space-between; gap: .5rem; margin: 0 0 .4rem; padding: .3rem .6rem; border-inline-start: 3px solid var(--gv-color-primary); background: var(--gv-color-bg-subtle); font-size: .85rem; }
 .md-composer__reply[hidden] { display: none; }
 .md-composer__help { margin: .25rem 0 0; font-size: .75rem; }
+@media (max-width: 48rem) {
+    /* The text has the whole width, its buttons a line of their own. */
+    .md-composer__row { flex-wrap: wrap; }
+    .md-composer__row textarea { flex-basis: 100%; }
+    .md-composer__row [type="submit"] { margin-inline-start: auto; }
+}
 @media (max-width: 900px) {
     .md-messaging, .md-messaging:not(.md-messaging--open) { grid-template-columns: minmax(0, 1fr); }
     .md-messaging--open .md-messaging__list { display: none; }

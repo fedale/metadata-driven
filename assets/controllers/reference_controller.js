@@ -8,6 +8,10 @@ import { Controller } from '@hotwired/stimulus';
  */
 const TYPED = /(?:^|[\s(])@((?:[^@\s][^@\n]{0,59})?)$/u;
 const WAIT_MS = 150;
+/** With less room than this over the composer, the menu opens where there is more. */
+const ROOM_PX = 240;
+/** Between the menu and the edge of the page. */
+const EDGE_PX = 8;
 
 export default class extends Controller {
     static targets = ['body', 'names', 'menu', 'button'];
@@ -116,9 +120,34 @@ export default class extends Controller {
         if (0 === items.length) {
             menu.textContent = menu.dataset.empty;
         }
-        menu.hidden = false;
+        if (menu.hidden) {
+            menu.hidden = false;
+            this.place();
+        }
         menu.scrollTop = 0;
         this.select(0);
+    }
+
+    /*
+     * Over the composer or, when the conversation is too short for it, under it: within the page and
+     * what of it the keyboard of a phone leaves in view. Where a message is edited, the menu is in the
+     * form and pushes what follows.
+     */
+    place() {
+        const menu = this.menuTarget;
+        menu.classList.remove('md-references--under');
+        menu.style.maxHeight = '';
+        if ('absolute' !== getComputedStyle(menu).position) {
+            return;
+        }
+        const page = (this.element.closest('.md-page') ?? document.documentElement).getBoundingClientRect();
+        const composer = this.element.getBoundingClientRect();
+        const { offsetTop: top, height } = window.visualViewport ?? { offsetTop: 0, height: window.innerHeight };
+        const over = composer.top - Math.max(page.top, top) - EDGE_PX;
+        const under = Math.min(page.bottom, top + height) - composer.bottom - EDGE_PX;
+        const isUnder = over < ROOM_PX && under > over;
+        menu.classList.toggle('md-references--under', isUnder);
+        menu.style.maxHeight = `min(40vh, ${Math.max(0, Math.floor(isUnder ? under : over))}px)`;
     }
 
     select(index) {
