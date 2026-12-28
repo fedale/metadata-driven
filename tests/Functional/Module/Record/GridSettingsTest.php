@@ -12,6 +12,7 @@ use App\Module\Record\Contract\RecordManagerInterface;
 use App\Module\User\Contract\UserManagerInterface;
 use App\Tests\Support\ReadsSystemAdminLog;
 use App\Tests\Support\SignsIn;
+use Fedale\SettingBundle\Contract\TenantProviderInterface;
 use Fedale\SettingBundle\Manager\SettingsManager;
 use Fedale\SettingBundle\Scoped\Scope;
 use Fedale\SettingBundle\Scoped\ScopedSettingsWriter;
@@ -387,13 +388,33 @@ final class GridSettingsTest extends WebTestCase
 
         $crawler = $this->client->request('GET', '/admin/settings/grids');
         self::assertCount(1, $crawler->filter('#objects li'));
-        self::assertSelectorExists('#objects a[href="/o/deal"]');
+        self::assertSelectorExists('#objects a[href="/admin/objects/deal/grids"]');
         self::assertSelectorTextContains('#objects li', 'Rows per page');
         self::assertSelectorTextContains('#objects li', 'Show the export menu');
 
         $this->save('deal', ['page_size' => '', 'show_export' => '']);
         $this->client->request('GET', '/admin/settings/grids');
         self::assertSelectorNotExists('#objects');
+    }
+
+    public function testTheObjectsAdminHasThemToo(): void
+    {
+        $page = '/admin/objects/deal/grids';
+        $this->store(self::getContainer()->get(TenantProviderInterface::class)->getCurrentTenantId(), ['page_size' => 4]);
+        self::assertSame("Workspace's · 4", $this->inherited($page, 'page_size'));
+        self::assertSelectorTextSame('.md-side-nav__item[aria-current="page"] .md-side-nav__label', 'Grids');
+
+        $this->submitTo($page, ['page_size' => '3']);
+        self::assertResponseRedirects($page, 303);
+        self::assertSame(3, $this->rows('/o/deal'));
+        // One value, whichever page it is read from.
+        self::assertSame('3', $this->client->request('GET', '/o/deal/grid-settings')->filter('[name="gv_ui_settings[page_size]"]')->attr('value'));
+
+        $this->submitTo($page, ['page_size' => '501']);
+        self::assertResponseStatusCodeSame(422);
+        self::assertSelectorExists('#grids-page_size .md-setting__controls li, #grids-page_size .gv-form-error');
+        $this->client->request('GET', '/admin/objects/nothing/grids');
+        self::assertResponseStatusCodeSame(404);
     }
 
     public function testEachLevelTakesItsPermission(): void
@@ -413,6 +434,8 @@ final class GridSettingsTest extends WebTestCase
         self::assertResponseIsSuccessful();
         foreach (['GET', 'POST'] as $method) {
             $this->client->request($method, '/o/deal/grid-settings');
+            self::assertResponseStatusCodeSame(403);
+            $this->client->request($method, '/admin/objects/deal/grids');
             self::assertResponseStatusCodeSame(403);
         }
         // The console is another host's.

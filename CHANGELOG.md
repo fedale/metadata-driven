@@ -7,6 +7,8 @@ numbered and released: [docs/releasing.md](docs/releasing.md).
 
 One migration: `doctrine:migrations:migrate`.
 
+- **Grids** among the admin pages of an object, next to its Views: the options of its grids, which only the **Settings** above
+  a grid opened ([docs/settings.md](docs/settings.md#the-grids)).
 - **Messages over the REST API**: `/api/v1/conversations` and `/api/v1/messages`. A personal token opens them only if made
   with **Messages too**, an application only with the new scopes `messages:read` and `messages:write`: those that exist
   don't. An application given these scopes alone reads no record ([docs/api.md](docs/api.md#messages)).

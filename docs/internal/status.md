@@ -1482,7 +1482,8 @@ Smaller ones, left as they are by the user's choice (2026-11-12; they may pick t
   phase 2 (the pages of the workspace and of the system) done (merged on 2026-12-28),
   phase 3 (cards, list, folding columns, texts per language) done (merged on 2026-12-28);
   phase 4 (`options` in a view and in its editor) done (merged on 2026-12-28): the plan is complete.
-  The metadata snapshot is at v15. Decided: every option that can be configured, a view's value wins over its
+  The metadata snapshot is at v15. Afterwards an object's settings also got a page
+  among its admin pages, **Grids** (`/admin/objects/<object>/grids`, merged on 2026-12-28, branch `object_grids_page`). Decided: every option that can be configured, a view's value wins over its
   object's, the app gives defaults only.
 - **The `fedale/crm` package** (2026-12-26): version 1.0.0 written in the catalog's repository, branch
   `crm`, published on 2026-12-27. Its acceptance tests are here, `CrmPackageTest` (skipped without the package:

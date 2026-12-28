@@ -436,14 +436,14 @@ final class AdminControllerTest extends WebTestCase
         // The sidebar: each page, how many fields and views there are (none yet), this one current;
         // Portal for whoever holds admin.portal (a super admin here).
         self::assertSame(
-            [['/admin/objects/book/fields', 'Fields 0', 'page'], ['/admin/objects/book/views', 'Views 0', null], ['/admin/objects/book/label-search', 'Label & Search', null], ['/admin/objects/book/other', 'Other', null], ['/admin/objects/book/portal', 'Portal', null]],
+            [['/admin/objects/book/fields', 'Fields 0', 'page'], ['/admin/objects/book/views', 'Views 0', null], ['/admin/objects/book/grids', 'Grids', null], ['/admin/objects/book/label-search', 'Label & Search', null], ['/admin/objects/book/other', 'Other', null], ['/admin/objects/book/portal', 'Portal', null]],
             $crawler->filter('.md-side-nav--page a')->each(static fn ($link): array => [$link->attr('href'), preg_replace('/\s+/', ' ', trim($link->text())), $link->attr('aria-current')]),
         );
         // Next to the title: the way back, then the records, rightmost.
         self::assertSame(['Return to Objects', 'Propose a dashboard', 'Show records'], $crawler->filter('.md-page__header .md-page__actions')->first()->filter('a')->each(static fn ($link): string => trim($link->text())));
         // Each page holds its part only.
         self::assertSelectorNotExists('form[name="labels"]');
-        foreach (['views' => 'a[href="/admin/objects/book/views/new"]', 'label-search' => 'form[name="labels"]', 'other' => 'form[name="rename"]'] as $page => $selector) {
+        foreach (['views' => 'a[href="/admin/objects/book/views/new"]', 'grids' => 'form[name="gv_ui_settings"]', 'label-search' => 'form[name="labels"]', 'other' => 'form[name="rename"]'] as $page => $selector) {
             $this->client->request('GET', '/admin/objects/book/'.$page);
             self::assertResponseIsSuccessful();
             self::assertSelectorExists($selector);

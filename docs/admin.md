@@ -32,9 +32,9 @@ adopted (see [Adopting a table](database-tables.md#adopting-a-table)). Then the 
 
 ## An object — `/admin/objects/<object>/…`
 
-An object has four pages, one per entry of their sidebar (**Fields** and **Views** with how many
-there are, the current one marked): `/admin/objects/<object>/fields`, `/views`, `/label-search` and
-`/other`; `/admin/objects/<object>` leads to the fields. Whoever holds `admin.portal` gets a fifth,
+An object has five pages, one per entry of their sidebar (**Fields** and **Views** with how many
+there are, the current one marked): `/admin/objects/<object>/fields`, `/views`, `/grids`, `/label-search` and
+`/other`; `/admin/objects/<object>` leads to the fields. Whoever holds `admin.portal` gets a sixth,
 **Portal** (`/portal`): whether the object's records sign in to the [portal](portal.md), and its
 email field. Next to the title, **Return to Objects**
 (back to `/admin/objects/list`) and **Show records** (its grid). A change made on a page comes back to it.
@@ -90,6 +90,9 @@ the first step; the type of a saved view does not change. **How it is written** 
 flag, links to a preview (a new record with the form view, the grid with the grid view) and has
 the **Delete** button; on a form view, **Save and create a form** goes on to a form with the same layout. A grid view's errors are all shown at once under its definition. See
 [Views](views.md) for how to write a view and which view a page uses.
+
+The object's **Grids** page (`/admin/objects/<object>/grids`), next to its Views, sets how all its grids look and behave: the
+same options as **Settings** above a grid (see [The grids](settings.md#the-grids)).
 
 ## Forms — `/admin/forms`
 
