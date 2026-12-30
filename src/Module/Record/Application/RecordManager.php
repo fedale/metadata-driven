@@ -231,7 +231,7 @@ final class RecordManager implements RecordManagerInterface, RecordFinderInterfa
         return $this->policies->permits($object, match ($action) {
             RecordWriteAction::Create => RecordAction::Create,
             RecordWriteAction::Update => RecordAction::Update,
-            RecordWriteAction::Delete => RecordAction::Delete,
+            RecordWriteAction::Delete, RecordWriteAction::Restore => RecordAction::Delete,
         }, $stored);
     }
 

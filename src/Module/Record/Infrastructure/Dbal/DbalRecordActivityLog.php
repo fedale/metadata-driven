@@ -9,6 +9,7 @@ use App\Module\Record\Contract\Event\RecordWriteAction;
 use App\Module\Record\Domain\Activity\RecordActivity;
 use App\Module\Record\Domain\Repository\RecordActivityLog;
 use App\Shared\Database\WorkspaceScope;
+use Doctrine\DBAL\ArrayParameterType;
 use Doctrine\DBAL\Connection;
 use Doctrine\DBAL\Types\Types;
 
@@ -59,6 +60,30 @@ final class DbalRecordActivityLog implements RecordActivityLog
         );
 
         return array_map(self::activity(...), $rows);
+    }
+
+    public function deletions(string $objectId, array $recordIds): array
+    {
+        if ([] === $recordIds) {
+            return [];
+        }
+        $rows = $this->connection->fetchAllAssociative(
+            \sprintf(
+                "SELECT DISTINCT ON (record_id) * FROM %s WHERE workspace_id = %s AND object_id = :object AND record_id IN (:records) AND action = '%s' ORDER BY record_id, changed_at DESC, id DESC",
+                self::TABLE,
+                WorkspaceScope::CURRENT,
+                RecordWriteAction::Delete->value,
+            ),
+            ['object' => $objectId, 'records' => $recordIds],
+            ['records' => ArrayParameterType::STRING],
+        );
+        $deletions = [];
+        foreach ($rows as $row) {
+            $activity = self::activity($row);
+            $deletions[$activity->recordId] = $activity;
+        }
+
+        return $deletions;
     }
 
     public function deleteOlderThan(\DateTimeImmutable $before): int

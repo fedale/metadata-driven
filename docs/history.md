@@ -15,6 +15,8 @@ committed always has its line. Whatever wrote it: a page of the application, an
 - **An update**: the fields it changed, each from its old value to its new one. An update
   changing nothing (the same values written again) leaves no line.
 - **A delete**: the delete alone; the record stays in its table, deleted.
+- **A deleted record brought back**: that alone, and the relations it lost meanwhile (see
+  [Bringing a deleted record back](#bringing-a-deleted-record-back)).
 - **A password**: "changed", never a value, not even hashed.
 - **A file field**: its files by their names, as they were then.
 - **A many-to-many field**: the records linked and unlinked.
@@ -71,6 +73,31 @@ Whoever may read the record sees its history, as they may read it **today** (see
 - a delete elsewhere names its record only to whoever may read its object: "because a record you
   may not see was deleted" otherwise;
 - a field purged since is left out; a field renamed keeps its history.
+
+## Bringing a deleted record back
+
+A deleted record stays in its table with its values, its files and its history. **Deleted records**,
+above the object's grid (`/o/<object>/deleted`), lists them, the last deleted first, with when, by
+whom and through what; **Bring back** makes one a record like the others again. The link shows once
+there are any, to whoever may read and delete the object's records; the page lists those they may
+read, and offers the button on those their role may delete.
+
+- **The records deleted with it** by a `cascade` rule come back too: an order with its lines. As
+  the deletion, this needs the `delete` permission on their object. One that also belongs to
+  another record deleted since stays deleted, and the page says so.
+- **It points at a record deleted since**: with `set_null` the field is emptied, as it would have
+  been; with `cascade` or `restrict` it is refused ("its Customer, Acme, is deleted too. Bring that
+  back first").
+- **Another record has its values** meanwhile, for fields [unique
+  together](field-types.md#rules-common-to-every-type): refused. The value of a single unique field is never taken: it stays reserved.
+- **Not undone**: the relations and links of other records that the deletion emptied stay empty
+  (their history says what they held), and a [portal](portal.md#an-identity-follows-its-record)
+  access that went with the record has to be given again.
+- **No workflow runs**, and the values aren't validated again: a field made required since may be
+  empty, until the next time the record is saved.
+
+One record at a time, in the application only: neither the API nor the MCP server brings records
+back.
 
 ## The workspace's history
 

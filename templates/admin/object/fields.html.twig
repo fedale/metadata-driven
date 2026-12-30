@@ -13,7 +13,16 @@
             {%- if field.isRequired and field.isUnique %}, {% endif -%}
             {%- if field.isUnique %}{{ 'admin.rule.unique'|trans }}{% endif -%}
         </td>
-        <td><code class="md-settings">{{ field.settings ? field.settings|json_encode : '' }}</code></td>
+        <td>
+            {% set settings = types[field.type] is defined ? field_settings_summary(types[field.type], field.settings) : [] %}
+            {% if settings is not empty %}
+                <ul class="md-settings">
+                    {% for setting in settings %}
+                        <li>{{ setting.label }}{% if setting.value is not null %}: <span class="md-settings__value">{{ setting.value }}</span>{% endif %}</li>
+                    {% endfor %}
+                </ul>
+            {% endif %}
+        </td>
         <td><a href="{{ path('admin_field_edit', {object: object.name, field: name}) }}">{{ 'admin.edit'|trans }}</a></td>
     </tr>
 {% endmacro %}

@@ -701,6 +701,16 @@ record:
     showing: 'Showing %shown% of %total%.'
     delete: Delete
     delete_confirm: 'Delete this %object%?'
+    deleted:
+        link: 'Deleted records'
+        title: '%objects%: deleted records'
+        none: 'No deleted record.'
+        intro: 'A record brought back keeps its values, its files and its history, and the records deleted with it come back too.'
+        at: 'Deleted'
+        restore: 'Bring back'
+        restore_one: 'Bring back %label%'
+        newer: 'Deleted later'
+        older: 'Deleted earlier'
     panel:
         open: 'Open'
     history:
@@ -717,6 +727,7 @@ record:
             create: 'Created'
             update: 'Changed'
             delete: 'Deleted'
+            restore: 'Brought back'
         path:
             form: 'in the application'
             import: 'by the import of %label%'
@@ -798,6 +809,10 @@ flash:
     created: '%object% created.'
     updated: '%object% updated.'
     deleted: '%object% deleted.'
+    restored: '%object% brought back.'
+    restored_with: '{1} One record deleted with it is back too.|]1,Inf[ %count% records deleted with it are back too.'
+    restored_left: '{1} One record deleted with it stays deleted: it refers to another deleted record.|]1,Inf[ %count% records deleted with it stay deleted: they refer to other deleted records.'
+    restore_denied: 'Bringing this record back also brings back %objects%, which you may not delete.'
     transitioned: 'Done: its new state is saved.'
     saved: '%form% saved.'
     cascade_denied: 'Deleting this record also deletes %objects%, which you may not delete.'

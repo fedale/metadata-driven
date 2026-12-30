@@ -56,6 +56,39 @@ interface RecordStore
     public function softDelete(ObjectDefinitionDto $object, string $id, \DateTimeImmutable $now): bool;
 
     /**
+     * The deleted records, the last deleted first.
+     *
+     * @return list<DeletedRecord>
+     *
+     * @phpstan-impure
+     */
+    public function deleted(ObjectDefinitionDto $object, int $limit, int $offset = 0, ?RecordScope $scope = null): array;
+
+    /**
+     * @phpstan-impure
+     */
+    public function findDeleted(ObjectDefinitionDto $object, string $id, ?RecordScope $scope = null): ?DeletedRecord;
+
+    /**
+     * The records of $object whose relation $field points at $targetId, deleted at $deletedAt: those
+     * the deletion of the target cascaded to, which has one time for them all.
+     *
+     * @return list<DeletedRecord>
+     *
+     * @phpstan-impure
+     */
+    public function deletedWith(ObjectDefinitionDto $object, FieldDefinitionDto $field, string $targetId, \DateTimeImmutable $deletedAt): array;
+
+    /**
+     * Makes a soft deleted record live again.
+     *
+     * @return bool false when no deleted record has this id
+     *
+     * @throws UniqueValueConflict another record took its values since
+     */
+    public function undelete(ObjectDefinitionDto $object, string $id, \DateTimeImmutable $now): bool;
+
+    /**
      * Empties the unique columns of a soft deleted record, which the unique indexes still cover.
      */
     public function releaseUniqueValues(ObjectDefinitionDto $object, string $id): void;

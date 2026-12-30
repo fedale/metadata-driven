@@ -15,6 +15,7 @@ use App\Module\Metadata\Contract\Exception\ObjectDefinitionNotFound;
 use App\Module\Metadata\Contract\MetadataRegistryInterface;
 use App\Module\Record\Application\Activity\RecordHistory;
 use App\Module\Record\Application\CascadeTargets;
+use App\Module\Record\Application\DeletedRecords;
 use App\Module\Record\Application\FormPages;
 use App\Module\Record\Application\Grid\RecordGridSourceInterface;
 use App\Module\Record\Application\RecordLabels;
@@ -79,6 +80,7 @@ final class RecordController extends AbstractController
         private readonly RecordTransitionsInterface $transitions,
         private readonly RecordCounterInterface $counter,
         private readonly FormPages $formPages,
+        private readonly DeletedRecords $deleted,
     ) {
     }
 
@@ -365,6 +367,8 @@ final class RecordController extends AbstractController
             'grid_view' => $view,
             'settings_scope' => RecordGridFactory::settingsScope($object),
             'can_create' => $this->access->canRecords($object->name, RecordAction::Create),
+            // The link to the deleted records, once there are any the user may bring back.
+            'has_deleted' => $this->access->canRecords($object->name, RecordAction::Delete) && $this->deleted->any($object),
             // No record at all, whatever the filters: a message in place of the grid.
             'empty' => 0 === $this->counter->count($object->name),
         ]);

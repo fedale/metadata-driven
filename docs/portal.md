@@ -278,7 +278,8 @@ sending a mail. There is no captcha.
 
 ## An identity follows its record
 
-- **The record deleted**: its identity goes, and with it the access.
+- **The record deleted**: its identity goes, and with it the access. A record [brought
+  back](history.md#bringing-a-deleted-record-back) has none: invite it again.
 - **The record's email changed**: the identity's address changes too, unverified until the link
   mailed to the new address is followed (an invited identity gets its invitation again there
   instead). It may still sign in meanwhile, with the new address. Moving the address moves the

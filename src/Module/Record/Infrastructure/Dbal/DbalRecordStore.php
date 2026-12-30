@@ -19,6 +19,7 @@ use App\Module\Record\Contract\Dto\RecordOutput;
 use App\Module\Record\Contract\Dto\RecordSearchResult;
 use App\Module\Record\Contract\Exception\InvalidRecordSearch;
 use App\Module\Record\Domain\Exception\UniqueValueConflict;
+use App\Module\Record\Domain\Repository\DeletedRecord;
 use App\Module\Record\Domain\Repository\RecordStore;
 use Doctrine\DBAL\ArrayParameterType;
 use Doctrine\DBAL\Connection;
@@ -107,6 +108,74 @@ final class DbalRecordStore implements RecordStore
         );
 
         return $this->connection->executeStatement($sql, [$now, $now, $id], [Types::DATETIME_IMMUTABLE, Types::DATETIME_IMMUTABLE, $this->table->idType($object)]) > 0;
+    }
+
+    public function deleted(ObjectDefinitionDto $object, int $limit, int $offset = 0, ?RecordScope $scope = null): array
+    {
+        return $this->fetchDeleted($object, $this->andScope($object, $scope).\sprintf(
+            ' ORDER BY %s DESC, %s DESC LIMIT %d OFFSET %d',
+            $this->table->quote('deleted_at'),
+            $this->table->quote('id'),
+            max(1, $limit),
+            max(0, $offset),
+        ));
+    }
+
+    public function findDeleted(ObjectDefinitionDto $object, string $id, ?RecordScope $scope = null): ?DeletedRecord
+    {
+        return $this->fetchDeleted($object, \sprintf(' AND %s = ?', $this->table->quote('id')).$this->andScope($object, $scope), [$id], [$this->table->idType($object)])[0] ?? null;
+    }
+
+    public function deletedWith(ObjectDefinitionDto $object, FieldDefinitionDto $field, string $targetId, \DateTimeImmutable $deletedAt): array
+    {
+        return $this->fetchDeleted(
+            $object,
+            \sprintf(' AND %s = ? AND %s = ? ORDER BY %s', $this->table->quote($field->columnName), $this->table->quote('deleted_at'), $this->table->quote('id')),
+            [$targetId, $deletedAt],
+            [$this->targetType($field), Types::DATETIME_IMMUTABLE],
+        );
+    }
+
+    public function undelete(ObjectDefinitionDto $object, string $id, \DateTimeImmutable $now): bool
+    {
+        $sql = \sprintf(
+            'UPDATE %1$s SET %2$s = NULL, %3$s = ? WHERE %4$s = ? AND %2$s IS NOT NULL',
+            $this->table->table($object),
+            $this->table->quote('deleted_at'),
+            $this->table->quote('updated_at'),
+            $this->table->quote('id'),
+        );
+
+        return $this->execute($sql, [$now, $id], [Types::DATETIME_IMMUTABLE, $this->table->idType($object)]) > 0;
+    }
+
+    /**
+     * @param string       $rest   what follows the WHERE of the deleted records
+     * @param list<mixed>  $params
+     * @param list<string> $types
+     *
+     * @return list<DeletedRecord>
+     */
+    private function fetchDeleted(ObjectDefinitionDto $object, string $rest, array $params = [], array $types = []): array
+    {
+        $rows = $this->connection->fetchAllAssociative(\sprintf(
+            'SELECT %1$s, %2$s FROM %3$s WHERE %2$s IS NOT NULL%4$s',
+            $this->table->selectList($object),
+            $this->table->quote('deleted_at'),
+            $this->table->table($object),
+            $rest,
+        ), $params, $types);
+        $links = $this->linksOf($object, self::ids($rows));
+        $deleted = [];
+        foreach ($rows as $row) {
+            $deletedAt = $this->table->toPhp($row['deleted_at'], Types::DATETIME_IMMUTABLE);
+            if (!$deletedAt instanceof \DateTimeImmutable) {
+                throw new \UnexpectedValueException(\sprintf('Corrupted deletion time in table "%s".', $object->tableName));
+            }
+            $deleted[] = new DeletedRecord($this->table->hydrate($object, $row, $links[KeyType::fromDatabase($row['id'] ?? null) ?? ''] ?? []), $deletedAt);
+        }
+
+        return $deleted;
     }
 
     public function releaseUniqueValues(ObjectDefinitionDto $object, string $id): void

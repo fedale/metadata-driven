@@ -55,7 +55,7 @@ enum TriggerEvent: string
         return match ($this) {
             self::Created => RecordWriteAction::Create === $action,
             self::Updated => RecordWriteAction::Update === $action,
-            self::CreatedOrUpdated => RecordWriteAction::Delete !== $action,
+            self::CreatedOrUpdated => \in_array($action, [RecordWriteAction::Create, RecordWriteAction::Update], true),
             self::Deleted => RecordWriteAction::Delete === $action,
             self::Manual, self::WorkspaceCreated, self::MemberAdded, self::UserCreated, self::Schedule, self::Webhook, self::Called => false,
             // Its transition says (Trigger::fires()).

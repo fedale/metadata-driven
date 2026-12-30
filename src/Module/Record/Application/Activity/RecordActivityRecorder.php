@@ -83,6 +83,21 @@ final class RecordActivityRecorder
     }
 
     /**
+     * A deleted record brought back, with the relations emptied then: they point at a record
+     * deleted since.
+     *
+     * @param array<string, string> $emptied the id of the record deleted, by field name
+     */
+    public function restored(ObjectDefinitionDto $object, string $id, array $emptied): void
+    {
+        $changes = [];
+        foreach ($emptied as $name => $deletedId) {
+            $changes[] = ['field' => $object->field($name)->id, 'name' => $name, 'old' => $deletedId, 'new' => null];
+        }
+        $this->add($object, RecordWriteAction::Restore, $id, $changes);
+    }
+
+    /**
      * The records whose relation a delete emptied (set_null), or whose many-to-many field lost
      * its link to the record deleted: an update of each, from $deletedId to nothing.
      *

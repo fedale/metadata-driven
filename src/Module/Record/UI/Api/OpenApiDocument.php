@@ -434,7 +434,7 @@ final readonly class OpenApiDocument
             ]],
             'HistoryEntry' => ['type' => 'object', 'properties' => [
                 'id' => ['type' => 'string'],
-                'action' => ['type' => 'string', 'enum' => ['create', 'update', 'delete']],
+                'action' => ['type' => 'string', 'enum' => ['create', 'update', 'delete', 'restore']],
                 'at' => ['type' => 'string', 'format' => 'date-time'],
                 'actor' => ['type' => ['string', 'null']],
                 'actorLabel' => ['type' => ['string', 'null'], 'description' => 'Who made the change, by name: a portal user by their record.'],

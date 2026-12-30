@@ -14,6 +14,10 @@ numbered and released: [docs/releasing.md](docs/releasing.md).
   in the assistant of the application. Placing a block stays with you ([docs/mcp.md](docs/mcp.md#changing-the-model-in-place)).
 - **Check** on a formula field shows its result: the browser dropped it, and the button seemed to do nothing.
 - "Unsaved changes" on a field's page shows only once something is changed.
+- **A deleted record can come back**: **Deleted records**, above the grid of an object, lists them with who deleted them and when, and
+  **Bring back** returns one with its values, its files and the records deleted with it. For whoever may delete the object's records
+  ([docs/history.md](docs/history.md#bringing-a-deleted-record-back)). The history of the REST API has a new action, `restore`.
+- The list of an object's fields tells their settings in words, no longer as JSON.
 
 ## 1.20.1
 
