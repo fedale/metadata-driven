@@ -1,6 +1,6 @@
-# metadata-driven
+# Telaium
 
-A metadata-driven application in the style of Twenty CRM or Salesforce: objects and fields are
+Telaium (the repository is `metadata-driven`) is a metadata-driven application in the style of Twenty CRM or Salesforce: objects and fields are
 defined at runtime, and every object gets a real PostgreSQL table, with typed columns, unique
 indexes, foreign keys and search indexes. Records are listed in a grid (filters, search, sort,
 export) and edited in forms, both generated from the metadata.

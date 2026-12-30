@@ -17,6 +17,7 @@ use App\Module\Record\Application\Activity\RecordHistory;
 use App\Module\Record\Application\CascadeTargets;
 use App\Module\Record\Application\FormPages;
 use App\Module\Record\Application\Grid\RecordGridSourceInterface;
+use App\Module\Record\Application\RecordLabels;
 use App\Module\Record\Contract\Dto\RecordInput;
 use App\Module\Record\Contract\Dto\RecordLabel;
 use App\Module\Record\Contract\Dto\RecordOutput;
@@ -217,7 +218,7 @@ final class RecordController extends AbstractController
     }
 
     #[Route('/{id}/edit', name: 'edit', requirements: ['id' => KeyType::ROUTE_REQUIREMENT], methods: ['GET', 'POST'])]
-    public function edit(string $object, string $id, Request $request): Response
+    public function edit(string $object, string $id, Request $request, RecordLabels $labels): Response
     {
         // Reading opens the page; saving needs the update permission.
         $definition = $this->objectFor($object, $request->isMethod('POST') ? RecordAction::Update : RecordAction::Read);
@@ -242,6 +243,8 @@ final class RecordController extends AbstractController
             'object' => $definition,
             'form' => $form,
             'record' => $record,
+            // Its name, for the title: none when it has no text to be named by.
+            'record_label' => $labels->of($definition, $record),
             'layout' => $this->formLayout($definition, $request),
             'delete_form' => $this->deleteForm($definition, $id),
             // Only the related records the user may read.

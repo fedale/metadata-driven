@@ -5,6 +5,11 @@ numbered and released: [docs/releasing.md](docs/releasing.md).
 
 ## Unreleased
 
+- **The application is called Telaium**: in the title of the pages, the top bar and the footer (a workspace's own name and logo still
+  take its place), as the sender of the emails, and in the authenticator app of who turns two-factor authentication on from now on.
+  The packages' format keeps its name, `metadata-driven/v2`: nothing to change in them.
+- **A roomier record page**: as wide as its title, the fields on two columns, the groups of a layout without a box of their own, the
+  related records side by side. Its title names the record, "Edit Ada Lovelace", no longer "Edit person". Its header, with Save, stays in view as the page scrolls.
 - **Blocks for the assistants**: `list_blocks`, `get_block`, `preview_block` (as a role, too), `save_block` and `delete_block`, over MCP and
   in the assistant of the application. Placing a block stays with you ([docs/mcp.md](docs/mcp.md#changing-the-model-in-place)).
 

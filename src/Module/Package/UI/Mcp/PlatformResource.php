@@ -25,7 +25,7 @@ final readonly class PlatformResource implements McpResources
         return [[
             'uri' => self::URI,
             'name' => 'platform',
-            'title' => 'How to build on metadata-driven',
+            'title' => 'How to build on Telaium',
             'description' => 'The package format, the field types, how views, forms and workflows are written, the schemas and an example package.',
             'mimeType' => 'application/json',
         ]];

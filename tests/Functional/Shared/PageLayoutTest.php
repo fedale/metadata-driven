@@ -42,6 +42,7 @@ final class PageLayoutTest extends WebTestCase
         // The grid is in the content, which scrolls sideways when it is wider than the layout.
         self::assertSelectorExists('main.md-page [data-gridview]');
         self::assertSelectorTextContains('.md-footer__owner', '© '.date('Y'));
+        self::assertSelectorTextSame('.md-topbar__brand', 'Telaium');
     }
 
     public function testEveryPageOfTheWorkspaceHasTheSameMenu(): void

@@ -116,7 +116,7 @@ sidebar), for whoever holds `admin.settings`:
 |---|---|---|
 | **Style** | **Standard** (green, the system's font), **Corporate** (blue, a neo-grotesque sans, square corners), **Editorial** (burgundy on warm paper, serif headings), **Soft** (violet, a rounded sans, round corners), **Studio** (teal, a geometric sans; the navigation in a column on the left), **Ledger** (amber, monospaced headings; denser pages, an amber header, the sidebar on the right) | The palette and the typeface of every page of the workspace, the sign-in page too, in both themes; for Studio and Ledger the layout too |
 | **Project color** | A colour, or none ("No color") | The accent of the workspace's pages (buttons, links, focus, the active page of the grids…), in both themes; the logo's tile; the sign-in page's background when it has no picture; the emails' buttons and the band on top of them |
-| **Project logo** | White, 40×40: SVG or PNG, 1 MB at most | The top bar (with the workspace's name, in place of "Metadata-driven"), the sign-in card, the [portals'](portal.md) pages |
+| **Project logo** | White, 40×40: SVG or PNG, 1 MB at most | The top bar (with the workspace's name, in place of "Telaium"), the sign-in card, the [portals'](portal.md) pages |
 | **Public foreground** | JPEG, PNG or WebP, 5 MB at most | The sign-in page, beside the form; the portals' sign-in and sign-up |
 | **Public background** | JPEG, PNG or WebP, 5 MB at most | The sign-in page and the portals' pages, behind everything |
 | **Public favicon** | 32×32: ICO, PNG or SVG, 100 KB at most | The icon of the browser's tab, on every page of the workspace |

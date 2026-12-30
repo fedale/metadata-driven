@@ -11,7 +11,7 @@
         <meta name="viewport" content="width=device-width, initial-scale=1">
         {# A page's own: a refresh while the worker has its subject (a background import). #}
         {% block meta %}{% endblock %}
-        <title>{% block title %}Metadata-driven{% endblock %}</title>
+        <title>{% block title %}Telaium{% endblock %}</title>
         {% if branding.favicon %}<link rel="icon" href="{{ branding.favicon }}">{% else %}<link rel="icon" href="data:image/svg+xml,<svg xmlns=%22http://www.w3.org/2000/svg%22 viewBox=%220 0 128 128%22><text y=%221.2em%22 font-size=%2296%22>◆</text></svg>">{% endif %}
         {% block stylesheets %}
         {% endblock %}
@@ -89,7 +89,7 @@
                     <span class="md-brand-logo"><img src="{{ branding.logo }}" alt="" width="24" height="24"></span>{{ branding.name }}
                 </a>
             {% else %}
-                <a href="{{ path('app_home') }}" class="md-topbar__brand">Metadata-driven</a>
+                <a href="{{ path('app_home') }}" class="md-topbar__brand">Telaium</a>
             {% endif %}
             {% if app.user %}
                 {# The blocks of the header: the application's shortcuts, unless the workspace chose others. #}
@@ -166,7 +166,7 @@
         </div>
         {% block footer %}
         <footer class="md-footer">
-            <span class="md-footer__owner">&copy; {{ 'now'|date('Y') }} {{ branding.name ?: 'Metadata-driven' }}</span>
+            <span class="md-footer__owner">&copy; {{ 'now'|date('Y') }} {{ branding.name ?: 'Telaium' }}</span>
             {% block footer_blocks %}{% endblock %}
             {# A page's own links, at the end of the footer. #}
             {% block footer_links %}{% endblock %}

@@ -1,7 +1,7 @@
 {% extends 'base_sidebar.html.twig' %}
 
 {% set heading = record
-    ? 'record.edit_title'|trans({'%object%': object.labelSingular|lower})
+    ? 'record.edit_title'|trans({'%object%': record_label|default(object.labelSingular|lower)})
     : 'record.new_title'|trans({'%object%': object.labelSingular|lower}) %}
 {% set back = path('record_index', {object: object.name}) %}
 {% set can_save = record is null or can_update|default(false) %}
@@ -41,7 +41,7 @@
         {% endif %}
     {% endfor %}
 
-    <div class="md-sheet__parts md-sheet__parts--single">
+    <div class="md-record-more">
         {% for group in referencing|default([]) %}
             <section class="md-card md-related">
                 <h2 class="md-card__title">{{ group.label }} <span class="gv-muted">({{ group.total }})</span></h2>

@@ -1180,12 +1180,7 @@ td > .md-empty { margin: 0; border: 0; }
 @media (max-width: 1100px) { .md-dashboard__tile { grid-column: span max(6, var(--span, 6)); } }
 @media (max-width: 700px) { .md-dashboard__tile { grid-column: 1 / -1; } }
 
-.md-related { margin-top: 2rem; }
-.md-related h2 { font-size: 1.1rem; }
-
 /* A record's history: newest first, each write with who, when, through what, then its fields. */
-.md-history-card, .md-record-panel { margin-top: 2rem; }
-.md-history-card h2, .md-record-panel h2 { font-size: 1.1rem; }
 /* The Portal access card (docs/portal.md): its facts, then its actions in a row. */
 .md-portal-access { display: grid; grid-template-columns: max-content 1fr; gap: 0.35rem 1rem; margin: 0 0 1rem; }
 .md-portal-access dt { color: var(--gv-color-text-muted); }
@@ -1718,7 +1713,7 @@ fieldset.md-role-includes-field { min-inline-size: 0; max-inline-size: 56rem; }
 }
 .md-sheet__crumb a { color: inherit; text-decoration: none; }
 .md-sheet__crumb a:hover { color: var(--gv-color-link); }
-.md-sheet__title { margin: 0; font-size: 1.5rem; font-weight: 600; letter-spacing: -.01em; }
+.md-sheet__title { margin: 0; overflow-wrap: anywhere; font-size: 1.5rem; font-weight: 600; letter-spacing: -.01em; }
 .md-sheet__actions { display: flex; gap: .5rem; flex-shrink: 0; }
 /* "Save" comes before "Save and new" in the markup, so Enter in a field saves plainly; shown last. */
 .md-sheet__actions .gv-btn-primary { order: 1; }
@@ -1746,7 +1741,31 @@ fieldset.md-role-includes-field { min-inline-size: 0; max-inline-size: 56rem; }
 
 .md-sheet__body { display: grid; grid-template-columns: 13rem minmax(0, 1fr); gap: 2rem; align-items: start; }
 .md-sheet__parts { display: grid; gap: 1.25rem; min-width: 0; }
-.md-sheet__parts--single { max-width: 48rem; margin: 0 auto 1.25rem; }
+.md-sheet__parts--single { margin-bottom: 1.25rem; }
+/* The sheet scrolls with the window, not in a box of its own: its header stays in view, and at the top
+   of the page (a sticky box is kept inside the padding of the box it scrolls in, 1.5rem lower here). */
+.md-page:has(> .md-sheet) { overflow-x: visible; }
+
+/* The fields of a record without a layout: two columns, the long texts and the parts that are not
+   plain fields on both, the checkboxes three in a row. The columns follow the order of the fields. */
+@media (min-width: 64rem) {
+    form.md-sheet > .md-sheet__parts--single > .md-card { display: grid; grid-template-columns: repeat(6, minmax(0, 1fr)); column-gap: 2rem; }
+    form.md-sheet > .md-sheet__parts--single > .md-card > * { grid-column: 1 / -1; }
+    form.md-sheet > .md-sheet__parts--single > .md-card > .gv-form-row:not(:has(textarea, .gv-collection, input[type="file"])) { grid-column: span 3; }
+    /* Heavier than the rule above; the first of a run of checkboxes starts a row. */
+    form.md-sheet > .md-sheet__parts--single > .md-card > .gv-form-row.gv-form-row--check:not(:has(> .gv-form-help, textarea, input[type="file"])) { grid-column: span 2; }
+    form.md-sheet > .md-sheet__parts--single > .md-card > :not(.gv-form-row--check) + .gv-form-row.gv-form-row--check:not(:has(> .gv-form-help, textarea, input[type="file"])) { grid-column: 1 / span 2; }
+}
+
+/* What goes with a record, under its form: the related records side by side, then the other cards. */
+.md-record-more { display: grid; grid-template-columns: repeat(auto-fill, minmax(min(18rem, 100%), 1fr)); gap: 1.25rem; margin-top: 2rem; }
+.md-record-more > * { min-width: 0; margin: 0; }
+.md-record-more > :not(.md-related) { grid-column: 1 / -1; }
+.md-record-more .md-card__title { margin-bottom: .75rem; font-size: 1.1rem; }
+.md-related ul { padding: 0; list-style: none; }
+.md-related li + li { border-top: 1px solid var(--gv-color-border); }
+.md-related li a { display: block; padding: .5rem 0; overflow-wrap: anywhere; text-decoration: none; }
+.md-related li a:hover { text-decoration: underline; }
 .md-sheet__footer { display: flex; align-items: center; justify-content: space-between; gap: 1rem; padding-top: .25rem; }
 .md-sheet__footer .gv-required-note { margin: 0; }
 
@@ -1835,14 +1854,20 @@ fieldset.md-role-includes-field { min-inline-size: 0; max-inline-size: 56rem; }
 }
 @media (max-width: 40rem) {
     .md-fields > div, .md-values { grid-template-columns: minmax(0, 1fr); }
-    .md-sheet__header { flex-wrap: wrap; }
+    /* Its buttons take more than a row: kept in view, it would hide the form. */
+    .md-sheet__header { position: static; flex-wrap: wrap; }
+    .md-sheet__actions { flex-wrap: wrap; flex-shrink: 1; }
     .md-card { padding: 1rem; }
 }
 
 /* A layout of fields (a form view), written by an administrator; md-columns lays its groups
    side by side, as many as fit (at least 18rem each), one below the other on a narrow screen. */
 .md-view-layout { margin-bottom: 1.1rem; }
-.md-columns { display: grid; grid-template-columns: repeat(auto-fit, minmax(18rem, 1fr)); gap: 0 1.5rem; }
+.md-columns { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(18rem, 100%), 1fr)); gap: 0 1.5rem; }
+/* On a sheet its groups are in a card already: a title and a line, no second box around them. */
+.md-sheet .md-view-layout fieldset:not(.gv-collection__row) { min-width: 0; margin: 0 0 1rem; padding: 0; border: 0; border-radius: 0; background: none; }
+.md-sheet .md-view-layout legend { width: 100%; margin-bottom: 1rem; padding: 0 0 .5rem; border-bottom: 1px solid var(--gv-color-border); }
+.md-sheet .md-view-layout .md-columns { column-gap: 2rem; }
 
 /* A section of a form: a framed group, titled. */
 .md-form-section { min-width: 0; }

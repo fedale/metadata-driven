@@ -393,7 +393,7 @@ final readonly class McpServer
     private function instructions(): string
     {
         return \sprintf(
-            'The workspace "%s" of metadata-driven, a platform whose data model (objects, their fields, relations and statuses) is defined by its users. '
+            'The workspace "%s" of Telaium, a platform whose data model (objects, their fields, relations and statuses) is defined by its users. '
             .'Every call acts as the person (or the API key) connected, with their rights: an object or a field they may not read is not there. '
             .'Start with list_objects, then describe_object for the fields of an object, before search_records, get_record and record_history; for a count, a sum or a figure by group, aggregate_records; for the figures the workspace follows, list_dashboards and read_dashboard. '
             .'Records are written with create_record, update_record, transition_record and delete_record, and the manual workflows of an object (list_workflows) run with run_workflow; '
