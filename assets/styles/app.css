@@ -2133,6 +2133,7 @@ fieldset.md-role-includes-field { min-inline-size: 0; max-inline-size: 56rem; }
 .md-field-tabs { align-items: center; }
 /* The badge of unsaved changes, at the row's end (unsaved_changes_controller.js). */
 .md-field-tabs__unsaved { margin-inline-start: auto; }
+.md-field-tabs__unsaved[hidden] { display: none; }
 /* A part is a card: its title over its line of help, then its facts and its form. */
 .md-card__header--stacked { display: block; }
 .md-object__section .md-card .md-facts { margin-block-end: 1rem; }

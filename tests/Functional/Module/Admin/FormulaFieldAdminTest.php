@@ -43,6 +43,8 @@ final class FormulaFieldAdminTest extends WebTestCase
         $this->client->request('GET', '/admin/objects/line/fields/new/formula');
         self::assertResponseIsSuccessful();
         self::assertSelectorExists('textarea[name="field[settings][expression]"].md-code-input');
+        // Turbo refuses a page answering a form with a 200: the browser would show nothing.
+        self::assertSelectorExists('button[name="check"][data-turbo="false"]');
         $values = ['field[name]' => 'amount', 'field[label]' => 'Amount', 'field[settings][expression]' => '{price} * {qty}', 'field[settings][returns]' => 'number', 'field[settings][decimals]' => '2'];
 
         // Checked: the error, where it is; nothing created.
@@ -61,6 +63,7 @@ final class FormulaFieldAdminTest extends WebTestCase
 
         // Changed on its page: checked, then saved.
         $crawler = $this->client->request('GET', '/admin/objects/line/fields/amount?tab=settings');
+        self::assertSelectorExists('button[name="check"][data-turbo="false"]');
         $this->client->submit($crawler->selectButton('Check')->form(['field_settings[settings][expression]' => '{price} * {quantity} * 2']));
         self::assertSame(['20.00', '6.00'], $this->client->getCrawler()->filter('.md-formula-check__values code')->each(static fn ($code): string => $code->text()));
         $this->client->submit($this->client->getCrawler()->selectButton('Save settings')->form(['field_settings[settings][expression]' => '{price} * {quantity} * 2']));
