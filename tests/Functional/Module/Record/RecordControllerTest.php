@@ -297,6 +297,7 @@ final class RecordControllerTest extends WebTestCase
 
         $this->client->request('GET', \sprintf('/o/pet/%s/edit', $record->id));
         self::assertInputValueSame('record[name]', 'Rex');
+        self::assertSelectorTextSame('h1', 'Edit Rex');
         $this->client->submitForm('Save', ['record[name]' => 'Rex II']);
         self::assertResponseRedirects('/o/pet', 303);
         $updated = $this->finder()->find('pet', $record->id);

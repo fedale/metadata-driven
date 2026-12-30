@@ -229,7 +229,7 @@ The [messages between members](messages.md), as the member who connected.
 
 ## Building the model
 
-Say to the assistant "Create a CRM with metadata-driven", or pick the **design_app** prompt. The
+Say to the assistant "Create a CRM with Telaium", or pick the **design_app** prompt. The
 assistant asks what the application manages, how the records relate, what moves along a status,
 who uses it, then sums the model up for the person to confirm. It writes it as a draft package,
 checks it, shows what the install would make, and installs it once the person says yes.

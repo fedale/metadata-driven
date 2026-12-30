@@ -1077,6 +1077,6 @@ package's page, and so does the admin, in the package's **Details**
   would free the page and pass a proxy's time limit; until then, the console installs a large one.
 - **Packages requiring packages**: an upgrade never brings in a missing requirement (install
   it first); extensions (adding fields to a required object), optional requirements, and
-  requirements on a version of metadata-driven itself aren't planned yet.
+  requirements on a version of Telaium itself aren't planned yet.
 
 See the plan in [internal/package-plan.md](internal/package-plan.md).

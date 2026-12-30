@@ -4,7 +4,7 @@ Internal notes for whoever (human or agent) picks the work up, on any machine. R
 starting a task; update it in the same branch whenever a decision is taken, a feature lands or the
 work queue changes. The user-facing documentation is in [../README.md](../README.md).
 
-Last updated: 2026-12-28.
+Last updated: 2026-12-30.
 
 ## Setting up on a new machine
 
@@ -64,6 +64,11 @@ Last updated: 2026-12-28.
 
 ## Architecture decisions
 
+- The commercial name is **Telaium** (2026-12-30): what a user reads says so (`base.html.twig`,
+  `app.mail.sender_name`, the MCP server's instructions). The repository, the Composer packages, the
+  format (`metadata-driven/v2`), the MCP server's `name` and its `metadata-driven://` addresses keep
+  the old one: they are identifiers others rely on. Its website and public documentation are a project
+  of their own, `../telaium-website`, which imports `docs/` at each release.
 - Symfony 8.x (not 7.4 LTS), PostgreSQL 17, single-tenant first.
 - Modules under `src/Module/<Name>/{Contract,Domain,Application,Infrastructure,UI}`; two Deptrac
   rulesets (layers, modules); a module only sees the other modules' `Contract`.

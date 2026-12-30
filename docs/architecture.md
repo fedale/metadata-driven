@@ -367,6 +367,12 @@ Two layouts, one template each; a page picks one with `{% extends %}`:
   never does. Being a scroll container, the content clips what sticks out of it: the
   autocompletes' dropdowns (UX Autocomplete) hang on the `<body>` for that (`assets/app.js`),
   except inside a `<dialog>`.
+- **Form sheets** (`.md-sheet`: a record, a form, the view of one): as wide as the content, under a
+  header that stays in view as the page scrolls (from 40rem up; on a phone it scrolls away). For that
+  their page is no scroll container: what is too wide in one must scroll in a box of its own. A
+  record without a layout has its fields on two columns from 64rem up, in their order; the long
+  texts, the files and the repeatable rows take both. The groups (`<fieldset>`) of a
+  [layout](views.md#writing-a-layout) have a title and a line, no box.
 - **Height**: the page is at least as tall as the window, the content taking the height left, so
   the footer stays at the bottom of a short page. The header is `--md-header-height` (4rem) tall
   at least.
