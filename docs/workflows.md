@@ -96,7 +96,8 @@ the write. A version deactivated, or replaced, before its run starts runs no mor
 
 Every write raises its events: a record's form, the forms of several records (one event per
 record, once the whole form is saved), an import, a delete's cascade (one per record deleted). A
-package's seeds and migrations raise none: they are installed, not written by anyone.
+package's seeds and migrations raise none: they are installed, not written by anyone. A deleted
+record [brought back](history.md#bringing-a-deleted-record-back) raises none either.
 
 ### The steps
 

@@ -1,0 +1,56 @@
+{% extends 'base_sidebar.html.twig' %}
+
+{% set heading = 'record.deleted.title'|trans({'%objects%': object.labelPlural}) %}
+
+{% block title %}{{ heading }}{% endblock %}
+
+{% block body %}
+    <div class="md-page__header">
+        <h1>{{ heading }}</h1>
+    </div>
+    <p><a href="{{ path('record_index', {object: object.name}) }}">&larr; {{ object.labelPlural }}</a></p>
+    <section>
+        {% if lines is empty %}
+            <p class="gv-muted">{{ 'record.deleted.none'|trans }}</p>
+        {% else %}
+            <p class="gv-muted">{{ 'record.deleted.intro'|trans }}</p>
+            <table class="md-table md-deleted">
+                <thead>
+                    <tr>
+                        <th scope="col">{{ object.labelSingular }}</th>
+                        <th scope="col">{{ 'record.deleted.at'|trans }}</th>
+                        <th scope="col"><span class="md-visually-hidden">{{ 'admin.actions'|trans }}</span></th>
+                    </tr>
+                </thead>
+                <tbody>
+                    {% for line in lines %}
+                        {% set deletion = line.record.deletion %}
+                        <tr>
+                            <td>{{ line.record.label }}</td>
+                            <td>
+                                <time datetime="{{ line.record.deletedAt|date('c') }}">{{ line.record.deletedAt|md_datetime }}</time>
+                                {# As the history says it; a line of the history is not kept for ever. #}
+                                {% if deletion %}
+                                    <span class="md-deleted__by">{{ line.record.actor ?? 'record.history.no_one'|trans }} {{ (line.record.pathLabel is null and deletion.path.value == 'cascade' ? 'record.history.path.cascade_hidden' : 'record.history.path.' ~ deletion.path.value)|trans({'%label%': line.record.pathLabel ?? '—'}) }}</span>
+                                {% endif %}
+                            </td>
+                            <td>
+                                {% if line.form %}
+                                    {{ form_start(line.form) }}
+                                        <button type="submit" class="gv-btn" aria-label="{{ 'record.deleted.restore_one'|trans({'%label%': line.record.label}) }}">{{ 'record.deleted.restore'|trans }}</button>
+                                    {{ form_end(line.form) }}
+                                {% endif %}
+                            </td>
+                        </tr>
+                    {% endfor %}
+                </tbody>
+            </table>
+        {% endif %}
+        {% if page > 1 or has_next %}
+            <p>
+                {% if page > 1 %}<a href="{{ path('record_deleted', {object: object.name, page: page - 1}) }}">&larr; {{ 'record.deleted.newer'|trans }}</a>{% endif %}
+                {% if has_next %}<a href="{{ path('record_deleted', {object: object.name, page: page + 1}) }}">{{ 'record.deleted.older'|trans }} &rarr;</a>{% endif %}
+            </p>
+        {% endif %}
+    </section>
+{% endblock %}

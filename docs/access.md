@@ -433,7 +433,7 @@ The application checks these RBAC items:
 | `record.<object>.read` | permission | The object's grid, search, export, record pages (read-only), picking its records in a relation, and downloading the files its records hold ([file fields](field-types.md#file)) |
 | `record.<object>.create` | permission | Creating records |
 | `record.<object>.update` | permission | Saving changes to records |
-| `record.<object>.delete` | permission | Deleting records |
+| `record.<object>.delete` | permission | Deleting records, and [bringing them back](history.md#bringing-a-deleted-record-back) |
 | `record.<object>.share` | permission | Sharing records with others. Only the permission so far: you can give it, and no feature checks it yet |
 | `admin.metadata` | permission | The admin UI (objects, fields, search, tables) — not the records; building and changing the model through the [MCP server](mcp.md#building-the-model) |
 | `admin.members` | permission | The members page, `/admin/members`: who may sign in to the workspace, with which roles |

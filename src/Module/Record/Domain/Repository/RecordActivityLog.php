@@ -22,6 +22,15 @@ interface RecordActivityLog
     public function ofRecord(string $objectId, string $recordId, int $limit = 50, int $offset = 0): array;
 
     /**
+     * The last deletion of each record, by record id; a record without one left out.
+     *
+     * @param list<string> $recordIds
+     *
+     * @return array<string, RecordActivity>
+     */
+    public function deletions(string $objectId, array $recordIds): array;
+
+    /**
      * Deletes the lines written before $before; how many.
      */
     public function deleteOlderThan(\DateTimeImmutable $before): int;

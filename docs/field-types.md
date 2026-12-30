@@ -658,7 +658,8 @@ What happens when the **target record is deleted**, per `onDelete`:
 
 Every rule of a deletion runs in one transaction: all or nothing. Records are soft deleted, so the
 rules are applied by the application; the foreign key carries the same rule for the day rows are
-purged physically.
+purged physically. A deleted record can [come back](history.md#bringing-a-deleted-record-back), with
+those deleted with it.
 
 Input and display:
 

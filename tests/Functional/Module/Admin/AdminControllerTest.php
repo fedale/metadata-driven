@@ -5,6 +5,7 @@ declare(strict_types=1);
 namespace App\Tests\Functional\Module\Admin;
 
 use App\Module\Metadata\Contract\Dto\ViewKind;
+use App\Module\Metadata\Contract\MetadataManagerInterface;
 use App\Module\Metadata\Contract\MetadataRegistryInterface;
 use App\Module\Record\Contract\Dto\RecordInput;
 use App\Module\Record\Contract\RecordManagerInterface;
@@ -135,6 +136,24 @@ final class AdminControllerTest extends WebTestCase
         $this->client->request('GET', '/admin/objects/author/fields');
         self::assertSelectorTextContains('main', 'Pointed at by');
         self::assertSelectorTextContains('main', 'book.author');
+    }
+
+    public function testTheListOfFieldsTellsTheSettingsInWords(): void
+    {
+        $metadata = self::getContainer()->get(MetadataManagerInterface::class);
+        $metadata->createObject('author', 'Author', 'Authors');
+        $metadata->createObject('book', 'Book', 'Books');
+        $metadata->createField('book', 'author', 'relation', 'Author', settings: ['target' => 'author', 'onDelete' => 'cascade']);
+        $metadata->createField('book', 'notes', 'text', 'Notes', settings: ['maxLength' => 500, 'multiline' => true]);
+        $metadata->createField('book', 'shelf', 'select', 'Shelf', settings: ['options' => array_map(static fn (string $shelf): array => ['value' => $shelf, 'label' => 'Shelf '.strtoupper($shelf)], range('a', 'g'))]);
+
+        $crawler = $this->client->request('GET', '/admin/objects/book/fields');
+        self::assertResponseIsSuccessful();
+        $settings = $crawler->filter('ul.md-settings')->each(static fn ($list): array => $list->filter('li')->each(static fn ($item): string => $item->text()));
+
+        self::assertSame(['Related object: Authors', 'When the related record is deleted: Delete this record too'], $settings[0]);
+        self::assertSame(['Maximum length: 500', 'Multiline'], $settings[1]);
+        self::assertSame('Options: Shelf A, Shelf B, Shelf C, Shelf D, Shelf E +2', $settings[2][0]);
     }
 
     public function testCreatesAManyToManyField(): void

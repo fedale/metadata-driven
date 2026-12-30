@@ -2148,7 +2148,12 @@ fieldset.md-role-includes-field { min-inline-size: 0; max-inline-size: 56rem; }
 .md-object__section > h2 + .md-admin__section, .md-object__section > h2 + .md-admin__columns > .md-admin__section { margin-top: 0; }
 .md-object__section .md-admin__section h3 { margin: 0 0 .5rem; }
 
-.md-settings { font-size: .85em; color: var(--gv-color-text-muted); word-break: break-all; }
+.md-settings { margin: 0; padding: 0; list-style: none; font-size: .85em; color: var(--gv-color-text-muted); overflow-wrap: anywhere; }
+/* The deleted records: on a phone too, the button that brings one back stays in view. */
+.md-deleted__by { overflow-wrap: anywhere; }
+.md-deleted td:last-child { text-align: end; white-space: nowrap; }
+.md-deleted__by { display: block; font-size: .9em; color: var(--gv-color-text-muted); }
+.md-settings__value { color: var(--gv-color-text); }
 .md-sql code { font-size: .85em; word-break: break-all; }
 
 .md-type-list { display: grid; grid-template-columns: repeat(auto-fill, minmax(14rem, 1fr)); gap: .75rem; padding: 0; list-style: none; }
