@@ -1,0 +1,31 @@
+#!/bin/sh
+# The "setup" service of docker/standalone/compose.yaml: makes the passwords and the keys that are
+# missing, once, and prepares the database's first start. What it finds, it never changes.
+set -eu
+
+secrets=/secrets/env
+umask 077
+touch "$secrets"
+
+# keep NAME VALUE: the one set in the environment, else a new one.
+keep() {
+	grep -q "^$1=" "$secrets" && return
+	eval "given=\${$1:-}"
+	printf '%s=%s\n' "$1" "${given:-$2}" >> "$secrets"
+	echo "Made $1."
+}
+
+random() { php -r "echo $1(random_bytes($2));"; }
+
+keep APP_SECRET "$(random bin2hex 16)"
+# Hexadecimal: it goes into DATABASE_URL.
+keep APP_DB_PASSWORD "$(random bin2hex 24)"
+keep POSTGRES_PASSWORD "$(random bin2hex 24)"
+keep WORKFLOW_SECRETS_KEY "$(random base64_encode 32)"
+keep SECURITY_TOTP_KEY "$(random base64_encode 32)"
+
+# For the database's container alone, which mounts this volume and not the other; read by its own user.
+umask 022
+sed -n 's/^POSTGRES_PASSWORD=//p' "$secrets" > /setup/database/postgres_password
+sed -n 's/^APP_DB_PASSWORD=//p' "$secrets" > /setup/database/app_password
+cp /app/docker/postgres/10-app-role.sh /setup/database/10-app-role.sh

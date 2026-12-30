@@ -14,6 +14,11 @@ numbered and released: [docs/releasing.md](docs/releasing.md).
   in the assistant of the application. Placing a block stays with you ([docs/mcp.md](docs/mcp.md#changing-the-model-in-place)).
 - **Check** on a formula field shows its result: the browser dropped it, and the button seemed to do nothing.
 - "Unsaved changes" on a field's page shows only once something is changed.
+- **Open source, under the MIT licence.** The library that cleaned the SVG logos was under the GPL: a sanitizer of our own takes its
+  place. It keeps what draws a still picture; an SVG that is not well-formed, or that declares entities, is refused. The logos already uploaded stay.
+- **An image to download**, in preparation: `docker/standalone/compose.yaml` starts everything and makes its own secrets
+  ([docs/deployment.md](docs/deployment.md#from-the-public-image)). Not published yet.
+- Security updates of three libraries: `egulias/email-validator`, `league/commonmark`, `nette/utils`.
 
 ## 1.20.1
 

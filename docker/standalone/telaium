@@ -1,0 +1,25 @@
+#!/bin/sh
+# The application's console in a container of the public image, with its settings and secrets, which
+# `docker compose exec` alone would leave out:
+#
+#   docker compose exec app telaium <command>
+#   docker compose exec app telaium admin you@example.com    the first account, with every right
+set -eu
+. /usr/local/bin/telaium-env
+cd /app
+
+if [ "${1:-}" = admin ]; then
+	shift
+	email=${1:-}
+	case "$email" in
+		*@*) ;;
+		*) echo 'telaium admin <email> [--first-name=...] [--last-name=...]' >&2; exit 2 ;;
+	esac
+	php bin/console user:create "$@"
+	php bin/console rbac:assign "$email" ROLE_SUPER_ADMIN --quiet
+	php bin/console system:admin grant "$email" --quiet
+	echo "$email may do everything, on ${DEFAULT_URI:-the application} and on its console."
+	exit
+fi
+
+exec php bin/console "$@"

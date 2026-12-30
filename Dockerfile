@@ -70,6 +70,9 @@ COPY docker/php/conf.d/10-app.ini $PHP_INI_DIR/conf.d/
 COPY docker/frankenphp/Caddyfile /etc/frankenphp/Caddyfile
 COPY docker/crontab /etc/crontab
 COPY --chmod=755 docker/docker-entrypoint.sh /usr/local/bin/docker-entrypoint
+# For the public image's own stack (docker/standalone/compose.yaml), which finds here its secrets.
+COPY --chmod=755 docker/standalone/telaium docker/standalone/telaium-env docker/standalone/telaium-setup /usr/local/bin/
+RUN mkdir -p /secrets /setup/database && chown -R www-data:www-data /secrets /setup && chmod 700 /secrets
 
 ENTRYPOINT ["docker-entrypoint"]
 CMD ["frankenphp", "run", "--config", "/etc/frankenphp/Caddyfile", "--adapter", "caddyfile"]
@@ -111,5 +114,11 @@ RUN setcap CAP_NET_BIND_SERVICE=+eip /usr/local/bin/frankenphp \
 # that another commit alone builds none of the above again.
 ARG APP_COMMIT=""
 ENV APP_COMMIT=${APP_COMMIT}
+ARG APP_VERSION=""
+LABEL org.opencontainers.image.title="Telaium" \
+    org.opencontainers.image.source="https://github.com/fedale/metadata-driven" \
+    org.opencontainers.image.licenses="MIT" \
+    org.opencontainers.image.version="${APP_VERSION}" \
+    org.opencontainers.image.revision="${APP_COMMIT}"
 
 USER www-data

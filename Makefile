@@ -4,7 +4,7 @@ CONSOLE := $(SYMFONY) console
 PHP     := $(SYMFONY) php
 
 .DEFAULT_GOAL := help
-.PHONY: help up down db db-test assets cs cs-fix phpstan deptrac test test-parallel qa stack-up stack-down stack-logs stack-console stack-backup
+.PHONY: help up down db db-test assets cs cs-fix phpstan deptrac test test-parallel qa stack-up stack-down stack-logs stack-console stack-backup public-image
 
 help: ## List available targets
 	@grep -E '^[a-zA-Z_-]+:.*?## ' $(MAKEFILE_LIST) | awk 'BEGIN {FS = ":.*?## "}; {printf "  %-14s %s\n", $$1, $$2}'
@@ -70,3 +70,11 @@ stack-console: ## Run a console command in the production stack: make stack-cons
 
 stack-backup: ## Back up the production stack: BACKUP_DIR=backups, BACKUP_KEEP=7
 	STACK_ENV=$(STACK_ENV) bash docker/backup.sh
+
+# The public image (docs/releasing.md, "The public image"), built from a commit, never from the working
+# copy: neither uncommitted changes nor local settings can enter it.
+PUBLIC_IMAGE ?= ghcr.io/fedale/telaium
+RELEASE      ?= v$(shell cat VERSION)
+
+public-image: ## Build the public image of a release, published nowhere: RELEASE=v1.21.0
+	PUBLIC_IMAGE=$(PUBLIC_IMAGE) bash docker/standalone/build.sh $(RELEASE)

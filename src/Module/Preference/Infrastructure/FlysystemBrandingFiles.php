@@ -7,7 +7,6 @@ namespace App\Module\Preference\Infrastructure;
 use App\Module\Preference\Application\Branding\BrandingFiles;
 use App\Module\Preference\Application\Branding\InvalidBranding;
 use App\Module\Preference\Contract\BrandingFile;
-use enshrined\svgSanitize\Sanitizer;
 use Imagine\Exception\RuntimeException as ImagineException;
 use Imagine\Filter\Basic\Autorotate;
 use Imagine\Gd\Imagine;
@@ -42,6 +41,7 @@ final class FlysystemBrandingFiles implements BrandingFiles
     public function __construct(
         #[Target('workspace_branding.storage')]
         private readonly FilesystemOperator $storage,
+        private readonly SvgSanitizer $svg,
     ) {
     }
 
@@ -140,15 +140,7 @@ final class FlysystemBrandingFiles implements BrandingFiles
     /** An SVG, sanitized; null: none, or nothing left of it. */
     private function svg(string $path): ?string
     {
-        $markup = (string) file_get_contents($path);
-        if (!str_contains($markup, '<svg')) {
-            return null;
-        }
-        $sanitizer = new Sanitizer();
-        $sanitizer->removeRemoteReferences(true);
-        $clean = $sanitizer->sanitize($markup);
-
-        return \is_string($clean) && str_contains($clean, '<svg') ? $clean : null;
+        return $this->svg->sanitize((string) file_get_contents($path));
     }
 
     private static function key(string $workspaceId, BrandingFile $kind, string $name): string

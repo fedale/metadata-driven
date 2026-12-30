@@ -1,0 +1,155 @@
+# Telaium, everything it needs, from the public image (https://github.com/fedale/metadata-driven,
+# docs/deployment.md, "From the public image"). This file is all you download:
+#
+#   docker compose up -d --wait
+#   docker compose exec app telaium admin you@example.com
+#
+# Then open http://localhost. The passwords and the keys are made at the first start and kept in the
+# "secrets" volume. Settings go in a file named .env next to this one, none is required:
+#
+#   TELAIUM_HOST=crm.example.com      the name it answers on, with a certificate of its own
+#   MAILER_DSN=smtp://...             how it sends emails: without it, none leaves
+#   HTTP_PORT=8080, HTTPS_PORT=8443   other ports of this computer, on localhost only
+
+name: telaium
+
+x-app: &app
+  image: ${TELAIUM_IMAGE:-ghcr.io/fedale/telaium}:${TELAIUM_VERSION:-latest}
+  restart: unless-stopped
+  env_file:
+    - path: .env
+      required: false
+  environment:
+    TELAIUM_HOST: ${TELAIUM_HOST:-localhost}
+    HTTP_PORT: ${HTTP_PORT:-80}
+    MESSENGER_TRANSPORT_DSN: redis://redis:6379/messages
+    LOCK_DSN: redis://redis:6379
+    SESSION_DSN: redis://redis:6379
+    SHARED_CACHE_DSN: redis://redis:6379
+    MERCURE_URL: http://app:8082/.well-known/mercure
+  volumes:
+    - secrets:/secrets
+    - storage:/app/var/storage
+    - imports:/app/var/imports
+    - logs:/app/var/log
+
+services:
+  # Makes the passwords and the keys missing, then ends.
+  setup:
+    <<: *app
+    command: ["telaium-setup"]
+    restart: "no"
+    volumes:
+      - secrets:/secrets
+      - database_setup:/setup/database
+    healthcheck:
+      disable: true
+
+  # The web server. It brings the database up to date before it starts.
+  app:
+    <<: *app
+    ports:
+      - "${HTTP_PORT:-80}:80"
+      - "${HTTPS_PORT:-443}:443"
+      - "${HTTPS_PORT:-443}:443/udp"
+    volumes:
+      - secrets:/secrets
+      - storage:/app/var/storage
+      - imports:/app/var/imports
+      - logs:/app/var/log
+      - caddy_data:/data
+      - caddy_config:/config
+    healthcheck:
+      test: ["CMD", "curl", "-fsS", "http://localhost:2019/metrics"]
+      interval: 5s
+      timeout: 5s
+      retries: 3
+      start_period: 180s
+    depends_on:
+      setup:
+        condition: service_completed_successfully
+      database:
+        condition: service_healthy
+      redis:
+        condition: service_healthy
+
+  # The work done in the background: workflows, imports, emails. One only: it runs the schedules.
+  worker:
+    <<: *app
+    command: ["php", "bin/console", "messenger:consume", "async", "scheduler_workflows", "--time-limit=3600", "--memory-limit=256M"]
+    stop_grace_period: 60s
+    healthcheck:
+      test: ["CMD-SHELL", "kill -0 1"]
+      interval: 30s
+      start_period: 10s
+      start_interval: 1s
+    depends_on:
+      app:
+        condition: service_healthy
+
+  # The nightly cleaning.
+  cron:
+    <<: *app
+    command: ["supercronic", "/etc/crontab"]
+    healthcheck:
+      test: ["CMD-SHELL", "kill -0 1"]
+      interval: 30s
+      start_period: 10s
+      start_interval: 1s
+    depends_on:
+      app:
+        condition: service_healthy
+
+  database:
+    image: postgres:17-alpine
+    restart: unless-stopped
+    environment:
+      POSTGRES_USER: postgres
+      POSTGRES_PASSWORD_FILE: /docker-entrypoint-initdb.d/postgres_password
+      # The role the application connects as, an ordinary one (docker/postgres/10-app-role.sh).
+      APP_DB_USER: app
+      APP_DB_NAME: app
+      APP_DB_PASSWORD_FILE: /docker-entrypoint-initdb.d/app_password
+    volumes:
+      - database_data:/var/lib/postgresql/data
+      # nocopy: the volume is the setup's, not to be filled from this image.
+      - type: volume
+        source: database_setup
+        target: /docker-entrypoint-initdb.d
+        read_only: true
+        volume:
+          nocopy: true
+    healthcheck:
+      # On TCP: while it is being set up the server answers on its socket only.
+      test: ["CMD", "pg_isready", "-h", "127.0.0.1", "-U", "postgres"]
+      interval: 5s
+      timeout: 5s
+      retries: 5
+      start_period: 60s
+    depends_on:
+      setup:
+        condition: service_completed_successfully
+
+  redis:
+    image: redis:7-alpine
+    restart: unless-stopped
+    command: ["redis-server", "--appendonly", "yes"]
+    volumes:
+      - redis_data:/data
+    healthcheck:
+      test: ["CMD", "redis-cli", "ping"]
+      interval: 5s
+      timeout: 5s
+      retries: 5
+
+# Back up "secrets", "storage" and the database together (docs/deployment.md).
+volumes:
+  secrets:
+  database_setup:
+  database_data:
+  redis_data:
+  storage:
+  imports:
+  logs:
+  caddy_data:
+  caddy_config:
