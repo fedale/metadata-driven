@@ -12,6 +12,8 @@ numbered and released: [docs/releasing.md](docs/releasing.md).
   related records side by side. Its title names the record, "Edit Ada Lovelace", no longer "Edit person". Its header, with Save, stays in view as the page scrolls.
 - **Blocks for the assistants**: `list_blocks`, `get_block`, `preview_block` (as a role, too), `save_block` and `delete_block`, over MCP and
   in the assistant of the application. Placing a block stays with you ([docs/mcp.md](docs/mcp.md#changing-the-model-in-place)).
+- **Check** on a formula field shows its result: the browser dropped it, and the button seemed to do nothing.
+- "Unsaved changes" on a field's page shows only once something is changed.
 
 ## 1.20.1
 
