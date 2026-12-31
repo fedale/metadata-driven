@@ -5,6 +5,9 @@ numbered and released: [docs/releasing.md](docs/releasing.md).
 
 ## Unreleased
 
+- **The variables stay while a workflow is being written**: in the visual editor and in the YAML tab, the fields of the record left the
+  list as soon as a step was added, and came back once it was complete.
+
 ## 1.21.2
 
 - **A list filtered on a related record keeps its filter**: its box went back to "All" while the filter was on, and the next filter

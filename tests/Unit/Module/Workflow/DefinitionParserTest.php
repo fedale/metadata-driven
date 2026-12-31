@@ -32,6 +32,28 @@ final class DefinitionParserTest extends TestCase
                   - { key: paid, type: filter, when: { field: $trigger.record.paid_on, op: not_empty } }
         YAML;
 
+    public function testReadsWhatItCanOfADraft(): void
+    {
+        $source = <<<'YAML'
+            trigger: { on: manual, object: invoice, label: '' }
+            steps:
+              - { key: open, type: search_records, object: invoice, where: [] }
+              - { type: filter }
+              - { key: tell, type: notify, to: [{ member: '' }], title: '' }
+            YAML;
+        $draft = (new DefinitionParser())->draft($source);
+        self::assertSame('invoice', $draft?->trigger->object);
+        self::assertSame(['open', 'tell'], array_map(static fn ($step): string => $step->key, $draft->allSteps()));
+        self::assertSame('invoice', $draft->steps[0]->string('object'));
+
+        self::assertNull((new DefinitionParser())->draft('trigger: { on: created }'));
+        self::assertNull((new DefinitionParser())->draft('trigger: ['));
+
+        // It still cannot be activated.
+        $this->expectException(InvalidWorkflowDefinition::class);
+        (new DefinitionParser())->parse($source);
+    }
+
     public function testReadsADefinitionAndWritesItBack(): void
     {
         $parser = new DefinitionParser();

@@ -1795,6 +1795,8 @@ Smaller ones, left as they are by the user's choice (2026-11-12; they may pick t
   loaded by the browser, and until gridview-bundle 1.16.3 the server refused the ones chosen: the box said "All" and the next filter
   dropped them. Corrected in the bundle (2026-12-31, branch `relation_filter_kept` of both repositories), in the app since 1.21.2. (The grid's
   "Columns" and "Export", untranslated in Italian then, are translated since gridview 1.11.2.)
+- The workflow editor's variables stay offered while a step is incomplete (2026-12-31, branch `workflow_variables`, merged, not released
+  yet): `DefinitionParser::draft()` reads what it can of a draft, for the picker and the test's records only; `parse()` still refuses it.
 - gridview-bundle: `composer cs`, `composer phpstan` and `composer test` are all clean on its
   `main` (merged and pushed 2026-11-12). The failing tests are fixed (`DoctrineChildRowResolverTest`
   x4 mocked an ObjectRepository where ORM 3 wants an EntityRepository, `ThemeRegistryTest` missed

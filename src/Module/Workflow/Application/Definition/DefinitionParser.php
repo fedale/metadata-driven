@@ -75,11 +75,47 @@ final class DefinitionParser
     }
 
     /**
+     * What can be read of a draft still being written: its problems left aside, the parts that make
+     * no sense left out (a step without a key, an option not filled in). Never to be run or stored:
+     * for the editor, which goes on offering the trigger's record while a step is incomplete.
+     *
+     * @return Definition|null null when not even its trigger can be read
+     */
+    public function draft(string $yaml): ?Definition
+    {
+        try {
+            $data = WorkflowYaml::parse($yaml, Yaml::PARSE_EXCEPTION_ON_INVALID_TYPE);
+        } catch (ParseException) {
+            return null;
+        }
+        [$trigger, $steps] = $this->read(\is_array($data) ? $data : []);
+
+        return null === $trigger ? null : new Definition($trigger, $steps);
+    }
+
+    /**
      * @param array<mixed> $data
      *
      * @throws InvalidWorkflowDefinition
      */
     public function fromArray(array $data): Definition
+    {
+        [$trigger, $steps] = $this->read($data);
+        if ([] !== $this->errors || null === $trigger) {
+            throw new InvalidWorkflowDefinition($this->errors);
+        }
+
+        return new Definition($trigger, $steps);
+    }
+
+    /**
+     * Reads the definition, its problems collected in $errors.
+     *
+     * @param array<mixed> $data
+     *
+     * @return array{Trigger|null, list<Step>}
+     */
+    private function read(array $data): array
     {
         [$this->errors, $this->keys, $this->count] = [[], [], 0];
         // A run no write waits for: as a manual one's, its steps after the fact.
@@ -96,11 +132,7 @@ final class DefinitionParser
             $this->error('steps', new Message('workflow.definition.too_many_steps', 'At most %max% steps, branches included: there are %count%.', ['max' => self::MAX_STEPS, 'count' => $this->count]));
         }
 
-        if ([] !== $this->errors || null === $trigger) {
-            throw new InvalidWorkflowDefinition($this->errors);
-        }
-
-        return new Definition($trigger, $steps);
+        return [$trigger, $steps];
     }
 
     private function trigger(mixed $trigger): ?Trigger
@@ -201,7 +233,7 @@ final class DefinitionParser
             }
         }
 
-        return null === $object || null === $label ? null : new Trigger(TriggerEvent::Manual, $object, Timing::After, [], $label, $form, $selection);
+        return null === $object ? null : new Trigger(TriggerEvent::Manual, $object, Timing::After, [], $label, $form, $selection);
     }
 
     /**
