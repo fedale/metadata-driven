@@ -186,7 +186,8 @@ final class SvgSanitizer
         }
         foreach ($uses as $use) {
             $target = trim($use->getAttribute('href') ?: $use->getAttributeNS(self::XLINK, 'href'));
-            if (isset($holding[$target])) {
+            // A browser looks for the id as it is written, then with its %62 decoded.
+            if (isset($holding[$target]) || isset($holding[rawurldecode($target)])) {
                 $use->parentNode?->removeChild($use);
             }
         }

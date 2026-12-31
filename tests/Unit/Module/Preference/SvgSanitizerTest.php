@@ -84,6 +84,13 @@ final class SvgSanitizerTest extends TestCase
         self::assertSame('<svg xmlns="http://www.w3.org/2000/svg"><rect id="a"/><g id="b"><use href="#a"/><use href="#a"/></g><g id="c"/></svg>', $clean);
     }
 
+    public function testAnIdWrittenInPercentsIsTheSame(): void
+    {
+        $clean = (new SvgSanitizer())->sanitize('<svg xmlns="http://www.w3.org/2000/svg"><rect id="a"/><g id="b"><use href="#%61"/></g><g id="c"><use href="#%62"/><use href="#%62"/></g></svg>');
+
+        self::assertSame('<svg xmlns="http://www.w3.org/2000/svg"><rect id="a"/><g id="b"><use href="#%61"/></g><g id="c"/></svg>', $clean);
+    }
+
     #[DataProvider('refused')]
     public function testRefusesWhatIsNoPicture(string $markup): void
     {
