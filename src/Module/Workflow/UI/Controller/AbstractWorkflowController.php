@@ -388,11 +388,7 @@ abstract class AbstractWorkflowController extends AbstractController
 
     private static function parsed(string $source): ?Definition
     {
-        try {
-            return (new DefinitionParser())->parse($source);
-        } catch (InvalidWorkflowDefinition) {
-            return null;
-        }
+        return (new DefinitionParser())->draft($source);
     }
 
     /**

@@ -279,6 +279,22 @@ final class WorkflowEditorTest extends WebTestCase
         self::assertStringContainsString('data-variable-picker-path-param="$trigger.record.id"', $html);
     }
 
+    public function testTheRecordsFieldsAreOfferedWhileAStepIsIncomplete(): void
+    {
+        self::signInAsSuperAdmin($this->client);
+        $editor = $this->editor()->call('pickTab', ['tab' => 'record']);
+
+        // Just added, its title and its recipient not written yet.
+        $html = (string) $editor->call('addStep', ['at' => 'steps', 'type' => 'notify'])->render();
+        self::assertSame(2, substr_count($html, 'data-variable-picker-path-param="$trigger.record.full_name"'));
+        $html = (string) $editor->call('pickTab', ['tab' => 'steps'])->render();
+        self::assertStringContainsString('data-variable-picker-path-param="pet.id"', $html);
+
+        // A button without its text yet.
+        $html = (string) $editor->call('pickTab', ['tab' => 'record'])->set('model.trigger.on', 'manual')->set('model.trigger.label', '')->render();
+        self::assertStringContainsString('data-variable-picker-path-param="$trigger.record.full_name"', $html);
+    }
+
     public function testThePaletteGroupsTheStepTypes(): void
     {
         self::signInAsSuperAdmin($this->client);

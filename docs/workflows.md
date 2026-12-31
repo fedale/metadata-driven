@@ -54,7 +54,8 @@ steps:
   place in the definition (`steps.0.branches.1.steps.0.values.note: …`), under the step it
   concerns in the visual tab.
 - **Variables**: next to the editor, the paths the draft can read (the trigger's record and its
-  fields, the run's context, each step's output); a click puts `{{ path }}` where the cursor is.
+  fields, the run's context, each step's output), steps not complete yet or not; a click puts `{{ path }}`
+  where the cursor is.
 - **Test on this record**: choose a record of the trigger's object; the draft is saved, checked as
   an activation would, then run on it **for real and rolled back**: each step's input, output and
   error are shown on the page, and nothing is kept (no record written, no run stored). It acts with

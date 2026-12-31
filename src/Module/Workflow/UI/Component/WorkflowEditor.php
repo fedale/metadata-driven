@@ -664,13 +664,12 @@ final class WorkflowEditor extends AbstractController
         return $source;
     }
 
+    /**
+     * The draft as far as it can be read: a step just added is not complete yet.
+     */
     private function definition(): ?Definition
     {
-        try {
-            return (new DefinitionParser())->parse(EditorModel::toSource($this->model));
-        } catch (InvalidWorkflowDefinition) {
-            return null;
-        }
+        return (new DefinitionParser())->draft(EditorModel::toSource($this->model));
     }
 
     private function workflow(string $id): Workflow
