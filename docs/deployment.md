@@ -23,8 +23,9 @@ workspace:list`, `telaium mail:test you@example.com`. It reads the secrets first
 `php bin/console` run by `docker compose exec` would not find.
 
 **The secrets** (`APP_SECRET`, `WORKFLOW_SECRETS_KEY`, `SECURITY_TOTP_KEY` and the two passwords of the database) are
-made at the first start by the `setup` service, and kept in the `secrets` volume. One given in `.env` before that
-start is used instead. A new version that needs another one makes it.
+made at the first start by the `setup` service, and kept in the `secrets` volume; the database superuser's in
+`database_setup`, which the application's containers don't mount. One given in `.env` before that
+start is used instead (a `POSTGRES_PASSWORD` there reaches the application's containers too: better left out). A new version that needs another one makes it.
 
 **The settings** are optional, in a file named `.env` next to `compose.yaml`:
 

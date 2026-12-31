@@ -20,12 +20,15 @@ random() { php -r "echo $1(random_bytes($2));"; }
 keep APP_SECRET "$(random bin2hex 16)"
 # Hexadecimal: it goes into DATABASE_URL.
 keep APP_DB_PASSWORD "$(random bin2hex 24)"
-keep POSTGRES_PASSWORD "$(random bin2hex 24)"
 keep WORKFLOW_SECRETS_KEY "$(random base64_encode 32)"
 keep SECURITY_TOTP_KEY "$(random base64_encode 32)"
 
 # For the database's container alone, which mounts this volume and not the other; read by its own user.
+# The superuser's password is kept here only: the application, an ordinary role, never holds it.
 umask 022
-sed -n 's/^POSTGRES_PASSWORD=//p' "$secrets" > /setup/database/postgres_password
+if [ ! -s /setup/database/postgres_password ]; then
+	printf '%s\n' "${POSTGRES_PASSWORD:-$(random bin2hex 24)}" > /setup/database/postgres_password
+	echo 'Made the password of the superuser of the database.'
+fi
 sed -n 's/^APP_DB_PASSWORD=//p' "$secrets" > /setup/database/app_password
 cp /app/docker/postgres/10-app-role.sh /setup/database/10-app-role.sh

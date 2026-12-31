@@ -5,6 +5,9 @@ numbered and released: [docs/releasing.md](docs/releasing.md).
 
 ## Unreleased
 
+- The stack of the public image keeps the password of the database's superuser out of the application's containers.
+- SVG logos: a copy of copies is dropped however its address is written.
+
 ## 1.21.0
 
 - **The application is called Telaium**: in the title of the pages, the top bar and the footer (a workspace's own name and logo still
