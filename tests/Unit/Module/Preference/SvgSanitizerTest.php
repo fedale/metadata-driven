@@ -69,6 +69,11 @@ final class SvgSanitizerTest extends TestCase
         yield 'escaped letters' => ['<g style="fill:\75rl(https://evil.example/a)"/>'];
         yield 'a set of pictures' => ['<g style="mask:image-set(\'https://evil.example/a.png\' 1x)"/>'];
         yield 'a base address' => ['<g xml:base="https://evil.example/"/>'];
+        yield 'a paint between two texts that look like a comment' => ['<style>a{content:"/*";fill:url(https://evil.example/a)}b{content:"*/"}</style>'];
+        yield 'an import between two of them' => ['<style>@media x{a{content:"/*"}}@import "https://evil.example/a.css";a{content:"*/"}</style>'];
+        yield 'the same in an attribute' => ['<g style="font-family:\'/*\';fill:url(https://evil.example/a);font:\'*/\'"/>'];
+        yield 'a style split by an element' => ['<style>a{fill:u<g>x</g>rl(https://evil.example/a)}</style>'];
+        yield 'a style split by an XML comment' => ['<style>a{fill:u<!-- x -->rl(https://evil.example/a)}</style>'];
         yield 'a style split by comments' => ['<g style="fill:url/**/(https://evil.example/a)"/>'];
     }
 
