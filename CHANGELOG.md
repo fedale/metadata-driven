@@ -5,6 +5,8 @@ numbered and released: [docs/releasing.md](docs/releasing.md).
 
 ## Unreleased
 
+## 1.21.0
+
 - **The application is called Telaium**: in the title of the pages, the top bar and the footer (a workspace's own name and logo still
   take its place), as the sender of the emails, and in the authenticator app of who turns two-factor authentication on from now on.
   The packages' format keeps its name, `metadata-driven/v2`: nothing to change in them.
