@@ -9,6 +9,7 @@ use App\Module\Access\Contract\Event\RoleDeleted;
 use App\Module\Access\Contract\Event\RoleRenamed;
 use App\Module\Access\Contract\RoleAudience;
 use App\Module\Access\Contract\WorkspaceRolesInterface;
+use App\Shared\Transaction\TransactionRunner;
 use App\Shared\Workspace\CurrentWorkspace;
 use Doctrine\DBAL\Connection;
 use Fedale\RbacBundle\Contract\AssignmentStorageInterface;
@@ -37,6 +38,7 @@ final class WorkspaceRoles implements WorkspaceRolesInterface
 
     public function __construct(
         private readonly Connection $connection,
+        private readonly TransactionRunner $transactions,
         private readonly ItemStorageInterface $items,
         private readonly AssignmentStorageInterface $assignments,
         private readonly RbacManagerInterface $rbac,
@@ -162,7 +164,7 @@ final class WorkspaceRoles implements WorkspaceRolesInterface
             throw new \InvalidArgumentException(\sprintf('There is a "%s" already.', $name));
         }
         $this->assertPermissions($permissions, $audience);
-        $this->connection->transactional(function () use ($name, $description, $permissions, $audience): void {
+        $this->transactions->run(function () use ($name, $description, $permissions, $audience): void {
             $this->rbac->addItem($name, AuthItemType::ROLE, $description);
             $this->saveAudience($name, $audience);
             foreach ($permissions as $permission) {
@@ -223,7 +225,7 @@ final class WorkspaceRoles implements WorkspaceRolesInterface
             throw new \InvalidArgumentException(\sprintf('There is a "%s" already.', $name));
         }
         $audience = $this->audienceOf($role);
-        $this->connection->transactional(function () use ($role, $name, $audience): void {
+        $this->transactions->run(function () use ($role, $name, $audience): void {
             // The bundle renames by a new item and the old one deleted: the old row goes with it
             // (its foreign key cascades), the new name gets its own.
             $this->rbac->renameItem($role, $name);
@@ -242,7 +244,7 @@ final class WorkspaceRoles implements WorkspaceRolesInterface
     public function deleteRole(string $role): void
     {
         $this->assertRole($role);
-        $this->connection->transactional(function () use ($role): void {
+        $this->transactions->run(function () use ($role): void {
             $this->rbac->removeItem($role);
             $this->policies->removeRole($role);
             $this->events->dispatch(new RoleDeleted($role));
