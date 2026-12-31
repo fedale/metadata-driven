@@ -5,6 +5,8 @@ numbered and released: [docs/releasing.md](docs/releasing.md).
 
 ## Unreleased
 
+## 1.21.2
+
 - **A list filtered on a related record keeps its filter**: its box went back to "All" while the filter was on, and the next filter
   or search dropped it without a word, showing records of the others too. The box now says how many are chosen, and the funnel removes
   them (gridview-bundle 1.16.3).
