@@ -38,6 +38,7 @@ final class GivenInputTest extends TestCase
         yield 'a name with brackets' => ['smtp[password]=hunter2', 'smtp[password]=***'];
         yield 'JSON with an address and a secret' => ['{"url":"https://u:p@example.com","a":"b@c","password":"hunter2"}', '{"url":"https://***@example.com","a":"b@c","password":"***"}'];
         yield 'a token in the query of an address' => ['https://example.com/index.json?v=1&token=hunter2&x=y', 'https://example.com/index.json?v=1&token=***&x=y'];
+        yield 'a user named like a secret' => ['https://x-access-token:hunter2=@example.com/', 'https://***@example.com/'];
         yield 'a path with a name' => ['config/api_key=hunter2', 'config/api_key=***'];
         yield 'a JSON list' => ['["a=b","--password","hunter2"]', '["a=b","--password","***"]'];
         yield 'JSON' => ['{"host":"a","smtp":{"password":"hunter2"}}', '{"host":"a","smtp":{"password":"***"}}'];
