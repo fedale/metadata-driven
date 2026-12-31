@@ -4,7 +4,7 @@ Internal notes for whoever (human or agent) picks the work up, on any machine. R
 starting a task; update it in the same branch whenever a decision is taken, a feature lands or the
 work queue changes. The user-facing documentation is in [../README.md](../README.md).
 
-Last updated: 2026-12-30.
+Last updated: 2026-12-31.
 
 ## Setting up on a new machine
 
@@ -945,6 +945,8 @@ Things that are not obvious from a single file, and that are easy to break.
   `docker_build_memory`: 512M for that step alone (`docker/php/build/memory.ini`). Try the image before a release.
   1.20.1 (that correction only; no migration): made on 2026-12-28 from `v1.20.0`, not from `main` (branch
   `release_1_20_1`), with the tag `v1.20.1` on its merge.
+  1.21.0 (the name Telaium, the roomier record page, deleted records brought back, the MCP tools of the blocks, MIT, the public image's stack,
+  security updates; no migration): made on 2026-12-31 (branch `release_1_21_0`), with the tag `v1.21.0` on its merge.
 - **Categories and tags of the packages** (asked 2026-12-26; branch `package_category_filters`, merged into
   `main` the same day, no migration): Available filters on them (`?category=`, `?tag=`). They are read from the `search.json` beside an index's
   `index.json` (`PackageSources::categories()`, `PackageCategories`): unsigned, for browsing only, and left out
