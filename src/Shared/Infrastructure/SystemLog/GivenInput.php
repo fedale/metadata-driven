@@ -72,8 +72,8 @@ final class GivenInput
             $afterSecret = false;
             foreach ($value as $name => $item) {
                 $masked[$name] = $afterSecret || (\is_string($name) && SecretValue::isSecret($name)) ? SecretValue::MASK : self::maskedInside($item);
-                // "--password" alone: its value is the next one.
-                $afterSecret = \is_string($item) && 1 === preg_match('/^--[^=\s]+$/', $item) && SecretValue::isSecret($item);
+                // "--password" or a setting's name alone: its value is the next one.
+                $afterSecret = \is_string($item) && 1 === preg_match('/^[^=\s]+$/', $item) && SecretValue::isSecret($item);
             }
 
             return $masked;
@@ -81,8 +81,11 @@ final class GivenInput
         if (!\is_string($value)) {
             return $value;
         }
-        if (1 === preg_match('/^([^=\s{]+)=/', $value, $match) && SecretValue::isSecret($match[1])) {
-            return $match[0].SecretValue::MASK;
+        if (1 === preg_match('/^([^=\s{]+)=(.*)$/s', $value, $match)) {
+            $inside = SecretValue::isSecret($match[1]) ? SecretValue::MASK : self::maskedInside($match[2]);
+
+            // The whole again: the credentials of an address may come before its "=".
+            return SecretValue::scrubbed($match[1].'='.(\is_string($inside) ? $inside : SecretValue::MASK));
         }
         if (str_starts_with(ltrim($value), '{') || str_starts_with(ltrim($value), '[')) {
             $decoded = json_decode($value, true);

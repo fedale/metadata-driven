@@ -29,6 +29,10 @@ final class GivenInputTest extends TestCase
         yield 'an answer of a form' => [['name=Ada', 'password=hunter2'], ['name=Ada', 'password=***']];
         yield 'the line of another command' => [['user:create', 'ada@example.com', '--password=hunter2'], ['user:create', 'ada@example.com', '--password=***']];
         yield 'its value after the option' => [['user:create', '--password', 'hunter2', '--must-change'], ['user:create', '--password', '***', '--must-change']];
+        yield 'the setting of another command' => [['setting:set', 'app.mail_password', 'hunter2'], ['setting:set', 'app.mail_password', '***']];
+        yield 'an answer in the line of another command' => [['workflow:run', '--input=password=hunter2'], ['workflow:run', '--input=password=***']];
+        yield 'JSON after a name' => ['config={"password":"hunter2"}', 'config={"password":"***"}'];
+        yield 'an address with a query' => ['https://u:hunter2@example.com/?a=b', 'https://***@example.com/?a=b'];
         yield 'JSON' => ['{"host":"a","smtp":{"password":"hunter2"}}', '{"host":"a","smtp":{"password":"***"}}'];
         yield 'JSON with the credentials of an address' => ['{"url":"https://u:hunter2@example.com"}', '{"url":"https://***@example.com"}'];
         yield 'JSON without secrets, as typed' => ['{ "maxLength": 100 }', '{ "maxLength": 100 }'];
