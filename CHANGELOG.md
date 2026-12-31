@@ -9,6 +9,8 @@ numbered and released: [docs/releasing.md](docs/releasing.md).
   list as soon as a step was added, and came back once it was complete.
 - **The roles of a package are there as soon as it is installed**: installed from the admin, they were in no list, so nobody could be
   given one, until another role was changed. The same could happen with an upgrade or an uninstall.
+- The stack of the public image makes the key of OpenID Connect too: "Sign in with Telaium" on another site works without a setting
+  ([docs/api.md](docs/api.md#openid-connect)).
 
 ## 1.21.2
 
