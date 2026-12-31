@@ -104,7 +104,7 @@ final class SvgSanitizer
         foreach (iterator_to_array($element->childNodes) as $child) {
             if ($child instanceof \DOMElement) {
                 if (self::SVG === $child->namespaceURI && \in_array($child->localName, self::ELEMENTS, true)
-                    && ('style' !== $child->localName || self::isStyleSafe($child->textContent, true))) {
+                    && ('style' !== $child->localName || self::isSheetSafe($child))) {
                     $this->clean($child);
                     continue;
                 }
@@ -132,20 +132,41 @@ final class SvgSanitizer
     }
 
     /**
+     * A browser joins the texts of a style sheet and skips the elements between them: those go first, so
+     * that what is looked at is what it reads.
+     */
+    private static function isSheetSafe(\DOMElement $style): bool
+    {
+        foreach (iterator_to_array($style->childNodes) as $child) {
+            if (!$child instanceof \DOMText) {
+                $style->removeChild($child);
+            }
+        }
+
+        return self::isStyleSafe($style->textContent, true);
+    }
+
+    /**
      * Whether a style, or an attribute's value, names nothing out of the file: a url() leads to a place in
      * it only. Escaped letters could spell anything, so a backslash is refused.
      */
     private static function isStyleSafe(string $style, bool $sheet): bool
     {
-        // Comments first: they may stand between the parts of a rule.
-        $style = (string) preg_replace('#/\*.*?\*/#s', ' ', $style);
-        $style = (string) preg_replace('/\burl\(\s*(["\']?)#[^\s"\'()<>\\\\]+\1\s*\)/i', ' ', $style);
-        if (1 === preg_match('/\\\\|(?:url|src|image|image-set|cross-fade|element|expression)\s*\(|[a-z]+script\s*:|behavior\s*:|-moz-binding/i', $style)) {
-            return false;
+        // As it is, and without its comments, which may stand between the parts of a rule. Never without
+        // them only: "/*" in a quoted text starts no comment, and would hide what follows it. An
+        // expression that fails (null, false) is no proof: the style is refused.
+        foreach ([$style, preg_replace('#/\*.*?\*/#s', ' ', $style)] as $read) {
+            $read = null === $read ? null : preg_replace('/\burl\(\s*(["\']?)#[^\s"\'()<>\\\\]+\1\s*\)/i', ' ', $read);
+            if (null === $read || 0 !== preg_match('/\\\\|(?:url|src|image|image-set|cross-fade|element|expression)\s*\(|[a-z]+script\s*:|behavior\s*:|-moz-binding/i', $read)) {
+                return false;
+            }
+            // The media queries are the only rule of this kind kept: @import and @font-face fetch.
+            if ($sheet && 0 !== preg_match('/@(?!media\b)/i', $read)) {
+                return false;
+            }
         }
 
-        // The media queries are the only rule of this kind kept: @import and @font-face fetch.
-        return !$sheet || 0 === preg_match('/@(?!media\b)/i', $style);
+        return true;
     }
 
     /**
