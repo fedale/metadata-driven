@@ -10,6 +10,8 @@ use App\Module\Access\Contract\Policy\RecordPoliciesInterface;
 use App\Module\Access\Contract\Policy\RecordPolicy;
 use App\Module\Access\Contract\RecordAction;
 use App\Module\Access\Contract\WorkspaceRolesInterface;
+use App\Module\Metadata\Contract\Dto\FieldRestriction;
+use App\Module\Metadata\Contract\MetadataManagerInterface;
 use App\Module\Record\Contract\Dto\RecordInput;
 use App\Module\Record\Contract\RecordFinderInterface;
 use App\Module\Record\Contract\RecordManagerInterface;
@@ -94,6 +96,41 @@ final class DeletedRecordControllerTest extends WebTestCase
         $crawler = $this->client->followRedirect();
         self::assertAnySelectorTextContains('.md-flash', 'its Pet is deleted too');
         self::assertStringNotContainsString('Rex', $crawler->text());
+    }
+
+    public function testAPetOutOfTheRowsOfTheRoleIsNotNamed(): void
+    {
+        $container = self::getContainer();
+        $container->get(RecordManagerInterface::class)->delete('pet', $this->rex);
+        $container->get(PermissionSynchronizer::class)->syncAll();
+        $container->get(WorkspaceRolesInterface::class)->createRole('ROLE_CLERK', null, []);
+        $container->get(RecordPoliciesInterface::class)->save(new RecordPolicy('ROLE_CLERK', 'pet', RecordAction::Read, RuleJson::decodeString('{"field":"name","op":"neq","value":"Rex"}')));
+        self::signIn($this->client, 'clerk@example.com', ['ROLE_CLERK', ...$this->all('visit')]);
+
+        $crawler = $this->client->request('GET', '/o/visit/deleted');
+        self::assertAnySelectorTextContains('tbody', 'because a record you may not see was deleted');
+        self::assertStringNotContainsString('Rex', $crawler->text());
+    }
+
+    public function testNeitherIsOneBehindAFieldTheUserMayNotRead(): void
+    {
+        $container = self::getContainer();
+        $container->get(MetadataManagerInterface::class)->createField('invoice', 'guarantor', 'relation', 'Guarantor', settings: ['target' => 'person', 'onDelete' => 'cascade']);
+        $container->get(MetadataManagerInterface::class)->restrictField('invoice', 'guarantor', FieldRestriction::Read);
+        $records = $container->get(RecordManagerInterface::class);
+        $anna = $records->create(new RecordInput('person', ['full_name' => 'Anna']))->id;
+        $records->create(new RecordInput('invoice', ['number' => '12', 'guarantor' => $anna]));
+        $records->delete('person', $anna);
+        self::signIn($this->client, 'clerk@example.com', $this->all('invoice', 'person'));
+
+        $crawler = $this->client->request('GET', '/o/invoice/deleted');
+        self::assertAnySelectorTextContains('tbody', 'because a record you may not see was deleted');
+        self::assertStringNotContainsString('Anna', $crawler->text());
+        $this->client->submitForm('Bring back');
+        $crawler = $this->client->followRedirect();
+        self::assertAnySelectorTextContains('.md-flash', 'another record it needs, which you may not see, is deleted too');
+        self::assertStringNotContainsString('Guarantor', $crawler->text());
+        self::assertStringNotContainsString('Anna', $crawler->text());
     }
 
     public function testNeedsTheRightToDeleteTheRecordAndThoseDeletedWithIt(): void
