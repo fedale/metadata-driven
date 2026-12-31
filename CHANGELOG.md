@@ -5,6 +5,8 @@ numbered and released: [docs/releasing.md](docs/releasing.md).
 
 ## Unreleased
 
+## 1.22.0
+
 - **The variables stay while a workflow is being written**: in the visual editor and in the YAML tab, the fields of the record left the
   list as soon as a step was added, and came back once it was complete.
 - **The roles of a package are there as soon as it is installed**: installed from the admin, they were in no list, so nobody could be
@@ -17,6 +19,7 @@ numbered and released: [docs/releasing.md](docs/releasing.md).
   ([docs/deployment.md](docs/deployment.md)).
 - **A password given to a command that fails is no longer in the application's log**: `user:create --password=…` and
   `workspace:create --admin-password=…`, refused, were logged as typed. The log now has the command's name and what it was given, the secrets as `***`.
+- cbor-php 3.5.2, which reads the passkeys: a crafted answer could keep the server busy for seconds and exhaust its memory.
 
 ## 1.21.2
 

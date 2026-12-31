@@ -951,6 +951,9 @@ Things that are not obvious from a single file, and that are easy to break.
   2026-12-31 (branch `release_1_21_1`), with the tag `v1.21.1` on its merge. The public image starts from this one.
   1.21.2 (a grid's filter on a related record is kept, gridview-bundle 1.16.3; no migration): made on 2026-12-31 (branch
   `release_1_21_2`), with the tag `v1.21.2` on its merge.
+  1.22.0 (`user:password`, the variables of a workflow being written, the roles of a package at once, the OpenID Connect key of the
+  public image, secrets out of the log of a failed command, cbor-php 3.5.2; no migration): made on 2026-12-31 (branch
+  `release_1_22_0`), with the tag `v1.22.0` on its merge.
 - **Categories and tags of the packages** (asked 2026-12-26; branch `package_category_filters`, merged into
   `main` the same day, no migration): Available filters on them (`?category=`, `?tag=`). They are read from the `search.json` beside an index's
   `index.json` (`PackageSources::categories()`, `PackageCategories`): unsigned, for browsing only, and left out
@@ -1795,19 +1798,19 @@ Smaller ones, left as they are by the user's choice (2026-11-12; they may pick t
   loaded by the browser, and until gridview-bundle 1.16.3 the server refused the ones chosen: the box said "All" and the next filter
   dropped them. Corrected in the bundle (2026-12-31, branch `relation_filter_kept` of both repositories), in the app since 1.21.2. (The grid's
   "Columns" and "Export", untranslated in Italian then, are translated since gridview 1.11.2.)
-- A failed command's secrets stay out of the application's log (2026-12-31, branch `console_log_secrets`, not released):
+- A failed command's secrets stay out of the application's log (2026-12-31, branch `console_log_secrets`, in 1.22.0):
   `ConsoleErrorListener` takes the place of Symfony's `console.error_listener`, masking as the system admins' log does (`GivenInput`).
-- `user:password` (2026-12-31, branch `password_command`, merged, not released): `UserManager::replacePassword()`, which shares with the
+- `user:password` (2026-12-31, branch `password_command`, in 1.22.0): `UserManager::replacePassword()`, which shares with the
   reset by link what ends with the old password, and doesn't verify the address. The restore instructions empty Redis, whose
   settings and roles outlived the database (seen on a trial stack of the public image).
-- The stack of the public image makes its own `OIDC_SIGNING_KEY` (2026-12-31, branch `public_image_oidc`, merged, not released):
+- The stack of the public image makes its own `OIDC_SIGNING_KEY` (2026-12-31, branch `public_image_oidc`, in 1.22.0):
   `docker/standalone/telaium-setup`, tried on the image 1.21.0 with the new script mounted.
-- The roles of a package installed from the admin are there at once (2026-12-31, branch `package_roles_cache`, merged, not released):
+- The roles of a package installed from the admin are there at once (2026-12-31, branch `package_roles_cache`, in 1.22.0):
   the progress poll cached the roles as they were before the commit. `CommittedRbacManager` decorates the bundle's
   `RbacManagerInterface` and clears `rbac.cache` again when the transaction ends; `WorkspaceRoles` and `RecordPolicies` now use
   `TransactionRunner`, for it to know when that is.
-- The workflow editor's variables stay offered while a step is incomplete (2026-12-31, branch `workflow_variables`, merged, not released
-  yet): `DefinitionParser::draft()` reads what it can of a draft, for the picker and the test's records only; `parse()` still refuses it.
+- The workflow editor's variables stay offered while a step is incomplete (2026-12-31, branch `workflow_variables`, in
+  1.22.0): `DefinitionParser::draft()` reads what it can of a draft, for the picker and the test's records only; `parse()` still refuses it.
 - gridview-bundle: `composer cs`, `composer phpstan` and `composer test` are all clean on its
   `main` (merged and pushed 2026-11-12). The failing tests are fixed (`DoctrineChildRowResolverTest`
   x4 mocked an ObjectRepository where ORM 3 wants an EntityRepository, `ThemeRegistryTest` missed
