@@ -95,6 +95,9 @@ with the arguments and options you typed (a secret's value shown as `***`), the 
 machine, and its outcome: done, refused (exit code 2, invalid input) or failed. The commands that
 only read, and the routine `*:gc` ones, aren't logged.
 
+Any command that fails is in the application's log too, with its error and what it was given, its
+secrets masked in the same way.
+
 ## Which workspace a command works for
 
 Every command takes a global `--workspace=<slug>` option. The application's commands (`metadata:*`,

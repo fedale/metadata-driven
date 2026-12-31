@@ -5,9 +5,11 @@ declare(strict_types=1);
 namespace App\Tests\Integration\Shared\SystemLog;
 
 use Monolog\Handler\TestHandler;
+use Monolog\Logger;
 use Monolog\LogRecord;
 use Symfony\Bundle\FrameworkBundle\Console\Application;
 use Symfony\Bundle\FrameworkBundle\Test\KernelTestCase;
+use Symfony\Component\Console\Input\ArgvInput;
 use Symfony\Component\Console\Input\ArrayInput;
 use Symfony\Component\Console\Output\BufferedOutput;
 
@@ -44,6 +46,30 @@ final class SystemCommandLogTest extends KernelTestCase
 
         $this->console(['command' => 'workspace:rename', 'slug' => 'nowhere', 'name' => 'Nowhere']);
         self::assertContains($this->only('command.workspace:rename')->context['outcome'], ['refused', 'failed']);
+    }
+
+    public function testAFailedCommandsPasswordIsNotInTheApplicationsLog(): void
+    {
+        $handler = new TestHandler();
+        $logger = self::getContainer()->get('monolog.logger.console');
+        self::assertInstanceOf(Logger::class, $logger);
+        $logger->pushHandler($handler);
+
+        // Refused by the command; then an option it doesn't have, which throws; one mistyped.
+        $line = ['bin/console', 'user:password', 'nobody@example.com', '--password=correct horse battery'];
+        foreach ([$line, [...$line, '--nothing'], ['bin/console', 'user:password', 'nobody@example.com', '--pasword=correct horse battery']] as $argv) {
+            $application = new Application(self::$kernel ?? self::bootKernel());
+            $application->setAutoExit(false);
+            $application->run(new ArgvInput($argv), new BufferedOutput());
+        }
+
+        self::assertTrue($handler->hasCriticalThatContains('Error thrown while running command'));
+        self::assertTrue($handler->hasDebugThatContains('exited with code'));
+        foreach ($handler->getRecords() as $record) {
+            self::assertSame('user:password', $record->context['command']);
+            self::assertStringNotContainsString('correct horse', (string) json_encode([$record->message, $record->context]));
+        }
+        self::assertSame(['email' => 'nobody@example.com', '--password' => '***'], $handler->getRecords()[0]->context['input']);
     }
 
     public function testACommandThatOnlyReadsIsNotRecorded(): void

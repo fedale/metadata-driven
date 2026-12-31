@@ -256,6 +256,9 @@ services:
         factory: ['@App\Module\User\Infrastructure\SessionRegistryFactory', 'create']
         arguments: ['%env(SECURITY_SESSION_REGISTRY)%']
 
+    # In the place of Symfony's, which logs a failed command as it was typed, its password included.
+    console.error_listener: '@App\Shared\Infrastructure\SystemLog\ConsoleErrorListener'
+
     # The adapter of the caches shared by every process, whose store SHARED_CACHE_DSN chooses at
     # runtime (CacheAdapterFactory): files, or Redis. A template, like Symfony's cache.adapter.*: a
     # pool names it as its adapter (cache.yaml), and the cache.pool tag gives it its namespace and
