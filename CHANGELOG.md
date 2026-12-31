@@ -5,6 +5,10 @@ numbered and released: [docs/releasing.md](docs/releasing.md).
 
 ## Unreleased
 
+- **A list filtered on a related record keeps its filter**: its box went back to "All" while the filter was on, and the next filter
+  or search dropped it without a word, showing records of the others too. The box now says how many are chosen, and the funnel removes
+  them (gridview-bundle 1.16.3).
+
 ## 1.21.1
 
 - The stack of the public image keeps the password of the database's superuser out of the application's containers.

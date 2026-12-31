@@ -1789,7 +1789,9 @@ Smaller ones, left as they are by the user's choice (2026-11-12; they may pick t
   adoption of one table and of a set (the system columns added, the table renamed), junctions;
   then exporting packages and installing them from a file in the admin (today the console only).
 - Relation filters in grids keep `multiple: true` by choice. Seen in the browser on 2026-11-25:
-  the filter applies on a click outside its panel, `Esc` closes it without applying. (The grid's
+  the filter applies on a click outside its panel, `Esc` closes it without applying. Its options are
+  loaded by the browser, and until gridview-bundle 1.16.3 the server refused the ones chosen: the box said "All" and the next filter
+  dropped them. Corrected in the bundle (2026-12-31, branch `relation_filter_kept` of both repositories), in the app since 1.21.2. (The grid's
   "Columns" and "Export", untranslated in Italian then, are translated since gridview 1.11.2.)
 - gridview-bundle: `composer cs`, `composer phpstan` and `composer test` are all clean on its
   `main` (merged and pushed 2026-11-12). The failing tests are fixed (`DoctrineChildRowResolverTest`
