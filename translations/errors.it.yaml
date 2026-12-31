@@ -742,6 +742,7 @@ record:
     delete_policy: 'Il tuo ruolo non può eliminare questo record.'
     restore_target: 'Questo record non si può recuperare: %label% (%field%) è eliminato anche lui. Recupera prima quello.'
     restore_target_hidden: 'Questo record non si può recuperare: il record a cui fa riferimento in %field% è eliminato anche lui. Recupera prima quello.'
+    restore_needs_hidden: 'Questo record non si può recuperare: un altro record di cui ha bisogno, che non puoi vedere, è eliminato anche lui.'
     restore_conflict: 'Questo record non si può recuperare: un altro record ha ora i valori che uno solo può avere.'
     restore_policy: 'Il tuo ruolo non può recuperare questo record.'
     import:

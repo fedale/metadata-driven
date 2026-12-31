@@ -88,6 +88,8 @@ read, and offers the button on those their role may delete.
 - **It points at a record deleted since**: with `set_null` the field is emptied, as it would have
   been; with `cascade` or `restrict` it is refused ("its Customer, Acme, is deleted too. Bring that
   back first").
+- **Records the user may not see are not named**: neither one out of the rows of their role, nor one
+  linked through a field restricted for reading, whose field isn't named either.
 - **Another record has its values** meanwhile, for fields [unique
   together](field-types.md#rules-common-to-every-type): refused. The value of a single unique field is never taken: it stays reserved.
 - **Not undone**: the relations and links of other records that the deletion emptied stay empty

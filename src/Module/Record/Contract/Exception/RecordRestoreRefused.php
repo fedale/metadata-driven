@@ -31,6 +31,14 @@ final class RecordRestoreRefused extends \DomainException
             : new Message('record.restore_target', 'This record cannot come back: its %field%, %label%, is deleted too. Bring that back first.', ['field' => $fieldLabel, 'label' => $label]));
     }
 
+    /**
+     * It points at a deleted record through a field the user may not read: neither is named.
+     */
+    public static function pointsAtHidden(): self
+    {
+        return new self(new Message('record.restore_needs_hidden', 'This record cannot come back: another record it needs, which you may not see, is deleted too.'));
+    }
+
     public static function valuesTaken(): self
     {
         return new self(new Message('record.restore_conflict', 'This record cannot come back: another record now has the values only one may have.'));
