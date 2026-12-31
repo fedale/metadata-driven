@@ -1795,6 +1795,10 @@ Smaller ones, left as they are by the user's choice (2026-11-12; they may pick t
   loaded by the browser, and until gridview-bundle 1.16.3 the server refused the ones chosen: the box said "All" and the next filter
   dropped them. Corrected in the bundle (2026-12-31, branch `relation_filter_kept` of both repositories), in the app since 1.21.2. (The grid's
   "Columns" and "Export", untranslated in Italian then, are translated since gridview 1.11.2.)
+- The roles of a package installed from the admin are there at once (2026-12-31, branch `package_roles_cache`, merged, not released):
+  the progress poll cached the roles as they were before the commit. `CommittedRbacManager` decorates the bundle's
+  `RbacManagerInterface` and clears `rbac.cache` again when the transaction ends; `WorkspaceRoles` and `RecordPolicies` now use
+  `TransactionRunner`, for it to know when that is.
 - The workflow editor's variables stay offered while a step is incomplete (2026-12-31, branch `workflow_variables`, merged, not released
   yet): `DefinitionParser::draft()` reads what it can of a draft, for the picker and the test's records only; `parse()` still refuses it.
 - gridview-bundle: `composer cs`, `composer phpstan` and `composer test` are all clean on its

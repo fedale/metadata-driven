@@ -20,6 +20,7 @@ use App\Module\Rule\Contract\Rule;
 use App\Module\Rule\Contract\RuleFields;
 use App\Module\Rule\Contract\RuleJson;
 use App\Module\Rule\Contract\RuleVariableNames;
+use App\Shared\Transaction\TransactionRunner;
 use Doctrine\DBAL\Connection;
 use Fedale\RbacBundle\Contract\AccessManagerInterface;
 use Fedale\RbacBundle\Contract\ItemStorageInterface;
@@ -50,6 +51,7 @@ final class RecordPolicies implements RecordPoliciesInterface, ResetInterface
 
     public function __construct(
         private readonly Connection $connection,
+        private readonly TransactionRunner $transactions,
         private readonly RbacManagerInterface $rbac,
         private readonly ItemStorageInterface $items,
         private readonly AccessManagerInterface $access,
@@ -101,7 +103,7 @@ final class RecordPolicies implements RecordPoliciesInterface, ResetInterface
         $this->reset();
         $policy = $policy->forAction();
         $permission = Permissions::record($policy->object, $policy->action);
-        $this->connection->transactional(function () use ($policy, $permission): void {
+        $this->transactions->run(function () use ($policy, $permission): void {
             if (!\in_array($permission, $this->items->getChildren($policy->role), true)) {
                 $this->rbac->addChild($policy->role, $permission);
             }

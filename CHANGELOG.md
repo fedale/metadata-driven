@@ -7,6 +7,8 @@ numbered and released: [docs/releasing.md](docs/releasing.md).
 
 - **The variables stay while a workflow is being written**: in the visual editor and in the YAML tab, the fields of the record left the
   list as soon as a step was added, and came back once it was complete.
+- **The roles of a package are there as soon as it is installed**: installed from the admin, they were in no list, so nobody could be
+  given one, until another role was changed. The same could happen with an upgrade or an uninstall.
 
 ## 1.21.2
 
