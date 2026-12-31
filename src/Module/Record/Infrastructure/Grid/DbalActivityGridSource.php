@@ -330,6 +330,9 @@ final class DbalActivityGridSource implements ActivityGridSource, ResetInterface
         [$objects] = $this->readable();
         $named = [];
         foreach ($objects as $deleted) {
+            if (!$this->history->namesRecordsOf($deleted)) {
+                continue;
+            }
             $condition = "split_part(a.path_ref, ':', 1) = ".$this->connection->quote($deleted->name);
             $rows = $this->scopes->readable($deleted, 'p');
             if (null !== $rows) {

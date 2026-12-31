@@ -11,6 +11,7 @@ use App\Module\Metadata\Contract\Dto\ObjectDefinitionDto;
 use App\Module\Metadata\Contract\Dto\OnDelete;
 use App\Module\Metadata\Contract\MetadataRegistryInterface;
 use App\Module\Record\Application\FieldAccess;
+use App\Module\Record\Application\RecordLabels;
 use App\Module\Record\Contract\Dto\RecordActivityPath;
 use App\Module\Record\Contract\Event\RecordWriteAction;
 use App\Module\Record\Contract\RecordLookupInterface;
@@ -37,6 +38,7 @@ final class RecordHistory
         private readonly RecordActors $actors,
         private readonly MetadataRegistryInterface $metadata,
         private readonly RecordStore $store,
+        private readonly RecordLabels $labels,
     ) {
     }
 
@@ -107,11 +109,22 @@ final class RecordHistory
             return null;
         }
         $deleted = $this->metadata->getObject($name);
-        if (RecordWriteAction::Delete === $line->action && $this->hidesCascadeOf($object, $deleted)) {
+        if (!$this->namesRecordsOf($deleted) || (RecordWriteAction::Delete === $line->action && $this->hidesCascadeOf($object, $deleted))) {
             return null;
         }
 
         return $this->reads($deleted, $id) ? $line->pathLabel : null;
+    }
+
+    /**
+     * Whether the reader may read the field that names the object's records: the fields of their role's
+     * policy may leave it out.
+     */
+    public function namesRecordsOf(ObjectDefinitionDto $object): bool
+    {
+        $field = $this->labels->fieldFor($object);
+
+        return null !== $field && $this->fields->canRead($object, $field);
     }
 
     /**

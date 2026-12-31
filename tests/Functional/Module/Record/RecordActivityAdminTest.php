@@ -129,6 +129,21 @@ final class RecordActivityAdminTest extends WebTestCase
         self::assertSelectorTextContains('.md-history', 'because Support was deleted');
     }
 
+    public function testNeitherIsOneWhoseNameTheRoleMayNotRead(): void
+    {
+        $container = self::getContainer();
+        $container->get(MetadataManagerInterface::class)->createField('department', 'floor', 'number', 'Floor');
+        $container->get(PermissionSynchronizer::class)->syncAll();
+        $container->get(WorkspaceRolesInterface::class)->createRole('ROLE_AUDITOR', null, []);
+        $container->get(RecordPoliciesInterface::class)->save(new RecordPolicy('ROLE_AUDITOR', 'department', RecordAction::Read, fields: ['floor']));
+        self::signIn($this->client, 'auditor@example.com', ['ROLE_AUDITOR', Permissions::HISTORY, Permissions::record('employee', RecordAction::Read)]);
+
+        self::assertSame([], $this->rows(['pathLabel' => 'Sales']));
+        self::assertStringContainsString('a record you may not see', implode("\n", $this->rows(['path' => 'cascade'])));
+        $this->client->request('GET', \sprintf('/o/employee/%s/history', $this->ada->id));
+        self::assertSelectorTextContains('.md-history', 'because a record you may not see was deleted');
+    }
+
     public function testNeitherIsOneBehindARelationTheReaderMayNotRead(): void
     {
         $metadata = self::getContainer()->get(MetadataManagerInterface::class);

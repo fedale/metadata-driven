@@ -70,7 +70,7 @@ Whoever may read the record sees its history, as they may read it **today** (see
   nothing;
 - a related record of an object you may not read shows as "a record you may not see"; one deleted
   since, as "a record deleted since";
-- a delete elsewhere names its record only to whoever may read that very record, and every relation
+- a delete elsewhere names its record only to whoever may read that very record, the field that names it, and every relation
   that may have led to it: "because a record you may not see was deleted" otherwise;
 - a field purged since is left out; a field renamed keeps its history.
 
