@@ -22,6 +22,8 @@ numbered and released: [docs/releasing.md](docs/releasing.md).
   place. It keeps what draws a still picture; an SVG that is not well-formed, or that declares entities, is refused. The logos already uploaded stay.
 - **An image to download**, in preparation: `docker/standalone/compose.yaml` starts everything and makes its own secrets
   ([docs/deployment.md](docs/deployment.md#from-the-public-image)). Not published yet.
+- **The history names fewer records**: "because Acme was deleted" shows only to whoever may read that very record, by the rows of their
+  role too, no longer to everyone reading its object ([docs/history.md](docs/history.md#who-sees-what)).
 - Security updates of three libraries: `egulias/email-validator`, `league/commonmark`, `nette/utils`.
 
 ## 1.20.1

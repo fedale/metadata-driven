@@ -83,7 +83,7 @@ final class DbalActivityGridSource implements ActivityGridSource, ResetInterface
     public function fetch(GridQuery $query): iterable
     {
         $qb = $this->filtered($query)
-            ->select('a.id', 'a.object_id', 'a.object_name', 'a.record_id', 'a.action', 'a.changed_at', 'a.actor', 'a.path', 'a.path_ref', 'a.path_label', 'a.changes')
+            ->select('a.id', 'a.object_id', 'a.object_name', 'a.record_id', 'a.action', 'a.changed_at', 'a.actor', 'a.path', 'a.path_ref', $this->pathLabel().' AS path_label', 'a.changes')
             ->setFirstResult($query->offset);
         if (null !== $query->limit) {
             $qb->setMaxResults($query->limit);
@@ -133,7 +133,7 @@ final class DbalActivityGridSource implements ActivityGridSource, ResetInterface
                 'action' => $line->action->value,
                 'actor' => $line->actor,
                 'path' => $line->path->value,
-                'pathLabel' => $this->history->pathLabel($line),
+                'pathLabel' => $line->pathLabel,
                 'fields' => $changed,
             ];
         }
@@ -322,17 +322,40 @@ final class DbalActivityGridSource implements ActivityGridSource, ResetInterface
     }
 
     /**
-     * The path's label, NULL for a cascade's record of an object the reader may not read, as
-     * RecordHistory::pathLabel() shows it. The objects' names are machine names
-     * ([a-z][a-z0-9_]*), quoted all the same.
+     * The path's label as RecordHistory::pathLabel() shows it: NULL for a cascade's record the reader
+     * may not read, or one that may have led to the line through a relation they may not read.
      */
     private function pathLabel(): string
     {
-        $names = array_map(fn (ObjectDefinitionDto $object): string => $this->connection->quote($object->name), array_values($this->readable()[0]));
+        [$objects] = $this->readable();
+        $named = [];
+        foreach ($objects as $deleted) {
+            $condition = "split_part(a.path_ref, ':', 1) = ".$this->connection->quote($deleted->name);
+            $rows = $this->scopes->readable($deleted, 'p');
+            if (null !== $rows) {
+                $condition .= \sprintf(
+                    " AND split_part(a.path_ref, ':', 2) IN (SELECT CAST(%s AS TEXT) FROM %s %s WHERE %s)",
+                    $this->table->column('id', 'p'),
+                    $this->table->table($deleted),
+                    $this->table->quote('p'),
+                    $rows,
+                );
+            }
+            $hidden = [];
+            foreach ($objects as $id => $object) {
+                if ($this->history->hidesCascadeOf($object, $deleted)) {
+                    $hidden[] = $this->connection->quote((string) $id);
+                }
+            }
+            if ([] !== $hidden) {
+                $condition .= \sprintf(" AND NOT (a.action = '%s' AND a.object_id IN (%s))", RecordWriteAction::Delete->value, implode(', ', $hidden));
+            }
+            $named[] = '('.$condition.')';
+        }
 
-        return [] === $names
+        return [] === $named
             ? 'NULL'
-            : \sprintf("CASE WHEN a.path = '%s' AND split_part(a.path_ref, ':', 1) NOT IN (%s) THEN NULL ELSE a.path_label END", RecordActivityPath::Cascade->value, implode(', ', $names));
+            : \sprintf("CASE WHEN a.path <> '%s' OR %s THEN a.path_label END", RecordActivityPath::Cascade->value, implode(' OR ', $named));
     }
 
     /**

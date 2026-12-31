@@ -5,7 +5,6 @@ declare(strict_types=1);
 namespace App\Module\Record\Application;
 
 use App\Module\Access\Contract\RecordAction;
-use App\Module\Metadata\Contract\Dto\FieldDefinitionDto;
 use App\Module\Metadata\Contract\Dto\ObjectDefinitionDto;
 use App\Module\Metadata\Contract\Dto\OnDelete;
 use App\Module\Metadata\Contract\MetadataRegistryInterface;
@@ -13,11 +12,9 @@ use App\Module\Record\Application\Activity\RecordActivityRecorder;
 use App\Module\Record\Application\Activity\RecordActors;
 use App\Module\Record\Application\Activity\RecordHistory;
 use App\Module\Record\Contract\DeletedRecordsInterface;
-use App\Module\Record\Contract\Dto\RecordActivityPath;
 use App\Module\Record\Contract\Dto\RecordRestored;
 use App\Module\Record\Contract\Exception\RecordNotFound;
 use App\Module\Record\Contract\Exception\RecordRestoreRefused;
-use App\Module\Record\Domain\Activity\RecordActivity;
 use App\Module\Record\Domain\Exception\UniqueValueConflict;
 use App\Module\Record\Domain\Repository\DeletedRecord;
 use App\Module\Record\Domain\Repository\RecordActivityLog;
@@ -73,7 +70,7 @@ final readonly class DeletedRecords implements DeletedRecordsInterface
                 $line->deletedAt,
                 $deletion,
                 null === $deletion ? null : $this->actors->label($deletion->actor),
-                null === $deletion ? null : $this->pathLabel($object, $line, $deletion),
+                null === $deletion ? null : $this->history->pathLabel($object, $deletion),
                 $this->policies->permits($object, RecordAction::Delete, $line->record),
             );
         }, $deleted);
@@ -239,31 +236,6 @@ final readonly class DeletedRecords implements DeletedRecordsInterface
         }
 
         throw new \LogicException(\sprintf('Nothing keeps the record "%s" of "%s" from coming back.', $deleted->record->id, $object->name));
-    }
-
-    /**
-     * What the deletion went through, as RecordHistory::pathLabel() tells it; a cascade's record
-     * only to whoever may read that very record, and the relation that led to it.
-     */
-    private function pathLabel(ObjectDefinitionDto $object, DeletedRecord $line, RecordActivity $deletion): ?string
-    {
-        $label = $this->history->pathLabel($deletion);
-        if (null === $label || RecordActivityPath::Cascade !== $deletion->path) {
-            return $label;
-        }
-        [$name, $id] = explode(':', (string) $deletion->pathRef, 2) + [1 => ''];
-        if (!$this->metadata->hasObject($name)) {
-            return null;
-        }
-        $through = array_filter($object->fields, static fn (FieldDefinitionDto $field): bool => $name === $field->relation()?->target && $id === $line->record->get($field->name));
-        if ([] !== $through && !array_any($through, fn (FieldDefinitionDto $field): bool => $this->fields->canRead($object, $field))) {
-            return null;
-        }
-        $parent = $this->metadata->getObject($name);
-        $scope = $this->fields->scope($parent, RecordAction::Read);
-        $record = $this->store->findDeleted($parent, $id, $scope)->record ?? $this->store->find($parent, $id, $scope);
-
-        return null === $record ? null : $this->labels->of($parent, $this->fields->readable($parent, $record)) ?? RecordLabels::fallback($id);
     }
 
     private function label(ObjectDefinitionDto $object, DeletedRecord $line): string
