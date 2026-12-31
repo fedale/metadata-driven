@@ -114,6 +114,19 @@ final class ManyToManyControllerTest extends WebTestCase
         self::assertSame(['Anna Rossi', 'Bruno Bianchi'], $this->cells('full_name'));
     }
 
+    /** The options are loaded by the browser: without the ones chosen, the next filter would drop them. */
+    public function testAFilterOnLinkedRecordsStaysWhenAnotherIsAdded(): void
+    {
+        [$vip] = $this->gridContacts();
+
+        $crawler = $this->client->request('GET', '/o/contact', ['fedaleForm' => ['tags' => [$vip]]]);
+        self::assertSame([$vip], $crawler->filter('select[name="fedaleForm[tags][]"] option[selected]')->extract(['value']));
+
+        $form = $crawler->filter('form[name="fedaleForm"]')->form(['fedaleForm[full_name]' => 'r']);
+        $this->client->submit($form);
+        self::assertSame(['Anna Rossi'], $this->cells('full_name'));
+    }
+
     public function testExportsTheLabelsOfTheLinkedRecords(): void
     {
         $this->gridContacts();
