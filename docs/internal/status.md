@@ -1800,7 +1800,7 @@ Smaller ones, left as they are by the user's choice (2026-11-12; they may pick t
   "Columns" and "Export", untranslated in Italian then, are translated since gridview 1.11.2.)
 - A failed command's secrets stay out of the application's log (2026-12-31, branch `console_log_secrets`, in 1.22.0):
   `ConsoleErrorListener` takes the place of Symfony's `console.error_listener`, masking as the system admins' log does (`GivenInput`). Rarer cases (an address's password with
-  a `=`, a JSON list): branch `nested_log_secrets`, 2026-12-31, not merged nor released.
+  a `=`, a JSON list): branch `nested_log_secrets`, 2026-12-31, merged, not released.
 - `user:password` (2026-12-31, branch `password_command`, in 1.22.0): `UserManager::replacePassword()`, which shares with the
   reset by link what ends with the old password, and doesn't verify the address. The restore instructions empty Redis, whose
   settings and roles outlived the database (seen on a trial stack of the public image).
