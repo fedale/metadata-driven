@@ -81,20 +81,26 @@ final class GivenInput
         if (!\is_string($value)) {
             return $value;
         }
-        if (1 === preg_match('/^([^=\s{]+)=(.*)$/s', $value, $match)) {
+        $decoded = 1 === preg_match('/^\s*[{\[]/', $value) ? json_decode($value, true) : null;
+        if (\is_array($decoded)) {
+            $masked = self::maskedInside($decoded);
+
+            return $masked === $decoded ? $value : json_encode($masked, \JSON_UNESCAPED_SLASHES | \JSON_UNESCAPED_UNICODE | \JSON_PARTIAL_OUTPUT_ON_ERROR);
+        }
+        // Not an address: its credentials may have a "=" in them, and are masked whole below.
+        if (1 === preg_match('~^([^=\s/]+)=(.*)$~s', $value, $match)) {
             $inside = SecretValue::isSecret($match[1]) ? SecretValue::MASK : self::maskedInside($match[2]);
 
-            // The whole again: the credentials of an address may come before its "=".
-            return SecretValue::scrubbed($match[1].'='.(\is_string($inside) ? $inside : SecretValue::MASK));
-        }
-        if (str_starts_with(ltrim($value), '{') || str_starts_with(ltrim($value), '[')) {
-            $decoded = json_decode($value, true);
-            $masked = self::maskedInside($decoded);
-            if (\is_array($decoded) && $masked !== $decoded) {
-                return json_encode($masked, \JSON_UNESCAPED_SLASHES | \JSON_UNESCAPED_UNICODE | \JSON_PARTIAL_OUTPUT_ON_ERROR);
-            }
+            return $match[1].'='.(\is_string($inside) ? $inside : SecretValue::MASK);
         }
 
-        return SecretValue::scrubbed($value);
+        // The credentials first, whole; then the secrets of its query: "https://example.com/index.json?token=…".
+        $scrubbed = SecretValue::scrubbed($value);
+
+        return preg_replace_callback(
+            '~([^=\s/?&#;:@]+)=([^&#\s]*)~',
+            static fn (array $pair): string => SecretValue::isSecret($pair[1]) ? $pair[1].'='.SecretValue::MASK : $pair[0],
+            \is_string($scrubbed) ? $scrubbed : SecretValue::MASK,
+        ) ?? SecretValue::MASK;
     }
 }

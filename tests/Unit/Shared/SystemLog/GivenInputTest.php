@@ -33,6 +33,14 @@ final class GivenInputTest extends TestCase
         yield 'an answer in the line of another command' => [['workflow:run', '--input=password=hunter2'], ['workflow:run', '--input=password=***']];
         yield 'JSON after a name' => ['config={"password":"hunter2"}', 'config={"password":"***"}'];
         yield 'an address with a query' => ['https://u:hunter2@example.com/?a=b', 'https://***@example.com/?a=b'];
+        yield 'an address whose password has a "="' => ['https://u:hunter2=@example.com/', 'https://***@example.com/'];
+        yield 'the same, given to an option' => [['--url=https://u:hunter2=@example.com/'], ['--url=https://***@example.com/']];
+        yield 'a name with brackets' => ['smtp[password]=hunter2', 'smtp[password]=***'];
+        yield 'JSON with an address and a secret' => ['{"url":"https://u:p@example.com","a":"b@c","password":"hunter2"}', '{"url":"https://***@example.com","a":"b@c","password":"***"}'];
+        yield 'a token in the query of an address' => ['https://example.com/index.json?v=1&token=hunter2&x=y', 'https://example.com/index.json?v=1&token=***&x=y'];
+        yield 'a user named like a secret' => ['https://x-access-token:hunter2=@example.com/', 'https://***@example.com/'];
+        yield 'a path with a name' => ['config/api_key=hunter2', 'config/api_key=***'];
+        yield 'a JSON list' => ['["a=b","--password","hunter2"]', '["a=b","--password","***"]'];
         yield 'JSON' => ['{"host":"a","smtp":{"password":"hunter2"}}', '{"host":"a","smtp":{"password":"***"}}'];
         yield 'JSON with the credentials of an address' => ['{"url":"https://u:hunter2@example.com"}', '{"url":"https://***@example.com"}'];
         yield 'JSON without secrets, as typed' => ['{ "maxLength": 100 }', '{ "maxLength": 100 }'];

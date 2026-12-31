@@ -5,6 +5,8 @@ numbered and released: [docs/releasing.md](docs/releasing.md).
 
 ## Unreleased
 
+- The log of a failed command masks a password with a `=` in the address of a server, and the secrets in a JSON list or in the query of an address, too.
+
 ## 1.22.0
 
 - **The variables stay while a workflow is being written**: in the visual editor and in the YAML tab, the fields of the record left the
