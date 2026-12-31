@@ -422,7 +422,9 @@ the address or not.
   is no way to mail an address over and over.
 - The emails go through the worker: without it, or without email set up (see
   [Getting started](getting-started.md#email)), none arrives. An email that can't be sent is
-  written to the application's log, and the page says nothing of it.
+  written to the application's log, and the page says nothing of it. Whoever runs the installation
+  can give the account a new password with `user:password <email>`
+  ([Console](console.md#userpassword)).
 
 ## Permissions
 

@@ -193,6 +193,19 @@ interface UserManagerInterface
     public function resetPassword(string $token, string $newPassword): string;
 
     /**
+     * Gives the account a new password without a link nor its current one: for an operator on the
+     * command line. As after a reset, its sessions end and its passkeys go; a link still pending
+     * stops working. Its address isn't verified by it, nobody having followed a link.
+     *
+     * @param bool $mustChange the password must be changed at the next sign-in
+     *
+     * @return string the account's email
+     *
+     * @throws UserException unknown user, the password is too short
+     */
+    public function replacePassword(string $email, #[\SensitiveParameter] string $newPassword, bool $mustChange = false): string;
+
+    /**
      * A change of the account's email, asked for with its password: the link for the new address
      * to carry, working a day, in place of any request pending. Null when another account has the
      * address: say the same to the person either way (no link, nothing told).

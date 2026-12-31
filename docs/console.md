@@ -73,6 +73,7 @@ symfony console <command> --help        # the same reference, from the command i
 | `user:create` | Create a user who can sign in, a member of the command's workspace; for someone else, with a welcome link (`--send-link`) or a password to change (`--must-change`) — see [Users and permissions](access.md#usercreate) |
 | [`user:deactivate`, `user:activate`](#userdeactivate-useractivate) | Stop an account from signing in anywhere, its data kept; let it sign in again |
 | [`user:delete`](#userdelete) | Delete an account for good, in every workspace |
+| [`user:password`](#userpassword) | Give an account a new password, without its old one nor an email |
 | [`user:2fa:disable`](#user2fadisable) | Turn an account's two-factor authentication off (a lost phone and backup codes) |
 | [`user:2fa:key`](#user2fakey) | Print a new key for `SECURITY_TOTP_KEY` |
 | [`session:gc`](#sessiongc) | Delete the expired PHP sessions kept in the database (`SESSION_DSN=postgres`) |
@@ -86,7 +87,7 @@ symfony console <command> --help        # the same reference, from the command i
 A command that changes the system, rather than a workspace's data, is recorded in the
 [system admins' log](workspaces.md#the-system-console), as the console's pages are: the
 `workspace:*` commands that change a workspace, `system:admin`, `user:create`, `user:activate`,
-`user:deactivate`, `user:delete`, `user:2fa:disable`, `workspace:member:add` and `remove`, the
+`user:deactivate`, `user:delete`, `user:password`, `user:2fa:disable`, `workspace:member:add` and `remove`, the
 `setting:*` and `setting:scoped:*` commands that write, `preferences:set`, `branding:set` and
 `clear`, `blocks:reset`, `system:package:repo`, `workspace:files:move`, `api:key:create` and `api:key:revoke`, `portal:object:enable`
 and `disable`, `portal:identity:invite` and `deactivate`. Each run is one line, `command.<name>`,
@@ -1263,6 +1264,26 @@ user:delete <email> [--force]
 | Option | Meaning |
 |---|---|
 | `--force` | Delete it; without, the command only says what it would delete |
+
+## `user:password`
+
+Give an account a new password: for someone who forgot theirs and can't use
+[Forgot your password?](access.md#a-forgotten-password--passwordforgot), such as the only
+administrator of an installation that sends no email. Once you know it is its owner asking.
+
+```
+user:password <email> [--password=…] [--must-change]
+```
+
+| Option | Meaning |
+|---|---|
+| `--password` | The password, 12 characters at least. Without, it is asked, hidden: prefer it, an option ends up in the shell history |
+| `--must-change` | It must be changed at the next sign-in: for someone else's account |
+
+As after a reset by email, every session of the account ends, its [passkeys](access.md#passkeys) and
+the access it gave to other applications go, and a link to choose a password still pending stops
+working. Two-factor authentication stays on ([`user:2fa:disable`](#user2fadisable)), and a
+deactivated account stays deactivated.
 
 ## `user:2fa:disable`
 
