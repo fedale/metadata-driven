@@ -81,24 +81,19 @@ final class GivenInput
         if (!\is_string($value)) {
             return $value;
         }
-        // Before it is split: the credentials of an address may have a "=" in them.
-        $value = SecretValue::scrubbed($value);
-        if (!\is_string($value)) {
-            return SecretValue::MASK;
+        $decoded = 1 === preg_match('/^\s*[{\[]/', $value) ? json_decode($value, true) : null;
+        if (\is_array($decoded)) {
+            $masked = self::maskedInside($decoded);
+
+            return $masked === $decoded ? $value : json_encode($masked, \JSON_UNESCAPED_SLASHES | \JSON_UNESCAPED_UNICODE | \JSON_PARTIAL_OUTPUT_ON_ERROR);
         }
-        if (1 === preg_match('/^([^=\s{\[]+)=(.*)$/s', $value, $match)) {
+        // Not an address: its credentials may have a "=" in them, and are masked whole below.
+        if (1 === preg_match('~^([^=\s/]+)=(.*)$~s', $value, $match)) {
             $inside = SecretValue::isSecret($match[1]) ? SecretValue::MASK : self::maskedInside($match[2]);
 
             return $match[1].'='.(\is_string($inside) ? $inside : SecretValue::MASK);
         }
-        if (str_starts_with(ltrim($value), '{') || str_starts_with(ltrim($value), '[')) {
-            $decoded = json_decode($value, true);
-            $masked = self::maskedInside($decoded);
-            if (\is_array($decoded) && $masked !== $decoded) {
-                return json_encode($masked, \JSON_UNESCAPED_SLASHES | \JSON_UNESCAPED_UNICODE | \JSON_PARTIAL_OUTPUT_ON_ERROR);
-            }
-        }
 
-        return $value;
+        return SecretValue::scrubbed($value);
     }
 }
