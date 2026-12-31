@@ -15,6 +15,8 @@ numbered and released: [docs/releasing.md](docs/releasing.md).
   set up ([docs/console.md](docs/console.md#userpassword)).
 - Going back to a backup on the same server empties Redis too: the settings and the roles changed after it stayed in force
   ([docs/deployment.md](docs/deployment.md)).
+- **A password given to a command that fails is no longer in the application's log**: `user:create --password=…` and
+  `workspace:create --admin-password=…`, refused, were logged as typed. The log now has the command's name and what it was given, the secrets as `***`.
 
 ## 1.21.2
 
