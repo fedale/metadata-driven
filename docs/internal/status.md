@@ -612,11 +612,17 @@ Things that are not obvious from a single file, and that are easy to break.
 
 ### In progress
 
-- **Deleted records brought back, settings in words** (asked 2026-12-31, branch `deleted_records`, no migration, awaits the
-  user's review). `/o/<object>/deleted` and its button ([history.md](../history.md#bringing-a-deleted-record-back)):
+- **Deleted records brought back, settings in words** (asked 2026-12-31, branch `deleted_records`, no migration, merged
+  on 2026-12-31). `/o/<object>/deleted` and its button ([history.md](../history.md#bringing-a-deleted-record-back)):
   `DeletedRecords::restore()` finds what the deletion cascaded to by its time, the same for them all. It raises no event;
   `RecordWriteAction::Restore` is for the history only. The list of an object's fields tells the settings by the names and
   choices of their form (`FieldSettingsSummary`), no longer as JSON.
+- **The public image** (asked 2026-12-31, for phase 3 of the website, branch `public_image`, worktree `../metadata-driven-image`,
+  no migration, merged on 2026-12-31; nothing published). MIT (`LICENSE`, `composer.json`); `SvgSanitizer` instead of
+  `enshrined/svg-sanitize` (GPL); `docker/standalone/` ([deployment.md](../deployment.md#from-the-public-image)), `make public-image`.
+  Tried on 2026-12-31 from nothing: 44 seconds to the first page, the first account, a logo, a backup restored elsewhere. Not tried: a
+  certificate on a real name, an arm64 processor. To decide before publishing: the registry and the name of the image (`ghcr.io/fedale/telaium` for
+  now), and whether the repository becomes public.
 - **The access log of the web server** (merged on 2026-12-28, branch `access_log`): the snippet `access_log` of the Caddyfile,
   `var/log/access.log` in the `logs` volume, 7 days, on by default in `compose.prod.yaml` (`ACCESS_LOG`, `ACCESS_LOG_KEEP`);
   [deployment.md](../deployment.md), "The access log". Asked for after 1.18.2: an update lost the containers' logs, so nobody

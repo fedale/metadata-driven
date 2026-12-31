@@ -1,5 +1,68 @@
 # Deploying with Docker
 
+There are two ways: [from the public image](#from-the-public-image), one file to download and
+nothing to build; or from this repository, the rest of this page, which builds the image and
+gives every setting by hand.
+
+## From the public image
+
+> The image is not published yet: `make public-image` builds it on this computer
+> ([Versions](releasing.md#the-public-image)).
+
+`docker/standalone/compose.yaml` starts everything: the application, its worker, its periodic
+commands, PostgreSQL and Redis. It takes Docker with its Compose plugin, 2.24 or later, about 700 MB of memory,
+and no other file:
+
+```bash
+docker compose up -d --wait
+docker compose exec app telaium admin you@example.com     # the first account, with every right
+```
+
+Then open `http://localhost`. `telaium` is the [console](console.md) of the application: `telaium
+workspace:list`, `telaium mail:test you@example.com`. It reads the secrets first, which
+`php bin/console` run by `docker compose exec` would not find.
+
+**The secrets** (`APP_SECRET`, `WORKFLOW_SECRETS_KEY`, `SECURITY_TOTP_KEY` and the two passwords of the database) are
+made at the first start by the `setup` service, and kept in the `secrets` volume. One given in `.env` before that
+start is used instead. A new version that needs another one makes it.
+
+**The settings** are optional, in a file named `.env` next to `compose.yaml`:
+
+| Variable | Default | Meaning |
+|---|---|---|
+| `TELAIUM_HOST` | `localhost` | The name it answers on. With a name of your own, and ports 80 and 443 reachable from the Internet, it gets a certificate for it and for `console.<name>` by itself: point both at the server first |
+| `HTTP_PORT`, `HTTPS_PORT` | `80`, `443` | Other ports, on `localhost` only: a certificate is asked for on 80 and 443 |
+| `MAILER_DSN`, `MAILER_FROM` | no email leaves | See [The settings](#the-settings) |
+| `TELAIUM_VERSION` | `latest` | The version to run, `1.21.0` |
+
+Any other variable of [The settings](#the-settings) works too, and wins over what `TELAIUM_HOST` gives. More
+[workspaces](workspaces.md), each on a subdomain, need their names in `SERVER_NAME`
+(`crm.example.com, console.crm.example.com, sales.crm.example.com`), or a wildcard certificate ([TLS](#tls)).
+
+**To update**: `docker compose pull && docker compose up -d --wait`. The migrations run and the permissions of the new
+version are added before it serves.
+
+**To back up**, the database, the files and the secrets together. The second file holds the keys that open the
+secrets in the first: keep them safe.
+
+```bash
+docker compose exec -T database pg_dump -U postgres -Fc app > app.dump
+docker compose exec -T app tar czf - -C / secrets app/var/storage > files.tgz
+```
+
+**To restore**, on a new server, before anything is started there:
+
+```bash
+docker compose run --rm -T --no-deps --entrypoint tar app xzf - -C / < files.tgz
+docker compose up -d --wait database
+docker compose exec -T database pg_restore -U postgres -d app --exit-on-error < app.dump
+docker compose up -d --wait
+```
+
+`docker compose down` stops it and keeps the data; with `-v` it **deletes the data and the secrets**.
+
+## From this repository
+
 The application runs in production as a stack of containers, all started from this repository:
 
 | Service | What it runs |
@@ -27,6 +90,7 @@ Docker (see [Getting started](getting-started.md)). The stack is a separate Comp
 | `docker/php/conf.d/` | The PHP settings |
 | `docker/docker-entrypoint.sh` | Waits for the database; before the web server starts, creates the `core` schema and runs the migrations |
 | `docker/crontab` | The periodic commands |
+| `docker/standalone/` | The stack of [the public image](#from-the-public-image) and its scripts; the others don't use them |
 | `docker/backup.sh` | The backup of `make stack-backup`, run on the host |
 | `docker/postgres/10-app-role.sh` | Creates the application's database role, once, when the database volume is new |
 | `.dockerignore` | What the image never takes from the working copy: `.env.local`, `.env.*.local`, `var/`, `vendor/`, the tests |

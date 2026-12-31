@@ -18,6 +18,11 @@ numbered and released: [docs/releasing.md](docs/releasing.md).
   **Bring back** returns one with its values, its files and the records deleted with it. For whoever may delete the object's records
   ([docs/history.md](docs/history.md#bringing-a-deleted-record-back)). The history of the REST API has a new action, `restore`.
 - The list of an object's fields tells their settings in words, no longer as JSON.
+- **Open source, under the MIT licence.** The library that cleaned the SVG logos was under the GPL: a sanitizer of our own takes its
+  place. It keeps what draws a still picture; an SVG that is not well-formed, or that declares entities, is refused. The logos already uploaded stay.
+- **An image to download**, in preparation: `docker/standalone/compose.yaml` starts everything and makes its own secrets
+  ([docs/deployment.md](docs/deployment.md#from-the-public-image)). Not published yet.
+- Security updates of three libraries: `egulias/email-validator`, `league/commonmark`, `nette/utils`.
 
 ## 1.20.1
 

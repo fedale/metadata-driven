@@ -1,0 +1,32 @@
+# Sourced by docker-entrypoint and telaium: in a stack of docker/standalone/compose.yaml, which has its
+# secrets in a volume, sets what the environment leaves empty. Any other stack sets it all itself.
+
+telaium_secrets=${TELAIUM_SECRETS_FILE:-/secrets/env}
+if [ -f "$telaium_secrets" ]; then
+	while IFS= read -r telaium_line; do
+		telaium_name=${telaium_line%%=*}
+		# The superuser's is the database's only.
+		[ "$telaium_name" = POSTGRES_PASSWORD ] && continue
+		eval "telaium_value=\${$telaium_name:-}"
+		[ -n "$telaium_value" ] || export "$telaium_name=${telaium_line#*=}"
+	done < "$telaium_secrets"
+
+	export DATABASE_URL="${DATABASE_URL:-postgresql://app:$APP_DB_PASSWORD@database:5432/app?serverVersion=17&charset=utf8}"
+
+	# On this computer without a certificate; on a name of its own, one for it and one for its console.
+	if [ "${TELAIUM_HOST:-localhost}" = localhost ]; then
+		telaium_port=:${HTTP_PORT:-80}
+		[ "$telaium_port" = :80 ] && telaium_port=
+		export WORKSPACE_BASE_HOST="${WORKSPACE_BASE_HOST:-localhost}"
+		export SERVER_NAME="${SERVER_NAME:-http://localhost, http://*.localhost}"
+		export DEFAULT_URI="${DEFAULT_URI:-http://localhost$telaium_port}"
+	else
+		export WORKSPACE_BASE_HOST="${WORKSPACE_BASE_HOST:-$TELAIUM_HOST}"
+		export SERVER_NAME="${SERVER_NAME:-$TELAIUM_HOST, console.$TELAIUM_HOST}"
+		export DEFAULT_URI="${DEFAULT_URI:-https://$TELAIUM_HOST}"
+	fi
+	export WORKSPACE_DEFAULT="${WORKSPACE_DEFAULT:-default}"
+	export FRANKENPHP_CONFIG="${FRANKENPHP_CONFIG-worker /app/public/index.php}"
+	export ACCESS_LOG="${ACCESS_LOG-import access_log}"
+	unset telaium_line telaium_name telaium_value telaium_port
+fi

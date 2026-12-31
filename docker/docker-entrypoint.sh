@@ -3,6 +3,9 @@
 # starts brings its schema up to date; then runs the command (the web server, the worker, cron).
 set -e
 
+# In a stack of the public image: the secrets made by its first start, the address.
+. /usr/local/bin/telaium-env
+
 # The Mercure hub's key, the same in every container: worked out from APP_SECRET, as the application
 # does (App\Module\Realtime\Application\RealtimeHub), unless it is given.
 if [ -z "${MERCURE_JWT_SECRET:-}" ]; then
@@ -27,6 +30,10 @@ if [ "$1" = 'frankenphp' ] || [ "$1" = 'php' ] || [ "$1" = 'bin/console' ] || [ 
 	if [ "$1" = 'frankenphp' ] && [ "${RUN_MIGRATIONS:-1}" = '1' ]; then
 		php bin/console dbal:run-sql --quiet 'CREATE SCHEMA IF NOT EXISTS core'
 		php bin/console doctrine:migrations:migrate --no-interaction --allow-no-migration
+		# The permissions a new version adds. Whoever runs the stack from the source does it by hand.
+		if [ -f /secrets/env ]; then
+			php bin/console workspace:run --all --quiet -- access:sync
+		fi
 	fi
 fi
 
