@@ -81,11 +81,15 @@ final class GivenInput
         if (!\is_string($value)) {
             return $value;
         }
-        if (1 === preg_match('/^([^=\s{]+)=(.*)$/s', $value, $match)) {
+        // Before it is split: the credentials of an address may have a "=" in them.
+        $value = SecretValue::scrubbed($value);
+        if (!\is_string($value)) {
+            return SecretValue::MASK;
+        }
+        if (1 === preg_match('/^([^=\s{\[]+)=(.*)$/s', $value, $match)) {
             $inside = SecretValue::isSecret($match[1]) ? SecretValue::MASK : self::maskedInside($match[2]);
 
-            // The whole again: the credentials of an address may come before its "=".
-            return SecretValue::scrubbed($match[1].'='.(\is_string($inside) ? $inside : SecretValue::MASK));
+            return $match[1].'='.(\is_string($inside) ? $inside : SecretValue::MASK);
         }
         if (str_starts_with(ltrim($value), '{') || str_starts_with(ltrim($value), '[')) {
             $decoded = json_decode($value, true);
@@ -95,6 +99,6 @@ final class GivenInput
             }
         }
 
-        return SecretValue::scrubbed($value);
+        return $value;
     }
 }
