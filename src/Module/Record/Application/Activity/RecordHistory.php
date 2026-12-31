@@ -8,12 +8,15 @@ use App\Module\Access\Contract\AccessCheckerInterface;
 use App\Module\Access\Contract\RecordAction;
 use App\Module\Metadata\Contract\Dto\FieldDefinitionDto;
 use App\Module\Metadata\Contract\Dto\ObjectDefinitionDto;
+use App\Module\Metadata\Contract\Dto\OnDelete;
+use App\Module\Metadata\Contract\MetadataRegistryInterface;
 use App\Module\Record\Application\FieldAccess;
 use App\Module\Record\Contract\Dto\RecordActivityPath;
 use App\Module\Record\Contract\Event\RecordWriteAction;
 use App\Module\Record\Contract\RecordLookupInterface;
 use App\Module\Record\Domain\Activity\RecordActivity;
 use App\Module\Record\Domain\Repository\RecordActivityLog;
+use App\Module\Record\Domain\Repository\RecordStore;
 
 /**
  * A record's history as its reader may see it (docs/internal/audit-timeline-plan.md, decision
@@ -32,6 +35,8 @@ final class RecordHistory
         private readonly AccessCheckerInterface $access,
         private readonly RecordLookupInterface $lookup,
         private readonly RecordActors $actors,
+        private readonly MetadataRegistryInterface $metadata,
+        private readonly RecordStore $store,
     ) {
     }
 
@@ -80,23 +85,62 @@ final class RecordHistory
             fn (array $entry): HistoryEntry => new HistoryEntry($entry[0], array_map(
                 fn (array $change): HistoryChange => $this->change($change[0], $change[1], $labels),
                 $entry[1],
-            ), $this->pathLabel($entry[0]), $this->actors->label($entry[0]->actor)),
+            ), $this->pathLabel($object, $entry[0]), $this->actors->label($entry[0]->actor)),
             $kept,
         ), $next);
     }
 
     /**
      * The path's label, unless it names a record the reader may not read: a cascade's names the
-     * record deleted ("because Acme was deleted"), shown to whoever may read its object only.
+     * record deleted ("because Acme was deleted"), shown to whoever may read that very record only,
+     * and never when what led to it may be a relation they may not read (hidesCascadeOf()).
+     *
+     * DbalActivityGridSource says the same in SQL.
      */
-    public function pathLabel(RecordActivity $line): ?string
+    public function pathLabel(ObjectDefinitionDto $object, RecordActivity $line): ?string
     {
-        if (RecordActivityPath::Cascade !== $line->path) {
+        if (RecordActivityPath::Cascade !== $line->path || null === $line->pathLabel) {
             return $line->pathLabel;
         }
-        $object = strstr((string) $line->pathRef, ':', true);
+        [$name, $id] = explode(':', (string) $line->pathRef, 2) + [1 => ''];
+        if (!$this->metadata->hasObject($name) || !$this->access->canRecords($name, RecordAction::Read)) {
+            return null;
+        }
+        $deleted = $this->metadata->getObject($name);
+        if (RecordWriteAction::Delete === $line->action && $this->hidesCascadeOf($object, $deleted)) {
+            return null;
+        }
 
-        return false !== $object && $this->access->canRecords($object, RecordAction::Read) ? $line->pathLabel : null;
+        return $this->reads($deleted, $id) ? $line->pathLabel : null;
+    }
+
+    /**
+     * Whether the records of $object may go with one of $deleted through a relation the reader may not
+     * read: a line tells what was deleted, not which relation led to it.
+     */
+    public function hidesCascadeOf(ObjectDefinitionDto $object, ObjectDefinitionDto $deleted): bool
+    {
+        foreach ($object->fields as $field) {
+            $relation = $field->relation();
+            if (OnDelete::Cascade === $relation?->onDelete && $deleted->name === $relation->target && !$this->fields->canRead($object, $field)) {
+                return true;
+            }
+        }
+
+        return false;
+    }
+
+    /** Live or deleted, by its last values. */
+    private function reads(ObjectDefinitionDto $object, string $id): bool
+    {
+        $scope = $this->fields->scope($object, RecordAction::Read);
+        if ($scope->isUnrestricted()) {
+            return true;
+        }
+        $id = $object->keyType->normalize($id);
+
+        return $scope->reachesRows && null !== $id
+            && null !== ($this->store->findDeleted($object, $id, $scope) ?? $this->store->find($object, $id, $scope));
     }
 
     /**

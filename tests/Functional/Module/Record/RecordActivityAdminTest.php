@@ -4,14 +4,19 @@ declare(strict_types=1);
 
 namespace App\Tests\Functional\Module\Record;
 
+use App\Module\Access\Application\PermissionSynchronizer;
 use App\Module\Access\Contract\FieldAction;
 use App\Module\Access\Contract\Permissions;
+use App\Module\Access\Contract\Policy\RecordPoliciesInterface;
+use App\Module\Access\Contract\Policy\RecordPolicy;
 use App\Module\Access\Contract\RecordAction;
+use App\Module\Access\Contract\WorkspaceRolesInterface;
 use App\Module\Metadata\Contract\Dto\FieldRestriction;
 use App\Module\Metadata\Contract\MetadataManagerInterface;
 use App\Module\Record\Contract\Dto\RecordInput;
 use App\Module\Record\Contract\Dto\RecordOutput;
 use App\Module\Record\Contract\RecordManagerInterface;
+use App\Module\Rule\Contract\RuleJson;
 use App\Tests\Support\SignsIn;
 use Symfony\Bundle\FrameworkBundle\Console\Application;
 use Symfony\Bundle\FrameworkBundle\KernelBrowser;
@@ -95,6 +100,49 @@ final class RecordActivityAdminTest extends WebTestCase
         // Whoever may read the department finds its label.
         self::assertCount(1, $this->rows(['_q' => 'Sales']));
         self::assertCount(1, $this->rows(['pathLabel' => 'Sales']));
+    }
+
+    public function testADeletedRecordOutOfTheRowsOfTheRoleIsNotNamed(): void
+    {
+        $container = self::getContainer();
+        $records = $container->get(RecordManagerInterface::class);
+        $support = $records->create(new RecordInput('department', ['name' => 'Support']))->id;
+        $bruno = $records->create(new RecordInput('employee', ['name' => 'Bruno', 'department' => $support]))->id;
+        $records->delete('department', $support);
+        $container->get(PermissionSynchronizer::class)->syncAll();
+        $container->get(WorkspaceRolesInterface::class)->createRole('ROLE_AUDITOR', null, []);
+        $container->get(RecordPoliciesInterface::class)->save(new RecordPolicy('ROLE_AUDITOR', 'department', RecordAction::Read, RuleJson::decodeString('{"field":"name","op":"neq","value":"Sales"}')));
+        self::signIn($this->client, 'auditor@example.com', ['ROLE_AUDITOR', Permissions::HISTORY, Permissions::record('employee', RecordAction::Read)]);
+
+        $rows = implode("\n", $this->rows(['path' => 'cascade']));
+        self::assertStringContainsString('Support', $rows);
+        self::assertStringContainsString('a record you may not see', $rows);
+        self::assertStringNotContainsString('Sales', $rows);
+        self::assertSame([], $this->rows(['pathLabel' => 'Sales']));
+        self::assertSame([], $this->rows(['_q' => 'Sales']));
+        self::assertCount(1, $this->rows(['pathLabel' => 'Support']));
+        // The same on each record's page.
+        $this->client->request('GET', \sprintf('/o/employee/%s/history', $this->ada->id));
+        self::assertStringNotContainsString('Sales', (string) $this->client->getResponse()->getContent());
+        self::assertSelectorTextContains('.md-history', 'because a record you may not see was deleted');
+        $this->client->request('GET', \sprintf('/o/employee/%s/history', $bruno));
+        self::assertSelectorTextContains('.md-history', 'because Support was deleted');
+    }
+
+    public function testNeitherIsOneBehindARelationTheReaderMayNotRead(): void
+    {
+        $metadata = self::getContainer()->get(MetadataManagerInterface::class);
+        $metadata->createField('employee', 'agency', 'relation', 'Agency', settings: ['target' => 'department', 'onDelete' => 'cascade']);
+        $records = self::getContainer()->get(RecordManagerInterface::class);
+        $agency = $records->create(new RecordInput('department', ['name' => 'Interim']))->id;
+        $records->create(new RecordInput('employee', ['name' => 'Bruno', 'agency' => $agency]));
+        $records->delete('department', $agency);
+        $metadata->restrictField('employee', 'agency', FieldRestriction::Read);
+        self::signIn($this->client, 'auditor@example.com', [Permissions::HISTORY, Permissions::record('employee', RecordAction::Read), Permissions::record('department', RecordAction::Read)]);
+
+        self::assertSame([], $this->rows(['pathLabel' => 'Interim']));
+        self::assertCount(1, $this->rows(['pathLabel' => 'Sales']));
+        self::assertStringContainsString('a record you may not see', implode("\n", $this->rows(['path' => 'cascade'])));
     }
 
     public function testNeedsItsPermission(): void
