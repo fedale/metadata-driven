@@ -94,6 +94,11 @@ final class GivenInput
             return $match[1].'='.(\is_string($inside) ? $inside : SecretValue::MASK);
         }
 
-        return SecretValue::scrubbed($value);
+        // And the secrets of its query: "https://example.com/index.json?token=…".
+        return SecretValue::scrubbed(preg_replace_callback(
+            '~([^=\s/?&#;]+)=([^&#\s]*)~',
+            static fn (array $pair): string => SecretValue::isSecret($pair[1]) ? $pair[1].'='.SecretValue::MASK : $pair[0],
+            $value,
+        ) ?? SecretValue::MASK);
     }
 }
