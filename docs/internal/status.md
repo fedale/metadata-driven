@@ -1795,6 +1795,9 @@ Smaller ones, left as they are by the user's choice (2026-11-12; they may pick t
   loaded by the browser, and until gridview-bundle 1.16.3 the server refused the ones chosen: the box said "All" and the next filter
   dropped them. Corrected in the bundle (2026-12-31, branch `relation_filter_kept` of both repositories), in the app since 1.21.2. (The grid's
   "Columns" and "Export", untranslated in Italian then, are translated since gridview 1.11.2.)
+- `user:password` (2026-12-31, branch `password_command`, merged, not released): `UserManager::replacePassword()`, which shares with the
+  reset by link what ends with the old password, and doesn't verify the address. The restore instructions empty Redis, whose
+  settings and roles outlived the database (seen on a trial stack of the public image).
 - The stack of the public image makes its own `OIDC_SIGNING_KEY` (2026-12-31, branch `public_image_oidc`, merged, not released):
   `docker/standalone/telaium-setup`, tried on the image 1.21.0 with the new script mounted.
 - The roles of a package installed from the admin are there at once (2026-12-31, branch `package_roles_cache`, merged, not released):

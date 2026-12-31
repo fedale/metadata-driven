@@ -11,6 +11,10 @@ numbered and released: [docs/releasing.md](docs/releasing.md).
   given one, until another role was changed. The same could happen with an upgrade or an uninstall.
 - The stack of the public image makes the key of OpenID Connect too: "Sign in with Telaium" on another site works without a setting
   ([docs/api.md](docs/api.md#openid-connect)).
+- **`user:password`** gives an account a new password from the command line: for the administrator who forgot theirs where no email is
+  set up ([docs/console.md](docs/console.md#userpassword)).
+- Going back to a backup on the same server empties Redis too: the settings and the roles changed after it stayed in force
+  ([docs/deployment.md](docs/deployment.md)).
 
 ## 1.21.2
 

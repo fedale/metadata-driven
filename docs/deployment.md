@@ -60,6 +60,22 @@ docker compose exec -T database pg_restore -U postgres -d app --exit-on-error < 
 docker compose up -d --wait
 ```
 
+**To go back to a backup on the same server**, replacing its database:
+
+```bash
+docker compose stop app worker cron
+docker compose exec -T redis redis-cli FLUSHALL
+docker compose exec -T database psql -U postgres -c 'DROP DATABASE app WITH (FORCE)' -c 'CREATE DATABASE app OWNER app'
+docker compose exec -T database pg_restore -U postgres -d app --exit-on-error < app.dump
+docker compose up -d --wait
+```
+
+Redis keeps the settings and the roles with no expiry: not emptied, the ones changed after the backup stay in
+force. Everyone signs in again, and the work still in the queue is dropped.
+
+**A forgotten password**, with no email set up: `docker compose exec app telaium user:password you@example.com`
+([Console](console.md#userpassword)).
+
 `docker compose down` stops it and keeps the data; with `-v` it **deletes the data and the secrets**.
 
 ## From this repository
@@ -400,6 +416,7 @@ directory, the last command from the project's:
 
 ```bash
 docker compose -p metadata-driven-stack stop php worker cron
+docker compose -p metadata-driven-stack exec -T redis redis-cli FLUSHALL
 docker compose -p metadata-driven-stack exec -T database psql -U postgres \
     -c 'DROP DATABASE app WITH (FORCE)' -c 'CREATE DATABASE app OWNER app'
 docker compose -p metadata-driven-stack exec -T database \
@@ -408,6 +425,9 @@ docker run --rm -v metadata-driven-stack_storage:/storage -v "$PWD":/backup:ro a
     tar xzf /backup/storage.tgz -C /storage
 make stack-up
 ```
+
+Redis keeps the settings and the roles with no expiry: not emptied, the ones changed after the backup
+stay in force. Everyone signs in again, and the work still in the queue is dropped.
 
 The files stored after the backup stay in the volume. `make stack-up` runs the migrations newer
 than the backup.

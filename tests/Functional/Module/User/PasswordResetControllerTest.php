@@ -8,9 +8,12 @@ use App\Module\User\Contract\UserManagerInterface;
 use App\Tests\Support\SignsIn;
 use Doctrine\DBAL\Connection;
 use Psr\Cache\CacheItemPoolInterface;
+use Symfony\Bundle\FrameworkBundle\Console\Application;
 use Symfony\Bundle\FrameworkBundle\KernelBrowser;
 use Symfony\Bundle\FrameworkBundle\Test\WebTestCase;
 use Symfony\Component\BrowserKit\Cookie;
+use Symfony\Component\Console\Command\Command;
+use Symfony\Component\Console\Tester\CommandTester;
 use Symfony\Component\Mime\Email;
 
 /**
@@ -199,6 +202,62 @@ final class PasswordResetControllerTest extends WebTestCase
         self::assertInstanceOf(Email::class, $message);
         self::assertEmailTextBodyNotContains($message, 'attacker.example');
         self::assertEmailTextBodyContains($message, 'http://localhost/password/reset/');
+    }
+
+    public function testTheCommandLineGivesANewPassword(): void
+    {
+        self::signIn($this->client, 'anna@example.com');
+        $this->client->request('GET', '/');
+        $session = $this->client->getCookieJar()->get('MOCKSESSID');
+        self::assertInstanceOf(Cookie::class, $session);
+        $this->client->getCookieJar()->clear();
+        $pending = (string) parse_url($this->ask('anna@example.com'), \PHP_URL_PATH);
+
+        $command = $this->command();
+        self::assertSame(Command::FAILURE, $command->execute(['email' => 'nobody@example.com', '--password' => self::NEW_PASSWORD]));
+        self::assertSame(Command::FAILURE, $command->execute(['email' => 'anna@example.com', '--password' => 'short']));
+        self::assertStringContainsString('12 characters', $command->getDisplay());
+        // Refused, the password stays: so do the session and the link.
+        $this->client->request('GET', $pending);
+        self::assertResponseIsSuccessful();
+
+        // Asked, hidden, without the option.
+        $command->setInputs([self::NEW_PASSWORD]);
+        self::assertSame(Command::SUCCESS, $command->execute(['email' => 'Anna@Example.com']), $command->getDisplay());
+        self::assertStringNotContainsString(self::NEW_PASSWORD, $command->getDisplay());
+
+        $this->client->request('GET', $pending);
+        self::assertResponseStatusCodeSame(404);
+        $this->client->getCookieJar()->set($session);
+        $this->client->request('GET', '/');
+        self::assertResponseRedirects('/login', 302);
+
+        $this->signInWithTheNewPassword();
+        self::assertResponseRedirects('/', 302);
+        $this->client->followRedirect();
+        self::assertResponseIsSuccessful();
+    }
+
+    public function testAPasswordGivenForSomeoneElseMustBeChanged(): void
+    {
+        self::createUser('anna@example.com');
+        self::assertSame(Command::SUCCESS, $this->command()->execute(['email' => 'anna@example.com', '--password' => self::NEW_PASSWORD, '--must-change' => true]));
+
+        $this->signInWithTheNewPassword();
+        $this->client->request('GET', '/');
+        self::assertResponseRedirects('/account/password/change');
+    }
+
+    private function command(): CommandTester
+    {
+        return new CommandTester((new Application(self::$kernel ?? self::bootKernel()))->find('user:password'));
+    }
+
+    private function signInWithTheNewPassword(): void
+    {
+        $this->client->getCookieJar()->clear();
+        $this->client->request('GET', '/login');
+        $this->client->submitForm('Sign in', ['email' => 'anna@example.com', 'password' => self::NEW_PASSWORD]);
     }
 
     /**

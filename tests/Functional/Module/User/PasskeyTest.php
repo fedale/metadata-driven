@@ -207,6 +207,16 @@ final class PasskeyTest extends WebTestCase
         $this->assertRefused();
     }
 
+    public function testAPasswordGivenOnTheCommandLineRemovesThem(): void
+    {
+        $passkey = $this->addedPasskey();
+        $this->client->getCookieJar()->clear();
+        self::getContainer()->get(UserManagerInterface::class)->replacePassword($this->email, 'another long password');
+
+        $this->signInWith($passkey);
+        $this->assertRefused();
+    }
+
     public function testChangingThePasswordKeepsThemAndSaysSo(): void
     {
         $passkey = $this->addedPasskey();

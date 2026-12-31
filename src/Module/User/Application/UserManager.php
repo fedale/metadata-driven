@@ -385,15 +385,38 @@ final class UserManager implements UserManagerInterface
             throw InvalidUser::passwordResetNotFound();
         }
         $user = $this->user($email);
-        // A new hash: every session and remember-me cookie of the account ends
-        // (SecurityUser::isEqualTo(), the cookie's signature).
-        $user->choosePassword($this->hashers->getPasswordHasher(PasswordAuthenticatedUserInterface::class)->hash($newPassword));
-        $user->forgetTrustedDevices();
         // A reset's link only went to the address: followed, it's theirs. Not the welcome link,
         // shown to the admin who made the account as well as mailed.
         if (!$link->welcome) {
             $user->verifyEmail(new \DateTimeImmutable());
         }
+
+        return $this->takeBack($user, $newPassword);
+    }
+
+    public function replacePassword(string $email, #[\SensitiveParameter] string $newPassword, bool $mustChange = false): string
+    {
+        $user = $this->user($email);
+        if (mb_strlen($newPassword) < self::MIN_PASSWORD_LENGTH) {
+            throw InvalidUser::passwordTooShort(self::MIN_PASSWORD_LENGTH);
+        }
+        $this->passwordResets->cancel($user->getId());
+
+        return $this->takeBack($user, $newPassword, $mustChange);
+    }
+
+    /**
+     * A new password not given after the current one: what the old one opened ends.
+     */
+    private function takeBack(User $user, #[\SensitiveParameter] string $newPassword, bool $mustChange = false): string
+    {
+        // A new hash: every session and remember-me cookie of the account ends
+        // (SecurityUser::isEqualTo(), the cookie's signature).
+        $user->choosePassword($this->hashers->getPasswordHasher(PasswordAuthenticatedUserInterface::class)->hash($newPassword));
+        if ($mustChange) {
+            $user->requirePasswordChange();
+        }
+        $user->forgetTrustedDevices();
         $this->users->save($user);
         // A reset takes the account back from whoever held it: a passkey they added would sign them
         // in again. One changed with the current password keeps them, and its page says so.
