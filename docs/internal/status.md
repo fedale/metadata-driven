@@ -947,6 +947,8 @@ Things that are not obvious from a single file, and that are easy to break.
   `release_1_20_1`), with the tag `v1.20.1` on its merge.
   1.21.0 (the name Telaium, the roomier record page, deleted records brought back, the MCP tools of the blocks, MIT, the public image's stack,
   security updates; no migration): made on 2026-12-31 (branch `release_1_21_0`), with the tag `v1.21.0` on its merge.
+  1.21.1 (two security corrections: the superuser's password in the public image's stack, copies in SVG logos; no migration): made on
+  2026-12-31 (branch `release_1_21_1`), with the tag `v1.21.1` on its merge. The public image starts from this one.
 - **Categories and tags of the packages** (asked 2026-12-26; branch `package_category_filters`, merged into
   `main` the same day, no migration): Available filters on them (`?category=`, `?tag=`). They are read from the `search.json` beside an index's
   `index.json` (`PackageSources::categories()`, `PackageCategories`): unsigned, for browsing only, and left out

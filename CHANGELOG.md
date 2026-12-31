@@ -5,6 +5,8 @@ numbered and released: [docs/releasing.md](docs/releasing.md).
 
 ## Unreleased
 
+## 1.21.1
+
 - The stack of the public image keeps the password of the database's superuser out of the application's containers.
 - SVG logos: a copy of copies is dropped however its address is written.
 
