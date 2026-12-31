@@ -22,7 +22,7 @@ Then open `http://localhost`. `telaium` is the [console](console.md) of the appl
 workspace:list`, `telaium mail:test you@example.com`. It reads the secrets first, which
 `php bin/console` run by `docker compose exec` would not find.
 
-**The secrets** (`APP_SECRET`, `WORKFLOW_SECRETS_KEY`, `SECURITY_TOTP_KEY` and the two passwords of the database) are
+**The secrets** (`APP_SECRET`, `WORKFLOW_SECRETS_KEY`, `SECURITY_TOTP_KEY`, `OIDC_SIGNING_KEY` and the two passwords of the database) are
 made at the first start by the `setup` service, and kept in the `secrets` volume; the database superuser's in
 `database_setup`, which the application's containers don't mount. One given in `.env` before that
 start is used instead (a `POSTGRES_PASSWORD` there reaches the application's containers too: better left out). A new version that needs another one makes it.
@@ -169,6 +169,9 @@ installation has a signing key: one RSA key for every workspace, in the environm
 
 Generate one with [`oidc:key:generate`](console.md#oidckeygenerate), and keep the file out of the
 image: mount it, and set `OIDC_SIGNING_KEY` to its path.
+
+The stack of [the public image](#from-the-public-image) makes one by itself. To rotate it there, set both variables in `.env`:
+they win over the one made.
 
 To rotate it without breaking anyone's sign-in:
 

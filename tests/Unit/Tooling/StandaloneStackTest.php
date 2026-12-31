@@ -46,6 +46,15 @@ final class StandaloneStackTest extends TestCase
         self::assertSame(['https://crm.example.com', 'crm.example.com', 'crm.example.com, console.crm.example.com'], [$env['DEFAULT_URI'], $env['WORKSPACE_BASE_HOST'], $env['SERVER_NAME']]);
     }
 
+    public function testTheKeyOfOpenIdConnectStaysOnItsLine(): void
+    {
+        $key = '-----BEGIN PRIVATE KEY-----\nMIIab+/=\n-----END PRIVATE KEY-----';
+        file_put_contents($this->secrets, 'OIDC_SIGNING_KEY='.$key."\n", \FILE_APPEND);
+
+        self::assertSame($key, $this->env([])['OIDC_SIGNING_KEY']);
+        self::assertSame('/run/mine.pem', $this->env(['OIDC_SIGNING_KEY' => '/run/mine.pem'])['OIDC_SIGNING_KEY']);
+    }
+
     public function testWhatIsSetWins(): void
     {
         $env = $this->env(['APP_SECRET' => 'mine', 'DEFAULT_URI' => 'https://example.com:8443', 'FRANKENPHP_CONFIG' => '', 'WORKFLOW_SECRETS_KEY' => '']);

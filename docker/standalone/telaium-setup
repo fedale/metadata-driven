@@ -22,6 +22,20 @@ keep APP_SECRET "$(random bin2hex 16)"
 keep APP_DB_PASSWORD "$(random bin2hex 24)"
 keep WORKFLOW_SECRETS_KEY "$(random base64_encode 32)"
 keep SECURITY_TOTP_KEY "$(random base64_encode 32)"
+# Signs who a person is for the applications that sign them in (OpenID Connect): an RSA key, on one line. One set in
+# the environment is not kept here: it may be the path of a file, and the application has it already.
+if [ -z "${OIDC_SIGNING_KEY:-}" ] && ! grep -q '^OIDC_SIGNING_KEY=' "$secrets"; then
+	key=$(php -r '
+		$key = openssl_pkey_new(["private_key_type" => OPENSSL_KEYTYPE_RSA, "private_key_bits" => 3072]);
+		if (false === $key || !openssl_pkey_export($key, $pem)) {
+			fwrite(STDERR, "The key of OpenID Connect could not be made.\n");
+			exit(1);
+		}
+		echo str_replace("\n", "\\n", trim($pem));
+	')
+	printf 'OIDC_SIGNING_KEY=%s\n' "$key" >> "$secrets"
+	echo 'Made OIDC_SIGNING_KEY.'
+fi
 
 # For the database's container alone, which mounts this volume and not the other; read by its own user.
 # The superuser's password is kept here only: the application, an ordinary role, never holds it.
