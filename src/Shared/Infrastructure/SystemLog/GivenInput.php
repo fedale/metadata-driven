@@ -55,9 +55,43 @@ final class GivenInput
         foreach ($given as $name => $value) {
             $given[$name] = SecretValue::isSecret(ltrim($name, '-')) || ($secretSetting && 'value' === $name)
                 ? SecretValue::MASK
-                : SecretValue::scrubbed($value);
+                : self::maskedInside($value);
         }
 
         return $given;
+    }
+
+    /**
+     * A value that carries names of its own: "password=…" (workflow:run --input), the line of
+     * another command (workspace:run -- user:create … --password …), a JSON object.
+     */
+    private static function maskedInside(mixed $value): mixed
+    {
+        if (\is_array($value)) {
+            $masked = [];
+            $afterSecret = false;
+            foreach ($value as $name => $item) {
+                $masked[$name] = $afterSecret || (\is_string($name) && SecretValue::isSecret($name)) ? SecretValue::MASK : self::maskedInside($item);
+                // "--password" alone: its value is the next one.
+                $afterSecret = \is_string($item) && 1 === preg_match('/^--[^=\s]+$/', $item) && SecretValue::isSecret($item);
+            }
+
+            return $masked;
+        }
+        if (!\is_string($value)) {
+            return $value;
+        }
+        if (1 === preg_match('/^([^=\s{]+)=/', $value, $match) && SecretValue::isSecret($match[1])) {
+            return $match[0].SecretValue::MASK;
+        }
+        if (str_starts_with(ltrim($value), '{') || str_starts_with(ltrim($value), '[')) {
+            $decoded = json_decode($value, true);
+            $masked = self::maskedInside($decoded);
+            if (\is_array($decoded) && $masked !== $decoded) {
+                return json_encode($masked, \JSON_UNESCAPED_SLASHES | \JSON_UNESCAPED_UNICODE | \JSON_PARTIAL_OUTPUT_ON_ERROR);
+            }
+        }
+
+        return SecretValue::scrubbed($value);
     }
 }

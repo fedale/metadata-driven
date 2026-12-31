@@ -1,0 +1,37 @@
+<?php
+
+declare(strict_types=1);
+
+namespace App\Tests\Unit\Shared\SystemLog;
+
+use App\Shared\Infrastructure\SystemLog\GivenInput;
+use PHPUnit\Framework\Attributes\DataProvider;
+use PHPUnit\Framework\TestCase;
+use Symfony\Component\Console\Command\Command;
+use Symfony\Component\Console\Input\ArrayInput;
+use Symfony\Component\Console\Input\InputArgument;
+
+final class GivenInputTest extends TestCase
+{
+    #[DataProvider('values')]
+    public function testASecretInsideAValueIsMasked(mixed $given, mixed $logged): void
+    {
+        $command = (new Command('some:command'))->addArgument('what', \is_array($given) ? InputArgument::IS_ARRAY : InputArgument::REQUIRED);
+
+        self::assertSame(['what' => $logged], GivenInput::of($command, new ArrayInput(['what' => $given], $command->getDefinition())));
+    }
+
+    /**
+     * @return iterable<string, array{mixed, mixed}>
+     */
+    public static function values(): iterable
+    {
+        yield 'an answer of a form' => [['name=Ada', 'password=hunter2'], ['name=Ada', 'password=***']];
+        yield 'the line of another command' => [['user:create', 'ada@example.com', '--password=hunter2'], ['user:create', 'ada@example.com', '--password=***']];
+        yield 'its value after the option' => [['user:create', '--password', 'hunter2', '--must-change'], ['user:create', '--password', '***', '--must-change']];
+        yield 'JSON' => ['{"host":"a","smtp":{"password":"hunter2"}}', '{"host":"a","smtp":{"password":"***"}}'];
+        yield 'JSON with the credentials of an address' => ['{"url":"https://u:hunter2@example.com"}', '{"url":"https://***@example.com"}'];
+        yield 'JSON without secrets, as typed' => ['{ "maxLength": 100 }', '{ "maxLength": 100 }'];
+        yield 'an ordinary value' => ['a = b', 'a = b'];
+    }
+}
