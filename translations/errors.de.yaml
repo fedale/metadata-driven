@@ -100,7 +100,7 @@ field_type:
         cycle: 'Die Formel liest sich selbst: %path%.'
         expression_missing: 'Ein Formelfeld braucht eine Formel.'
         not_computable: 'PostgreSQL kann sie für diese Datensätze nicht berechnen: ein Wert außerhalb des zulässigen Bereichs?'
-        returns_mismatch: 'Die Formel ergibt %actual%, nicht %expected%: Ändern Sie ihr Ergebnis.'
+        returns_mismatch: 'Das Ergebnis der Formel ist %actual%, nicht %expected%: Passen Sie es an.'
         too_large: 'Mit den Formeln, die sie liest, wird diese Formel länger als %max% Zeichen.'
         returns_invalid: 'Die Einstellung "returns" muss eine sein von: %values%.'
     code:
