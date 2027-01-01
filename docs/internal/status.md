@@ -615,10 +615,9 @@ Things that are not obvious from a single file, and that are easy to break.
 ### In progress
 
 - **French, Spanish and German** (asked 2027-01-01, branch `european_languages` here, worktree `../metadata-driven-telaium`, and in
-  gridview-bundle, worktree `../gridview-bundle-languages`; no migration, not merged). All the catalogs of the application and of the
+  gridview-bundle, merged there; no migration, merged on 2027-01-01). All the catalogs of the application and of the
   bundle, the calendars, the separators of the numbers in the bundle ([i18n.md](../i18n.md)). Decided by the user: "vous", "tú", "Sie".
-  **In this order**: a release of gridview-bundle, then its version in `composer.json` here; without it the grids speak English in the
-  new languages. Written by Claude, read by no native speaker yet. The packages of the catalog have labels in English and Italian only.
+  The bundle's part is released, gridview-bundle 1.17.0, required here. Written by Claude, read by no native speaker yet. The packages of the catalog have labels in English and Italian only.
   Then the website, pages and guides in the four languages, its technical reference and its pictures staying in English: not started.
 - **Deleted records brought back, settings in words** (asked 2026-12-31, branch `deleted_records`, no migration, merged
   on 2026-12-31). `/o/<object>/deleted` and its button ([history.md](../history.md#bringing-a-deleted-record-back)):
