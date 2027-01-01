@@ -882,7 +882,9 @@ td > .md-empty { margin: 0; border: 0; }
 .md-side-nav__item:hover { color: var(--gv-color-text); background: var(--gv-color-bg-hover); }
 .md-side-nav__item--current { color: var(--gv-color-text); background: var(--gv-color-bg-hover); font-weight: 600; }
 .md-side-nav__item--current svg { color: var(--gv-accent-color); }
-.md-side-nav__label { flex: 1; }
+.md-side-nav__item > svg { flex: none; }
+/* A long name takes two lines: cut, it would hide its chevron. */
+.md-side-nav__label { flex: 1; min-width: 0; white-space: normal; overflow-wrap: anywhere; }
 /* An entry with children (the admin's Translations): its row opens them, a chevron turning. */
 .md-side-nav__group > summary { list-style: none; cursor: pointer; }
 .md-side-nav__group > summary::-webkit-details-marker { display: none; }

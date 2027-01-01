@@ -522,7 +522,7 @@ metadata:translation:set <locale> <key> [<text>]
 
 | Argument | Description |
 |---|---|
-| `locale` | One of the enabled languages (`en`, `it`) |
+| `locale` | One of the enabled languages (`en`, `it`, `fr`, `es`, `de`) |
 | `key` | The key: `object.<object>.plural`, `field.<object>.<field>`, `option.<object>.<field>.<value>`, `form.<form>`, `text.<name>`... |
 | `text` | The text; omitted or empty: remove it |
 
@@ -1462,7 +1462,7 @@ mail:test <to> [--locale=LOCALE]
 | Argument, option | Meaning |
 |---|---|
 | `to` | The address to send it to |
-| `--locale` | Its language, `en` or `it`; the application's by default |
+| `--locale` | Its language, one of the enabled ones (`en`, `it`, `fr`, `es`, `de`); the application's by default |
 
 It comes from the command's workspace, under its name. In development, Mailpit shows it on
 `http://localhost:8025`.

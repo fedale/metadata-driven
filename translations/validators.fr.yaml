@@ -1,0 +1,10 @@
+# The application's own validation messages, in French (Symfony's are in its own catalogue).
+account_photo:
+    wrong_type: 'Envoyez une image JPEG, PNG ou WebP.'
+password_reset:
+    mismatch: 'Les deux mots de passe sont différents.'
+record:
+    required: 'Cette valeur est obligatoire.'
+# The settings of the record grids (App\Module\Record\UI\Grid\Setting).
+'Choose among: {{ choices }}.': 'Choisissez parmi : {{ choices }}.'
+'Write a text of up to {{ max }} characters per language ({{ locales }}).': 'Écrivez un texte de {{ max }} caractères au maximum par langue ({{ locales }}).'

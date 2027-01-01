@@ -1,0 +1,6 @@
+# Symfony's own security messages are translated by the component; these are the application's.
+'Signing in here signs you out of your other sessions.': 'Wenn Sie sich hier anmelden, werden Ihre anderen Sitzungen abgemeldet.'
+'The confirmation expired: sign in again.': 'Die Bestätigung ist abgelaufen: Melden Sie sich erneut an.'
+'Two-factor authentication cannot be checked on this installation (SECURITY_TOTP_KEY): ask an administrator.': 'Die Zwei-Faktor-Authentifizierung kann in dieser Installation nicht geprüft werden (SECURITY_TOTP_KEY): Wenden Sie sich an einen Administrator.'
+'Signing in with the passkey took too long: try again.': 'Die Anmeldung mit dem Passkey hat zu lange gedauert: Versuchen Sie es erneut.'
+'This passkey is not recognized: sign in with your password.': 'Dieser Passkey wird nicht erkannt: Melden Sie sich mit Ihrem Passwort an.'

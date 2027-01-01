@@ -1,0 +1,285 @@
+# The texts of the field types in German (see field_types.it.yaml for the keys).
+boolean:
+    label: 'Ja / Nein'
+    description: 'Ein Kontrollkästchen oder ein Schalter.'
+    settings:
+        default:
+            label: 'Standardmäßig angekreuzt'
+            help: 'Neue Datensätze beginnen mit angekreuztem Kästchen.'
+        display:
+            label: 'Darstellung'
+            choices:
+                checkbox: 'Kontrollkästchen'
+                switch: 'Schalter'
+color:
+    label: 'Farbe'
+    description: 'Eine Farbe, ausgewählt oder geschrieben als'
+country:
+    label: 'Land'
+    description: 'Ein Land, als ISO-Code gespeichert und mit seinem Namen angezeigt.'
+    settings:
+        preferred:
+            label: 'Oben in der Liste'
+            help: 'Die Codes, die das Formular zuerst aufführt, in dieser Reihenfolge.'
+        default:
+            label: 'Standardwert'
+            help: 'Der Code, mit dem neue Datensätze beginnen. Leer: keiner.'
+currency:
+    label: 'Währung'
+    description: 'Eine Währung, als ISO-Code gespeichert und mit ihrem Namen angezeigt.'
+    settings:
+        preferred:
+            label: 'Oben in der Liste'
+            help: 'Die Codes, die das Formular zuerst aufführt, in dieser Reihenfolge.'
+        default:
+            label: 'Standardwert'
+            help: 'Der Code, mit dem neue Datensätze beginnen. Leer: keiner.'
+formula:
+    label: 'Formel'
+    description: 'Ein Wert, der aus den anderen Feldern des Datensatzes berechnet und nie geschrieben wird: {price} * {quantity}.'
+    settings:
+        expression:
+            label: 'Formel'
+            help: 'Die Felder in geschweiften Klammern, {price}; Zahlen, "Texte", Operatoren (+ - * / & = < and or not) und Funktionen: round, if, coalesce, upper, year, days_between…'
+        returns:
+            label: 'Ergebnis'
+            help: 'Die Art des Werts, den die Formel ergibt.'
+            choices:
+                number: 'Eine Zahl'
+                text: 'Ein Text'
+                boolean: 'Wahr oder falsch'
+                date: 'Ein Datum'
+        decimals:
+            label: 'Dezimalstellen'
+            help: 'Für eine Zahl: die Dezimalstellen, die sie behält, gerundet.'
+date:
+    label: 'Datum'
+    description: 'Ein Datum, bei Bedarf mit Uhrzeit.'
+    settings:
+        includeTime:
+            label: 'Mit Uhrzeit'
+email:
+    label: 'E-Mail'
+    description: 'Eine E-Mail-Adresse, geprüft.'
+file:
+    label: 'Datei'
+    description: 'Ein Dokument oder ein Bild, das mit dem Datensatz hochgeladen wird.'
+    settings:
+        accept:
+            label: 'Akzeptierte Typen'
+            help: 'MIME-Typen, durch Kommas getrennt, z. B. application/pdf, image/*. Der Typ wird aus dem Inhalt der Datei gelesen, nicht aus ihrem Namen. Leer: jeder Typ.'
+        maxSize:
+            label: 'Maximale Größe (MB)'
+            help: 'Von 1 bis 100 MB. Auch die Upload-Grenzen des Servers gelten.'
+        image:
+            label: 'Nur Bilder'
+            help: 'Nimmt nur Bilder an (JPEG, PNG, GIF, WebP...), geprüft als echte Bilder.'
+        multiple:
+            label: 'Mehrere Dateien'
+            help: 'Das Feld enthält eine Liste von Dateien, in der gewählten Reihenfolge, statt einer einzelnen Datei. Kann sich nicht mehr ändern, sobald das Feld angelegt ist.'
+        max:
+            label: 'Höchstzahl der Dateien'
+            help: 'Bei mehreren Dateien: wie viele das Feld enthalten darf, von 1 bis 100. Leer: keine Begrenzung.'
+language:
+    label: 'Sprache'
+    description: 'Eine Sprache, als ISO-Code gespeichert und mit ihrem Namen angezeigt.'
+    settings:
+        preferred:
+            label: 'Oben in der Liste'
+            help: 'Die Codes, die das Formular zuerst aufführt, in dieser Reihenfolge.'
+        default:
+            label: 'Standardwert'
+            help: 'Der Code, mit dem neue Datensätze beginnen. Leer: keiner.'
+many_to_many:
+    label: 'Viele-zu-viele (n:m)'
+    description: 'Verknüpft beliebig viele Datensätze eines anderen Objekts (n:m).'
+    settings:
+        target:
+            label: 'Verknüpftes Objekt'
+        onDelete:
+            label: 'Wenn ein verknüpfter Datensatz gelöscht wird'
+            choices:
+                unlink: 'Verknüpfung entfernen'
+                restrict: 'Löschen ablehnen'
+        inverseName:
+            label: 'Umgekehrter Name'
+            help: 'Technischer Name der Liste dieser Datensätze beim verknüpften Objekt, z. B. "contacts".'
+        inverseLabel:
+            label: 'Umgekehrte Beschriftung'
+            help: 'Titel dieser Liste, z. B. "Kontakte".'
+        max:
+            label: 'Maximum'
+            help: 'Wie viele Datensätze verknüpft werden dürfen. Leer: keine Begrenzung.'
+        through:
+            label: 'Über (Verknüpfungsobjekt)'
+            help: 'Leer: eine eigene Verknüpfungstabelle. Sonst das Objekt, dessen Datensätze die Verknüpfungen sind, z. B. "user_tag".'
+        throughSource:
+            label: 'Feld der Verknüpfung zu diesem Objekt'
+            help: 'Mit "Über": sein Beziehungsfeld, das auf diese Datensätze verweist, z. B. "user".'
+        throughTarget:
+            label: 'Feld der Verknüpfung zum verknüpften Objekt'
+            help: 'Mit "Über": sein Beziehungsfeld, das auf die verknüpften Datensätze verweist, z. B. "tag".'
+number:
+    label: 'Zahl'
+    description: 'Eine ganze Zahl oder eine Dezimalzahl mit einer festen Anzahl von Dezimalstellen.'
+    settings:
+        decimals:
+            label: 'Dezimalstellen'
+            help: '0 für eine ganze Zahl. Überzählige Dezimalstellen werden abgelehnt, nie gerundet.'
+        min:
+            label: 'Minimum'
+            help: 'Der kleinste erlaubte Wert. Leer: kein Minimum.'
+        max:
+            label: 'Maximum'
+            help: 'Der größte erlaubte Wert. Leer: kein Maximum.'
+password:
+    label: 'Passwort'
+    description: 'Ein Geheimnis, als Hash gespeichert, mit Regeln für die Stärke und einer optionalen Bestätigung.'
+    settings:
+        minLength:
+            label: 'Mindestlänge'
+        requireMixedCase:
+            label: 'Groß- und Kleinbuchstaben'
+        requireDigit:
+            label: 'Mindestens eine Ziffer'
+        requireSymbol:
+            label: 'Mindestens ein Sonderzeichen'
+            help: 'Jedes Zeichen, das weder Buchstabe noch Ziffer ist.'
+        confirm:
+            label: 'Zweimal abfragen'
+            help: 'Das Formular fragt ein zweites Mal nach dem Passwort und prüft, ob beide übereinstimmen; das zweite wird nicht gespeichert.'
+        strengthMeter:
+            label: 'Anzeige der Stärke'
+            help: 'Zeigt beim Eingeben, wie stark das Passwort ist. Nur ein Hinweis: Was angenommen wird, entscheiden die Regeln oben.'
+        revealToggle:
+            label: 'Schaltfläche zum Ein- und Ausblenden'
+            help: 'Ein Auge im Feld zeigt das Passwort im Klartext und verbirgt es wieder.'
+relation:
+    label: 'Beziehung'
+    description: 'Eine Verknüpfung zu einem Datensatz eines anderen Objekts (n:1).'
+    settings:
+        target:
+            label: 'Verknüpftes Objekt'
+        onDelete:
+            label: 'Wenn der verknüpfte Datensatz gelöscht wird'
+            choices:
+                set_null: 'Dieses Feld leeren'
+                restrict: 'Löschen ablehnen'
+                cascade: 'Auch diesen Datensatz löschen'
+        inverseName:
+            label: 'Umgekehrter Name'
+            help: 'Technischer Name der Liste dieser Datensätze beim verknüpften Objekt, z. B. "pets".'
+        inverseLabel:
+            label: 'Umgekehrte Beschriftung'
+            help: 'Titel dieser Liste, z. B. "Haustiere".'
+        dependsOn:
+            label: 'Hängt ab von'
+            help: 'Für eine Kaskade: das Beziehungsfeld dieses Objekts, das zuerst gewählt wird, z. B. "province". Leer: keines.'
+        dependsVia:
+            label: 'Über'
+            help: 'Mit "Hängt ab von": das Beziehungsfeld des verknüpften Objekts, das auf dasselbe Objekt verweist, z. B. "province" bei einer Gemeinde.'
+rollup:
+    label: 'Rollup'
+    description: 'Ein Wert, der aus den verknüpften Datensätzen berechnet wird: ihre Anzahl, oder Summe, Durchschnitt, kleinster oder größter Wert eines ihrer Felder.'
+    settings:
+        source:
+            label: 'Verknüpfte Datensätze'
+            help: 'Eine Beziehung eines anderen Objekts, die hierher verweist, "ticket.customer"; oder ein n:m-Feld dieses Objekts, "tags".'
+        function:
+            label: 'Funktion'
+            help: 'Was es aus ihnen berechnet.'
+            choices:
+                count: 'Anzahl'
+                sum: 'Summe'
+                avg: 'Durchschnitt'
+                min: 'Minimum'
+                max: 'Maximum'
+        field:
+            label: 'Feld'
+            help: 'Das Feld der verknüpften Datensätze, das es liest: eine Zahl; für den kleinsten oder größten Wert eine Zahl oder ein Datum. Keines zum Zählen.'
+        where:
+            label: 'Nur die, bei denen'
+            help: 'Bedingungen für die verknüpften Datensätze, eine pro Zeile: status = open, amount > 100, closed_on is empty. Operatoren: = <> < <= > >= contains, is empty, is not empty.'
+        returns:
+            label: 'Ergebnis'
+            help: 'Eine Zahl; ein Datum für den kleinsten oder größten Wert eines Datumsfelds.'
+            choices:
+                number: 'Eine Zahl'
+                date: 'Ein Datum'
+        decimals:
+            label: 'Dezimalstellen'
+            help: 'Für eine Zahl: die Dezimalstellen, die sie behält, gerundet.'
+select:
+    label: 'Auswahl'
+    description: 'Ein Wert aus einer festen Liste von Optionen.'
+    settings:
+        options:
+            label: 'Optionen'
+            help: 'Der gespeicherte Wert und die angezeigte Beschriftung.'
+        default:
+            label: 'Standardwert'
+            help: 'Der Wert einer Option, der für neue Datensätze gewählt ist. Leer: keiner.'
+        display:
+            label: 'Darstellung'
+            help: 'Schaltflächen eignen sich für wenige kurze Optionen.'
+            choices:
+                dropdown: 'Auswahlliste'
+                radio: 'Schaltflächen nebeneinander'
+status:
+    label: 'Status'
+    description: 'Ein Zustand aus einer festen Liste, der sich nur durch seine Übergänge ändert, jeder für bestimmte Rollen erlaubt.'
+    settings:
+        states:
+            label: 'Zustände'
+            help: 'Der gespeicherte Wert und die angezeigte Beschriftung.'
+        initial:
+            label: 'Anfangszustand'
+            help: 'Der Wert des Zustands, in dem ein neuer Datensatz beginnt. Leer: der erste.'
+        transitions:
+            label: 'Übergänge'
+            help: 'Einer pro Zeile: Name | Beschriftung | die Zustände, von denen er ausgeht, durch Kommas getrennt | der Zustand, zu dem er führt | die Rollen, die ihn ausführen dürfen, durch Kommas getrennt (keine: wer den Datensatz bearbeiten darf).'
+tags:
+    label: 'Tags'
+    description: 'Tags aus freiem Text, so viele wie nötig, eingegeben oder aus den Vorschlägen gewählt.'
+    settings:
+        options:
+            label: 'Vorschläge'
+            help: 'Die Tags, die das Feld vorschlägt, in dieser Reihenfolge.'
+        restrict:
+            label: 'Nur die Vorschläge'
+            help: 'Kein anderes Tag ist erlaubt.'
+        max:
+            label: 'Maximum'
+            help: 'Wie viele Tags ein Datensatz haben darf. Leer: keine Begrenzung.'
+        maxLength:
+            label: 'Längstes Tag'
+            help: 'In Zeichen.'
+tel:
+    label: 'Telefon'
+    description: 'Eine Telefonnummer: Ziffern, ein optionales "+" am Anfang, Leerzeichen, Punkte, Bindestriche und Klammern.'
+text:
+    label: 'Text'
+    description: 'Kurzer oder langer Text.'
+    settings:
+        maxLength:
+            label: 'Maximale Länge'
+            help: 'Bis zu 255 Zeichen ist es ein kurzer Text; darüber ein langer.'
+        multiline:
+            label: 'Mehrzeilig'
+            help: 'Ein Textbereich, der Zeilenumbrüche und Einzüge beibehält.'
+        pattern:
+            label: 'Muster'
+            help: 'Ein regulärer Ausdruck (PCRE), dem der ganze Wert entsprechen muss, z. B. \d{5} für eine Postleitzahl. Leer: jeder Text.'
+        patternMessage:
+            label: 'Meldung zum Muster'
+            help: 'Wird angezeigt, wenn der Wert nicht entspricht. Standard: "This value is not valid."'
+time:
+    label: 'Uhrzeit'
+    description: 'Eine Uhrzeit, ohne Datum.'
+    settings:
+        seconds:
+            label: 'Mit Sekunden'
+            help: 'Das Feld fragt auch nach den Sekunden.'
+url:
+    label: 'Link'
+    description: 'Eine Webadresse (http oder https), als Link angezeigt.'

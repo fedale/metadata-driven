@@ -198,7 +198,7 @@ final class GridViewTest extends KernelTestCase
               pagination_mode: endless
               page_sizes: [10, 501]
               renderers: [table, tiles]
-              empty_text: { de: Nichts }
+              empty_text: { pt: Nada }
               caption: [a]
               responsive:
             YAML);
@@ -210,8 +210,8 @@ final class GridViewTest extends KernelTestCase
             '"options": "pagination_mode": must be one of numeric, infinite.',
             '"options": "page_sizes": Enter up to 10 numbers between 1 and 500, separated by commas.',
             '"options": "renderers": Choose among: table, card, list, board.',
-            '"options": "empty_text": Write a text of up to 200 characters per language (en, it).',
-            '"options": "caption": Write a text of up to 200 characters per language (en, it).',
+            '"options": "empty_text": Write a text of up to 200 characters per language (en, it, fr, es, de).',
+            '"options": "caption": Write a text of up to 200 characters per language (en, it, fr, es, de).',
             '"options": "responsive": must be true or false.',
         ], \array_slice($errors, 2));
 

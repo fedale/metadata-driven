@@ -49,7 +49,7 @@ final class AdminTranslationControllerTest extends WebTestCase
         $this->client->request('GET', '/admin/translations/en');
         self::assertResponseRedirects('/admin/translations');
         // A language not enabled.
-        $this->client->request('GET', '/admin/translations/fr');
+        $this->client->request('GET', '/admin/translations/pt');
         self::assertResponseStatusCodeSame(404);
 
         $form = $crawler->selectButton('Save')->form();

@@ -34,7 +34,7 @@ final readonly class Formats
     public const array WEEK_STARTS = ['monday' => 1, 'sunday' => 0, 'saturday' => 6];
 
     public function __construct(
-        /** The language the words and AUTO's conventions come from (en, it). */
+        /** The language the words and AUTO's conventions come from (en, it, fr, es, de). */
         public string $locale,
         /** An IANA time zone (Europe/Rome). */
         public string $timezone,

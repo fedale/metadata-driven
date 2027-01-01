@@ -62,6 +62,20 @@ final class LocalizedAdminPagesTest extends WebTestCase
         }
     }
 
+    public function testThePagesComeInTheOtherLanguagesToo(): void
+    {
+        $users = self::getContainer()->get(UserManagerInterface::class);
+        foreach (['fr' => ['Objets', 'Oui / Non'], 'es' => ['Objetos', 'Sí / No'], 'de' => ['Objekte', 'Ja / Nein']] as $locale => [$heading, $type]) {
+            $users->changeLocale('admin@example.com', $locale);
+            $this->client->request('GET', '/admin/objects/list');
+            self::assertSelectorExists(\sprintf('html[lang="%s"]', $locale));
+            self::assertSelectorTextContains('h1', $heading);
+            $crawler = $this->client->request('GET', '/admin/objects/pet/fields/new');
+            self::assertContains($type, $crawler->filter('.md-type-list__card strong')->each(static fn ($name): string => trim($name->text())));
+            self::assertDoesNotMatchRegularExpression('/\badmin\.[a-z_]+\.[a-z_]/', $crawler->filter('main')->html());
+        }
+    }
+
     public function testTheFormsAndTheMessagesAreTranslatedToo(): void
     {
         $this->client->request('GET', '/admin/objects/pet/fields');

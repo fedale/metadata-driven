@@ -328,9 +328,9 @@ final class PackageInstallerTest extends KernelTestCase
     public function testLeavesOutTheLanguagesOfNoUse(): void
     {
         $package = ExamplePackage::package();
-        $package = new Package($package->manifest, [...$package->documents, new Document(DocumentKind::Translations, 'acme.translations.fr', ['locale' => 'fr', 'entries' => ['field.product.name' => 'Nom']], 'translations/fr.yaml')], $package->directory);
+        $package = new Package($package->manifest, [...$package->documents, new Document(DocumentKind::Translations, 'acme.translations.pt', ['locale' => 'pt', 'entries' => ['field.product.name' => 'Nome']], 'translations/pt.yaml')], $package->directory);
 
-        self::assertSame(['fr'], $this->install($package)->skippedLocales);
+        self::assertSame(['pt'], $this->install($package)->skippedLocales);
     }
 
     public function testInstallsAndListsFromTheConsole(): void

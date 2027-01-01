@@ -1,0 +1,285 @@
+# The texts of the field types in French (see field_types.it.yaml for the keys).
+boolean:
+    label: 'Oui / Non'
+    description: 'Une case à cocher ou un interrupteur.'
+    settings:
+        default:
+            label: 'Coché par défaut'
+            help: 'Les nouveaux enregistrements partent avec la case cochée.'
+        display:
+            label: 'Aspect'
+            choices:
+                checkbox: 'Case à cocher'
+                switch: 'Interrupteur'
+color:
+    label: 'Couleur'
+    description: 'Une couleur, choisie ou écrite comme'
+country:
+    label: 'Pays'
+    description: 'Un pays, conservé sous son code ISO et affiché par son nom.'
+    settings:
+        preferred:
+            label: 'En tête de liste'
+            help: 'Les codes que le formulaire propose en premier, dans cet ordre.'
+        default:
+            label: 'Valeur par défaut'
+            help: 'Le code avec lequel partent les nouveaux enregistrements. Vide : aucun.'
+currency:
+    label: 'Devise'
+    description: 'Une devise, conservée sous son code ISO et affichée par son nom.'
+    settings:
+        preferred:
+            label: 'En tête de liste'
+            help: 'Les codes que le formulaire propose en premier, dans cet ordre.'
+        default:
+            label: 'Valeur par défaut'
+            help: 'Le code avec lequel partent les nouveaux enregistrements. Vide : aucun.'
+formula:
+    label: 'Formule'
+    description: 'Une valeur calculée à partir des autres champs de l''enregistrement, jamais écrite : {price} * {quantity}.'
+    settings:
+        expression:
+            label: 'Formule'
+            help: 'Les champs entre accolades, {price} ; des nombres, des "textes", des opérateurs (+ - * / & = < and or not) et des fonctions : round, if, coalesce, upper, year, days_between…'
+        returns:
+            label: 'Résultat'
+            help: 'Le type de valeur que donne la formule.'
+            choices:
+                number: 'Un nombre'
+                text: 'Un texte'
+                boolean: 'Vrai ou faux'
+                date: 'Une date'
+        decimals:
+            label: 'Décimales'
+            help: 'Pour un nombre : les décimales qu''il garde, arrondies.'
+date:
+    label: 'Date'
+    description: 'Une date, avec l''heure si besoin.'
+    settings:
+        includeTime:
+            label: 'Inclure l''heure'
+email:
+    label: 'E-mail'
+    description: 'Une adresse e-mail, vérifiée.'
+file:
+    label: 'Fichier'
+    description: 'Un document ou une image, envoyé avec l''enregistrement.'
+    settings:
+        accept:
+            label: 'Types acceptés'
+            help: 'Types MIME séparés par des virgules, par ex. application/pdf, image/*. Le type se lit dans le contenu du fichier, pas dans son nom. Vide : n''importe quel type.'
+        maxSize:
+            label: 'Taille maximale (Mo)'
+            help: 'De 1 à 100 Mo. Les limites d''envoi du serveur s''appliquent aussi.'
+        image:
+            label: 'Images seulement'
+            help: 'N''accepte que des images (JPEG, PNG, GIF, WebP...), vérifiées comme de vraies images.'
+        multiple:
+            label: 'Plusieurs fichiers'
+            help: 'Le champ contient une liste de fichiers, dans l''ordre choisi, au lieu d''un seul fichier. Ne peut plus changer une fois le champ créé.'
+        max:
+            label: 'Nombre maximal de fichiers'
+            help: 'Avec plusieurs fichiers : combien le champ peut en contenir, de 1 à 100. Vide : aucune limite.'
+language:
+    label: 'Langue'
+    description: 'Une langue, conservée sous son code ISO et affichée par son nom.'
+    settings:
+        preferred:
+            label: 'En tête de liste'
+            help: 'Les codes que le formulaire propose en premier, dans cet ordre.'
+        default:
+            label: 'Valeur par défaut'
+            help: 'Le code avec lequel partent les nouveaux enregistrements. Vide : aucun.'
+many_to_many:
+    label: 'Plusieurs à plusieurs'
+    description: 'Lie un nombre quelconque d''enregistrements d''un autre objet (plusieurs à plusieurs).'
+    settings:
+        target:
+            label: 'Objet lié'
+        onDelete:
+            label: 'Quand un enregistrement lié est supprimé'
+            choices:
+                unlink: 'Retirer le lien'
+                restrict: 'Refuser la suppression'
+        inverseName:
+            label: 'Nom inverse'
+            help: 'Nom technique de la liste de ces enregistrements sur l''objet lié, par ex. "contacts".'
+        inverseLabel:
+            label: 'Libellé inverse'
+            help: 'Titre de cette liste, par ex. "Contacts".'
+        max:
+            label: 'Maximum'
+            help: 'Combien d''enregistrements peuvent être liés. Vide : aucune limite.'
+        through:
+            label: 'À travers (objet de jonction)'
+            help: 'Vide : une table de liens qui lui est propre. Sinon l''objet dont les enregistrements sont les liens, par ex. "user_tag".'
+        throughSource:
+            label: 'Champ de la jonction vers cet objet'
+            help: 'Avec "À travers" : son champ relation pointant vers ces enregistrements, par ex. "user".'
+        throughTarget:
+            label: 'Champ de la jonction vers l''objet lié'
+            help: 'Avec "À travers" : son champ relation pointant vers les enregistrements liés, par ex. "tag".'
+number:
+    label: 'Nombre'
+    description: 'Un entier, ou un nombre décimal avec un nombre fixe de décimales.'
+    settings:
+        decimals:
+            label: 'Décimales'
+            help: '0 pour un entier. Les décimales en trop sont refusées, jamais arrondies.'
+        min:
+            label: 'Minimum'
+            help: 'La plus petite valeur permise. Vide : aucun minimum.'
+        max:
+            label: 'Maximum'
+            help: 'La plus grande valeur permise. Vide : aucun maximum.'
+password:
+    label: 'Mot de passe'
+    description: 'Un secret conservé sous forme de hachage, avec des règles de robustesse et une confirmation facultative.'
+    settings:
+        minLength:
+            label: 'Longueur minimale'
+        requireMixedCase:
+            label: 'Lettres majuscules et minuscules'
+        requireDigit:
+            label: 'Au moins un chiffre'
+        requireSymbol:
+            label: 'Au moins un symbole'
+            help: 'Tout caractère qui n''est ni une lettre ni un chiffre.'
+        confirm:
+            label: 'Demander deux fois'
+            help: 'Le formulaire demande le mot de passe une seconde fois et vérifie que les deux sont identiques ; le second n''est pas conservé.'
+        strengthMeter:
+            label: 'Indicateur de robustesse'
+            help: 'Montre la robustesse du mot de passe pendant la saisie. Une simple indication : ce sont les règles ci-dessus qui décident de ce qui est accepté.'
+        revealToggle:
+            label: 'Bouton afficher/masquer'
+            help: 'Un œil dans le champ montre le mot de passe en clair, et le masque de nouveau.'
+relation:
+    label: 'Relation'
+    description: 'Un lien vers un enregistrement d''un autre objet (plusieurs à un).'
+    settings:
+        target:
+            label: 'Objet lié'
+        onDelete:
+            label: 'Quand l''enregistrement lié est supprimé'
+            choices:
+                set_null: 'Vider ce champ'
+                restrict: 'Refuser la suppression'
+                cascade: 'Supprimer aussi cet enregistrement'
+        inverseName:
+            label: 'Nom inverse'
+            help: 'Nom technique de la liste de ces enregistrements sur l''objet lié, par ex. "pets".'
+        inverseLabel:
+            label: 'Libellé inverse'
+            help: 'Titre de cette liste, par ex. "Animaux".'
+        dependsOn:
+            label: 'Dépend de'
+            help: 'Pour une cascade : le champ relation de cet objet à choisir d''abord, par ex. "province". Vide : aucun.'
+        dependsVia:
+            label: 'À travers'
+            help: 'Avec "Dépend de" : le champ relation de l''objet lié qui pointe vers le même objet, par ex. "province" sur une commune.'
+rollup:
+    label: 'Rollup'
+    description: 'Une valeur calculée à partir des enregistrements liés : leur nombre, ou la somme, la moyenne, le minimum ou le maximum d''un de leurs champs.'
+    settings:
+        source:
+            label: 'Enregistrements liés'
+            help: 'Une relation d''un autre objet pointant ici, "ticket.customer" ; ou un champ plusieurs à plusieurs de cet objet, "tags".'
+        function:
+            label: 'Fonction'
+            help: 'Ce qu''il calcule à partir d''eux.'
+            choices:
+                count: 'Combien'
+                sum: 'Somme'
+                avg: 'Moyenne'
+                min: 'Minimum'
+                max: 'Maximum'
+        field:
+            label: 'Champ'
+            help: 'Le champ des enregistrements liés qu''il lit : un nombre ; pour le minimum ou le maximum, un nombre ou une date. Aucun pour compter.'
+        where:
+            label: 'Seulement ceux où'
+            help: 'Des conditions sur les enregistrements liés, une par ligne : status = open, amount > 100, closed_on is empty. Opérateurs : = <> < <= > >= contains, is empty, is not empty.'
+        returns:
+            label: 'Résultat'
+            help: 'Un nombre ; une date pour le minimum ou le maximum d''un champ date.'
+            choices:
+                number: 'Un nombre'
+                date: 'Une date'
+        decimals:
+            label: 'Décimales'
+            help: 'Pour un nombre : les décimales qu''il garde, arrondies.'
+select:
+    label: 'Choix'
+    description: 'Une valeur parmi une liste fixe d''options.'
+    settings:
+        options:
+            label: 'Options'
+            help: 'La valeur conservée et le libellé affiché.'
+        default:
+            label: 'Valeur par défaut'
+            help: 'La valeur d''une option, choisie pour les nouveaux enregistrements. Vide : aucune.'
+        display:
+            label: 'Aspect'
+            help: 'Les boutons conviennent à quelques options courtes.'
+            choices:
+                dropdown: 'Liste déroulante'
+                radio: 'Boutons côte à côte'
+status:
+    label: 'Statut'
+    description: 'Un état parmi une liste fixe, changé seulement par ses transitions, chacune permise à certains rôles.'
+    settings:
+        states:
+            label: 'États'
+            help: 'La valeur conservée et le libellé affiché.'
+        initial:
+            label: 'État initial'
+            help: 'La valeur de l''état dans lequel part un nouvel enregistrement. Vide : le premier.'
+        transitions:
+            label: 'Transitions'
+            help: 'Une par ligne : nom | libellé | les états d''où elle part, séparés par des virgules | l''état où elle mène | les rôles qui peuvent l''exécuter, séparés par des virgules (aucun : qui peut modifier l''enregistrement).'
+tags:
+    label: 'Étiquettes'
+    description: 'Des étiquettes de texte libre, autant que nécessaire, saisies ou choisies parmi les suggestions.'
+    settings:
+        options:
+            label: 'Suggestions'
+            help: 'Les étiquettes que propose le champ, dans cet ordre.'
+        restrict:
+            label: 'Suggestions seulement'
+            help: 'Aucune autre étiquette n''est permise.'
+        max:
+            label: 'Maximum'
+            help: 'Combien d''étiquettes peut avoir un enregistrement. Vide : aucune limite.'
+        maxLength:
+            label: 'Étiquette la plus longue'
+            help: 'En caractères.'
+tel:
+    label: 'Téléphone'
+    description: 'Un numéro de téléphone : chiffres, un "+" initial facultatif, espaces, points, tirets et parenthèses.'
+text:
+    label: 'Texte'
+    description: 'Un texte court ou long.'
+    settings:
+        maxLength:
+            label: 'Longueur maximale'
+            help: 'Jusqu''à 255 caractères, c''est un texte court ; au-delà, un texte long.'
+        multiline:
+            label: 'Sur plusieurs lignes'
+            help: 'Une zone de texte, qui garde les retours à la ligne et les retraits.'
+        pattern:
+            label: 'Motif'
+            help: 'Une expression régulière (PCRE) à laquelle la valeur entière doit correspondre, par ex. \d{5} pour un code postal. Vide : n''importe quel texte.'
+        patternMessage:
+            label: 'Message du motif'
+            help: 'Affiché quand la valeur ne correspond pas. Par défaut : "This value is not valid."'
+time:
+    label: 'Heure'
+    description: 'Une heure de la journée, sans date.'
+    settings:
+        seconds:
+            label: 'Avec les secondes'
+            help: 'Le champ demande aussi les secondes.'
+url:
+    label: 'Lien'
+    description: 'Une adresse web (http ou https), affichée sous forme de lien.'

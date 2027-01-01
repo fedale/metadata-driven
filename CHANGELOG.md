@@ -5,6 +5,12 @@ numbered and released: [docs/releasing.md](docs/releasing.md).
 
 ## Unreleased
 
+- **The application speaks French, Spanish and German too**, next to English and Italian: the pages, the emails, the errors, the
+  grids, the calendars and the numbers. Everybody picks theirs in the menu of their account, and who has picked none gets the
+  browser's: somebody with a French browser, who read English until now, reads French. The labels of your objects stay as they are
+  until you translate them, under Manage > Translations. To offer fewer languages, see
+  [docs/i18n.md](docs/i18n.md#configuring-the-languages).
+- A long name takes two lines in the menu on the left: it was cut, with the arrow that opens it.
 - The log of a failed command masks a password with a `=` in the address of a server, and the secrets in a JSON list or in the query of an address, too.
 
 ## 1.22.0

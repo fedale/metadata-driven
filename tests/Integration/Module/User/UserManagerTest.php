@@ -87,8 +87,8 @@ final class UserManagerTest extends KernelTestCase
         $users->changeLocale('grace@example.com', null);
         self::assertNull($provider->loadUserByIdentifier('grace@example.com')->getLocale());
 
-        $this->expectExceptionMessage('"fr" is no language of the application (en, it).');
-        $users->changeLocale('grace@example.com', 'fr');
+        $this->expectExceptionMessage('"pt" is no language of the application (en, it, fr, es, de).');
+        $users->changeLocale('grace@example.com', 'pt');
     }
 
     public function testADeactivatedAccountSignsInNowhereUntilActivatedAgain(): void

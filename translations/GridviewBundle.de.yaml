@@ -1,0 +1,8 @@
+# The settings of the record grids that are the application's own (App\Module\Record\UI\Grid\Setting),
+# in the domain where the bundle looks for the texts of a setting.
+ui_settings.renderers.label: 'Ansichten zum Umschalten'
+ui_settings.renderers.help: 'Die Schaltflächen über dem Raster; die Standardansicht gehört immer dazu. Das Board nur, wo eine Ansicht eines hat.'
+ui_settings.empty_text.label: 'Text, wenn nichts gefunden wird'
+ui_settings.empty_text.help: 'Eine leere Sprache zeigt den Text der Hauptsprache.'
+ui_settings.caption.label: 'Beschriftung der Tabelle'
+ui_settings.caption.help: 'Eine Zeile bei der Tabelle, nicht bei den anderen Ansichten. Eine leere Sprache zeigt den Text der Hauptsprache.'

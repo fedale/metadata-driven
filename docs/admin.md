@@ -297,7 +297,7 @@ accent colour), then each object by label, with its icon (see
   Emptying the default-language text removes the text, unless a token still places it.
 
 The language of the pages themselves is picked by each user in the account menu, under their avatar in the
-top bar (**EN / IT**).
+top bar (**EN / IT / FR / ES / DE**).
 
 ## Packages — `/admin/packages`
 

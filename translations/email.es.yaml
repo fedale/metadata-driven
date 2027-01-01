@@ -1,0 +1,86 @@
+# The texts of the application's emails (templates/email/), in Spanish.
+footer:
+    automatic: 'Este correo se envió automáticamente: nadie lee las respuestas.'
+mail_test:
+    subject: 'Un correo de prueba'
+    body: 'Este es un correo de prueba: la aplicación envía correos.'
+    sent_at: 'Enviado el %at% (UTC).'
+invitation:
+    subject: '%inviter% te invita a %workspace%'
+    body: '%inviter% te invita a %workspace%. Acepta con la contraseña de tu cuenta si tienes una, o crea una.'
+    accept: 'Aceptar la invitación'
+    link: 'O abre esta dirección:'
+    expires: 'La invitación vale hasta el %date% (%zone%). Si no la esperabas, ignora este correo: no pasa nada.'
+password_reset:
+    subject: 'Elige una contraseña nueva'
+    body: 'Alguien ha pedido restablecer la contraseña de tu cuenta. Si has sido tú, elige una nueva: todas las demás sesiones de la cuenta terminan.'
+    choose: 'Elige una contraseña nueva'
+    link: 'O abre esta dirección:'
+    expires: 'El enlace funciona una vez, hasta el %date% (%zone%). Si no lo has pedido, ignora este correo: tu contraseña sigue igual.'
+welcome:
+    subject: 'Tu cuenta está lista'
+    body: 'Se ha creado una cuenta para ti: %email%. Elige su contraseña para iniciar sesión.'
+    body_workspace: 'Se ha creado una cuenta para ti en %workspace%: %email%. Elige su contraseña para iniciar sesión.'
+    choose: 'Elige tu contraseña'
+    link: 'O abre esta dirección:'
+    expires: 'El enlace funciona una vez, hasta el %date% (%zone%). Cuando haya caducado, pide una contraseña nueva en la página de inicio de sesión.'
+notification:
+    subject: '%title%'
+    open: 'Abrir'
+    why: 'Recibes tus notificaciones también por correo, como se eligió en la página de tu cuenta:'
+    account: 'cámbialo ahí'
+workflow_email:
+    subject: '%subject%'
+email_change:
+    subject: 'Confirma tu correo nuevo'
+    body: 'Has pedido cambiar el correo de tu cuenta de %email% a %new_email%. Confírmalo: a partir de entonces iniciarás sesión con %new_email%.'
+    action: 'Confirmar mi correo nuevo'
+    link: 'O abre esta dirección:'
+    expires: 'El enlace funciona una vez, hasta el %date% (%zone%). Si no lo has pedido, ignora este correo: no cambia nada.'
+email_change_requested:
+    subject: 'Se ha pedido cambiar tu correo'
+    body: 'Alguien con la sesión abierta en tu cuenta ha pedido cambiar su correo de %email% a %new_email%. No cambia nada hasta que se siga el enlace enviado a la dirección nueva.'
+    not_you: 'Si no has sido tú, cambia tu contraseña ahora: eso anula el cambio y termina todas las sesiones de la cuenta.'
+email_changed:
+    subject: 'El correo de tu cuenta ha cambiado'
+    body: 'El correo de tu cuenta ha cambiado de %email% a %new_email%: ahora inicias sesión con el nuevo, y los correos llegan allí.'
+    not_you: 'Si no lo has pedido, responde a este correo enseguida.'
+account_deleted:
+    subject: 'Tu cuenta se ha eliminado'
+    body: 'Tu cuenta se ha eliminado: su perfil, su foto, sus sesiones y sus roles en todos los espacios de trabajo han desaparecido, y ya no puedes iniciar sesión con esta dirección. Los registros que creaste se quedan en sus espacios de trabajo.'
+    not_you: 'Si no lo has pedido, responde a este correo.'
+portal_invitation:
+    subject: 'Tu acceso al portal'
+    body: '%workspace% te da acceso a su portal, como %email%. Elige tu contraseña para iniciar sesión.'
+    action: 'Elige tu contraseña'
+    link: 'O abre esta dirección:'
+    expires: 'El enlace funciona una vez, hasta el %date% (%zone%). Cuando haya caducado, pide a %workspace% que lo envíe de nuevo.'
+portal_reset:
+    subject: 'Elige una contraseña nueva'
+    body: 'Alguien ha pedido restablecer la contraseña con la que entras en el portal de %workspace%, como %email%. Si has sido tú, elige una nueva: tus otras sesiones terminan.'
+    action: 'Elige una contraseña nueva'
+    link: 'O abre esta dirección:'
+    expires: 'El enlace funciona una vez, hasta el %date% (%zone%). Si no lo has pedido, ignora este correo: tu contraseña sigue igual.'
+portal_signup:
+    subject: 'Confirma tu alta'
+    body: 'Alguien se ha dado de alta en el portal de %workspace% como %email%. Si has sido tú, elige tu contraseña: entonces se crea tu cuenta y quedas dentro.'
+    action: 'Elegir mi contraseña'
+    link: 'O abre esta dirección:'
+    expires: 'El enlace funciona una vez, hasta el %date% (%zone%). Si no te has dado de alta, ignora este correo: no se ha creado nada.'
+portal_signup_taken:
+    subject: 'Ya tienes una cuenta'
+    body: 'Alguien ha intentado darse de alta en el portal de %workspace% como %email%, pero esta dirección ya es conocida allí: no se ha creado ninguna cuenta nueva.'
+    action: '¿Has olvidado tu contraseña?'
+    link: 'Si has sido tú y has olvidado tu contraseña, elige una nueva en esta dirección:'
+    expires: 'Si aún no tienes acceso, pídelo a %workspace%. Si no has intentado darte de alta, ignora este correo.'
+portal_verification:
+    subject: 'Confirma tu dirección de correo'
+    body: 'El portal de %workspace% te identifica ahora como %email%. Confirma que esta dirección es tuya.'
+    action: 'Confirmar la dirección'
+    link: 'O abre esta dirección:'
+    expires: 'El enlace funciona una vez, hasta el %date% (%zone%). Si no lo esperabas, díselo a %workspace%.'
+passkey_added:
+    subject: 'Se ha añadido una llave de acceso a tu cuenta'
+    body: 'La llave de acceso "%name%" se ha añadido a la cuenta %email%: permite entrar sin la contraseña.'
+    see: 'Ver tus llaves de acceso'
+    not_you: 'Si no has sido tú, restablece tu contraseña desde "¿Has olvidado tu contraseña?" en la página de inicio de sesión: eso quita todas las llaves de acceso y termina todas las sesiones.'

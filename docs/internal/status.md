@@ -4,7 +4,7 @@ Internal notes for whoever (human or agent) picks the work up, on any machine. R
 starting a task; update it in the same branch whenever a decision is taken, a feature lands or the
 work queue changes. The user-facing documentation is in [../README.md](../README.md).
 
-Last updated: 2026-12-31.
+Last updated: 2027-01-01.
 
 ## Setting up on a new machine
 
@@ -77,7 +77,9 @@ Last updated: 2026-12-31.
 - CSS: generic form components live in gridview-bundle with the `gv-` prefix and `--gv-*` tokens;
   app-specific components use `md-` BEM in `assets/styles/app.css`, colours only from `--gv-*`
   tokens.
-- Default locale `en`, enabled `[en, it]` (the user rejected Italian as default).
+- Default locale `en`, enabled `[en, it, fr, es, de]` (the user rejected Italian as default; French,
+  Spanish and German since 2027-01-01, addressed as "vous", "tú" and "Sie"). Every new text goes in
+  all five: `MessageCatalogsTest` fails otherwise.
 - Relations: many-to-one plus read-only inverse one-to-many. `onDelete` per field (`set_null`
   default, `restrict`, `cascade`) applied by the app because of soft delete. Many-to-many is a
   field type of its own, `many_to_many`, stored in a link table, `onDelete` `unlink` or
@@ -612,6 +614,11 @@ Things that are not obvious from a single file, and that are easy to break.
 
 ### In progress
 
+- **French, Spanish and German** (asked 2027-01-01, branch `european_languages` here, worktree `../metadata-driven-telaium`, and in
+  gridview-bundle, merged there; no migration, merged on 2027-01-01). All the catalogs of the application and of the
+  bundle, the calendars, the separators of the numbers in the bundle ([i18n.md](../i18n.md)). Decided by the user: "vous", "tú", "Sie".
+  The bundle's part is released, gridview-bundle 1.17.0, required here. Written by Claude, read by no native speaker yet. The packages of the catalog have labels in English and Italian only.
+  Then the website, pages and guides in the four languages, its technical reference and its pictures staying in English: not started.
 - **Deleted records brought back, settings in words** (asked 2026-12-31, branch `deleted_records`, no migration, merged
   on 2026-12-31). `/o/<object>/deleted` and its button ([history.md](../history.md#bringing-a-deleted-record-back)):
   `DeletedRecords::restore()` finds what the deletion cascaded to by its time, the same for them all. It raises no event;
