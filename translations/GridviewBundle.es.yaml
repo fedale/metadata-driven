@@ -1,0 +1,8 @@
+# The settings of the record grids that are the application's own (App\Module\Record\UI\Grid\Setting),
+# in the domain where the bundle looks for the texts of a setting.
+ui_settings.renderers.label: 'Vistas entre las que cambiar'
+ui_settings.renderers.help: 'Los botones sobre la cuadrícula; la vista predeterminada siempre es una de ellas. El tablero, solo donde una vista lo tiene.'
+ui_settings.empty_text.label: 'Texto cuando no se encuentra nada'
+ui_settings.empty_text.help: 'Un idioma vacío muestra el texto del principal.'
+ui_settings.caption.label: 'Leyenda de la tabla'
+ui_settings.caption.help: 'Una línea con la tabla, no con las otras vistas. Un idioma vacío muestra el texto del principal.'

@@ -1,0 +1,86 @@
+# The texts of the application's emails (templates/email/), in German.
+footer:
+    automatic: 'Diese E-Mail wurde automatisch gesendet: Antworten werden nicht gelesen.'
+mail_test:
+    subject: 'Eine Test-E-Mail'
+    body: 'Dies ist eine Test-E-Mail: Die Anwendung sendet E-Mails.'
+    sent_at: 'Gesendet am %at% (UTC).'
+invitation:
+    subject: '%inviter% lädt Sie zu %workspace% ein'
+    body: '%inviter% lädt Sie zu %workspace% ein. Nehmen Sie mit dem Passwort Ihres Kontos an, falls Sie eines haben, oder legen Sie eines an.'
+    accept: 'Einladung annehmen'
+    link: 'Oder öffnen Sie diese Adresse:'
+    expires: 'Die Einladung gilt bis %date% (%zone%). Wenn Sie sie nicht erwartet haben, ignorieren Sie diese E-Mail: Es geschieht nichts.'
+password_reset:
+    subject: 'Wählen Sie ein neues Passwort'
+    body: 'Jemand hat darum gebeten, das Passwort Ihres Kontos zurückzusetzen. Wenn Sie es waren, wählen Sie ein neues: Alle anderen Sitzungen des Kontos enden.'
+    choose: 'Wählen Sie ein neues Passwort'
+    link: 'Oder öffnen Sie diese Adresse:'
+    expires: 'Der Link funktioniert einmal, bis %date% (%zone%). Wenn Sie nicht darum gebeten haben, ignorieren Sie diese E-Mail: Ihr Passwort bleibt unverändert.'
+welcome:
+    subject: 'Ihr Konto ist bereit'
+    body: 'Für Sie wurde ein Konto angelegt: %email%. Wählen Sie das Passwort, um sich anzumelden.'
+    body_workspace: 'Für Sie wurde in %workspace% ein Konto angelegt: %email%. Wählen Sie das Passwort, um sich anzumelden.'
+    choose: 'Wählen Sie Ihr Passwort'
+    link: 'Oder öffnen Sie diese Adresse:'
+    expires: 'Der Link funktioniert einmal, bis %date% (%zone%). Ist er abgelaufen, fordern Sie auf der Anmeldeseite ein neues Passwort an.'
+notification:
+    subject: '%title%'
+    open: 'Öffnen'
+    why: 'Sie erhalten Ihre Benachrichtigungen auch per E-Mail, wie auf der Seite Ihres Kontos gewählt:'
+    account: 'dort ändern'
+workflow_email:
+    subject: '%subject%'
+email_change:
+    subject: 'Bestätigen Sie Ihre neue E-Mail'
+    body: 'Sie möchten die E-Mail Ihres Kontos von %email% in %new_email% ändern. Bestätigen Sie es: Danach melden Sie sich mit %new_email% an.'
+    action: 'Meine neue E-Mail bestätigen'
+    link: 'Oder öffnen Sie diese Adresse:'
+    expires: 'Der Link funktioniert einmal, bis %date% (%zone%). Wenn Sie nicht darum gebeten haben, ignorieren Sie diese E-Mail: Es ändert sich nichts.'
+email_change_requested:
+    subject: 'Eine Änderung Ihrer E-Mail wurde angefordert'
+    body: 'Jemand, der in Ihrem Konto angemeldet ist, möchte dessen E-Mail von %email% in %new_email% ändern. Es ändert sich nichts, bis dem Link an die neue Adresse gefolgt wird.'
+    not_you: 'Wenn Sie es nicht waren, ändern Sie jetzt Ihr Passwort: Das bricht die Änderung ab und beendet alle Sitzungen des Kontos.'
+email_changed:
+    subject: 'Die E-Mail Ihres Kontos wurde geändert'
+    body: 'Die E-Mail Ihres Kontos wurde von %email% in %new_email% geändert: Sie melden sich jetzt mit der neuen an, und die E-Mails gehen dorthin.'
+    not_you: 'Wenn Sie nicht darum gebeten haben, antworten Sie sofort auf diese E-Mail.'
+account_deleted:
+    subject: 'Ihr Konto wurde gelöscht'
+    body: 'Ihr Konto wurde gelöscht: Sein Profil, Foto, seine Sitzungen und Rollen in allen Arbeitsbereichen sind weg, und Sie können sich mit dieser Adresse nicht mehr anmelden. Die von Ihnen angelegten Datensätze bleiben in ihren Arbeitsbereichen.'
+    not_you: 'Wenn Sie nicht darum gebeten haben, antworten Sie auf diese E-Mail.'
+portal_invitation:
+    subject: 'Ihr Zugang zum Portal'
+    body: '%workspace% gibt Ihnen Zugang zu seinem Portal, als %email%. Wählen Sie Ihr Passwort, um sich anzumelden.'
+    action: 'Wählen Sie Ihr Passwort'
+    link: 'Oder öffnen Sie diese Adresse:'
+    expires: 'Der Link funktioniert einmal, bis %date% (%zone%). Ist er abgelaufen, bitten Sie %workspace%, ihn erneut zu senden.'
+portal_reset:
+    subject: 'Wählen Sie ein neues Passwort'
+    body: 'Jemand hat darum gebeten, das Passwort zurückzusetzen, mit dem Sie sich als %email% beim Portal von %workspace% anmelden. Wenn Sie es waren, wählen Sie ein neues: Ihre anderen Sitzungen enden.'
+    action: 'Wählen Sie ein neues Passwort'
+    link: 'Oder öffnen Sie diese Adresse:'
+    expires: 'Der Link funktioniert einmal, bis %date% (%zone%). Wenn Sie nicht darum gebeten haben, ignorieren Sie diese E-Mail: Ihr Passwort bleibt unverändert.'
+portal_signup:
+    subject: 'Bestätigen Sie Ihre Registrierung'
+    body: 'Jemand hat sich als %email% beim Portal von %workspace% registriert. Wenn Sie es waren, wählen Sie Ihr Passwort: Dann wird Ihr Konto angelegt, und Sie sind angemeldet.'
+    action: 'Mein Passwort wählen'
+    link: 'Oder öffnen Sie diese Adresse:'
+    expires: 'Der Link funktioniert einmal, bis %date% (%zone%). Wenn Sie sich nicht registriert haben, ignorieren Sie diese E-Mail: Es wurde nichts angelegt.'
+portal_signup_taken:
+    subject: 'Sie haben bereits ein Konto'
+    body: 'Jemand wollte sich als %email% beim Portal von %workspace% registrieren, aber diese Adresse ist dort schon bekannt: Es wurde kein neues Konto angelegt.'
+    action: 'Passwort vergessen?'
+    link: 'Wenn Sie es waren und Ihr Passwort vergessen haben, wählen Sie unter dieser Adresse ein neues:'
+    expires: 'Wenn Sie noch keinen Zugang haben, bitten Sie %workspace% darum. Wenn Sie sich nicht registrieren wollten, ignorieren Sie diese E-Mail.'
+portal_verification:
+    subject: 'Bestätigen Sie Ihre E-Mail-Adresse'
+    body: 'Das Portal von %workspace% meldet Sie jetzt als %email% an. Bestätigen Sie, dass diese Adresse Ihre ist.'
+    action: 'Adresse bestätigen'
+    link: 'Oder öffnen Sie diese Adresse:'
+    expires: 'Der Link funktioniert einmal, bis %date% (%zone%). Wenn Sie ihn nicht erwartet haben, sagen Sie es %workspace%.'
+passkey_added:
+    subject: 'Ihrem Konto wurde ein Passkey hinzugefügt'
+    body: 'Der Passkey "%name%" wurde dem Konto %email% hinzugefügt: Mit ihm ist die Anmeldung ohne Passwort möglich.'
+    see: 'Ihre Passkeys ansehen'
+    not_you: 'Wenn Sie es nicht waren, setzen Sie Ihr Passwort über "Passwort vergessen?" auf der Anmeldeseite zurück: Das entfernt alle Passkeys und beendet alle Sitzungen.'

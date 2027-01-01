@@ -103,8 +103,8 @@ final class LocalizedRecordPagesTest extends WebTestCase
     {
         $crawler = $this->client->request('GET', '/o/pet');
         $token = (string) $crawler->filter('.md-locale input[name="_token"]')->attr('value');
-        $this->client->request('POST', '/account/locale', ['locale' => 'fr', '_token' => $token]);
+        $this->client->request('POST', '/account/locale', ['locale' => 'pt', '_token' => $token]);
         $this->client->followRedirect();
-        self::assertSelectorTextContains('.md-flash--error', '"fr" is no language of the application (en, it).');
+        self::assertSelectorTextContains('.md-flash--error', '"pt" is no language of the application (en, it, fr, es, de).');
     }
 }

@@ -109,7 +109,7 @@ final class TranslationTest extends KernelTestCase
     {
         self::assertSame(['key' => ['"field.pet.nickname" is no key of the metadata (see Manage > Translations for the keys).']], $this->errorsOf('it', 'field.pet.nickname', 'Soprannome'));
         self::assertSame(['locale' => ['In en, the text of "field.pet.name" is the one of the metadata: change the label itself.']], $this->errorsOf('en', 'field.pet.name', 'Name'));
-        self::assertSame(['locale' => ['"fr" is no enabled language (en, it).']], $this->errorsOf('fr', 'field.pet.name', 'Nom'));
+        self::assertSame(['locale' => ['"pt" is no enabled language (en, it, fr, es, de).']], $this->errorsOf('pt', 'field.pet.name', 'Nome'));
         self::assertSame(['key' => ['The text "text.welcome" is not defined: give it a text in en first.']], $this->errorsOf('it', 'text.welcome', 'Benvenuto'));
         self::assertStringStartsWith('Invalid text "text.Bad-Name"', $this->errorsOf('en', 'text.Bad-Name', 'x')['key'][0]);
     }

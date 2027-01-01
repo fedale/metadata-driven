@@ -80,7 +80,7 @@ final class PreferencesTest extends KernelTestCase
     public function testRefusesAValueThatIsNoChoice(): void
     {
         $this->expectException(SettingValidationException::class);
-        $this->settings()->save(PreferenceLevel::Workspace, ['locale' => 'fr']);
+        $this->settings()->save(PreferenceLevel::Workspace, ['locale' => 'pt']);
     }
 
     public function testTheCommandsSetAndShowThePreferences(): void

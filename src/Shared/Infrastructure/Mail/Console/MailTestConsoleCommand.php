@@ -29,7 +29,7 @@ final class MailTestConsoleCommand
         SymfonyStyle $io,
         #[Argument('The address to send it to')]
         string $to,
-        #[Option('Its language (en, it); default: the application\'s')]
+        #[Option('Its language (en, it, fr, es, de); default: the application\'s')]
         ?string $locale = null,
     ): int {
         try {

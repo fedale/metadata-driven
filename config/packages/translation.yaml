@@ -4,7 +4,7 @@ framework:
     default_locale: en
     # The languages a user can pick (see docs/i18n.md), in the order of the top bar. A user
     # without a preference gets the best match of the browser's Accept-Language header.
-    enabled_locales: [en, it]
+    enabled_locales: [en, it, fr, es, de]
     set_locale_from_accept_language: true
     set_content_language_from_locale: true
     translator:

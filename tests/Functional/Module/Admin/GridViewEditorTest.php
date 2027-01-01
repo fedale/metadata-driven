@@ -82,7 +82,7 @@ final class GridViewEditorTest extends WebTestCase
         self::assertSame(['choice', [['value' => true, 'label' => 'Yes'], ['value' => false, 'label' => 'No']]], [$options['show_export']['kind'], $options['show_export']['choices']]);
         self::assertSame(['integer', 2, 1000], [$options['page_select_from']['kind'], $options['page_select_from']['min'], $options['page_select_from']['max']]);
         self::assertSame(['numbers', 'names', 'texts'], [$options['page_sizes']['kind'], $options['renderers']['kind'], $options['caption']['kind']]);
-        self::assertSame(['en', 'it'], array_column($options['caption']['choices'], 'value'));
+        self::assertSame(['en', 'it', 'fr', 'es', 'de'], array_column($options['caption']['choices'], 'value'));
         // A text the editor would show as its key.
         self::assertStringNotContainsString('admin.view.', (string) $editor->attr('data-grid-view-editor-texts-value'));
 

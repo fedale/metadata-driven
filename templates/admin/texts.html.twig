@@ -7,7 +7,7 @@
         <h1>{{ 'admin.translations'|trans }} <span class="gv-muted">· {{ 'admin.translation.custom'|trans }}</span></h1>
     </div>
     <p class="gv-muted">
-        {{ 'admin.translation.texts_intro'|trans({'%original%': default_locale|locale_name(app.request.locale)|capitalize|e})|raw }}
+        {{ 'admin.translation.texts_intro'|trans({'%original%': default_locale|locale_name(app.request.locale)|e})|raw }}
     </p>
 
     {% if texts is empty %}

@@ -1,0 +1,8 @@
+# The settings of the record grids that are the application's own (App\Module\Record\UI\Grid\Setting),
+# in the domain where the bundle looks for the texts of a setting.
+ui_settings.renderers.label: 'Vues entre lesquelles passer'
+ui_settings.renderers.help: 'Les boutons au-dessus de la grille ; la vue par défaut en fait toujours partie. Le kanban, seulement là où une vue en a un.'
+ui_settings.empty_text.label: 'Texte quand rien n''est trouvé'
+ui_settings.empty_text.help: 'Une langue laissée vide affiche le texte de la langue principale.'
+ui_settings.caption.label: 'Légende du tableau'
+ui_settings.caption.help: 'Une ligne avec le tableau, pas avec les autres vues. Une langue laissée vide affiche le texte de la langue principale.'

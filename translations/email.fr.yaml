@@ -1,0 +1,86 @@
+# The texts of the application's emails (templates/email/), in French.
+footer:
+    automatic: 'Cet e-mail a été envoyé automatiquement : les réponses ne sont pas lues.'
+mail_test:
+    subject: 'Un e-mail de test'
+    body: 'Ceci est un e-mail de test : l''application envoie bien des e-mails.'
+    sent_at: 'Envoyé le %at% (UTC).'
+invitation:
+    subject: '%inviter% vous invite sur %workspace%'
+    body: '%inviter% vous invite sur %workspace%. Acceptez avec le mot de passe de votre compte si vous en avez un, ou créez-en un.'
+    accept: 'Accepter l''invitation'
+    link: 'Ou ouvrez cette adresse :'
+    expires: 'L''invitation est valable jusqu''au %date% (%zone%). Si vous ne l''attendiez pas, ignorez cet e-mail : il ne se passe rien.'
+password_reset:
+    subject: 'Choisissez un nouveau mot de passe'
+    body: 'Quelqu''un a demandé à réinitialiser le mot de passe de votre compte. Si c''est vous, choisissez-en un nouveau : toutes les autres sessions du compte prennent fin.'
+    choose: 'Choisissez un nouveau mot de passe'
+    link: 'Ou ouvrez cette adresse :'
+    expires: 'Le lien fonctionne une fois, jusqu''au %date% (%zone%). Si vous n''avez rien demandé, ignorez cet e-mail : votre mot de passe reste le même.'
+welcome:
+    subject: 'Votre compte est prêt'
+    body: 'Un compte a été créé pour vous : %email%. Choisissez son mot de passe pour vous connecter.'
+    body_workspace: 'Un compte a été créé pour vous dans %workspace% : %email%. Choisissez son mot de passe pour vous connecter.'
+    choose: 'Choisissez votre mot de passe'
+    link: 'Ou ouvrez cette adresse :'
+    expires: 'Le lien fonctionne une fois, jusqu''au %date% (%zone%). Une fois expiré, demandez un nouveau mot de passe sur la page de connexion.'
+notification:
+    subject: '%title%'
+    open: 'Ouvrir'
+    why: 'Vous recevez aussi vos notifications par e-mail, selon le choix fait sur la page de votre compte :'
+    account: 'le modifier ici'
+workflow_email:
+    subject: '%subject%'
+email_change:
+    subject: 'Confirmez votre nouvel e-mail'
+    body: 'Vous avez demandé à remplacer l''e-mail de votre compte, %email%, par %new_email%. Confirmez-le : vous vous connecterez alors avec %new_email%.'
+    action: 'Confirmer mon nouvel e-mail'
+    link: 'Ou ouvrez cette adresse :'
+    expires: 'Le lien fonctionne une fois, jusqu''au %date% (%zone%). Si vous n''avez rien demandé, ignorez cet e-mail : rien ne change.'
+email_change_requested:
+    subject: 'Un changement de votre e-mail a été demandé'
+    body: 'Une personne connectée à votre compte a demandé à remplacer son e-mail, %email%, par %new_email%. Rien ne change tant que le lien envoyé à la nouvelle adresse n''a pas été suivi.'
+    not_you: 'Si ce n''est pas vous, changez votre mot de passe maintenant : cela annule le changement, et met fin à toutes les sessions du compte.'
+email_changed:
+    subject: 'L''e-mail de votre compte a changé'
+    body: 'L''e-mail de votre compte est passé de %email% à %new_email% : vous vous connectez désormais avec le nouveau, et c''est là que vont les e-mails.'
+    not_you: 'Si vous ne l''avez pas demandé, répondez tout de suite à cet e-mail.'
+account_deleted:
+    subject: 'Votre compte a été supprimé'
+    body: 'Votre compte a été supprimé : son profil, sa photo, ses sessions et ses rôles dans tous les espaces de travail ont disparu, et vous ne pouvez plus vous connecter avec cette adresse. Les enregistrements que vous avez créés restent dans leurs espaces de travail.'
+    not_you: 'Si vous ne l''avez pas demandé, répondez à cet e-mail.'
+portal_invitation:
+    subject: 'Votre accès au portail'
+    body: '%workspace% vous donne accès à son portail, en tant que %email%. Choisissez votre mot de passe pour vous connecter.'
+    action: 'Choisissez votre mot de passe'
+    link: 'Ou ouvrez cette adresse :'
+    expires: 'Le lien fonctionne une fois, jusqu''au %date% (%zone%). Une fois expiré, demandez à %workspace% de le renvoyer.'
+portal_reset:
+    subject: 'Choisissez un nouveau mot de passe'
+    body: 'Quelqu''un a demandé à réinitialiser le mot de passe avec lequel vous vous connectez au portail de %workspace%, en tant que %email%. Si c''est vous, choisissez-en un nouveau : vos autres sessions prennent fin.'
+    action: 'Choisissez un nouveau mot de passe'
+    link: 'Ou ouvrez cette adresse :'
+    expires: 'Le lien fonctionne une fois, jusqu''au %date% (%zone%). Si vous n''avez rien demandé, ignorez cet e-mail : votre mot de passe reste le même.'
+portal_signup:
+    subject: 'Confirmez votre inscription'
+    body: 'Quelqu''un s''est inscrit au portail de %workspace% en tant que %email%. Si c''est vous, choisissez votre mot de passe : votre compte est alors créé, et vous êtes connecté(e).'
+    action: 'Choisir mon mot de passe'
+    link: 'Ou ouvrez cette adresse :'
+    expires: 'Le lien fonctionne une fois, jusqu''au %date% (%zone%). Si vous ne vous êtes pas inscrit(e), ignorez cet e-mail : rien n''a été créé.'
+portal_signup_taken:
+    subject: 'Vous avez déjà un compte'
+    body: 'Quelqu''un a essayé de s''inscrire au portail de %workspace% en tant que %email%, mais cette adresse y est déjà connue : aucun nouveau compte n''a été créé.'
+    action: 'Mot de passe oublié ?'
+    link: 'Si c''est vous et que vous avez oublié votre mot de passe, choisissez-en un nouveau à cette adresse :'
+    expires: 'Si vous n''avez pas encore d''accès, demandez-le à %workspace%. Si vous n''avez pas essayé de vous inscrire, ignorez cet e-mail.'
+portal_verification:
+    subject: 'Confirmez votre adresse e-mail'
+    body: 'Le portail de %workspace% vous connecte désormais en tant que %email%. Confirmez que cette adresse est bien la vôtre.'
+    action: 'Confirmer l''adresse'
+    link: 'Ou ouvrez cette adresse :'
+    expires: 'Le lien fonctionne une fois, jusqu''au %date% (%zone%). Si vous ne vous y attendiez pas, dites-le à %workspace%.'
+passkey_added:
+    subject: 'Une clé d''accès a été ajoutée à votre compte'
+    body: 'La clé d''accès "%name%" a été ajoutée au compte %email% : elle permet de se connecter sans le mot de passe.'
+    see: 'Voir vos clés d''accès'
+    not_you: 'Si ce n''était pas vous, réinitialisez votre mot de passe depuis "Mot de passe oublié ?" sur la page de connexion : cela retire toutes les clés d''accès et met fin à toutes les sessions.'

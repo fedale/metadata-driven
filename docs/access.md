@@ -292,7 +292,7 @@ permission is needed. Both are kept in the profile (`core.app_user_profile`, col
 Every signed-in user, in any workspace and on the console, reaches their account from the account
 menu, opened by their avatar at the right end of the top bar. The menu shows their name and address,
 **Profile** (`/account`) and **Settings** (`/account/preferences`, at **Notifications**), the language
-(**EN / IT**), the theme (**Light / Dark / Device**, saved at once; the one in use is marked,
+(**EN / IT / FR / ES / DE**), the theme (**Light / Dark / Device**, saved at once; the one in use is marked,
 whether chosen or inherited) and **Sign out**.
 
 The account is a page each, in a sidebar on the left (above the content on a narrow screen), the

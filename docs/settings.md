@@ -31,7 +31,7 @@ theme.
 | Setting | Values | Automatic |
 |---|---|---|
 | Theme | Light, Dark | The device's light or dark setting |
-| Language | One of the enabled languages (`en`, `it`) | The browser's language, else English |
+| Language | One of the enabled languages (`en`, `it`, `fr`, `es`, `de`) | The browser's language, else English |
 | Time zone | Any IANA time zone (`Europe/Rome`) | The browser's, else UTC (see below) |
 | Date format | `medium` (12 Mar 2024), `dmy` (12/03/2024), `mdy` (03/12/2024), `dmy_dot` (12.03.2024), `iso` (2024-03-12) | The language's short date: 12/03/2024 in Italian, 3/12/2024 in English |
 | Time format | `24h` (14:30), `12h` (2:30 PM) | The language's: 14:30 in Italian, 2:30 PM in English |

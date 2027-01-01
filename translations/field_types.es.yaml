@@ -1,0 +1,285 @@
+# The texts of the field types in Spanish (see field_types.it.yaml for the keys).
+boolean:
+    label: 'Sí / No'
+    description: 'Una casilla o un interruptor.'
+    settings:
+        default:
+            label: 'Marcado por defecto'
+            help: 'Los registros nuevos empiezan con la casilla marcada.'
+        display:
+            label: 'Aspecto'
+            choices:
+                checkbox: 'Casilla'
+                switch: 'Interruptor'
+color:
+    label: 'Color'
+    description: 'Un color, elegido o escrito como'
+country:
+    label: 'País'
+    description: 'Un país, guardado como código ISO y mostrado con su nombre.'
+    settings:
+        preferred:
+            label: 'Al principio de la lista'
+            help: 'Los códigos que el formulario muestra primero, en este orden.'
+        default:
+            label: 'Valor predeterminado'
+            help: 'El código con el que empiezan los registros nuevos. Vacío: ninguno.'
+currency:
+    label: 'Moneda'
+    description: 'Una moneda, guardada como código ISO y mostrada con su nombre.'
+    settings:
+        preferred:
+            label: 'Al principio de la lista'
+            help: 'Los códigos que el formulario muestra primero, en este orden.'
+        default:
+            label: 'Valor predeterminado'
+            help: 'El código con el que empiezan los registros nuevos. Vacío: ninguno.'
+formula:
+    label: 'Fórmula'
+    description: 'Un valor calculado a partir de los otros campos del registro, nunca escrito: {price} * {quantity}.'
+    settings:
+        expression:
+            label: 'Fórmula'
+            help: 'Los campos entre llaves, {price}; números, "textos", operadores (+ - * / & = < and or not) y funciones: round, if, coalesce, upper, year, days_between…'
+        returns:
+            label: 'Resultado'
+            help: 'El tipo de valor que da la fórmula.'
+            choices:
+                number: 'Un número'
+                text: 'Un texto'
+                boolean: 'Verdadero o falso'
+                date: 'Una fecha'
+        decimals:
+            label: 'Decimales'
+            help: 'Para un número: los decimales que conserva, redondeados.'
+date:
+    label: 'Fecha'
+    description: 'Una fecha, con la hora si hace falta.'
+    settings:
+        includeTime:
+            label: 'Incluir la hora'
+email:
+    label: 'Correo'
+    description: 'Una dirección de correo, validada.'
+file:
+    label: 'Archivo'
+    description: 'Un documento o una imagen, que se sube con el registro.'
+    settings:
+        accept:
+            label: 'Tipos aceptados'
+            help: 'Tipos MIME separados por comas, p. ej. application/pdf, image/*. El tipo se lee del contenido del archivo, no de su nombre. Vacío: cualquier tipo.'
+        maxSize:
+            label: 'Tamaño máximo (MB)'
+            help: 'De 1 a 100 MB. También valen los límites de subida del servidor.'
+        image:
+            label: 'Solo imágenes'
+            help: 'Acepta solo imágenes (JPEG, PNG, GIF, WebP...), comprobadas como imágenes de verdad.'
+        multiple:
+            label: 'Varios archivos'
+            help: 'El campo contiene una lista de archivos, en el orden elegido, en vez de un solo archivo. No puede cambiar una vez creado el campo.'
+        max:
+            label: 'Número máximo de archivos'
+            help: 'Con varios archivos: cuántos puede contener el campo, de 1 a 100. Vacío: sin límite.'
+language:
+    label: 'Idioma'
+    description: 'Un idioma, guardado como código ISO y mostrado con su nombre.'
+    settings:
+        preferred:
+            label: 'Al principio de la lista'
+            help: 'Los códigos que el formulario muestra primero, en este orden.'
+        default:
+            label: 'Valor predeterminado'
+            help: 'El código con el que empiezan los registros nuevos. Vacío: ninguno.'
+many_to_many:
+    label: 'Muchos a muchos'
+    description: 'Enlaza cualquier número de registros de otro objeto (muchos a muchos).'
+    settings:
+        target:
+            label: 'Objeto relacionado'
+        onDelete:
+            label: 'Cuando se elimina un registro enlazado'
+            choices:
+                unlink: 'Quitar el enlace'
+                restrict: 'Rechazar la eliminación'
+        inverseName:
+            label: 'Nombre inverso'
+            help: 'Nombre técnico de la lista de estos registros en el objeto relacionado, p. ej. "contacts".'
+        inverseLabel:
+            label: 'Etiqueta inversa'
+            help: 'Título de esa lista, p. ej. "Contactos".'
+        max:
+            label: 'Máximo'
+            help: 'Cuántos registros se pueden enlazar. Vacío: sin límite.'
+        through:
+            label: 'A través de (objeto de unión)'
+            help: 'Vacío: una tabla de enlaces propia. Si no, el objeto cuyos registros son los enlaces, p. ej. "user_tag".'
+        throughSource:
+            label: 'Campo de la unión hacia este objeto'
+            help: 'Con "A través de": su campo de relación que apunta a estos registros, p. ej. "user".'
+        throughTarget:
+            label: 'Campo de la unión hacia el objeto relacionado'
+            help: 'Con "A través de": su campo de relación que apunta a los registros enlazados, p. ej. "tag".'
+number:
+    label: 'Número'
+    description: 'Un entero, o un número decimal con un número fijo de decimales.'
+    settings:
+        decimals:
+            label: 'Decimales'
+            help: '0 para un entero. Los decimales de más se rechazan, nunca se redondean.'
+        min:
+            label: 'Mínimo'
+            help: 'El valor más pequeño permitido. Vacío: sin mínimo.'
+        max:
+            label: 'Máximo'
+            help: 'El valor más grande permitido. Vacío: sin máximo.'
+password:
+    label: 'Contraseña'
+    description: 'Un secreto guardado como hash, con reglas de seguridad y una confirmación opcional.'
+    settings:
+        minLength:
+            label: 'Longitud mínima'
+        requireMixedCase:
+            label: 'Letras mayúsculas y minúsculas'
+        requireDigit:
+            label: 'Al menos una cifra'
+        requireSymbol:
+            label: 'Al menos un símbolo'
+            help: 'Cualquier carácter que no sea una letra ni una cifra.'
+        confirm:
+            label: 'Pedir dos veces'
+            help: 'El formulario pide la contraseña una segunda vez y comprueba que coincidan; la segunda no se guarda.'
+        strengthMeter:
+            label: 'Indicador de seguridad'
+            help: 'Muestra lo segura que es la contraseña mientras se escribe. Solo es una pista: las reglas de arriba deciden qué se acepta.'
+        revealToggle:
+            label: 'Botón mostrar/ocultar'
+            help: 'Un ojo en el campo muestra la contraseña en claro, y la oculta de nuevo.'
+relation:
+    label: 'Relación'
+    description: 'Un enlace a un registro de otro objeto (muchos a uno).'
+    settings:
+        target:
+            label: 'Objeto relacionado'
+        onDelete:
+            label: 'Cuando se elimina el registro enlazado'
+            choices:
+                set_null: 'Vaciar este campo'
+                restrict: 'Rechazar la eliminación'
+                cascade: 'Eliminar también este registro'
+        inverseName:
+            label: 'Nombre inverso'
+            help: 'Nombre técnico de la lista de estos registros en el objeto relacionado, p. ej. "pets".'
+        inverseLabel:
+            label: 'Etiqueta inversa'
+            help: 'Título de esa lista, p. ej. "Mascotas".'
+        dependsOn:
+            label: 'Depende de'
+            help: 'Para una cascada: el campo de relación de este objeto que se elige antes, p. ej. "province". Vacío: ninguno.'
+        dependsVia:
+            label: 'A través de'
+            help: 'Con "Depende de": el campo de relación del objeto relacionado que apunta al mismo objeto, p. ej. "province" en un municipio.'
+rollup:
+    label: 'Rollup'
+    description: 'Un valor calculado a partir de los registros relacionados: cuántos son, o la suma, la media, el mínimo o el máximo de uno de sus campos.'
+    settings:
+        source:
+            label: 'Registros relacionados'
+            help: 'Una relación de otro objeto que apunta aquí, "ticket.customer"; o un campo muchos a muchos de este objeto, "tags".'
+        function:
+            label: 'Función'
+            help: 'Lo que calcula a partir de ellos.'
+            choices:
+                count: 'Cuántos'
+                sum: 'Suma'
+                avg: 'Media'
+                min: 'Mínimo'
+                max: 'Máximo'
+        field:
+            label: 'Campo'
+            help: 'El campo de los registros relacionados que lee: un número; para el mínimo o el máximo, un número o una fecha. Ninguno para contar.'
+        where:
+            label: 'Solo aquellos donde'
+            help: 'Condiciones sobre los registros relacionados, una por línea: status = open, amount > 100, closed_on is empty. Operadores: = <> < <= > >= contains, is empty, is not empty.'
+        returns:
+            label: 'Resultado'
+            help: 'Un número; una fecha para el mínimo o el máximo de un campo de fecha.'
+            choices:
+                number: 'Un número'
+                date: 'Una fecha'
+        decimals:
+            label: 'Decimales'
+            help: 'Para un número: los decimales que conserva, redondeados.'
+select:
+    label: 'Opción'
+    description: 'Un valor de una lista fija de opciones.'
+    settings:
+        options:
+            label: 'Opciones'
+            help: 'El valor guardado y la etiqueta mostrada.'
+        default:
+            label: 'Valor predeterminado'
+            help: 'El valor de una opción, elegido para los registros nuevos. Vacío: ninguno.'
+        display:
+            label: 'Aspecto'
+            help: 'Los botones van bien para unas pocas opciones cortas.'
+            choices:
+                dropdown: 'Lista desplegable'
+                radio: 'Botones en fila'
+status:
+    label: 'Estado'
+    description: 'Un estado de una lista fija, que solo cambia con sus transiciones, cada una permitida a algunos roles.'
+    settings:
+        states:
+            label: 'Estados'
+            help: 'El valor guardado y la etiqueta mostrada.'
+        initial:
+            label: 'Estado inicial'
+            help: 'El valor del estado en el que empieza un registro nuevo. Vacío: el primero.'
+        transitions:
+            label: 'Transiciones'
+            help: 'Una por línea: nombre | etiqueta | los estados de los que parte, separados por comas | el estado al que lleva | los roles que la pueden ejecutar, separados por comas (ninguno: quien pueda editar el registro).'
+tags:
+    label: 'Etiquetas'
+    description: 'Etiquetas de texto libre, tantas como hagan falta, escritas o elegidas entre las sugerencias.'
+    settings:
+        options:
+            label: 'Sugerencias'
+            help: 'Las etiquetas que sugiere el campo, en este orden.'
+        restrict:
+            label: 'Solo las sugerencias'
+            help: 'No se permite ninguna otra etiqueta.'
+        max:
+            label: 'Máximo'
+            help: 'Cuántas etiquetas puede tener un registro. Vacío: sin límite.'
+        maxLength:
+            label: 'Etiqueta más larga'
+            help: 'En caracteres.'
+tel:
+    label: 'Teléfono'
+    description: 'Un número de teléfono: cifras, un "+" inicial opcional, espacios, puntos, guiones y paréntesis.'
+text:
+    label: 'Texto'
+    description: 'Un texto corto o largo.'
+    settings:
+        maxLength:
+            label: 'Longitud máxima'
+            help: 'Hasta 255 caracteres es un texto corto; a partir de ahí, un texto largo.'
+        multiline:
+            label: 'En varias líneas'
+            help: 'Un área de texto, que conserva los saltos de línea y las sangrías.'
+        pattern:
+            label: 'Patrón'
+            help: 'Una expresión regular (PCRE) con la que debe coincidir el valor entero, p. ej. \d{5} para un código postal. Vacío: cualquier texto.'
+        patternMessage:
+            label: 'Mensaje del patrón'
+            help: 'Se muestra cuando el valor no coincide. Predeterminado: "This value is not valid."'
+time:
+    label: 'Hora'
+    description: 'Una hora del día, sin fecha.'
+    settings:
+        seconds:
+            label: 'Con los segundos'
+            help: 'El campo pide también los segundos.'
+url:
+    label: 'Enlace'
+    description: 'Una dirección web (http o https), mostrada como enlace.'
