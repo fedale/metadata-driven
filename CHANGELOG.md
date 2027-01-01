@@ -5,6 +5,8 @@ numbered and released: [docs/releasing.md](docs/releasing.md).
 
 ## Unreleased
 
+## 1.23.0
+
 - **The application speaks French, Spanish and German too**, next to English and Italian: the pages, the emails, the errors, the
   grids, the calendars and the numbers. Everybody picks theirs in the menu of their account, and who has picked none gets the
   browser's: somebody with a French browser, who read English until now, reads French. The labels of your objects stay as they are
