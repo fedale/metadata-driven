@@ -962,7 +962,7 @@ Things that are not obvious from a single file, and that are easy to break.
   public image, secrets out of the log of a failed command, cbor-php 3.5.2; no migration): made on 2026-12-31 (branch
   `release_1_22_0`), with the tag `v1.22.0` on its merge.
   1.23.0 (French, Spanish and German, gridview-bundle 1.17.0, the rarer secrets in the logs; no migration): made on 2027-01-01 (branch
-  `release_1_23_0`), to be merged and tagged.
+  `release_1_23_0`), with the tag `v1.23.0` on its merge.
 - **Categories and tags of the packages** (asked 2026-12-26; branch `package_category_filters`, merged into
   `main` the same day, no migration): Available filters on them (`?category=`, `?tag=`). They are read from the `search.json` beside an index's
   `index.json` (`PackageSources::categories()`, `PackageCategories`): unsigned, for browsing only, and left out
